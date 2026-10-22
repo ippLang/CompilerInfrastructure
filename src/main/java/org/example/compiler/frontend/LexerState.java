@@ -40,9 +40,11 @@ public class LexerState <T extends Token> {
     }
     return c;
   }
+
   public boolean hasNext(){
     return current < text.length;
   }
+
   public void beginToken(){
     currentStart = current;
     setColumnLineToCurrent();
@@ -108,6 +110,17 @@ public class LexerState <T extends Token> {
       if(!charArrayContains(chars, peek(j))) return false;
     }
     for(int j=0;j<i;j++){
+      advance();
+    }
+    return true;
+  }
+
+  public boolean matchSequence(final String sequence){
+    int length = sequence.length();
+    for(int i = 0; i < length; i++){
+      if(sequence.charAt(i) != peek(i)) return false;
+    }
+    for(int i=0;i< length;i++){
       advance();
     }
     return true;

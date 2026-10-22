@@ -1,9 +1,8 @@
 package org.example.compiler.frontend.ipp;
 
-import java.util.Arrays;
-import java.util.Optional;
-
 import org.example.compiler.frontend.TokenKind;
+
+import java.util.Arrays;
 
 public enum IppTokenKind implements TokenKind {
   /** Ende der Datei; der Lexer hängt es immer als letztes Token an. */
@@ -15,6 +14,11 @@ public enum IppTokenKind implements TokenKind {
   RIGHT_BRACE(null),
   COMMA(null),
   SEMICOLON(null),
+  /**
+   * String are in UTF-16.
+   * An UTF-8 Array needs:
+   * u8[] x = u8"Text"
+   */
   STRING_LITERAL(null),
 
   PLUS(null),
@@ -45,6 +49,11 @@ public enum IppTokenKind implements TokenKind {
   INT_LITERAL(null),
   FLOAT_LITERAL(null),
   DOUBLE_LITERAL(null),
+  /**
+   * Characters are in UTF-16.
+   * An 8 Bit Field "x" representing "a" as byte needs:
+   * <b>i8 x = 'a'; or i8 x = 0x61;</b>
+   */
   CHAR_LITERAL(null),
 
   FN("fn"),
@@ -69,6 +78,11 @@ public enum IppTokenKind implements TokenKind {
   U64("u64"),
   F32("f32"),
   F64("f64"),
+  /**
+   * Characters are in UTF-16.
+   * An 8 Bit Field "x" representing "a" as byte needs:
+   * <b>i8 x = 'a'; or i8 x = 0x61;</b>
+   */
   CHR("chr"),
   BOOL("bool");
 

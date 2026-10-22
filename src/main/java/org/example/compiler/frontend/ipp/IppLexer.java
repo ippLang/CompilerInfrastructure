@@ -8,8 +8,12 @@ import org.example.compiler.frontend.ListTokenStream;
 import org.example.compiler.frontend.TokenFactory;
 import org.example.compiler.frontend.TokenStream;
 
+import java.util.HexFormat;
+
 /** Zerlegt i++-Quelltext in {@link IppToken}s. Anleitung und Pseudocode: {@link Lexer}. */
 public final class IppLexer implements Lexer {
+
+  private enum TextMode {UTF_8, U8}
 
   private final TokenFactory<IppToken> tokenFactory = IppToken::new;
 
@@ -27,6 +31,7 @@ public final class IppLexer implements Lexer {
 
   private LexerState<IppToken> lexerState;
   private DiagnosticReporter diagnostics;
+  //TODO
   @Override
   public TokenStream open(SourceFile source, DiagnosticReporter diagnostics) {
 
@@ -36,7 +41,7 @@ public final class IppLexer implements Lexer {
       lexerState.beginToken();
       char c  = lexerState.advance();
       switch(c) {
-        case ' ', '\n', '\t', '\r'->{}
+        case ' ', '\n', '\t'->{}
         case '+'-> lexerState.addToken(IppTokenKind.PLUS);
         case '-'-> lexerState.addToken(IppTokenKind.MINUS);
         case '*'-> lexerState.addToken(IppTokenKind.STAR);
@@ -46,14 +51,17 @@ public final class IppLexer implements Lexer {
         case ';'-> lexerState.addToken(IppTokenKind.SEMICOLON);
         case '"'-> {
           if(lexerState.matchAll('\"',2)){
-            textBlock();
+            textBlock(TextMode.UTF_8);
           }
           else{
-            stringLiteral();
+            stringLiteral(TextMode.UTF_8);
           }
         }
         default -> {
-          if(isDigit(c)){
+          if(c=='u' && lexerState.matchSequence("8\"")){
+            u8TextBlockOrStringLiteral();
+          }
+          else if(isDigit(c)){
             number();
           }
           else if(isIdentifierKeywordStarter(c)){
@@ -70,16 +78,28 @@ public final class IppLexer implements Lexer {
     return new ListTokenStream(lexerState.getTokens());
   }
 
+  private void u8TextBlockOrStringLiteral() {
+    if(lexerState.matchAll('\"',2)){
+      textBlock(TextMode.U8);
+    }
+    else if(lexerState.match('"')){
+      error("expected 0 1 3 of \"");
+    }
+    else{
+      stringLiteral(TextMode.U8);
+    }
+  }
+
   private void error(String message) {
     diagnostics.error(lexerState.getSourceSpan(), "[Lexer] : " + message);
   }
-
+  //ToDO Support for hex, binary and octal numbers need to be added
   private void number() {
-    lexerState.advanceWhile(c->isDigit(c));
+    lexerState.advanceWhile(IppLexer::isDigit);
 
     if(lexerState.peek() == '.'){
       lexerState.advance();
-      lexerState.advanceWhile(c->isDigit(c));
+      lexerState.advanceWhile(IppLexer::isDigit);
       if(lexerState.peek() == 'f'){
         lexerState.advance();
         lexerState.addToken(IppTokenKind.FLOAT_LITERAL);
@@ -98,24 +118,24 @@ public final class IppLexer implements Lexer {
   }
 
   private void identifierKeyword() {
-    lexerState.advanceWhile(c-> isIdentifierKeywordPart(c));
+    lexerState.advanceWhile(IppLexer::isIdentifierKeywordPart);
     String lexeme = lexerState.getLexeme();
     IppTokenKind kind = IppTokenKind.getMappedType(lexeme);
     lexerState.addToken(kind);
   }
   //TODO
-  private void textBlock() {
-    while(true){
-      lexerState.advanceWhile(c->c!='\\' && c!='"' && c!='\n' && c!='\r');
-      if(!lexerState.hasNext()){
-        error("expected \" closing String got EOF");
-        return;
-      }
-      char c = lexerState.peek();
+  private void textBlock(TextMode mode) {
+    lexerState.advanceWhile(c->c==' ' || c=='\t' ||c=='\f');
+    if(!lexerState.match('\n')){
+      error("expected \" closing String got EOF");
+      return;
+    }
+    while(lexerState.hasNext()){
+      char c = lexerState.advance();
       switch(c) {
         case '"'->{
           if(lexerState.matchAll('"',2)){
-            lexerState.addToken(IppTokenKind.STRING_LITERAL);
+
           }
           else{
             lexerState.advance();
@@ -125,7 +145,17 @@ public final class IppLexer implements Lexer {
     }
   }
   //TODO
-  private void stringLiteral() {
+  private void stringLiteral(TextMode mode) {
 
+  }
+
+  private void hexDigits(int count){
+    for (int i = 0; i < count; i++){
+      if(!HexFormat.isHexDigit(lexerState.peek())){
+        error("Expected " + count + " hex digits");
+        return;
+      }
+      lexerState.advance();
+    }
   }
 }

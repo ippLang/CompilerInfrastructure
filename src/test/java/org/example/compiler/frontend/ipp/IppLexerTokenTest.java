@@ -3,11 +3,13 @@ package org.example.compiler.frontend.ipp;
 import static org.example.compiler.frontend.ipp.IppTokenKind.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 import org.example.compiler.common.FileSource;
 import org.example.compiler.common.ListDiagnosticReporter;
@@ -65,6 +67,8 @@ public class IppLexerTokenTest {
       "extends -> EXTENDS", "implements -> IMPLEMENTS", "interface -> INTERFACE", "abstract -> ABSTRACT",
       "final -> FINAL", "override -> OVERRIDE", "super -> SUPER",
       "static -> STATIC", "unsafe_static -> UNSAFE_STATIC", "instanceof -> INSTANCEOF", "unsafe_cast -> UNSAFE_CAST",
+      "synchronized -> SYNCHRONIZED", "volatile -> VOLATILE", "lambda -> LAMBDA",
+      "DLL_PATH -> DLL_PATH", "import_from -> IMPORT_FROM",
       "i8 -> I8", "i16 -> I16", "i32 -> I32", "i64 -> I64",
       "u8 -> U8", "u16 -> U16", "u32 -> U32", "u64 -> U64",
       "f32 -> F32", "f64 -> F64", "chr -> CHR", "bool -> BOOL", "str -> STR"
@@ -78,7 +82,8 @@ public class IppLexerTokenTest {
       "counter", "_tmp2", "_", "größe", "CamelCase",
       "iffy", "i32value", "u8value", "u8copy", "format", "classic", "newer", "within", "asset", "gotoX", "nullable",
       "important", "exports", "protect", "superb", "finally", "overrides", "abstraction", "extend",
-      "statics", "unsafe", "unsafe_casting", "unsafe_", "unsafe_statics", "unsafestatic"
+      "statics", "unsafe", "unsafe_casting", "unsafe_", "unsafe_statics", "unsafestatic",
+      "synchronize", "volatility", "lambdas", "dll_path", "DLL_PATHS", "DLL", "import_fromX", "importfrom"
   })
   public void identifier(String code) {
     assertSingleToken(code, IDENT);
@@ -385,6 +390,69 @@ public class IppLexerTokenTest {
         UNSAFE_STATIC, LEFT_PAREN, IDENT, COMMA, IDENT, DOT, IDENT, RIGHT_PAREN, IDENT, IDENT, EOF);
     assertKinds("export unsafe_static(Config) Registry r",
         EXPORT, UNSAFE_STATIC, LEFT_PAREN, IDENT, RIGHT_PAREN, IDENT, IDENT, EOF);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Threads, lambdas, native libraries
+  // ---------------------------------------------------------------------------------------------
+
+  @Test
+  public void synchronizedAndVolatile() {
+    assertKinds("synchronized volatile i32 counter = 0;",
+        SYNCHRONIZED, VOLATILE, I32, IDENT, EQUAL, INT_LITERAL, SEMICOLON, EOF);
+    assertKinds("synchronized (from, to) { }",
+        SYNCHRONIZED, LEFT_PAREN, IDENT, COMMA, IDENT, RIGHT_PAREN, LEFT_BRACE, RIGHT_BRACE, EOF);
+  }
+
+  @Test
+  public void lambdasAndFunctionPointers() {
+    assertKinds("lambda i32 (i32 x) { return x; }",
+        LAMBDA, I32, LEFT_PAREN, I32, IDENT, RIGHT_PAREN, LEFT_BRACE, RETURN, IDENT, SEMICOLON, RIGHT_BRACE, EOF);
+    assertKinds("@fn (&i8, i8) f = &square;",
+        AT, FN, LEFT_PAREN, AMPERSAND, I8, COMMA, I8, RIGHT_PAREN, IDENT, EQUAL, AMPERSAND, IDENT, SEMICOLON, EOF);
+    assertKinds("fn swap(&i32 a, &i32 b)",
+        FN, IDENT, LEFT_PAREN, AMPERSAND, I32, IDENT, COMMA, AMPERSAND, I32, IDENT, RIGHT_PAREN, EOF);
+  }
+
+  @Test
+  public void nativeImports() {
+    assertKinds("DLL_PATH kernel32 = \"kernel32.dll\";", DLL_PATH, IDENT, EQUAL, STRING_LITERAL, SEMICOLON, EOF);
+    assertKinds("import_from kernel32.CreateThread as protected i64 createThread();",
+        IMPORT_FROM, IDENT, DOT, IDENT, AS, PROTECTED, I64, IDENT, LEFT_PAREN, RIGHT_PAREN, SEMICOLON, EOF);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Preprocessor directives: '#' directly followed by the name is one token
+  // ---------------------------------------------------------------------------------------------
+
+  @Test
+  public void directives() {
+    Map<String, IppTokenKind> directives = Map.ofEntries(
+        Map.entry("#define", HASH_DEFINE), Map.entry("#undef", HASH_UNDEF),
+        Map.entry("#ifdef", HASH_IFDEF), Map.entry("#ifndef", HASH_IFNDEF),
+        Map.entry("#else", HASH_ELSE), Map.entry("#endif", HASH_ENDIF),
+        Map.entry("#switch-start", HASH_SWITCH_START), Map.entry("#case", HASH_CASE),
+        Map.entry("#default", HASH_DEFAULT), Map.entry("#switch-end", HASH_SWITCH_END),
+        Map.entry("#error", HASH_ERROR));
+    directives.forEach(this::assertSingleToken);
+  }
+
+  @Test
+  public void directiveLines() {
+    assertKinds("#define SQUARE(x) ((x) * (x))",
+        HASH_DEFINE, IDENT, LEFT_PAREN, IDENT, RIGHT_PAREN,
+        LEFT_PAREN, LEFT_PAREN, IDENT, RIGHT_PAREN, STAR, LEFT_PAREN, IDENT, RIGHT_PAREN, RIGHT_PAREN, EOF);
+    assertKinds("#switch-start Target", HASH_SWITCH_START, IDENT, EOF);
+    assertKinds("#case(win)", HASH_CASE, LEFT_PAREN, IDENT, RIGHT_PAREN, EOF);
+    assertKinds("#error \"unsupported target\"", HASH_ERROR, STRING_LITERAL, EOF);
+    assertKinds("a-b", IDENT, MINUS, IDENT, EOF);   // the '-' only belongs to a name after '#'
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"#", "# define", "#foo", "#definex", "#Define", "#switch"})
+  public void unknownDirectiveIsAnError(String code) {
+    lex(code);
+    assertTrue(diagnostics.hasErrors(), () -> "expected an error for " + code);
   }
 
   @Test

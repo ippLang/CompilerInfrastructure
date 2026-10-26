@@ -11,6 +11,7 @@ import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -25,6 +26,9 @@ import org.example.compiler.common.Diagnostic.Severity;
 import org.example.compiler.common.DiagnosticReporter;
 import org.example.compiler.common.FileSource;
 import org.example.compiler.common.ListDiagnosticReporter;
+import org.example.compiler.common.TargetTriple;
+import org.example.compiler.frontend.ListTokenStream;
+import org.example.compiler.frontend.Token;
 import org.example.compiler.frontend.TokenStream;
 import org.example.compiler.frontend.ipp.ast.Program;
 import org.junit.jupiter.api.Assumptions;
@@ -38,7 +42,8 @@ import org.junit.jupiter.api.function.Executable;
  * Runs every {@code .ipp} file under {@code src/test/resources/ipp} through the i++ frontend.
  *
  * <ul>
- *   <li>{@code valid/*.ipp}: one test per phase (lexer, parser, analyzer); no phase may report an error.
+ *   <li>{@code valid/*.ipp}: one test per phase (lexer, preprocessor, parser, analyzer); no phase may report an
+ *       error.
  *   <li>{@code invalid/<phase>/*.ipp}: the earlier phases must succeed, the named phase must report errors
  *       exactly on the lines marked with {@code // expect-error} (the marker applies to the next line).
  * </ul>
@@ -58,7 +63,13 @@ public class IppSourceFileTest {
    */
   private static final Duration TIMEOUT = Duration.ofSeconds(5);
 
-  private enum Phase { LEXER, PARSER, ANALYZER }
+  /**
+   * Target for the preprocessor in every test, so that {@code #switch-start Target} picks the same branch on
+   * every machine. The test files are written for this target.
+   */
+  private static final TargetTriple TARGET = TargetTriple.parse("x86_64-unknown-linux-gnu");
+
+  private enum Phase { LEXER, PREPROCESSOR, PARSER, ANALYZER }
 
   @TestFactory
   public Stream<DynamicNode> validPrograms() throws IOException {
@@ -132,8 +143,14 @@ public class IppSourceFileTest {
       return diagnostics;
     }
 
-    TokenStream tokens = new IppLexer().open(source, diagnostics);
+    TokenStream lexed = new IppLexer().open(source, diagnostics);
     skipIfErrors(diagnostics, Phase.LEXER);
+    TokenStream tokens = preprocess(lexed, file, diagnostics, last);
+    if (last == Phase.PREPROCESSOR) {
+      return diagnostics;
+    }
+    skipIfErrors(diagnostics, Phase.PREPROCESSOR);
+
     Program program = unlessNotImplemented("parser", () -> new IppParser().parse(tokens, diagnostics));
     if (last == Phase.PARSER) {
       return diagnostics;
@@ -142,6 +159,39 @@ public class IppSourceFileTest {
 
     unlessNotImplemented("analyzer", () -> new IppAnalyzer().analyze(program, new TestContext(diagnostics)));
     return diagnostics;
+  }
+
+  /**
+   * Runs the preprocessor and collects all of its tokens, so that its errors are known before the parser
+   * starts. As long as the preprocessor is a stub, files without any directive go to the parser unchanged:
+   * the parser can then be tested before the preprocessor exists.
+   */
+  private static TokenStream preprocess(TokenStream lexed, Path file, ListDiagnosticReporter diagnostics,
+      Phase last) throws IOException {
+    try {
+      TokenStream processed = new IppPreprocessor().process(lexed, TARGET, diagnostics);
+      List<Token> tokens = new ArrayList<>();
+      while (!processed.atEnd()) {
+        tokens.add(processed.next());
+      }
+      return new ListTokenStream(tokens);
+    } catch (UnsupportedOperationException e) {
+      if (!isTodo(e)) {
+        throw e;
+      }
+      if (last == Phase.PREPROCESSOR || hasDirectives(file)) {
+        return Assumptions.abort("preprocessor is not implemented yet");
+      }
+      return lexed;
+    }
+  }
+
+  private static boolean hasDirectives(Path file) throws IOException {
+    return Files.readAllLines(file).stream().anyMatch(line -> line.strip().startsWith("#"));
+  }
+
+  private static boolean isTodo(UnsupportedOperationException e) {
+    return e.getMessage() != null && e.getMessage().startsWith("TODO");
   }
 
   private static void skipIfErrors(ListDiagnosticReporter diagnostics, Phase phase) {
@@ -156,7 +206,7 @@ public class IppSourceFileTest {
     try {
       return run.get();
     } catch (UnsupportedOperationException e) {
-      if (e.getMessage() != null && e.getMessage().startsWith("TODO")) {
+      if (isTodo(e)) {
         return Assumptions.abort(phase + " is not implemented yet");
       }
       throw e;

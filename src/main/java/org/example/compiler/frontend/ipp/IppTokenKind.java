@@ -119,6 +119,35 @@ public enum IppTokenKind implements TokenKind {
   /** Macht eine Deklaration für alle Module im selben Paket (Ordner) sichtbar. */
   PROTECTED("protected"),
 
+  /** Variable, deren Zugriffe automatisch gesperrt werden, bzw. Block {@code synchronized (a, b) { … }}. */
+  SYNCHRONIZED("synchronized"),
+  /** Variable, deren Lese- und Schreibzugriffe sofort für andere Threads sichtbar sind – ohne Sperre. */
+  VOLATILE("volatile"),
+  /** Funktion ohne Namen: {@code lambda i32 (i32 x) { return x * x; }}. */
+  LAMBDA("lambda"),
+  /** Verweis auf eine native Bibliothek, nur für den Linker: {@code DLL_PATH kernel32 = "kernel32.dll";} */
+  DLL_PATH("DLL_PATH"),
+  /** Bindet eine Funktion aus einer DLL/SO an: {@code import_from kernel32.CreateThread as …;} */
+  IMPORT_FROM("import_from"),
+
+  // Präprozessor-Befehle: '#' direkt gefolgt vom Namen (Buchstaben und '-') ist EIN Token.
+  // Liefert getMappedType für ein "#…" IDENT, ist der Befehl unbekannt – ein Fehler im Lexer.
+  /** {@code #define NAME …} – Schalter, Konstante oder Makro; gilt nur in dieser Datei. */
+  HASH_DEFINE("#define"),
+  HASH_UNDEF("#undef"),
+  HASH_IFDEF("#ifdef"),
+  HASH_IFNDEF("#ifndef"),
+  HASH_ELSE("#else"),
+  HASH_ENDIF("#endif"),
+  /** {@code #switch-start Target} – Weiche über die Zielsystem-Informationen des Compilers. */
+  HASH_SWITCH_START("#switch-start"),
+  /** {@code #case(win)} */
+  HASH_CASE("#case"),
+  HASH_DEFAULT("#default"),
+  HASH_SWITCH_END("#switch-end"),
+  /** {@code #error "Meldung"} – bricht die Kompilierung mit dieser Meldung ab. */
+  HASH_ERROR("#error"),
+
   I8("i8"),
   I16("i16"),
   I32("i32"),

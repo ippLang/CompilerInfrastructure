@@ -1,5 +1,5 @@
 (function () {
-  var KEYWORDS = "fn const return if else while for break continue goto null true false class new this with as import export protected extends implements interface abstract final override super static unsafe_static instanceof unsafe_cast".split(" ");
+  var KEYWORDS = "fn const return if else while for break continue goto null true false class new this with as import export protected extends implements interface abstract final override super static unsafe_static instanceof unsafe_cast synchronized volatile lambda DLL_PATH import_from".split(" ");
   var TYPES = "i8 i16 i32 i64 u8 u16 u32 u64 f32 f64 chr bool str".split(" ");
   var TOKEN = new RegExp(
     [
@@ -8,7 +8,8 @@
       "((?:u8)?\"(?:\\\\[\\s\\S]|[^\"\\\\\\n])*\"?)",
       "('(?:\\\\.|[^'\\\\\\n])*'?)",
       "(\\b0x[0-9A-Fa-f_]+\\b|\\b0b[01_]+\\b|\\b0o[0-7_]+\\b|\\b\\d[\\d_]*(?:\\.\\d*)?(?:[eE][+-]?\\d+)?f?)",
-      "([A-Za-z_\\u00C0-\\uFFFF][A-Za-z0-9_\\u00C0-\\uFFFF]*)"
+      "([A-Za-z_\\u00C0-\\uFFFF][A-Za-z0-9_\\u00C0-\\uFFFF]*)",
+      "(#[a-z][a-z-]*)"
     ].join("|"),
     "g"
   );
@@ -31,6 +32,7 @@
       if (m[1]) out += span("hl-c", m[1]);
       else if (m[2] || m[3] || m[4]) out += span("hl-s", m[0]);
       else if (m[5]) out += span("hl-n", m[5]);
+      else if (m[7]) out += span("hl-k", m[7]);
       else if (KEYWORDS.indexOf(m[6]) >= 0) out += span("hl-k", m[6]);
       else if (TYPES.indexOf(m[6]) >= 0) out += span("hl-t", m[6]);
       else out += escapeHtml(m[0]);

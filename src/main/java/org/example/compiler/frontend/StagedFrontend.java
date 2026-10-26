@@ -21,6 +21,7 @@ import org.example.compiler.ir.IrModule;
  *   public String languageName() { return "Mini"; }
  *   public Set<String> fileExtensions() { return Set.of("mini"); }
  *   public Lexer lexer() { return new MiniLexer(); }
+ *   public Preprocessor preprocessor() { return Preprocessor.none(); }   // Mini hat keinen
  *   public Parser<MiniProgram> parser() { return new MiniParser(); }
  *   public SemanticAnalyzer<MiniProgram> semanticAnalyzer() { return new MiniAnalyzer(); }
  *   public IrGenerator<MiniProgram> irGenerator() { return new MiniIrGenerator(irFactory); }
@@ -42,6 +43,9 @@ public interface StagedFrontend<A extends AstNode> extends Frontend {
 
   Lexer lexer();
 
+  /** Schritt zwischen Lexer und Parser; Sprachen ohne Präprozessor liefern {@link Preprocessor#none()}. */
+  Preprocessor preprocessor();
+
   Parser<A> parser();
 
   SemanticAnalyzer<A> semanticAnalyzer();
@@ -54,6 +58,7 @@ public interface StagedFrontend<A extends AstNode> extends Frontend {
     // Kein Fehler-Check zwischen Lexer und Parser: Ein Lexer auf Abruf meldet seine Fehler erst,
     // während der Parser die Tokens abholt.
     TokenStream tokens = lexer().open(source, diagnostics);
+    tokens = preprocessor().process(tokens, context.options().target(), diagnostics);
     A ast = parser().parse(tokens, diagnostics);
     if (diagnostics.hasErrors()) {
       return Optional.empty();

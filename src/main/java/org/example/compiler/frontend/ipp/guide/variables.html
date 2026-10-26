@@ -23,6 +23,8 @@
       <a href="pointers.html">Pointers</a>
       <a href="classes.html">Classes and with</a>
       <a href="modules.html">Modules</a>
+      <a href="threads.html">Threads</a>
+      <a href="preprocessor.html">Preprocessor</a>
       <a href="reference.html">Reference</a>
     </nav>
   </div>
@@ -31,7 +33,7 @@
 <main class="wrap">
   <p class="eyebrow">Chapter 4</p>
   <h1>Variables, constants and functions</h1>
-  <p class="lede">Variables store values, constants store values that never change, and functions bundle code under a name. One function is special: <code>main</code>, where every program starts.</p>
+  <p class="lede">Variables store values, constants store values that never change, and functions bundle code under a name – or without one, as a lambda. One function is special: <code>main</code>, where every program starts.</p>
 
   <h2>Variables</h2>
   <p>A declaration names the type first, then the variable. A starting value is optional.</p>
@@ -93,6 +95,59 @@ fn i64 add(i64 a, i64 b) {           // two parameters
 }</code></pre>
   </div>
   <p>A function without a return type may use <code>return;</code> (without a value) to stop early.</p>
+
+  <h3 id="references">Reference parameters</h3>
+  <p>A parameter normally receives a copy: changing it inside the function changes nothing outside. A parameter written <code>&amp;T</code> is a <em>reference</em> instead – another name for the caller's variable, like <code>T&amp;</code> in C++:</p>
+  <pre><code class="ipp">fn swap(&amp;i32 a, &amp;i32 b) {
+  i32 tmp = a;
+  a = b;               // changes the caller's variable
+  b = tmp;
+}
+
+i32 x = 1;
+i32 y = 2;
+swap(x, y);            // now x is 2 and y is 1 – no &amp; at the call</code></pre>
+  <ul>
+    <li>Inside the function a reference is used like a normal variable, without <code>@</code>.</li>
+    <li>The argument must be something with an address – a variable, a parameter, a field or an array element – of exactly the parameter's type. <code>swap(1, 2)</code> and <code>swap(x + 1, y)</code> are errors.</li>
+    <li>Pointers (<a href="pointers.html">chapter 7</a>) can do the same, but you have to write <code>&amp;x</code> at the call and <code>@a</code> inside.</li>
+  </ul>
+
+  <h2 id="lambdas">Lambdas</h2>
+  <p>A lambda is a function without a name. You write it where a value is expected, with <code>lambda</code> instead of <code>fn</code>. The return type stands between <code>lambda</code> and the parentheses:</p>
+  <pre><code class="ipp">lambda i32 (i32 x) { return x * x; }            // takes an i32, returns an i32
+lambda (&amp;i8 total, i8 step) { total += step; }  // returns nothing</code></pre>
+  <p>A lambda follows the same rules as any function: every parameter has a name, and with a return type it needs a <code>return</code> on every path. It only gets values through its parameters – the local variables of the code around it are not visible inside:</p>
+  <pre><code class="ipp">fn demo() {
+  i32 offset = 5;
+  @fn i32 (i32) f = lambda i32 (i32 v) { return v + offset; };   // error: offset is not visible
+  @fn i32 (i32) g = lambda i32 (i32 v) { return v + 5; };         // fine: only its parameter and a literal
+}</code></pre>
+
+  <h3 id="function-pointers">Function pointers</h3>
+  <p>To store a function in a variable or pass it to another function, you use a <em>function pointer</em>. Its type is <code>@fn</code>, the return type and the parameter types without names. Both a named function (with <code>&amp;</code>) and a lambda fit:</p>
+  <pre><code class="ipp">fn i32 square(i32 x) { return x * x; }
+
+@fn i32 (i32) f = &amp;square;                               // address of a named function
+@fn i32 (i32) g = lambda i32 (i32 x) { return x + 1; };  // a lambda
+
+i32 a = f(3);          // 9 – called directly through the pointer
+i32 b = g(3);          // 4
+f = g;                 // both have the same type
+
+fn i32 applyTwice(@fn i32 (i32) action, i32 value) {
+  return action(action(value));
+}
+
+i32 c = applyTwice(&amp;square, 2);                              // 16
+i32 d = applyTwice(lambda i32 (i32 v) { return v * 10; }, 2); // 200</code></pre>
+  <ul>
+    <li>Return type, number and types of the parameters, and <code>&amp;</code> or not must match exactly. <code>@fn (&amp;i8, i8)</code> is a different type than <code>@fn (i8, i8)</code>.</li>
+    <li>A function name without <code>&amp;</code> is not a value: <code>@fn i32 (i32) f = square;</code> is an error.</li>
+    <li>A function pointer can be <code>null</code>; the null warnings of <a href="pointers.html">chapter 7</a> apply. There is no arithmetic on function pointers.</li>
+    <li>The type is never written <code>lambda …</code>: a function pointer may just as well hold a named function.</li>
+  </ul>
+  <p>Function pointers are how threads are started (<a href="threads.html">chapter 10</a>).</p>
 
   <h2 id="main">The main function</h2>
   <p>Every program starts in a function called <code>main</code>. There are exactly two allowed forms:</p>

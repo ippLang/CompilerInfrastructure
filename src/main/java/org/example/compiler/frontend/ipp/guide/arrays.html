@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arrays · i++ Language Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <a class="brand" href="index.html" aria-label="i++ guide home">i<span>++</span></a>
+    <nav class="chapters" aria-label="Chapters">
+      <a href="basics.html">Basics</a>
+      <a href="literals.html">Literals</a>
+      <a href="types.html">Types</a>
+      <a href="variables.html">Variables and functions</a>
+      <a href="statements.html">Statements</a>
+      <a href="arrays.html" aria-current="page">Arrays</a>
+      <a href="pointers.html">Pointers</a>
+      <a href="classes.html">Classes and with</a>
+      <a href="modules.html">Modules</a>
+      <a href="reference.html">Reference</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="eyebrow">Chapter 6</p>
+  <h1>Arrays</h1>
+  <p class="lede">An array holds several values of the same type, one after the other, numbered from 0.</p>
+
+  <h2>Creating an array</h2>
+  <p>The type of an array is the element type followed by <code>[]</code>. You create an array by listing its elements in braces:</p>
+  <pre><code class="ipp">i32[] primes = { 2, 3, 5, 7, 11 };
+bool[] flags = { true, false, true };
+str[] names = { "Ada", "Grace", "Linus" };</code></pre>
+  <p>The array literal <code>{ … }</code> is the only way to create an array.</p>
+
+  <h2>Reading and writing elements</h2>
+  <p>Square brackets select one element by its index. The first element has the index 0.</p>
+  <pre><code class="ipp">i32 first = primes[0];     // 2
+i32 third = primes[2];     // 5
+primes[1] = 13;            // change an element</code></pre>
+
+  <h2>Length</h2>
+  <p>An array knows how many elements it has. The length is fixed when the array is created and never changes.</p>
+  <pre><code class="ipp">i32 count = primes.length;     // 5
+
+for (i32 i = 0; i &lt; primes.length; i++) {
+  // primes[i] is every element in turn
+}</code></pre>
+
+  <h2>UTF-8 strings are byte arrays</h2>
+  <p>A <code>u8"…"</code> literal (see <a href="literals.html">chapter 2</a>) creates an array of type <code>u8[]</code>. Its length counts bytes, not characters, because one character can take up to four bytes in UTF-8.</p>
+  <pre><code class="ipp">u8[] ascii = u8"abc";      // 61 62 63         length 3
+u8[] text  = u8"äb";       // C3 A4 62         length 3
+u8[] euro  = u8"€";        // E2 82 AC         length 3</code></pre>
+
+  <div class="box">
+    <p class="label">Not decided yet</p>
+    <p>Whether reading <code>primes[99]</code> on a five-element array is checked while the program runs is still an <a href="reference.html#open-questions">open question</a>. Until then, make sure your index is smaller than <code>length</code>.</p>
+  </div>
+
+  <nav class="pager" aria-label="Chapter navigation">
+    <a href="statements.html"><span>Previous</span><strong>5 · Statements and expressions</strong></a>
+    <a class="next" href="pointers.html"><span>Next</span><strong>7 · Pointers</strong></a>
+  </nav>
+</main>
+<footer>i++ language guide · based on the i++ specification, version 1 (draft)</footer>
+<script src="guide.js"></script>
+</body>
+</html>

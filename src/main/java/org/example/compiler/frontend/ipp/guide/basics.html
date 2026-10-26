@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Source files and tokens · i++ Language Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <a class="brand" href="index.html" aria-label="i++ guide home">i<span>++</span></a>
+    <nav class="chapters" aria-label="Chapters">
+      <a href="basics.html" aria-current="page">Basics</a>
+      <a href="literals.html">Literals</a>
+      <a href="types.html">Types</a>
+      <a href="variables.html">Variables and functions</a>
+      <a href="statements.html">Statements</a>
+      <a href="arrays.html">Arrays</a>
+      <a href="pointers.html">Pointers</a>
+      <a href="classes.html">Classes and with</a>
+      <a href="modules.html">Modules</a>
+      <a href="reference.html">Reference</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="eyebrow">Chapter 1</p>
+  <h1>Source files and tokens</h1>
+  <p class="lede">Before the compiler understands a program, it cuts the text into small pieces called tokens: keywords, names, numbers, operators. This chapter describes what those pieces look like.</p>
+
+  <h2>Source files</h2>
+  <ul>
+    <li>i++ source files end in <code>.ipp</code> and are encoded in UTF-8.</li>
+    <li>A line break may be written as <code>\n</code> (Linux, macOS), <code>\r\n</code> (Windows) or <code>\r</code>. All three mean the same.</li>
+    <li>When a line break ends up inside a string value (in a text block or after a line continuation), it always counts as <code>\n</code>, no matter how it was written in the file. A program behaves the same on every operating system.</li>
+  </ul>
+
+  <h2>Whitespace and comments</h2>
+  <p>Spaces, tabs and line breaks separate tokens and have no other meaning. You can format your code however you like.</p>
+  <p>A comment starts with <code>//</code> and runs to the end of the line.</p>
+  <pre><code class="ipp">// This whole line is a comment.
+i32 counter = 0;    // A comment can also follow code.
+i32   other   =   1 ;   // Extra spaces change nothing.</code></pre>
+
+  <h2>Identifiers</h2>
+  <p>Identifiers are the names you choose for variables, functions and classes.</p>
+  <ul>
+    <li>They start with a letter or <code>_</code>.</li>
+    <li>After that, letters, digits and <code>_</code> may follow.</li>
+    <li>Letters include all Unicode letters, so <code>größe</code> is a valid name.</li>
+    <li>Keywords cannot be used as names.</li>
+  </ul>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Name</th><th>Valid?</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td><code>counter</code></td><td class="ok">yes</td><td>letters only</td></tr>
+        <tr><td><code>_tmp2</code></td><td class="ok">yes</td><td>starts with <code>_</code>, digits later are fine</td></tr>
+        <tr><td><code>größe</code></td><td class="ok">yes</td><td>Unicode letters are allowed</td></tr>
+        <tr><td><code>2fast</code></td><td class="no">no</td><td>starts with a digit</td></tr>
+        <tr><td><code>my-name</code></td><td class="no">no</td><td><code>-</code> is the minus operator</td></tr>
+        <tr><td><code>i32</code></td><td class="no">no</td><td>keyword (a type name)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Keywords</h2>
+  <p>These words have a fixed meaning and are reserved:</p>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Group</th><th>Keywords</th></tr></thead>
+      <tbody>
+        <tr><td>Declarations</td><td><code>fn</code> <code>const</code></td></tr>
+        <tr><td>Control flow</td><td><code>if</code> <code>else</code> <code>while</code> <code>for</code> <code>break</code> <code>continue</code> <code>return</code> <code>goto</code></td></tr>
+        <tr><td>Values</td><td><code>true</code> <code>false</code> <code>null</code></td></tr>
+        <tr><td>Classes</td><td><code>class</code> <code>new</code> <code>this</code> <code>with</code> <code>as</code> <code>extends</code> <code>implements</code> <code>interface</code> <code>abstract</code> <code>final</code> <code>override</code> <code>super</code> <code>static</code> <code>unsafe_static</code> <code>instanceof</code> <code>unsafe_cast</code></td></tr>
+        <tr><td>Modules</td><td><code>import</code> <code>export</code> <code>protected</code></td></tr>
+        <tr><td>Types</td><td><code>i8</code> <code>i16</code> <code>i32</code> <code>i64</code> <code>u8</code> <code>u16</code> <code>u32</code> <code>u64</code> <code>f32</code> <code>f64</code> <code>chr</code> <code>bool</code> <code>str</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Because type names are keywords, the compiler always knows that a line starting with <code>i32</code> declares something.</p>
+
+  <h2>Operators and punctuation</h2>
+  <pre><code>+  -  *  /  %  =  +=  -=  *=  /=  ++  --
+== !=  &lt;  &lt;=  &gt;  &gt;=  &amp;&amp;  ||  !  @  &amp;  -&gt;
+(  )  {  }  [  ]  ,  ;  .  :</code></pre>
+  <p>When two readings are possible, the longest one wins: <code>==</code> is one token, not two <code>=</code>, and <code>++</code> is one token, not two <code>+</code>. What each operator does is explained in <a href="statements.html">chapter 5</a>.</p>
+
+  <nav class="pager" aria-label="Chapter navigation">
+    <a href="index.html"><span>Back to</span><strong>Overview</strong></a>
+    <a class="next" href="literals.html"><span>Next</span><strong>2 · Literals</strong></a>
+  </nav>
+</main>
+<footer>i++ language guide · based on the i++ specification, version 1 (draft)</footer>
+<script src="guide.js"></script>
+</body>
+</html>

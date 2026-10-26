@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>i++ Language Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="bar">
+    <a class="brand" href="index.html">i<span>++</span></a>
+    <span class="ver">Language guide · version 1 (draft)</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <p class="eyebrow">Language guide</p>
+    <h1>Learn i++</h1>
+    <p class="lede">i++ is a small, statically typed language with C-like syntax, integer types of explicit size, UTF-16 strings and one feature of its own: the <code>with</code> block. This guide walks through the whole language, one topic per chapter, with examples for every rule.</p>
+  </section>
+
+  <h2>Your first program</h2>
+  <pre><code class="ipp">// Global constant – visible in the whole file
+const i32 LIMIT = 5;
+
+// Return type sits between fn and the name
+fn i64 factorial(i32 n) {
+  i64 result = 1;
+  for (i32 i = 2; i &lt;= n; i++) {
+    result = result * (i64) i;    // no implicit conversion: cast i32 to i64
+  }
+  return result;
+}
+
+// Every program starts here; the return value is the exit code
+fn i64 main() {
+  i64 f = factorial(LIMIT);       // 120
+  if (f &gt; 100) {
+    print("That is a big number");
+  }
+  return 0;
+}</code></pre>
+  <p>A few things you can already see: every variable has a type written in front of it, integer types say how many bits they have (<code>i32</code>, <code>i64</code>), and i++ never converts between number types on its own. You write the cast yourself.</p>
+
+  <h2>Chapters</h2>
+  <p>Read them in order the first time; each chapter only uses what the earlier ones introduced.</p>
+  <ol class="toc">
+    <li><a href="basics.html"><span class="n">1</span><span><strong>Source files and tokens</strong><small>Files, line breaks, comments, identifiers, keywords, operators</small></span></a></li>
+    <li><a href="literals.html"><span class="n">2</span><span><strong>Literals</strong><small>Integers, floating-point numbers, characters, strings, text blocks, escapes</small></span></a></li>
+    <li><a href="types.html"><span class="n">3</span><span><strong>Types and type rules</strong><small>The built-in types, casts, signed versus unsigned, overflow</small></span></a></li>
+    <li><a href="variables.html"><span class="n">4</span><span><strong>Variables, constants and functions</strong><small>Declarations, scope, const, return types</small></span></a></li>
+    <li><a href="statements.html"><span class="n">5</span><span><strong>Statements and expressions</strong><small>Assignments, if, loops, labels and goto, operator precedence, short-circuit</small></span></a></li>
+    <li><a href="arrays.html"><span class="n">6</span><span><strong>Arrays</strong><small>Array literals, indexing, length, u8 strings as byte arrays</small></span></a></li>
+    <li><a href="pointers.html"><span class="n">7</span><span><strong>Pointers</strong><small>Addresses with &amp;, values with @, pointers and arrays, null, -&gt;, the arguments of main</small></span></a></li>
+    <li><a href="classes.html"><span class="n">8</span><span><strong>Classes and the with block</strong><small>Fields, methods, constructors, running code in another object's context</small></span></a></li>
+    <li><a href="modules.html"><span class="n">9</span><span><strong>Modules</strong><small>One file is one module, import, export and protected, packages</small></span></a></li>
+    <li><a href="reference.html"><span class="n">10</span><span><strong>Reference</strong><small>All keywords and operators, built-in functions, open questions</small></span></a></li>
+  </ol>
+
+  <h2>At a glance</h2>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Concept</th><th>Example</th></tr></thead>
+      <tbody>
+        <tr><td>Variable</td><td><code>i32 counter = 0;</code></td></tr>
+        <tr><td>Constant</td><td><code>const f64 PI = 3.14159;</code></td></tr>
+        <tr><td>Function</td><td><code>fn i32 square(i32 x) { return x * x; }</code></td></tr>
+        <tr><td>Entry point</td><td><code>fn i64 main(i64 argc, @u8[] argv) { … }</code></td></tr>
+        <tr><td>Pointer</td><td><code>@i32 p = &amp;counter;  @p = 5;</code></td></tr>
+        <tr><td>Cast</td><td><code>i64 big = (i64) counter;</code></td></tr>
+        <tr><td>Condition</td><td><code>if (x &gt; 0) { … } else { … }</code></td></tr>
+        <tr><td>Loop</td><td><code>for (i32 i = 0; i &lt; 10; i++) { … }</code></td></tr>
+        <tr><td>Label and jump</td><td><code>retry: … goto retry;</code></td></tr>
+        <tr><td>Text</td><td><code>str name = "Ada";</code></td></tr>
+        <tr><td>UTF-8 bytes</td><td><code>u8[] raw = u8"Ada";</code></td></tr>
+        <tr><td>Array</td><td><code>i32[] primes = { 2, 3, 5, 7 };</code></td></tr>
+        <tr><td>Object</td><td><code>Point p = new Point();</code></td></tr>
+        <tr><td>with block</td><td><code>with p(scale) { x = x * scale; }</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>About this version</h2>
+  <p>This guide follows the i++ language specification, version 1. The specification is still a draft. Sections marked <span class="badge">Draft</span> describe features whose details may still change, and the <a href="reference.html#open-questions">open questions</a> list everything that is not decided yet.</p>
+</main>
+
+<footer>i++ language guide · based on the i++ specification, version 1 (draft)</footer>
+<script src="guide.js"></script>
+</body>
+</html>

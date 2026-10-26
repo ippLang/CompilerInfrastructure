@@ -1,0 +1,397 @@
+package org.example.compiler.frontend.ipp;
+
+import static org.example.compiler.frontend.ipp.IppTokenKind.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import org.example.compiler.common.FileSource;
+import org.example.compiler.common.ListDiagnosticReporter;
+import org.example.compiler.frontend.Token;
+import org.example.compiler.frontend.TokenKind;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+/** Checks which tokens the lexer produces, one feature of the language at a time. */
+@Timeout(value = 2, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+public class IppLexerTokenTest {
+
+  private final ListDiagnosticReporter diagnostics = new ListDiagnosticReporter();
+
+  private List<Token> lex(String code) {
+    return new IppLexer().readAllTokens(new FileSource(Path.of("test.ipp"), code), diagnostics);
+  }
+
+  private List<TokenKind> kinds(String code) {
+    return lex(code).stream().map(Token::kind).toList();
+  }
+
+  /** The code must be exactly one token of the given kind, followed by EOF. */
+  private void assertSingleToken(String code, IppTokenKind kind) {
+    List<Token> tokens = lex(code);
+    assertEquals(List.of(kind, EOF), tokens.stream().map(Token::kind).toList(), "kinds of " + code);
+    assertEquals(code, tokens.get(0).lexeme(), "lexeme of " + code);
+    assertNoErrors();
+  }
+
+  private void assertKinds(String code, TokenKind... expected) {
+    assertEquals(List.of(expected), kinds(code), "kinds of " + code);
+    assertNoErrors();
+  }
+
+  private void assertNoErrors() {
+    assertFalse(diagnostics.hasErrors(), () -> "unexpected errors: " + diagnostics.diagnostics());
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Keywords and identifiers (spec 2.2, 2.3)
+  // ---------------------------------------------------------------------------------------------
+
+  @ParameterizedTest(name = "{0} -> {1}")
+  @CsvSource(delimiterString = " -> ", value = {
+      "fn -> FN", "const -> CONST", "return -> RETURN", "if -> IF", "else -> ELSE",
+      "while -> WHILE", "for -> FOR", "break -> BREAK", "continue -> CONTINUE", "goto -> GOTO", "null -> NULL",
+      "true -> TRUE", "false -> FALSE",
+      "class -> CLASS", "new -> NEW", "this -> THIS", "with -> WITH", "as -> AS",
+      "import -> IMPORT", "export -> EXPORT", "protected -> PROTECTED",
+      "extends -> EXTENDS", "implements -> IMPLEMENTS", "interface -> INTERFACE", "abstract -> ABSTRACT",
+      "final -> FINAL", "override -> OVERRIDE", "super -> SUPER",
+      "static -> STATIC", "unsafe_static -> UNSAFE_STATIC", "instanceof -> INSTANCEOF", "unsafe_cast -> UNSAFE_CAST",
+      "i8 -> I8", "i16 -> I16", "i32 -> I32", "i64 -> I64",
+      "u8 -> U8", "u16 -> U16", "u32 -> U32", "u64 -> U64",
+      "f32 -> F32", "f64 -> F64", "chr -> CHR", "bool -> BOOL", "str -> STR"
+  })
+  public void keyword(String code, IppTokenKind kind) {
+    assertSingleToken(code, kind);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {
+      "counter", "_tmp2", "_", "größe", "CamelCase",
+      "iffy", "i32value", "u8value", "u8copy", "format", "classic", "newer", "within", "asset", "gotoX", "nullable",
+      "important", "exports", "protect", "superb", "finally", "overrides", "abstraction", "extend",
+      "statics", "unsafe", "unsafe_casting", "unsafe_", "unsafe_statics", "unsafestatic"
+  })
+  public void identifier(String code) {
+    assertSingleToken(code, IDENT);
+  }
+
+  @Test
+  public void identifierCannotStartWithDigit() {
+    assertKinds("2fast", INT_LITERAL, IDENT, EOF);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Operators and punctuation (spec 2.9)
+  // ---------------------------------------------------------------------------------------------
+
+  @ParameterizedTest(name = "{0} -> {1}")
+  @CsvSource(delimiterString = " -> ", value = {
+      "+ -> PLUS", "- -> MINUS", "* -> STAR", "/ -> SLASH", "% -> PERCENT",
+      "= -> EQUAL", "+= -> PLUS_EQUAL", "-= -> MINUS_EQUAL", "*= -> STAR_EQUAL", "/= -> SLASH_EQUAL",
+      "++ -> PLUS_PLUS", "-- -> MINUS_MINUS",
+      "== -> EQUAL_EQUAL", "!= -> NOT_EQUAL", "< -> LESS", "<= -> LESS_EQUAL", "> -> GREATER", ">= -> GREATER_EQUAL",
+      "&& -> AND_AND", "|| -> OR_OR", "! -> NOT", "@ -> AT", "& -> AMPERSAND", "-> -> ARROW",
+      "( -> LEFT_PAREN", ") -> RIGHT_PAREN", "{ -> LEFT_BRACE", "} -> RIGHT_BRACE",
+      "[ -> LEFT_BRACKET", "] -> RIGHT_BRACKET", "', ' -> COMMA", "; -> SEMICOLON", ". -> DOT", ": -> COLON"
+  })
+  public void operator(String code, IppTokenKind kind) {
+    assertSingleToken(code.strip(), kind);
+  }
+
+  @Test
+  public void longestMatchWins() {
+    assertKinds("a+++b", IDENT, PLUS_PLUS, PLUS, IDENT, EOF);
+    assertKinds("a==b", IDENT, EQUAL_EQUAL, IDENT, EOF);
+    assertKinds("a= =b", IDENT, EQUAL, EQUAL, IDENT, EOF);
+    assertKinds("a<=b", IDENT, LESS_EQUAL, IDENT, EOF);
+    assertKinds("!a", NOT, IDENT, EOF);
+    assertKinds("a-=-b", IDENT, MINUS_EQUAL, MINUS, IDENT, EOF);
+    assertKinds("a&&!b", IDENT, AND_AND, NOT, IDENT, EOF);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Whitespace and comments (spec 1, 2.1)
+  // ---------------------------------------------------------------------------------------------
+
+  @Test
+  public void whitespaceSeparatesTokens() {
+    assertKinds("i32\tx\n=\n1 ;", I32, IDENT, EQUAL, INT_LITERAL, SEMICOLON, EOF);
+  }
+
+  @Test
+  public void commentIsSkipped() {
+    assertKinds("i32 x; // comment", I32, IDENT, SEMICOLON, EOF);
+    assertKinds("// only a comment", EOF);
+    assertKinds("a // comment\nb", IDENT, IDENT, EOF);
+  }
+
+  @Test
+  public void slashAloneIsDivision() {
+    assertKinds("a / b", IDENT, SLASH, IDENT, EOF);
+    assertKinds("a /= b", IDENT, SLASH_EQUAL, IDENT, EOF);
+  }
+
+  @Test
+  public void windowsLineEndingsAreLineBreaks(@TempDir Path dir) throws IOException {
+    Path file = dir.resolve("crlf.ipp");
+    Files.writeString(file, "i32 x = 1;\r\nx++;\r\n");
+
+    List<Token> tokens = new IppLexer().readAllTokens(FileSource.read(file), diagnostics);
+
+    assertEquals(List.of(I32, IDENT, EQUAL, INT_LITERAL, SEMICOLON, IDENT, PLUS_PLUS, SEMICOLON, EOF),
+        tokens.stream().map(Token::kind).toList());
+    assertEquals(2, tokens.get(5).span().line(), "x in the second line");
+    assertEquals(1, tokens.get(5).span().column(), "x at the start of the second line");
+    assertNoErrors();
+  }
+
+  @Test
+  public void tokensKnowTheirPosition() {
+    List<Token> tokens = lex("i32 x = 1;\nx++;");
+
+    assertPosition(tokens.get(0), 1, 1);   // i32
+    assertPosition(tokens.get(1), 1, 5);   // x
+    assertPosition(tokens.get(3), 1, 9);   // 1
+    assertPosition(tokens.get(5), 2, 1);   // x
+    assertPosition(tokens.get(6), 2, 2);   // ++
+    assertNoErrors();
+  }
+
+  private static void assertPosition(Token token, int line, int column) {
+    assertEquals(line, token.span().line(), "line of '" + token.lexeme() + "'");
+    assertEquals(column, token.span().column(), "column of '" + token.lexeme() + "'");
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Number literals (spec 2.4, 2.5)
+  // ---------------------------------------------------------------------------------------------
+
+  @ParameterizedTest
+  @ValueSource(strings = {
+      "0", "1234", "0xFF", "0xaBcD", "0b1010", "0o17", "1_000_000", "0xFF_FF", "0b1111_0000", "017",
+      "18446744073709551615"
+  })
+  public void integerLiteral(String code) {
+    assertSingleToken(code, INT_LITERAL);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"3.14", "3.", "0.5", "1.5e10", "2e-3", "1e5", "1_000.5"})
+  public void doubleLiteral(String code) {
+    assertSingleToken(code, DOUBLE_LITERAL);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"3.14f", "1f", "3.f", "1.5e3f"})
+  public void floatLiteral(String code) {
+    assertSingleToken(code, FLOAT_LITERAL);
+  }
+
+  @Test
+  public void negativeNumberIsMinusAndLiteral() {
+    assertKinds("-5", MINUS, INT_LITERAL, EOF);
+  }
+
+  @Test
+  public void memberAccessIsNotANumber() {
+    assertKinds("x.length", IDENT, DOT, IDENT, EOF);
+    assertKinds("a[0].x", IDENT, LEFT_BRACKET, INT_LITERAL, RIGHT_BRACKET, DOT, IDENT, EOF);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Character literals (spec 2.6, 2.8)
+  // ---------------------------------------------------------------------------------------------
+
+  @ParameterizedTest
+  @ValueSource(strings = {"'A'", "'ä'", "' '", "'\"'", "'\\n'", "'\\t'", "'\\r'", "'\\0'", "'\\\\'", "'\\''",
+      "'\\u20AC'"})
+  public void charLiteral(String code) {
+    assertSingleToken(code, CHAR_LITERAL);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // String literals (spec 2.7, 2.8) – more cases in IppLexerTest
+  // ---------------------------------------------------------------------------------------------
+
+  @ParameterizedTest
+  @ValueSource(strings = {"\"\"", "\"abc\"", "\"a\\\"b\"", "\"\\u00E4\"", "\"// no comment\"", "\"😀\""})
+  public void stringLiteral(String code) {
+    assertSingleToken(code, STRING_LITERAL);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"u8\"\"", "u8\"abc\"", "u8\"äb\"", "u8\"\\n\"", "u8\"\"\"\ntext\n\"\"\""})
+  public void u8StringLiteral(String code) {
+    assertSingleToken(code, U8_STRING_LITERAL);
+  }
+
+  @Test
+  public void textBlockIsAStringLiteral() {
+    assertSingleToken("\"\"\"\nline\n\"\"\"", STRING_LITERAL);
+  }
+
+  @Test
+  public void u8AsTypeIsNotAString() {
+    assertKinds("u8[] b = u8\"x\";", U8, LEFT_BRACKET, RIGHT_BRACKET, IDENT, EQUAL, U8_STRING_LITERAL, SEMICOLON, EOF);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Statements and constructs built from several tokens
+  // ---------------------------------------------------------------------------------------------
+
+  @Test
+  public void functionDeclaration() {
+    assertKinds("fn i64 add(i64 a, i64 b) { return a + b; }",
+        FN, I64, IDENT, LEFT_PAREN, I64, IDENT, COMMA, I64, IDENT, RIGHT_PAREN,
+        LEFT_BRACE, RETURN, IDENT, PLUS, IDENT, SEMICOLON, RIGHT_BRACE, EOF);
+  }
+
+  @Test
+  public void constantDeclaration() {
+    assertKinds("const i32 MAX = 100;", CONST, I32, IDENT, EQUAL, INT_LITERAL, SEMICOLON, EOF);
+  }
+
+  @Test
+  public void forLoop() {
+    assertKinds("for (i32 i = 0; i < 10; i++) { }",
+        FOR, LEFT_PAREN, I32, IDENT, EQUAL, INT_LITERAL, SEMICOLON, IDENT, LESS, INT_LITERAL, SEMICOLON,
+        IDENT, PLUS_PLUS, RIGHT_PAREN, LEFT_BRACE, RIGHT_BRACE, EOF);
+  }
+
+  @Test
+  public void cast() {
+    assertKinds("(i64) x", LEFT_PAREN, I64, RIGHT_PAREN, IDENT, EOF);
+  }
+
+  @Test
+  public void labelsAndGoto() {
+    assertKinds("retry:", IDENT, COLON, EOF);
+    assertKinds("goto retry;", GOTO, IDENT, SEMICOLON, EOF);
+    assertKinds("break outer;", BREAK, IDENT, SEMICOLON, EOF);
+    assertKinds("continue outer;", CONTINUE, IDENT, SEMICOLON, EOF);
+  }
+
+  @Test
+  public void arrayLiteralAndIndex() {
+    assertKinds("i32[] a = { 1, 2 };",
+        I32, LEFT_BRACKET, RIGHT_BRACKET, IDENT, EQUAL, LEFT_BRACE, INT_LITERAL, COMMA, INT_LITERAL, RIGHT_BRACE,
+        SEMICOLON, EOF);
+    assertKinds("a[i] = 1;", IDENT, LEFT_BRACKET, IDENT, RIGHT_BRACKET, EQUAL, INT_LITERAL, SEMICOLON, EOF);
+  }
+
+  @Test
+  public void classAndObjects() {
+    assertKinds("class Counter { }", CLASS, IDENT, LEFT_BRACE, RIGHT_BRACE, EOF);
+    assertKinds("Counter c = new Counter();",
+        IDENT, IDENT, EQUAL, NEW, IDENT, LEFT_PAREN, RIGHT_PAREN, SEMICOLON, EOF);
+    assertKinds("this.k();", THIS, DOT, IDENT, LEFT_PAREN, RIGHT_PAREN, SEMICOLON, EOF);
+  }
+
+  @Test
+  public void pointers() {
+    assertKinds("@i32 p = &x;", AT, I32, IDENT, EQUAL, AMPERSAND, IDENT, SEMICOLON, EOF);
+    assertKinds("@p = 7;", AT, IDENT, EQUAL, INT_LITERAL, SEMICOLON, EOF);
+    assertKinds("@@i32 pp = &p;", AT, AT, I32, IDENT, EQUAL, AMPERSAND, IDENT, SEMICOLON, EOF);
+    assertKinds("@(i32[]) a;", AT, LEFT_PAREN, I32, LEFT_BRACKET, RIGHT_BRACKET, RIGHT_PAREN, IDENT, SEMICOLON, EOF);
+  }
+
+  @Test
+  public void pointerArithmeticAndNull() {
+    assertKinds("@(p + 1)", AT, LEFT_PAREN, IDENT, PLUS, INT_LITERAL, RIGHT_PAREN, EOF);
+    assertKinds("p[i] = 1;", IDENT, LEFT_BRACKET, IDENT, RIGHT_BRACKET, EQUAL, INT_LITERAL, SEMICOLON, EOF);
+    assertKinds("i64 d = q - &a[0];",
+        I64, IDENT, EQUAL, IDENT, MINUS, AMPERSAND, IDENT, LEFT_BRACKET, INT_LITERAL, RIGHT_BRACKET, SEMICOLON, EOF);
+    assertKinds("@i32 p = null;", AT, I32, IDENT, EQUAL, NULL, SEMICOLON, EOF);
+    assertKinds("p != null", IDENT, NOT_EQUAL, NULL, EOF);
+  }
+
+  @Test
+  public void arrow() {
+    assertKinds("p->value", IDENT, ARROW, IDENT, EOF);
+    assertKinds("n->next->value", IDENT, ARROW, IDENT, ARROW, IDENT, EOF);
+    assertKinds("p->k();", IDENT, ARROW, IDENT, LEFT_PAREN, RIGHT_PAREN, SEMICOLON, EOF);
+    assertKinds("a[1]->x", IDENT, LEFT_BRACKET, INT_LITERAL, RIGHT_BRACKET, ARROW, IDENT, EOF);
+  }
+
+  @Test
+  public void arrowVersusMinusAndGreater() {
+    assertKinds("x-->0", IDENT, MINUS_MINUS, GREATER, INT_LITERAL, EOF);   // "--" wins, no arrow
+    assertKinds("a - >b", IDENT, MINUS, GREATER, IDENT, EOF);              // a space separates them
+    assertKinds("a-=b", IDENT, MINUS_EQUAL, IDENT, EOF);
+    assertKinds("a->b", IDENT, ARROW, IDENT, EOF);
+  }
+
+  @Test
+  public void ampersandNextToAndAnd() {
+    assertKinds("a && &b", IDENT, AND_AND, AMPERSAND, IDENT, EOF);
+    assertKinds("&&&b", AND_AND, AMPERSAND, IDENT, EOF);
+  }
+
+  @Test
+  public void mainSignature() {
+    assertKinds("fn i64 main(i64 argc, @u8[] argv)",
+        FN, I64, IDENT, LEFT_PAREN, I64, IDENT, COMMA, AT, U8, LEFT_BRACKET, RIGHT_BRACKET, IDENT, RIGHT_PAREN, EOF);
+  }
+
+  @Test
+  public void modules() {
+    assertKinds("import std.text;", IMPORT, IDENT, DOT, IDENT, SEMICOLON, EOF);
+    assertKinds("import geometry.point as gp;", IMPORT, IDENT, DOT, IDENT, AS, IDENT, SEMICOLON, EOF);
+    assertKinds("export fn i32 area() { }", EXPORT, FN, I32, IDENT, LEFT_PAREN, RIGHT_PAREN, LEFT_BRACE, RIGHT_BRACE, EOF);
+    assertKinds("protected const i32 LIMIT = 1;", PROTECTED, CONST, I32, IDENT, EQUAL, INT_LITERAL, SEMICOLON, EOF);
+    assertKinds("export class Point { }", EXPORT, CLASS, IDENT, LEFT_BRACE, RIGHT_BRACE, EOF);
+    assertKinds("text.fromUtf8(argv[1])",
+        IDENT, DOT, IDENT, LEFT_PAREN, IDENT, LEFT_BRACKET, INT_LITERAL, RIGHT_BRACKET, RIGHT_PAREN, EOF);
+  }
+
+  @Test
+  public void inheritance() {
+    assertKinds("export abstract class Circle extends shape.Shape implements Drawable, Sized { }",
+        EXPORT, ABSTRACT, CLASS, IDENT, EXTENDS, IDENT, DOT, IDENT, IMPLEMENTS, IDENT, COMMA, IDENT,
+        LEFT_BRACE, RIGHT_BRACE, EOF);
+    assertKinds("override fn f64 area() { }",
+        OVERRIDE, FN, F64, IDENT, LEFT_PAREN, RIGHT_PAREN, LEFT_BRACE, RIGHT_BRACE, EOF);
+    assertKinds("abstract fn f64 area();", ABSTRACT, FN, F64, IDENT, LEFT_PAREN, RIGHT_PAREN, SEMICOLON, EOF);
+    assertKinds("super(r);", SUPER, LEFT_PAREN, IDENT, RIGHT_PAREN, SEMICOLON, EOF);
+    assertKinds("super.describe()", SUPER, DOT, IDENT, LEFT_PAREN, RIGHT_PAREN, EOF);
+    assertKinds("interface Drawable { fn draw(); }",
+        INTERFACE, IDENT, LEFT_BRACE, FN, IDENT, LEFT_PAREN, RIGHT_PAREN, SEMICOLON, RIGHT_BRACE, EOF);
+  }
+
+  @Test
+  public void staticMembersAndCasts() {
+    assertKinds("static i32 total = 0;", STATIC, I32, IDENT, EQUAL, INT_LITERAL, SEMICOLON, EOF);
+    assertKinds("Counter.total", IDENT, DOT, IDENT, EOF);
+    assertKinds("s instanceof Circle", IDENT, INSTANCEOF, IDENT, EOF);
+    assertKinds("unsafe_cast<Circle>(s)", UNSAFE_CAST, LESS, IDENT, GREATER, LEFT_PAREN, IDENT, RIGHT_PAREN, EOF);
+    assertKinds("unsafe_cast<shape.Circle>(s)",
+        UNSAFE_CAST, LESS, IDENT, DOT, IDENT, GREATER, LEFT_PAREN, IDENT, RIGHT_PAREN, EOF);
+  }
+
+  @Test
+  public void unsafeStatic() {
+    assertKinds("unsafe_static Log out = Log.open();",
+        UNSAFE_STATIC, IDENT, IDENT, EQUAL, IDENT, DOT, IDENT, LEFT_PAREN, RIGHT_PAREN, SEMICOLON, EOF);
+    assertKinds("unsafe_static(Config, util.Log) Registry r",
+        UNSAFE_STATIC, LEFT_PAREN, IDENT, COMMA, IDENT, DOT, IDENT, RIGHT_PAREN, IDENT, IDENT, EOF);
+    assertKinds("export unsafe_static(Config) Registry r",
+        EXPORT, UNSAFE_STATIC, LEFT_PAREN, IDENT, RIGHT_PAREN, IDENT, IDENT, EOF);
+  }
+
+  @Test
+  public void withBlock() {
+    assertKinds("with n(k as outerK, getStart(5) as start) { }",
+        WITH, IDENT, LEFT_PAREN, IDENT, AS, IDENT, COMMA,
+        IDENT, LEFT_PAREN, INT_LITERAL, RIGHT_PAREN, AS, IDENT, RIGHT_PAREN, LEFT_BRACE, RIGHT_BRACE, EOF);
+    assertKinds("with n { }", WITH, IDENT, LEFT_BRACE, RIGHT_BRACE, EOF);
+  }
+}

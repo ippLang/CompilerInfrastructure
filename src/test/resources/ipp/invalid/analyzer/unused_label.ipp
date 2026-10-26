@@ -1,0 +1,6 @@
+// A label that is never used is a warning, not an error (spec 6.x).
+fn f() {
+// expect-warning
+unused:
+  print("label is never used");
+}

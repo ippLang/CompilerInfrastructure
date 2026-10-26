@@ -1,0 +1,225 @@
+package org.example.compiler.frontend.ipp;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.fail;
+
+import java.io.IOException;
+import java.net.URISyntaxException;
+import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import org.example.compiler.common.CompilationContext;
+import org.example.compiler.common.CompilerOptions;
+import org.example.compiler.common.Diagnostic;
+import org.example.compiler.common.Diagnostic.Severity;
+import org.example.compiler.common.DiagnosticReporter;
+import org.example.compiler.common.FileSource;
+import org.example.compiler.common.ListDiagnosticReporter;
+import org.example.compiler.frontend.TokenStream;
+import org.example.compiler.frontend.ipp.ast.Program;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.DynamicContainer;
+import org.junit.jupiter.api.DynamicNode;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.TestFactory;
+import org.junit.jupiter.api.Timeout;
+
+/**
+ * Runs every {@code .ipp} file under {@code src/test/resources/ipp} through the i++ frontend.
+ *
+ * <ul>
+ *   <li>{@code valid/*.ipp}: one test per phase (lexer, parser, analyzer); no phase may report an error.
+ *   <li>{@code invalid/<phase>/*.ipp}: the earlier phases must succeed, the named phase must report errors
+ *       exactly on the lines marked with {@code // expect-error} (the marker applies to the next line).
+ * </ul>
+ *
+ * <p>A phase that still throws {@code UnsupportedOperationException("TODO: …")} makes its tests skipped instead
+ * of failed. See {@code src/test/resources/ipp/README.md}.
+ */
+@Timeout(value = 5, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+public class IppSourceFileTest {
+
+  private static final String EXPECT_ERROR = "// expect-error";
+  private static final String EXPECT_WARNING = "// expect-warning";
+
+  private enum Phase { LEXER, PARSER, ANALYZER }
+
+  @TestFactory
+  public Stream<DynamicNode> validPrograms() throws IOException {
+    return ippFiles(resourceRoot().resolve("valid")).map(file ->
+        DynamicContainer.dynamicContainer(
+            "valid/" + file.getFileName(),
+            Stream.of(Phase.values()).map(phase ->
+                DynamicTest.dynamicTest(phase.name().toLowerCase(), () -> assertValid(file, phase)))));
+  }
+
+  @TestFactory
+  public Stream<DynamicNode> invalidPrograms() throws IOException {
+    Path invalidRoot = resourceRoot().resolve("invalid");
+    return Stream.of(Phase.values()).map(phase -> {
+      Path folder = invalidRoot.resolve(phase.name().toLowerCase());
+      return DynamicContainer.dynamicContainer(
+          "invalid/" + phase.name().toLowerCase(),
+          ippFiles(folder).map(file ->
+              DynamicTest.dynamicTest(file.getFileName().toString(), () -> assertInvalid(file, phase))));
+    });
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Assertions
+  // ---------------------------------------------------------------------------------------------
+
+  private static void assertValid(Path file, Phase phase) throws IOException {
+    ListDiagnosticReporter diagnostics = runUntil(file, phase);
+    assertNoErrors(diagnostics, file, phase);
+  }
+
+  private static void assertInvalid(Path file, Phase phase) throws IOException {
+    List<String> lines = Files.readAllLines(file);
+    Set<Integer> expectedErrors = markedLines(lines, EXPECT_ERROR);
+    Set<Integer> expectedWarnings = markedLines(lines, EXPECT_WARNING);
+    assertFalse(expectedErrors.isEmpty() && expectedWarnings.isEmpty(),
+        file.getFileName() + " has no // expect-error or // expect-warning marker");
+
+    ListDiagnosticReporter diagnostics = runUntil(file, phase);
+
+    Set<Integer> actualErrors = linesOf(diagnostics, Severity.ERROR);
+    assertEquals(expectedErrors, actualErrors, () -> file.getFileName()
+        + ": expected errors on lines " + expectedErrors + ", got " + describe(diagnostics));
+
+    if (!expectedWarnings.isEmpty()) {
+      Set<Integer> actualWarnings = linesOf(diagnostics, Severity.WARNING);
+      assertEquals(expectedWarnings, actualWarnings, () -> file.getFileName()
+          + ": expected warnings on lines " + expectedWarnings + ", got " + describe(diagnostics));
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Running the frontend phase by phase
+  // ---------------------------------------------------------------------------------------------
+
+  /**
+   * Runs the frontend up to and including {@code last}. If a phase before {@code last} reports errors, the
+   * test is skipped: the failure belongs to that earlier phase and shows up in its own tests.
+   */
+  private static ListDiagnosticReporter runUntil(Path file, Phase last) throws IOException {
+    FileSource source = FileSource.read(file);
+    ListDiagnosticReporter diagnostics = new ListDiagnosticReporter();
+
+    if (last == Phase.LEXER) {
+      new IppLexer().readAllTokens(source, diagnostics);
+      return diagnostics;
+    }
+
+    TokenStream tokens = new IppLexer().open(source, diagnostics);
+    skipIfErrors(diagnostics, Phase.LEXER);
+    Program program = unlessNotImplemented("parser", () -> new IppParser().parse(tokens, diagnostics));
+    if (last == Phase.PARSER) {
+      return diagnostics;
+    }
+    skipIfErrors(diagnostics, Phase.PARSER);
+
+    unlessNotImplemented("analyzer", () -> new IppAnalyzer().analyze(program, new TestContext(diagnostics)));
+    return diagnostics;
+  }
+
+  private static void skipIfErrors(ListDiagnosticReporter diagnostics, Phase phase) {
+    if (diagnostics.hasErrors()) {
+      Assumptions.abort("the " + phase.name().toLowerCase() + " reports errors, see its tests:"
+          + describe(diagnostics));
+    }
+  }
+
+  /** Runs a phase; if it is still a stub ("TODO: …"), the test is reported as skipped. */
+  private static <T> T unlessNotImplemented(String phase, Supplier<T> run) {
+    try {
+      return run.get();
+    } catch (UnsupportedOperationException e) {
+      if (e.getMessage() != null && e.getMessage().startsWith("TODO")) {
+        return Assumptions.abort(phase + " is not implemented yet");
+      }
+      throw e;
+    }
+  }
+
+  private static void assertNoErrors(ListDiagnosticReporter diagnostics, Path file, Phase phase) {
+    if (diagnostics.hasErrors()) {
+      fail(file.getFileName() + ": unexpected errors up to the " + phase.name().toLowerCase()
+          + ": " + describe(diagnostics));
+    }
+  }
+
+  /** Minimal context for the analyzer; there are no compiler options in these tests. */
+  private record TestContext(DiagnosticReporter diagnostics) implements CompilationContext {
+    @Override
+    public CompilerOptions options() {
+      return null;
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Helpers
+  // ---------------------------------------------------------------------------------------------
+
+  /** Lines (1-based) that directly follow a marker comment. */
+  private static Set<Integer> markedLines(List<String> lines, String marker) {
+    Set<Integer> result = new TreeSet<>();
+    for (int i = 0; i < lines.size(); i++) {
+      if (lines.get(i).strip().startsWith(marker)) {
+        result.add(i + 2);
+      }
+    }
+    return result;
+  }
+
+  private static Set<Integer> linesOf(ListDiagnosticReporter diagnostics, Severity severity) {
+    return diagnostics.diagnostics(severity).stream()
+        .map(d -> d.span() == null ? 0 : d.span().line())
+        .collect(Collectors.toCollection(TreeSet::new));
+  }
+
+  private static String describe(ListDiagnosticReporter diagnostics) {
+    if (diagnostics.diagnostics().isEmpty()) {
+      return "no diagnostics";
+    }
+    return diagnostics.diagnostics().stream()
+        .map(IppSourceFileTest::describe)
+        .collect(Collectors.joining("\n  ", "\n  ", ""));
+  }
+
+  private static String describe(Diagnostic d) {
+    String line = d.span() == null ? "?" : String.valueOf(d.span().line());
+    return "line " + line + " " + d.severity().name().toLowerCase() + ": " + d.message();
+  }
+
+  private static Path resourceRoot() {
+    URL url = IppSourceFileTest.class.getResource("/ipp");
+    if (url == null) {
+      throw new IllegalStateException("src/test/resources/ipp not found on the test classpath");
+    }
+    try {
+      return Path.of(url.toURI());
+    } catch (URISyntaxException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
+  private static Stream<Path> ippFiles(Path folder) {
+    if (!Files.isDirectory(folder)) {
+      return Stream.empty();
+    }
+    try (Stream<Path> files = Files.list(folder)) {
+      return files.filter(p -> p.getFileName().toString().endsWith(".ipp")).sorted().toList().stream();
+    } catch (IOException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+}

@@ -2,6 +2,7 @@ package org.example.compiler.frontend.ipp;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.IOException;
@@ -9,6 +10,7 @@ import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -30,7 +32,7 @@ import org.junit.jupiter.api.DynamicContainer;
 import org.junit.jupiter.api.DynamicNode;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
-import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.function.Executable;
 
 /**
  * Runs every {@code .ipp} file under {@code src/test/resources/ipp} through the i++ frontend.
@@ -44,11 +46,17 @@ import org.junit.jupiter.api.Timeout;
  * <p>A phase that still throws {@code UnsupportedOperationException("TODO: …")} makes its tests skipped instead
  * of failed. See {@code src/test/resources/ipp/README.md}.
  */
-@Timeout(value = 5, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 public class IppSourceFileTest {
 
   private static final String EXPECT_ERROR = "// expect-error";
   private static final String EXPECT_WARNING = "// expect-warning";
+
+  /**
+   * {@code @Timeout} on the class would only limit the factory methods, not the dynamic tests they create.
+   * Each dynamic test therefore runs through {@link #withTimeout}, so an endless loop in a phase fails the test
+   * instead of hanging the whole run.
+   */
+  private static final Duration TIMEOUT = Duration.ofSeconds(5);
 
   private enum Phase { LEXER, PARSER, ANALYZER }
 
@@ -58,7 +66,7 @@ public class IppSourceFileTest {
         DynamicContainer.dynamicContainer(
             "valid/" + file.getFileName(),
             Stream.of(Phase.values()).map(phase ->
-                DynamicTest.dynamicTest(phase.name().toLowerCase(), () -> assertValid(file, phase)))));
+                DynamicTest.dynamicTest(phase.name().toLowerCase(), withTimeout(() -> assertValid(file, phase))))));
   }
 
   @TestFactory
@@ -69,8 +77,13 @@ public class IppSourceFileTest {
       return DynamicContainer.dynamicContainer(
           "invalid/" + phase.name().toLowerCase(),
           ippFiles(folder).map(file ->
-              DynamicTest.dynamicTest(file.getFileName().toString(), () -> assertInvalid(file, phase))));
+              DynamicTest.dynamicTest(file.getFileName().toString(), withTimeout(() -> assertInvalid(file, phase)))));
     });
+  }
+
+  private static Executable withTimeout(Executable test) {
+    return () -> assertTimeoutPreemptively(TIMEOUT, test, "did not finish within " + TIMEOUT.toSeconds()
+        + " s – endless loop?");
   }
 
   // ---------------------------------------------------------------------------------------------

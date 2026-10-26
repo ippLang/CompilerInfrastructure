@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Variables, constants and functions · i++ Language Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <a class="brand" href="index.html" aria-label="i++ guide home">i<span>++</span></a>
+    <nav class="chapters" aria-label="Chapters">
+      <a href="basics.html">Basics</a>
+      <a href="literals.html">Literals</a>
+      <a href="types.html">Types</a>
+      <a href="variables.html" aria-current="page">Variables and functions</a>
+      <a href="statements.html">Statements</a>
+      <a href="arrays.html">Arrays</a>
+      <a href="pointers.html">Pointers</a>
+      <a href="classes.html">Classes and with</a>
+      <a href="modules.html">Modules</a>
+      <a href="reference.html">Reference</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="eyebrow">Chapter 4</p>
+  <h1>Variables, constants and functions</h1>
+  <p class="lede">Variables store values, constants store values that never change, and functions bundle code under a name. One function is special: <code>main</code>, where every program starts.</p>
+
+  <h2>Variables</h2>
+  <p>A declaration names the type first, then the variable. A starting value is optional.</p>
+  <pre><code class="ipp">i32 counter = 0;
+f64 value;           // declared without a starting value
+str name = "Ada";</code></pre>
+
+  <h3>Scope</h3>
+  <p>A variable exists from its declaration to the end of the block <code>{ … }</code> it was declared in. Declaring the same name twice in one block is an error.</p>
+  <pre><code class="ipp">fn demo() {
+  i32 a = 1;
+  if (a &gt; 0) {
+    i32 b = 2;       // b exists only inside this if block
+    a = a + b;
+  }
+  // b is no longer visible here
+}</code></pre>
+  <p>The variable of a <code>for</code> head belongs to the loop: <code>for (i32 i = 0; …)</code> makes <code>i</code> visible only inside that loop.</p>
+
+  <h2>Constants</h2>
+  <p>A constant gets its value once and can never be changed. It must get a value right away.</p>
+  <pre><code class="ipp">const i32 MAX = 100;
+const i32 DOUBLE_MAX = MAX * 2;    // ok: computed from another constant
+
+const i32 MISSING;                  // error: needs a value</code></pre>
+  <p>Changing a constant afterwards is an error, whether with <code>=</code>, <code>+=</code> or <code>++</code>.</p>
+
+  <h3>Global constants</h3>
+  <p>A constant written outside of all functions and classes is global. Every function in the file can use it, including functions written above it.</p>
+  <p>Its value must already be known when the program is compiled. Allowed are literals, other constants, operators and casts. Function calls are not allowed, because they only run when the program runs.</p>
+  <pre><code class="ipp">const f64 PI = 3.14159;
+const f64 TAU = PI * 2.0;          // ok
+const i32 START = compute();       // error: function call in a global constant</code></pre>
+  <p>Constants inside a function (local constants) may use any value, including parameters and function calls. They only promise that the value does not change afterwards.</p>
+  <p>Writing constants in capital letters is a convention, not a rule.</p>
+
+  <h2>Functions</h2>
+  <p>A function starts with <code>fn</code>. If it returns a value, the return type stands between <code>fn</code> and the name. Without a return type the function returns nothing.</p>
+  <pre><code class="ipp">fn sayHello() {                      // returns nothing
+  print("Hello");
+}
+
+fn i32 square(i32 x) {               // returns an i32
+  return x * x;
+}
+
+fn i64 add(i64 a, i64 b) {           // two parameters
+  return a + b;
+}</code></pre>
+  <p>Calling a function looks the same in both cases: <code>sayHello();</code> or <code>i32 nine = square(3);</code>.</p>
+
+  <div class="box mistake">
+    <p class="label">Common mistake</p>
+    <p>A function with a return type needs a <code>return</code> with a value on every path through its code.</p>
+    <pre><code class="ipp">fn i32 sign(i32 x) {
+  if (x &gt; 0) { return 1; }
+  if (x &lt; 0) { return -1; }
+  // error: when x is 0, nothing is returned
+}</code></pre>
+  </div>
+  <p>A function without a return type may use <code>return;</code> (without a value) to stop early.</p>
+
+  <h2 id="main">The main function</h2>
+  <p>Every program starts in a function called <code>main</code>. There are exactly two allowed forms:</p>
+  <pre><code class="ipp">fn i64 main() {
+  return 0;
+}
+
+fn i64 main(i64 argc, @u8[] argv) {
+  return 0;
+}</code></pre>
+  <ul>
+    <li>A program has exactly one <code>main</code>. A file without <code>main</code> is fine: it can be part of a larger program.</li>
+    <li>Any other signature, for example <code>fn main()</code> without a return type or <code>fn i32 main()</code>, is an error.</li>
+  </ul>
+
+  <h3>The exit code</h3>
+  <p>The return value of <code>main</code> is handed to the operating system as the program's exit code, exactly as in C++. <code>0</code> means success, anything else signals an error.</p>
+  <ul>
+    <li>On Linux and macOS only the lowest 8 bits reach the caller: <code>256</code> arrives as <code>0</code>, <code>-1</code> as <code>255</code>. Use values from 0 to 255.</li>
+    <li>On Windows the lowest 32 bits are kept.</li>
+    <li>As in C++, <code>main</code> is the one function that may end without <code>return</code>. Reaching its end is the same as <code>return 0;</code>.</li>
+  </ul>
+
+  <h3>The arguments</h3>
+  <p>The arguments follow the rules of C. <code>u8</code> plays the role of C's <code>char</code>: <code>@u8[] argv</code> is i++ for <code>char *argv[]</code>.</p>
+  <ul>
+    <li><code>argc</code> is the number of arguments, including the program name.</li>
+    <li><code>argv[0]</code> is the name of the program. It may be empty.</li>
+    <li><code>argv[1]</code> to <code>argv[argc - 1]</code> are the arguments. Each points to the first byte of a sequence of bytes that ends with a <code>0</code> byte.</li>
+    <li><code>argv[argc]</code> is <code>null</code>, so <code>argv.length</code> is <code>argc + 1</code>.</li>
+    <li>On Linux and macOS the bytes arrive exactly as the operating system delivers them, usually UTF-8. Nothing is converted or checked.</li>
+    <li>On Windows the operating system delivers UTF-16; it is converted to UTF-8 before <code>main</code> starts. Nothing is lost in this conversion.</li>
+  </ul>
+  <p>How to read the arguments byte by byte is shown in <a href="pointers.html">chapter 7</a>. To work with an argument as text, decode the UTF-8 bytes yourself.</p>
+
+  <nav class="pager" aria-label="Chapter navigation">
+    <a href="types.html"><span>Previous</span><strong>3 · Types and type rules</strong></a>
+    <a class="next" href="statements.html"><span>Next</span><strong>5 · Statements and expressions</strong></a>
+  </nav>
+</main>
+<footer>i++ language guide · based on the i++ specification, version 1 (draft)</footer>
+<script src="guide.js"></script>
+</body>
+</html>

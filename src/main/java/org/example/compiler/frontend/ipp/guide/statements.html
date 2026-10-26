@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Statements and expressions · i++ Language Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <a class="brand" href="index.html" aria-label="i++ guide home">i<span>++</span></a>
+    <nav class="chapters" aria-label="Chapters">
+      <a href="basics.html">Basics</a>
+      <a href="literals.html">Literals</a>
+      <a href="types.html">Types</a>
+      <a href="variables.html">Variables and functions</a>
+      <a href="statements.html" aria-current="page">Statements</a>
+      <a href="arrays.html">Arrays</a>
+      <a href="pointers.html">Pointers</a>
+      <a href="classes.html">Classes and with</a>
+      <a href="modules.html">Modules</a>
+      <a href="reference.html">Reference</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="eyebrow">Chapter 5</p>
+  <h1>Statements and expressions</h1>
+  <p class="lede">Statements are the steps a program executes: assignments, conditions, loops and jumps. Expressions compute values inside them, like <code>a + b * 2</code>.</p>
+
+  <h2>Changing variables</h2>
+  <pre><code class="ipp">x = 5;       // assign
+x += 2;      // same as x = x + 2   (also -=, *=, /=)
+x++;         // same as x = x + 1
+x--;         // same as x = x - 1</code></pre>
+  <p>These are statements of their own. They cannot be used inside an expression.</p>
+  <div class="box mistake">
+    <p class="label">Not allowed</p>
+    <pre><code class="ipp">a = b++ + c;      // error: ++ inside an expression
+if (x = 5) { … }  // error: = is not an expression (and the condition must be bool)</code></pre>
+    <p>Write the steps one after the other instead: <code>a = b + c;</code> then <code>b++;</code>. Code like this is easier to read, and the classic mix-up of <code>=</code> and <code>==</code> in a condition cannot happen.</p>
+  </div>
+
+  <h2>if and else</h2>
+  <pre><code class="ipp">if (temperature &lt; 0) {
+  print("freezing");
+} else if (temperature &lt; 20) {
+  print("cool");
+} else {
+  print("warm");
+}</code></pre>
+  <p>The condition must be a <code>bool</code>, and the braces are always required.</p>
+
+  <h2>Loops</h2>
+  <h3>while</h3>
+  <p>Repeats as long as the condition is true. The condition is checked before each round.</p>
+  <pre><code class="ipp">i32 n = 10;
+while (n &gt; 0) {
+  n = n / 2;
+}</code></pre>
+
+  <h3>for</h3>
+  <p>The head has three parts, separated by <code>;</code>: a start, a condition and a step. Each part may be left empty.</p>
+  <pre><code class="ipp">for (i32 i = 0; i &lt; 10; i++) {
+  // runs for i = 0, 1, …, 9
+}</code></pre>
+
+  <h3>break and continue</h3>
+  <pre><code class="ipp">for (i32 i = 0; i &lt; 100; i++) {
+  if (i % 2 == 0) { continue; }   // skip the rest of this round
+  if (i &gt; 50) { break; }          // leave the loop completely
+}</code></pre>
+
+  <h2>return</h2>
+  <p><code>return value;</code> ends the function and hands back a value; <code>return;</code> ends a function without a return type. See <a href="variables.html">chapter 4</a>.</p>
+
+  <h2>Labels and goto</h2>
+  <p>A label marks a position in a function: a name followed by a colon. <code>goto</code> continues the program at that position.</p>
+  <pre><code class="ipp">retry:
+  attempts++;
+  if (!connect()) {
+    goto retry;
+  }</code></pre>
+
+  <h3>Labels</h3>
+  <ul>
+    <li>A label stands in front of a statement or at the end of a block.</li>
+    <li>It is visible in the whole function, before and after its position.</li>
+    <li>Each label name may appear only once per function.</li>
+    <li>Labels have their own names: a label may be called like a variable without a conflict.</li>
+    <li>A label that is never used produces a warning.</li>
+  </ul>
+
+  <h3>Where goto may jump</h3>
+  <p>A <code>goto</code> can jump anywhere in the same function, with one important exception: it must not skip a variable or constant declaration and land where that variable is still valid. The variable would have no value there.</p>
+  <pre><code class="ipp">goto skip;
+i32 x = 1;
+skip:
+x++;              // error: the jump to skip bypasses the declaration of x</code></pre>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Jump</th><th>Allowed?</th></tr></thead>
+      <tbody>
+        <tr><td>backwards, for example to <code>retry:</code></td><td class="ok">yes</td></tr>
+        <tr><td>forward, out of a loop or an <code>if</code></td><td class="ok">yes</td></tr>
+        <tr><td>into a <code>while</code> body, with no declaration in between</td><td class="ok">yes</td></tr>
+        <tr><td>into a <code>for</code> body</td><td class="no">no – the loop variable in the head would be skipped</td></tr>
+        <tr><td>past <code>i32 x = 1;</code> to a place where <code>x</code> is still valid</td><td class="no">no</td></tr>
+        <tr><td>out of a <code>with</code> block</td><td class="ok">yes</td></tr>
+        <tr><td>into a <code>with</code> block</td><td class="no">no – the context would not be set up</td></tr>
+        <tr><td>into another function</td><td class="no">no</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>A <code>goto</code> to a label that does not exist is an error.</p>
+
+  <h3>Labeled break and continue</h3>
+  <p>A plain <code>break</code> or <code>continue</code> only affects the innermost loop. To leave or continue an outer loop from inside a nested one, put a label in front of the outer loop and name it:</p>
+  <pre><code class="ipp">bool found = false;
+
+outer:
+for (i32 i = 0; i &lt; a.length; i++) {
+  for (i32 j = 0; j &lt; b.length; j++) {
+    if (b[j] &lt; 0) {
+      continue outer;   // next round of the outer loop
+    }
+    if (a[i] == b[j]) {
+      found = true;
+      break outer;      // leave both loops
+    }
+  }
+}</code></pre>
+  <p>The label must stand directly in front of a loop that encloses the <code>break</code> or <code>continue</code>.</p>
+  <div class="box">
+    <p class="label">When to use which</p>
+    <p>Prefer <code>break outer;</code> and <code>continue outer;</code> for leaving nested loops: the reader sees right away which loop is meant. Keep <code>goto</code> for cases the structured statements cannot express.</p>
+  </div>
+
+  <h2>Operator precedence</h2>
+  <p>When an expression has several operators, the ones higher in this table are applied first. <code>1 + 2 * 3</code> is 7, because <code>*</code> comes before <code>+</code>. Use parentheses to change the order: <code>(1 + 2) * 3</code> is 9.</p>
+  <div class="tbl">
+    <table>
+      <thead><tr><th class="num-col">Level</th><th>Operators</th><th>Example</th></tr></thead>
+      <tbody>
+        <tr><td class="num-col">1</td><td>call, index, member, member through pointer, <code>new</code>, <code>unsafe_cast</code></td><td><code>f()</code> <code>a[i]</code> <code>c.x</code> <code>p-&gt;x</code> <code>new P()</code> <code>unsafe_cast&lt;T&gt;(x)</code></td></tr>
+        <tr><td class="num-col">2</td><td>unary minus, not, cast, dereference, address</td><td><code>-x</code> <code>!done</code> <code>(i64) x</code> <code>@p</code> <code>&amp;x</code></td></tr>
+        <tr><td class="num-col">3</td><td>multiply, divide, remainder</td><td><code>a * b</code> <code>a / b</code> <code>a % b</code></td></tr>
+        <tr><td class="num-col">4</td><td>add, subtract</td><td><code>a + b</code> <code>a - b</code></td></tr>
+        <tr><td class="num-col">5</td><td>compare, type test</td><td><code>a &lt; b</code> <code>a &lt;= b</code> <code>a &gt; b</code> <code>a &gt;= b</code> <code>s instanceof Circle</code></td></tr>
+        <tr><td class="num-col">6</td><td>equal, not equal</td><td><code>a == b</code> <code>a != b</code></td></tr>
+        <tr><td class="num-col">7</td><td>and</td><td><code>a &amp;&amp; b</code></td></tr>
+        <tr><td class="num-col">8</td><td>or</td><td><code>a || b</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Short-circuit evaluation</h2>
+  <p><code>&amp;&amp;</code> and <code>||</code> only evaluate their right side when it can still change the result. This makes checks like the following safe:</p>
+  <pre><code class="ipp">if (i &lt; numbers.length &amp;&amp; numbers[i] &gt; 0) {
+  // numbers[i] is only read when i is a valid index
+}</code></pre>
+  <p>If <code>i &lt; numbers.length</code> is false, the whole condition is already false, and <code>numbers[i]</code> is never touched.</p>
+
+  <nav class="pager" aria-label="Chapter navigation">
+    <a href="variables.html"><span>Previous</span><strong>4 · Variables, constants and functions</strong></a>
+    <a class="next" href="arrays.html"><span>Next</span><strong>6 · Arrays</strong></a>
+  </nav>
+</main>
+<footer>i++ language guide · based on the i++ specification, version 1 (draft)</footer>
+<script src="guide.js"></script>
+</body>
+</html>

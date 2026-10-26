@@ -23,13 +23,15 @@
       <a href="pointers.html">Pointers</a>
       <a href="classes.html">Classes and with</a>
       <a href="modules.html">Modules</a>
+      <a href="threads.html">Threads</a>
+      <a href="preprocessor.html">Preprocessor</a>
       <a href="reference.html" aria-current="page">Reference</a>
     </nav>
   </div>
 </header>
 
 <main class="wrap">
-  <p class="eyebrow">Chapter 10</p>
+  <p class="eyebrow">Chapter 12</p>
   <h1>Reference</h1>
   <p class="lede">Everything in one place for looking things up: keywords, operators, built-in functions and the questions the specification has not answered yet.</p>
 
@@ -66,6 +68,12 @@
         <tr><td><code>import</code></td><td>makes another module available</td><td><a href="modules.html">9</a></td></tr>
         <tr><td><code>export</code></td><td>makes a declaration visible to every module</td><td><a href="modules.html">9</a></td></tr>
         <tr><td><code>protected</code></td><td>makes a declaration visible to the modules of the same package</td><td><a href="modules.html">9</a></td></tr>
+        <tr><td><code>lambda</code></td><td>a function without a name, written as a value</td><td><a href="variables.html#lambdas">4</a></td></tr>
+        <tr><td><code>synchronized</code></td><td>variable whose accesses are locked, or a block that locks variables</td><td><a href="threads.html">10</a></td></tr>
+        <tr><td><code>volatile</code></td><td>variable whose reads and writes are visible to all threads at once</td><td><a href="threads.html">10</a></td></tr>
+        <tr><td><code>DLL_PATH</code></td><td>declares a native library for the linker</td><td><a href="preprocessor.html#native">11</a></td></tr>
+        <tr><td><code>import_from</code></td><td>binds a function of a native library as a static method</td><td><a href="preprocessor.html#native">11</a></td></tr>
+        <tr><td><code>#define</code> <code>#ifdef</code> … <code>#switch-start</code> …</td><td>preprocessor directives</td><td><a href="preprocessor.html">11</a></td></tr>
         <tr><td><code>i8</code> … <code>u64</code></td><td>integer types</td><td><a href="types.html">3</a></td></tr>
         <tr><td><code>f32</code> <code>f64</code></td><td>floating-point types</td><td><a href="types.html">3</a></td></tr>
         <tr><td><code>chr</code> <code>bool</code> <code>str</code></td><td>character, truth value, text</td><td><a href="types.html">3</a></td></tr>
@@ -97,6 +105,9 @@
         <tr><td><code>@p</code></td><td>value <code>p</code> points to, readable and assignable</td><td>pointers</td></tr>
         <tr><td><code>@T</code> (in a type)</td><td>pointer to <code>T</code>; <code>[]</code> binds stronger</td><td>types</td></tr>
         <tr><td><code>p + n</code> <code>p - n</code> <code>p - q</code> <code>p[i]</code></td><td>pointer arithmetic and indexing, as in C</td><td>pointers, integer offsets</td></tr>
+        <tr><td><code>&amp;T</code> (in a parameter)</td><td>reference to the caller's variable (<a href="variables.html#references">chapter 4</a>)</td><td>parameters</td></tr>
+        <tr><td><code>@fn R (P…)</code> (in a type)</td><td>function pointer (<a href="variables.html#function-pointers">chapter 4</a>)</td><td>types</td></tr>
+        <tr><td><code>f(x)</code></td><td>call through a function pointer</td><td>function pointers</td></tr>
       </tbody>
     </table>
   </div>
@@ -115,7 +126,9 @@
   <h2 id="open-questions">Open questions</h2>
   <p>These points are not decided in version 1 of the specification. Code that depends on them may need to change.</p>
   <ol>
-    <li>Threads: how they are started, how shared data is protected (locks, <code>synchronized</code>, atomics) and when one thread sees what another one wrote (memory model). Objects have no common base class, so not every object can serve as a lock as in Java.</li>
+    <li>Threads: the exact API of the standard library (<code>Thread</code>, <code>join</code>, results of a thread), and what an unprotected access from two threads at once means – in Java an unpredictable value, in C++ undefined behaviour.</li>
+    <li>Function pointers to methods, and whether <code>(@f)(3)</code> is allowed besides <code>f(3)</code>.</li>
+    <li>Preprocessor: conditions with expressions such as <code>#if VERSION &gt; 2</code>, and asking for the target information with <code>#ifdef</code>.</li>
     <li>Classes: whether memory is freed automatically (garbage collector) or by hand.</li>
     <li>Arrays: whether an index is checked while the program runs, for example <code>a[99]</code> on a short array.</li>
     <li>Arrays: they can only be created with <code>{ … }</code>, so there is no short way to create, say, 1000 zeros yet.</li>
@@ -124,7 +137,7 @@
   </ol>
 
   <nav class="pager" aria-label="Chapter navigation">
-    <a href="modules.html"><span>Previous</span><strong>9 · Modules</strong></a>
+    <a href="preprocessor.html"><span>Previous</span><strong>11 · Preprocessor and native libraries</strong></a>
     <a class="next" href="index.html"><span>Back to</span><strong>Overview</strong></a>
   </nav>
 </main>

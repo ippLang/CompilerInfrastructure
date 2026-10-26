@@ -24,8 +24,10 @@ fn const return if else while for break continue goto true false null
 class new this with as extends implements interface abstract final override super
 static unsafe_static instanceof unsafe_cast
 import export protected
+synchronized volatile lambda DLL_PATH import_from
 i8 i16 i32 i64 u8 u16 u32 u64 f32 f64 chr bool str
 ```
+Keywords are case-sensitive: `DLL_PATH` is a keyword, `dll_path` an identifier.
 
 ### 2.4 Integer Literals
 | Form    | Example  | Value |
@@ -88,6 +90,15 @@ i8 i16 i32 i64 u8 u16 u32 u64 f32 f64 chr bool str
 (  )  {  }  [  ]  ,  ;  .  :
 ```
 
+### 2.10 Preprocessor Directives
+```
+#define #undef #ifdef #ifndef #else #endif
+#switch-start #case #default #switch-end #error
+```
+- A directive is `#` directly followed by its name (letters and `-`). `# define` and unknown
+  names such as `#foo` are errors.
+- What the directives do is described in section 16.
+
 ## 3. Data Types
 
 | Type                   | Meaning                          | Size         |
@@ -100,6 +111,7 @@ i8 i16 i32 i64 u8 u16 u32 u64 f32 f64 chr bool str
 | `str`                  | UTF-16 text, immutable           | –            |
 | `T[]`                  | fixed-length array (section 8)   | –            |
 | `@T`                   | pointer to `T` (section 9)       | –            |
+| `@fn R (P…)`           | function pointer (section 13)    | –            |
 | class name             | object of a class (section 10)   | –            |
 
 ## 4. Type Rules
@@ -138,8 +150,9 @@ const i32 MAX = 100;            // must be initialized, immutable afterwards
   time: literals, other constants, operators, casts. They are visible in the whole file,
   also above their declaration.
 - Local `const` may use any value; they only promise that the value does not change.
-- At the top level of a file only imports, functions, classes, interfaces and global
-  constants may stand.
+- At the top level of a file only imports, functions, classes, interfaces, global
+  constants and `DLL_PATH` declarations (section 15) may stand.
+- Local variables and fields can be `synchronized` and/or `volatile` (section 14).
 
 ### 5.2 Functions
 ```
@@ -148,6 +161,8 @@ fn i64 factorial(i32 n) { … }           // return type between fn and name
 ```
 - Functions with a return type need a `return` with a value on every path.
 - Functions without a return type may use `return;` to stop early.
+- Parameters are copies. A parameter written `&T` is a reference to the caller's variable
+  (section 13.1).
 
 ### 5.3 The main Function
 Every program starts in `main`. Exactly two forms are allowed:
@@ -203,7 +218,7 @@ with object(…) { … }            // section 11
 
 | Level | Operators                                                                   |
 |-------|-----------------------------------------------------------------------------|
-| 1     | call `f()`, index `a[i]`, member `x.y`, `p->x`, `new`, `unsafe_cast<T>(x)`  |
+| 1     | call `f()`, index `a[i]`, member `x.y`, `p->x`, `new`, `unsafe_cast<T>(x)`, `lambda` |
 | 2     | unary `-` `!`, cast `(T) x`, dereference `@p`, address `&x`                 |
 | 3     | `*` `/` `%`                                                                 |
 | 4     | `+` `-`                                                                     |
@@ -388,10 +403,11 @@ class Registry {
   behaviour is undefined. Casting between unrelated classes is an error even here.
 
 ### 10.8 Modifier Order
-visibility (`protected`, `export`) → `static` or `unsafe_static` →
-`abstract` / `final` / `const` → `override`
+visibility (`protected`, `export`) → `static` or `unsafe_static` → `synchronized` →
+`volatile` → `abstract` / `final` / `const` → `override`
 
-Example: `export final override fn f64 area()`, `export static const i32 MAX = 100;`
+Example: `export final override fn f64 area()`, `export static const i32 MAX = 100;`,
+`protected static synchronized volatile i64 count;`
 
 ## 11. `with` Block
 
@@ -531,20 +547,205 @@ ln.Line l = a.lineTo(new point.Point(3.0, 4.0));
 - A class may extend an exported class of another module, or a `protected` class of a
   module in the same package: `class Square extends shape.Shape { … }`.
 
-## 13. Built-in Functions (Draft)
+## 13. Lambdas and Function Pointers
+
+### 13.1 Reference Parameters
+```
+fn swap(&i32 a, &i32 b) {
+  i32 tmp = a;
+  a = b;
+  b = tmp;
+}
+
+swap(x, y);                     // no & at the call
+```
+- A parameter written `&T` is a reference to the caller's variable, as `T&` in C++. Reading
+  and assigning use its name directly, without `@`.
+- The argument must be something with an address (a variable, parameter, field or array
+  element) of exactly the type `T`. Literals and other expressions are errors.
+- Parameters without `&` are copies.
+
+### 13.2 Lambdas
+```
+lambda i32 (i32 x) { return x * x; }
+lambda (&i8 total, i8 step) { total += step; }
+```
+- A lambda is a function without a name, written where a value is expected. Its return
+  type stands between `lambda` and `(`; without it, the lambda returns nothing.
+- The same rules as for functions apply: every parameter has a name, and a lambda with a
+  return type needs a `return` with a value on every path.
+- A lambda gets values only through its parameters. It cannot see the local variables or
+  `this` of the code around it, only global declarations.
+- The value of a lambda is a function pointer (13.3).
+
+### 13.3 Function Pointers
+```
+fn i32 square(i32 x) { return x * x; }
+
+@fn i32 (i32) f = &square;                               // a named function
+@fn i32 (i32) g = lambda i32 (i32 x) { return x + 1; };  // a lambda
+@fn (&i8, i8) add = lambda (&i8 total, i8 step) { total += step; };
+
+i32 a = f(3);                   // 9
+f = g;                          // same type
+```
+- The type is `@fn`, the return type (if any) and the parameter types without names, with
+  `&` for references.
+- A function pointer is created with `&name` from a named function, or by a lambda. A
+  function name without `&` is not a value.
+- Return type, number and types of the parameters, and reference or copy must match exactly.
+- The function is called directly through the pointer: `f(3)`.
+- `null` fits every function pointer type; the null warnings of 9.4 apply. There is no
+  arithmetic on function pointers.
+
+## 14. Threads and Synchronization
+
+### 14.1 Starting Threads
+Threads are started through the standard library, with a function pointer and the
+arguments for its parameters:
+```
+Thread t = new Thread(lambda (&i32 counter, i32 step) { counter += step; }, total, 5);
+t.join();
+```
+The exact API of the standard library is not specified yet (section 18).
+
+### 14.2 synchronized and volatile Variables
+| Declaration                   | Reading                      | Writing, `++`, `+=`           |
+|-------------------------------|------------------------------|-------------------------------|
+| `i32 x`                       | unprotected                  | unprotected                   |
+| `volatile i32 x`              | visible, without a lock      | visible, without a lock       |
+| `synchronized i32 x`          | under the lock               | under the lock                |
+| `synchronized volatile i32 x` | visible, without a lock      | under the lock                |
+
+- `synchronized` and `volatile` may stand on local variables, fields and static fields;
+  not on functions, methods or constants. When both are used, the order is
+  `synchronized volatile`, each at most once.
+- Every variable has its own lock: a field has one per object, a static field one per class.
+- **synchronized:** every single access takes the lock. `x++` and `x += 1` are one step
+  that no other thread can interrupt.
+- **volatile:** every read sees the latest value written by any thread. Everything a thread
+  wrote before writing a `volatile` variable is visible to another thread once it has read
+  that value. `++` and `+=` are allowed, but they are not one step: another thread can
+  write in between.
+- **synchronized volatile:** reads see the latest value without taking the lock; writes,
+  `++` and `+=` take the lock.
+
+### 14.3 synchronized Blocks
+```
+synchronized (from.balance, to.balance) {
+  if (from.balance >= amount) {
+    from.balance -= amount;
+    to.balance += amount;
+  }
+}
+```
+- A block locks one or more variables: local variables, parameters, fields or static
+  fields of any type, whether they are declared `synchronized` or not. Expressions,
+  literals and functions cannot be locked.
+- It uses the same lock as the automatic locking of a `synchronized` variable.
+- Several variables are always locked in the same order, whatever order they are written
+  in. Two blocks that lock the same variables can therefore never block each other.
+- A thread may lock a variable again that it already holds (reentrant).
+- The locks are released on every way out of the block: its end, `return`, `break`,
+  `continue` and `goto`. A `goto` cannot jump into a `synchronized` block.
+
+## 15. Native Libraries
+```
+DLL_PATH kernel32 = "kernel32.dll";
+
+export class KernelServices {
+  import_from kernel32.CreateThread as protected i64 createThread(…);
+  import_from kernel32.GetTickCount64 as export u64 GetTickCount64();
+}
+
+u64 ticks = KernelServices.GetTickCount64();
+```
+- `DLL_PATH name = "path";` declares a native library (`.dll`, `.so`, `.dylib`). It stands
+  at the top level. The path is relative to the source folder unless it is absolute. The
+  name is only a reference for the linker; it is not a value and cannot be used in
+  expressions. Each name is declared once per module.
+- `import_from library.Symbol as …;` binds the function `Symbol` of the library. It stands
+  inside a class. After `as` follows a complete signature: visibility (optional), return
+  type (optional) and a name with named parameters. There is no body.
+- To keep the original name, write it again after `as`.
+- An imported function is a static method of its class: `KernelServices.GetTickCount64()`.
+- The compiler cannot check that the signature matches the library. A wrong signature is
+  undefined behaviour.
+
+## 16. Preprocessor
+
+### 16.1 Directives
+- A directive is the first token on its line (spaces before it are allowed) and ends at
+  the end of that line.
+- The preprocessor works on tokens, not on text: nothing is replaced inside strings or
+  inside longer names.
+
+### 16.2 Target Information
+The compiler provides the target it compiles for. These are the only names that are
+valid in the whole project; they cannot be defined or undefined.
+
+| Name     | Values                                                     |
+|----------|------------------------------------------------------------|
+| `Target` | `win`, `linux`, `macos`; `unix` matches `linux` and `macos` |
+| `Arch`   | `x86_64`, `aarch64`                                        |
+
+### 16.3 #switch
+```
+#switch-start Target
+#case(win)
+DLL_PATH system = "kernel32.dll";
+#case(unix)
+DLL_PATH system = "libc.so.6";
+#default
+#error "unsupported target"
+#switch-end
+```
+- The first `#case` whose value matches is used; `#default` is used when none matches. All
+  other branches are dropped.
+- An unknown name or value and the same value twice are errors. `#default` is optional.
+
+### 16.4 #define and Conditions
+```
+#define LOGGING                       // a switch for #ifdef
+#define MAX_USERS 100                 // a name replaced by tokens
+#define SQUARE(x) ((x) * (x))         // a macro with parameters
+
+#ifdef LOGGING
+print("area");
+#else
+print("quiet");
+#endif
+```
+- A `#define` is valid from its line to the end of the file. It is **never** visible in
+  other files, also not through `import`.
+- Defining a name that is already defined is an error; `#undef NAME` removes it first.
+- A macro with parameters needs exactly as many arguments as it has parameters. Each
+  argument is inserted wherever its parameter appears, and is evaluated that many times.
+- A macro is not replaced again inside its own replacement.
+- `#ifdef`, `#ifndef`, `#else` and `#endif` can be nested. Each `#else` appears at most
+  once per `#ifdef`/`#ifndef`. A block that is not closed is an error.
+- Dropped branches only need to consist of valid tokens. Names and types are not checked
+  there.
+- `#error "message"` in a branch that is used stops the compilation with that message.
+- An error inside replaced tokens points to where the macro is used and where it is defined.
+
+## 17. Built-in Functions (Draft)
 
 - `print(str text)` – writes to the console.
 
 A standard library will follow later.
 
-## 14. Open Questions
+## 18. Open Questions
 
-1. Threads: how they are started, how shared data is protected (locks, `synchronized`,
-   atomics) and when one thread sees what another one wrote (memory model). Objects have
-   no common base class, so not every object can serve as a lock as in Java.
-2. Classes: is memory freed automatically (garbage collector) or manually?
-3. Arrays: index check at runtime (crash on `a[99]`)?
-4. Arrays: only `{ … }` – so no empty buffer of 1000 elements without writing 1000 zeros?
-5. `3.` as a number conflicts with possible future ranges like `1..10`.
-6. Modules: re-export of another module's declarations, and how the standard library
+1. Threads: the API of the standard library (`Thread`, `join`, results of a thread),
+   and what an unprotected access from two threads at once means (in Java an
+   unpredictable value, in C++ undefined behaviour).
+2. Function pointers to methods, and whether `(@f)(3)` is allowed besides `f(3)`.
+3. Preprocessor: conditions with expressions such as `#if VERSION > 2`, and asking for the
+   target information with `#ifdef`.
+4. Classes: is memory freed automatically (garbage collector) or manually?
+5. Arrays: index check at runtime (crash on `a[99]`)?
+6. Arrays: only `{ … }` – so no empty buffer of 1000 elements without writing 1000 zeros?
+7. `3.` as a number conflicts with possible future ranges like `1..10`.
+8. Modules: re-export of another module's declarations, and how the standard library
    is found.

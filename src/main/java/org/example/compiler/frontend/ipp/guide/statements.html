@@ -23,6 +23,8 @@
       <a href="pointers.html">Pointers</a>
       <a href="classes.html">Classes and with</a>
       <a href="modules.html">Modules</a>
+      <a href="threads.html">Threads</a>
+      <a href="preprocessor.html">Preprocessor</a>
       <a href="reference.html">Reference</a>
     </nav>
   </div>
@@ -113,6 +115,7 @@ x++;              // error: the jump to skip bypasses the declaration of x</code
         <tr><td>past <code>i32 x = 1;</code> to a place where <code>x</code> is still valid</td><td class="no">no</td></tr>
         <tr><td>out of a <code>with</code> block</td><td class="ok">yes</td></tr>
         <tr><td>into a <code>with</code> block</td><td class="no">no – the context would not be set up</td></tr>
+        <tr><td>into a <code>synchronized</code> block</td><td class="no">no – the lock would not be taken</td></tr>
         <tr><td>into another function</td><td class="no">no</td></tr>
       </tbody>
     </table>
@@ -147,7 +150,7 @@ for (i32 i = 0; i &lt; a.length; i++) {
     <table>
       <thead><tr><th class="num-col">Level</th><th>Operators</th><th>Example</th></tr></thead>
       <tbody>
-        <tr><td class="num-col">1</td><td>call, index, member, member through pointer, <code>new</code>, <code>unsafe_cast</code></td><td><code>f()</code> <code>a[i]</code> <code>c.x</code> <code>p-&gt;x</code> <code>new P()</code> <code>unsafe_cast&lt;T&gt;(x)</code></td></tr>
+        <tr><td class="num-col">1</td><td>call, index, member, member through pointer, <code>new</code>, <code>unsafe_cast</code>, lambda</td><td><code>f()</code> <code>a[i]</code> <code>c.x</code> <code>p-&gt;x</code> <code>new P()</code> <code>unsafe_cast&lt;T&gt;(x)</code> <code>lambda (…) { … }</code></td></tr>
         <tr><td class="num-col">2</td><td>unary minus, not, cast, dereference, address</td><td><code>-x</code> <code>!done</code> <code>(i64) x</code> <code>@p</code> <code>&amp;x</code></td></tr>
         <tr><td class="num-col">3</td><td>multiply, divide, remainder</td><td><code>a * b</code> <code>a / b</code> <code>a % b</code></td></tr>
         <tr><td class="num-col">4</td><td>add, subtract</td><td><code>a + b</code> <code>a - b</code></td></tr>

@@ -1,0 +1,23 @@
+// Rules for synchronized and volatile (spec 14).
+class Account {
+  i64 balance;
+// expect-error
+  synchronized fn deposit(i64 amount) { }        // only variables and blocks – no synchronized methods
+// expect-error
+  volatile fn i64 read() { return balance; }
+// expect-error
+  volatile const i32 LIMIT = 10;                 // a constant never changes
+// expect-error
+  volatile synchronized i64 wrongOrder;          // the order is synchronized volatile
+// expect-error
+  synchronized synchronized i64 twice;
+}
+
+fn f(i32 x) {
+// expect-error
+  synchronized (x + 1) { }                       // only variables and fields can be locked
+// expect-error
+  synchronized (42) { }
+// expect-error
+  synchronized (f) { }                           // a function is not a variable
+}

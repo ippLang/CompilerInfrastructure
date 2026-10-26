@@ -4,6 +4,7 @@ import java.util.Set;
 import org.example.compiler.frontend.IrGenerator;
 import org.example.compiler.frontend.Lexer;
 import org.example.compiler.frontend.Parser;
+import org.example.compiler.frontend.Preprocessor;
 import org.example.compiler.frontend.SemanticAnalyzer;
 import org.example.compiler.frontend.StagedFrontend;
 import org.example.compiler.frontend.ipp.ast.Program;
@@ -34,6 +35,11 @@ public final class IppFrontend implements StagedFrontend<Program> {
   @Override
   public Lexer lexer() {
     return new IppLexer();
+  }
+
+  @Override
+  public Preprocessor preprocessor() {
+    return new IppPreprocessor();
   }
 
   @Override

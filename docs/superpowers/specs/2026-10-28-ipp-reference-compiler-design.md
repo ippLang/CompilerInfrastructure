@@ -73,7 +73,8 @@ außen ist `kernel32.dll` von Windows, die das fertige Programm zur Laufzeit lä
 ## 4. Sprachänderungen, die zuerst nachgezogen werden
 
 Die letzte Entwurfsrunde hat Entscheidungen getroffen, die noch nicht in Spec, Tests und Leitfaden stehen.
-Etappe M0 trägt sie nach und stellt die bisherigen Beispiele um:
+Etappe M0 trägt sie nach und stellt die bisherigen Beispiele um. (In allen Tabellen dieses Dokuments steht
+`\|
 
 | Thema | Entscheidung |
 |---|---|
@@ -94,8 +95,34 @@ Etappe M0 trägt sie nach und stellt die bisherigen Beispiele um:
 | `import_from` | auch auf oberster Ebene (dann eine normale Funktion). In einer Klasse ist es eine statische Methode. |
 | `3.` | bleibt erlaubt. |
 
-Neue Schlüsselwörter: `delete ref`. Neue Tokens: `| ^ ~ << ...` und die Zuweisungen. `>>` liefert der Lexer
-als zwei `>`; der Parser setzt zwei direkt benachbarte `>` (laut `SourceSpan`) in Ausdrücken zum Shift zusammen.
+**Neue Schlüsselwörter.** Es sind zwei getrennte Wörter, jedes ein eigenes Token:
+
+| Schlüsselwort | Token-Art | Bedeutung |
+|---|---|---|
+| `delete` | `DELETE` | gibt ein Objekt, ein Heap-Array oder einen `str` frei: `delete x;` |
+| `ref` | `REF` | kennzeichnet beim Aufruf ein Argument, das als Referenz übergeben wird: `swap(ref a, ref b)` |
+
+**Neue Tokens für Operatoren.** Jede Zeile ist genau ein Token; die Zeichen stehen in Backticks, ohne
+Platzhalter:
+
+| Zeichen | Token-Art | Bedeutung |
+|---|---|---|
+| `\|` | `PIPE` | Bit-Oder |
+| `^` | `CARET` | Exklusiv-Oder |
+| `~` | `TILDE` | Bit-Nicht; außerdem vor dem Namen eines Destruktors: `~Counter()` |
+| `<<` | `LESS_LESS` | Shift nach links |
+| `&=` | `AMPERSAND_EQUAL` | `a &= b` |
+| `\|=` | `PIPE_EQUAL` | `a \|= b` |
+| `^=` | `CARET_EQUAL` | `a ^= b` |
+| `<<=` | `LESS_LESS_EQUAL` | `a <<= b` |
+| `...` | `ELLIPSIS` | drei Punkte als **ein** Token, für variable Typlisten: `<A...>`, `A... args`, `work(args...)` |
+
+\|` für das Zeichen `|`, weil Markdown es sonst als Spaltengrenze liest.)
+
+**Shift nach rechts.** Für `>>` und `>>=` gibt es **keine** eigene Token-Art. Der Lexer liefert `>>` als zwei
+Tokens `GREATER GREATER` und `>>=` als `GREATER GREATER_EQUAL`. Der Parser setzt zwei Tokens zu einem Shift
+zusammen, wenn sie laut `SourceSpan` direkt aneinander stehen (ohne Leerzeichen) und ein Ausdruck erwartet
+wird. In einer Typliste wie `Box<Box<i32>>` bleiben es zwei schließende Klammern.
 
 ### 4.1 Vorschläge für Lücken der Spec
 
@@ -220,7 +247,7 @@ Vereinfachen des Kontrollflusses dazu. Dafür werden der Dominatorbaum und eine 
 
 ### 6.7 Backend x86-64 (Windows)
 
-- **Aufrufkonvention Win64:** Argumente in `rcx rdx r8 r9` bzw. `xmm0–3`, 32 Byte Shadow Space, Stack
+- **Aufrufkonvention Win64:** Argumente in den Registern `rcx`, `rdx`, `r8`, `r9` bzw. `xmm0` bis `xmm3`, 32 Byte Shadow Space, Stack
   16-Byte-ausgerichtet, Rückgabe in `rax`/`xmm0`.
 - **Befehlsauswahl:** pro IR-Befehl ein festes Muster, das virtuelle Register benutzt.
 - **Registerzuteilung:** Linear Scan mit Auslagern auf den Stack.
@@ -230,7 +257,7 @@ Vereinfachen des Kontrollflusses dazu. Dafür werden der Dominatorbaum und eine 
 
 ### 6.8 Objektdatei und Linker
 
-- **COFF-Schreiber:** `.text .rdata .data .bss` mit Symbolen und Relokationen (`REL32`, `ADDR64`).
+- **COFF-Schreiber:** die Abschnitte `.text`, `.rdata`, `.data` und `.bss` mit Symbolen und Relokationen (`REL32`, `ADDR64`).
 - **Linker:** Er liest die eigenen COFF-Dateien (Programm und Laufzeit), löst Symbole auf, ordnet die
   Abschnitte an, wendet Relokationen an und baut die **Import-Tabelle** für jede benutzte DLL. Symbole aus
   `DLL_PATH`/`import_from` und die Laufzeit-Importe aus `kernel32.dll` werden dort eingetragen. Import-Libraries
@@ -242,8 +269,9 @@ Vereinfachen des Kontrollflusses dazu. Dafür werden der Dominatorbaum und eine 
 - **Laufzeit-Einstieg** (in i++ geschrieben, mit wenigen eingebauten Hilfsfunktionen des Compilers):
   `GetCommandLineW` → Aufteilen → UTF-8 per `WideCharToMultiByte` → `main(argc, argv)` → `ExitProcess(Ergebnis)`.
 - **Standardbibliothek** in i++, ausgeliefert mit dem Compiler (unter `src/main/resources/std/`, beim Bauen
-  neben das Programm kopiert): `std.text` (UTF-8/UTF-16), `std.thread` (`Thread`), `std.io` (`print` an der
-  Konsole über `WriteConsoleW`, umgeleitet über `WriteFile`). Die Option `--stdlib <Pfad>` ersetzt den Ort.
+  neben das Programm kopiert): `std.text` (UTF-8/UTF-16, Zahl → Text), `std.thread` (die Klasse `Thread`),
+  `std.io` (Schreiben auf Konsole und Fehlerausgabe: an der Konsole über `WriteConsoleW`, umgeleitet über
+  `WriteFile`) und `std.lang` (automatisch sichtbar, siehe unten). Die Option `--stdlib <Pfad>` ersetzt den Ort.
 - `print(str)` und `println(str)` sind gewöhnliche Funktionen aus `std.lang`, das automatisch sichtbar ist
   (siehe 4.1). Sie benutzen `std.io`.
 

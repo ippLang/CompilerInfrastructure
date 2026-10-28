@@ -12,11 +12,15 @@ Stand: 28.10.2026 · Branch: `ipp-reference`
 >
 > **Schreibweise:** *Spec 7* meint Abschnitt 7 von `ipp-Specification.md`. *Entwurf 4* meint Abschnitt 4 des
 > Entwurfs. `…` (ein Zeichen) steht in Beispielen für beliebigen passenden Inhalt, `...` (drei Punkte) ist
-> immer das i++-Token `ELLIPSIS`. In Tabellen steht `\|` für das Zeichen `|`.
+> immer das i++-Token `ELLIPSIS`. In Tabellen steht `\|` für das Zeichen `|`. Die Begriffe *Verweis*,
+> *Referenzparameter*, *Typparameterliste*, *Typargumentliste* und *variable Typliste* sind im Kopf des Entwurfs
+> definiert und bedeuten hier dasselbe.
 >
-> **Herkunft:** Die Fragen F1–F36 stammen aus der Unmissverständlichkeits-Prüfung des Entwurfs. Drei
-> unabhängige Leser haben Stellen gesucht, die man auf mehr als eine Weise verstehen kann. Ein vierter hat die
-> Funde gegengeprüft. K1–K4 sind Bestätigungen zum Ablauf.
+> **Herkunft:** Die Fragen F1–F48 stammen aus der Unmissverständlichkeits-Prüfung des Entwurfs. F1–F36 kommen
+> aus der ersten Runde: Drei unabhängige Leser haben Stellen gesucht, die man auf mehr als eine Weise verstehen
+> kann, ein vierter hat die Funde gegengeprüft. F37–F48 kommen aus der zweiten Runde. Die Nummern sind nach
+> Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
+> Bestätigungen zum Ablauf.
 
 ---
 
@@ -27,12 +31,14 @@ Stand: 28.10.2026 · Branch: `ipp-reference`
 - A: Ja, ohne Rückfrage. **(Empfehlung)**
 - B: Nein, jede Interface-Änderung braucht vorher die Zustimmung des Besitzers.
 
-**K2 – `@@pp` nach der Klammer-Pflicht.** Nach der Regel "hinter Präfix-`&` und Präfix-`@` steht ein einzelner
-Name oder eine Klammer" ist `@@pp` (Zeiger auf Zeiger zweimal dereferenzieren) ein Fehler, man schreibt
+**K2 – `@@pp` nach der Klammer-Pflicht.** Nach der Regel aus Entwurf 4, Zeile *Klammer-Pflicht* ("der Operand
+von Präfix-`&` und Präfix-`@` ist ein einzelner unqualifizierter Name oder eine Klammer") ist `@@pp` (Zeiger auf Zeiger zweimal dereferenzieren) ein Fehler, man schreibt
 `@(@pp)`. Bisher steht `@@pp = 9;` als gültiges Beispiel im Leitfaden (Kapitel 7).
 - A: `@@pp` ist ein Fehler, man schreibt `@(@pp)`. Der Leitfaden wird angepasst. **(Empfehlung, folgt dem
   Wortlaut der Regel)**
-- B: Mehrere `@` hintereinander sind erlaubt (Ausnahme von der Regel).
+- B: Mehrere `@` hintereinander sind erlaubt (Ausnahme von der Regel). Nach dem letzten `@` einer Kette steht
+  ein Operand nach der Regel aus Entwurf 4, Zeile *Klammer-Pflicht*. Eine Kette aus `&` und `@` gemischt
+  (`&@p`, `@&x`) ist ein Fehler.
 
 **K3 – Typ eines Array-Index.** Welche Typen darf `i` in `a[i]` haben?
 - A: jeden Ganzzahltyp (`i8` bis `u64`), wie ein Zeiger-Offset in Spec 9.2. **(Empfehlung)**
@@ -45,6 +51,8 @@ Name oder eine Klammer" ist `@@pp` (Zeiger auf Zeiger zweimal dereferenzieren) e
   kommt. Spätere Etappen dürfen beginnen. **(Empfehlung)**
 - B: Eine Etappe bleibt offen, bis alle ihre Lücken beantwortet und umgesetzt sind. Die nächste beginnt erst
   danach.
+- In beiden Optionen gilt für M0 die Regel aus Entwurf 5 (Spalte *fertig, wenn*): M0 gilt auch mit
+  unbeantworteten Fragen als fertig.
 
 ---
 
@@ -109,15 +117,36 @@ wenn direkt nach dem Punkt ein Buchstabe oder `_` folgt.
 - B: Auch Minimum / −1 und Minimum % −1 sind undefiniertes Verhalten.
 - Bei Gleitkomma gilt in beiden Fällen IEEE 754 (z.B. 1.0 / 0.0 ist +∞).
 
+**F43 – `>>` aus Makros.** (Entwurf 4, *Shift nach rechts*; Spec 16.4) Der Parser setzt zwei `>` zu `>>`
+zusammen, wenn sie laut `SourceSpan` ohne Zeichen dazwischen stehen. Bei Tokens aus einer Makro-Ersetzung zeigt
+ein Token auf zwei Stellen (Spec 16.4): die Stelle in der `#define`-Zeile und die Stelle der Benutzung. Welche
+zählt?
+- A: Zusammengesetzt wird nur, wenn beide `>` aus derselben Quelle stammen und dort ohne Zeichen dazwischen
+  stehen: beide aus dem Quelltext, oder beide aus derselben Stelle einer `#define`-Zeile. `#define SHR >>` und
+  dann `x SHR 2` ist ein Shift. `#define G >` und dann `a G> b` ist kein Shift, sondern ein Fehler.
+  **(Empfehlung)**
+- B: Tokens aus Makros werden nie zusammengesetzt.
+
+**F48 – Cast oder Klammer?** (Spec 7, Rangfolge Stufe 2 aus F1) Der Parser läuft vor der Namensauflösung und
+weiß nicht, ob `a` in `(a) & b`, `(a) - b`, `(f)(3)` ein Typ ist.
+- A: `( Name )` ist ein Cast, wenn `Name` ein eingebauter Typ ist (`i32`, `str` …), oder wenn auf `)` ein Name,
+  ein Literal, `!`, `~` oder `@` folgt. Sonst ist es kein Cast, insbesondere wenn `-`, `&` oder `(` folgt.
+  `Name` darf auch ein qualifizierter Name sein (`(point.Point) x`). Damit sind `(a) & b` Bit-Und, `(a) - b`
+  Subtraktion und `(f)(3)` ein Aufruf. Ein Cast auf eine Klasse oder ein Interface vor `-`, `&` oder `(` wird
+  nie gebraucht: Ein Upcast braucht keinen Cast (Spec 4.1), und ein Downcast ist nur auf eine Variable oder
+  einen Parameter erlaubt (Spec 10.7). Man schreibt also `(K) x` (`K` ist ein Platzhalter für einen
+  Klassennamen). `(K) (x)` ist ein Aufruf und damit ein Fehler. **(Empfehlung, rein syntaktisch)**
+- B: Der Parser fragt eine Tabelle der Typnamen ab, die der `ModuleLoader` vorher einsammelt.
+
 ---
 
-## B – Referenzen, Funktionszeiger, Überladen
+## B – Referenzparameter, Funktionszeiger, Überladen
 
 **F6 – Was hinter `ref` stehen darf.**
 - A: Alles, was Spec 13.1 als Argument erlaubt (Variable, Parameter, Feld, Array-Element), ohne Klammer-Pflicht:
   `ref x`, `ref o.f`, `ref a[i]`. Ein `&T`-Parameter verlangt bei **jedem** Aufruf `ref`, auch über einen
-  Funktionszeiger. `ref` vor einem Argument, dessen Parameter kein `&T` (und keine Typliste, siehe F16) ist,
-  ist ein Fehler. **(Empfehlung)**
+  Funktionszeiger. `ref` vor einem Argument, dessen Parameter kein `&T` (und kein Parameter vom Typ einer
+  variablen Typliste, siehe F16) ist, ist ein Fehler. **(Empfehlung)**
 - B: wie A, aber mit Klammer-Pflicht wie bei `&`: `ref (o.f)`, `ref (a[i])`.
 - C: nur einfache Namen: `ref x`.
 
@@ -182,7 +211,8 @@ Vorschlag für die ausgeschriebene Regel (ohne "wie Java"):
   Weiterreichen. `==`, `!=`, `null`, `delete`, Operatoren und Mitglieder sind Fehler. Mit `T extends K` kommen
   die Mitglieder von `K` sowie `==`, `!=`, `null` und `delete` dazu, mit `implements (I, …)` die Methoden der
   Interfaces. Typargument darf **jeder** Typ sein: Zahltypen, `chr`, `bool`, `str`, Arrays, `@T`, `@fn …`,
-  Klassen, Interfaces. `&T` nur als Element einer Typliste (F16). **(Empfehlung)**
+  Klassen, Interfaces. `&T` nur als Element einer variablen Typliste (F16). `Box<&i32>` ist ein Fehler.
+  **(Empfehlung)**
 - B: Wie A, aber `==` und `!=` sind auch bei uneingeschränktem `T` erlaubt (bei Klassen und `str` vergleichen
   sie Adressen, bei Zahlen Werte).
 
@@ -198,23 +228,24 @@ Vorschlag für die ausgeschriebene Regel (ohne "wie Java"):
   - D: Hat die Variable einen Startwert, darf man die Typargumente weglassen: `Thread t = new Thread(…);`.
     **(Empfehlung)**
 
-**F15 – Felder vom Typ einer Typliste (`A... args`).**
+**F15 – Felder vom Typ einer variablen Typliste (`A... args`).**
 - A: Jede generische Klasse darf ein solches Feld deklarieren. Es kann nur als Ganzes weitergereicht werden
   (`f(args...)`). **(Empfehlung)**
 - B: Nur in Modulen des Pakets `std`. Anderswo ist es ein Fehler.
 
-**F16 – `ref` an eine Typliste.**
-- A: An einen Parameter vom Typ einer Typliste darf jedes Argument mit `ref` übergeben werden, auch im
-  Anwendercode. Das zugehörige Element der Typliste ist dann `&T` (bei `ref total` mit `i32 total` also
-  `&i32`). Beim Weiterreichen mit `args...` wird es als Referenz übergeben und muss zu einem `&T`-Parameter
-  passen. **(Empfehlung)**
-- B: Nur `std.thread.Thread` darf das. Im Anwendercode ist `ref` an eine Typliste ein Fehler.
+**F16 – `ref` an eine variable Typliste.**
+- A: An einen Parameter vom Typ einer variablen Typliste darf jedes Argument mit `ref` übergeben werden, auch
+  im Anwendercode. Das zugehörige Element der variablen Typliste ist dann `&T` (bei `ref total` mit
+  `i32 total` also `&i32`). Beim Weiterreichen mit `args...` wird dieses Element an einen Referenzparameter
+  übergeben und muss deshalb zu einem `&T`-Parameter passen. **(Empfehlung)**
+- B: Nur `Thread` aus der Standardbibliothek darf das (wo `Thread` deklariert ist: F19). Im Anwendercode ist
+  `ref` an eine variable Typliste ein Fehler.
 
 **F17 – Wohin `args...` weitergereicht werden darf.**
-- A: An eine Funktion, einen Konstruktor oder einen Funktionszeiger, dessen Parameterliste mit **derselben**
-  Typliste endet (`fn <A...> work(A... a)` oder `@fn (A...)`). Davor dürfen andere Argumente stehen, dahinter
-  keine: `work(1, args...)` ist erlaubt, `work(args..., 1)` ist ein Fehler. An eine Funktion ohne Typliste ist
-  es ein Fehler. Der Typ `@fn (A...)` kommt in die Spec. **(Empfehlung)**
+- A: An eine Funktion, einen Konstruktor oder einen Funktionszeiger, dessen Parameterliste mit einem Parameter
+  vom Typ **derselben** variablen Typliste endet (`fn <A...> work(A... a)` oder `@fn (A...)`). Davor dürfen
+  andere Argumente stehen, dahinter keine: `work(1, args...)` ist erlaubt, `work(args..., 1)` ist ein Fehler.
+  An eine Funktion ohne variable Typliste ist es ein Fehler. Der Typ `@fn (A...)` kommt in die Spec. **(Empfehlung)**
 - B: Wie A, aber auch an eine nicht generische Funktion, wenn die Typen nach dem Einsetzen passen (dann wird
   erst nach dem Einsetzen geprüft).
 
@@ -237,6 +268,32 @@ Vorschlag für die ausgeschriebene Regel (ohne "wie Java"):
   einer der möglichen Werte. **(Empfehlung)**
 - B: Jeder gleichzeitige Zugriff ohne Lock mit mindestens einem Schreibzugriff ist ein Data Race, auch auf
   `volatile`.
+
+**F39 – Was sperrt `synchronized (a)`, wenn `a` ein Referenzparameter ist?** (Spec 14.3; Entwurf 6.4, *Locks*)
+- A: die Variable des Aufrufers, auf die `a` verweist. Das ist derselbe Lock wie bei `synchronized (x)` im
+  Aufrufer. **(Empfehlung, passt zu `&synchronized i32` aus F7)**
+- B: den Parameter selbst. Das schließt den Aufrufer nicht aus.
+
+**F40 – Überladen und Warnungen in generischen Rümpfen.** (Entwurf 4.1, Zeile *Prüfen generischer Rümpfe*)
+Beispiel: `f(x)` mit `x` vom Typ `T extends K`, dazu die Überladungen `f(K)` und `f(Circle)`.
+- A: Aufrufe im Rumpf werden einmal aufgelöst, mit den Einschränkungen als Typen (`T extends K` zählt als
+  `K`). Eine Kopie ruft immer dieselbe Überladung auf, auch `Box<Circle>` ruft `f(K)`. Warnungen entstehen nur
+  aus dem Rumpf, nicht pro Kopie. **(Empfehlung, passt zu "einmal geprüft")**
+- B: Jede Kopie löst neu auf: `Box<Circle>` ruft `f(Circle)`. Warnungen entstehen pro Kopie.
+
+**F41 – Statische Mitglieder generischer Klassen.** (Entwurf 4, Zeile *Generics*)
+- A: Jede Belegung hat eigene `static`-Felder und eigene `static`-Methoden. Man erreicht beide nur mit
+  vollständigen Typargumenten (`Box<i32>.count`, `Box<i32>.make()`), und `Box.count` ist ein Fehler.
+  **(Empfehlung, folgt der Monomorphisierung)**
+- B: Eine generische Klasse darf keine `static`-Felder haben. `static`-Methoden erreicht man wie in A.
+- C: Alle Belegungen teilen sich die `static`-Felder und `static`-Methoden (`Box.count`, `Box.make()`). Dann
+  darf weder der Typ eines solchen Felds noch die Signatur einer solchen Methode `T` enthalten.
+
+**F42 – Was generisch sein kann.** (Entwurf 4, Zeile *Generics*; Entwurf 4.1, Zeile *Generische Methoden*)
+- A: Klassen (auch `abstract`), Interfaces, Funktionen und Methoden (Entwurf 4.1). Lambdas nicht. Eine Klasse
+  setzt eine bestimmte Belegung eines generischen Interfaces um: `class C implements Comparable<C>`.
+  **(Empfehlung)**
+- B: nur Klassen, Funktionen und Methoden. `interface I<T>` ist ein Fehler.
 
 ---
 
@@ -282,9 +339,10 @@ Vorschlag für die ausgeschriebene Regel (ohne "wie Java"):
   Array-Literale **nur** als Startwert einer Deklaration: `sum({1, 2})`, `r = {1, 2};` und `return u8"abc";`
   sind Fehler. Ein Verweis bekommt ein Array mit eigenem Speicher durch Übergabe als Argument oder durch
   Zuweisung (`i32[] r = s;`). Man darf ihn einem Feld zuweisen oder zurückgeben. Benutzt man ihn, nachdem der
-  Speicher nicht mehr besteht, ist das undefiniertes Verhalten. Gibt eine Funktion direkt einen Verweis auf
-  eigenen lokalen Speicher zurück, warnt der Compiler (wie Spec 9.4, letzter Punkt). Ein Array mit eigenem
-  Speicher steht nie links von `=`. **(Empfehlung)**
+  Speicher nicht mehr besteht, ist das undefiniertes Verhalten. `return s;` mit einem Array mit eigenem
+  Speicher ist ein Fehler (Entwurf 4). Gibt eine Funktion einen Verweis zurück, der in derselben Funktion aus
+  einem lokalen Array mit eigenem Speicher kopiert wurde (`i32[] r = s; return r;`), warnt der Compiler auf der
+  Zeile des `return`. Ein Array mit eigenem Speicher steht nie links von `=`. **(Empfehlung)**
 - B: Ein Literal außerhalb einer Deklaration erzeugt ein vorübergehendes Array mit eigenem Speicher bis zum Ende
   der Anweisung: `sum({1, 2})` ist erlaubt.
 
@@ -305,6 +363,26 @@ Vorschlag für die ausgeschriebene Regel (ohne "wie Java"):
   **(Empfehlung)**
 - B: `delete s;` bei einem Literal tut gar nichts, auch `s` bleibt unverändert.
 
+**F44 – Warnung bei einem Index außerhalb der Länge.** (Spec 9.4; Entwurf 4, Zeile *Arrays allgemein*) Spec 9.4
+warnt bei "an index or offset" außerhalb eines Arrays bekannter Länge und nimmt "one position behind the last
+element" aus, für Index und Offset. Nach Entwurf 4 ist ein Index `a[3]` bei drei Elementen aber undefiniertes
+Verhalten.
+- A: Bei einem Array mit eigenem Speicher und einem Index, der beim Kompilieren feststeht, warnt der Compiler,
+  wenn der Index kleiner als 0 oder größer als `length - 1` ist. Die Ausnahme "eine Position hinter dem letzten
+  Element" gilt nur noch für Zeiger-Offsets (ändert Spec 9.4). Verweise (`T[]`) werden nicht geprüft.
+  **(Empfehlung)**
+- B: wie A, aber auch bei Verweisen, deren Länge durch `new` in derselben Funktion bekannt ist.
+- C: wie A, aber die Ausnahme gilt weiter auch für einen Index, wie Spec 9.4 es heute sagt: `a[3]` bei drei
+  Elementen gibt keine Warnung.
+
+**F47 – Gelten die `null`-Warnungen aus Spec 9.4 auch für Verweise?** (Spec 9.4, 13.3; Entwurf 4, Zeile
+*Array-Verweise*; Entwurf 6.3, Schritt 4) Gemeint sind beide Warnungen aus Spec 9.4: deklariert ohne Wert, und
+benutzt, während der Wert `null` sein kann. Ein *Verweis* ist ein Wert vom Typ einer Klasse, eines Interfaces,
+`T[]` oder `str`.
+- A: Nein. Sie gelten nur für `@T` und `@fn` (Spec 9.4, 13.3). Ein Zugriff über `null` bei Objekten, Arrays und
+  `str` ist undefiniertes Verhalten ohne Warnung. **(Empfehlung)**
+- B: Ja, beide Warnungen gelten auch für Verweise, außer bei Feldern.
+
 ---
 
 ## E – Module, Standardbibliothek, Präprozessor, Laufzeit
@@ -319,7 +397,8 @@ Vorschlag für die ausgeschriebene Regel (ohne "wie Java"):
 **F30 – Was "`std` ist reserviert" genau heißt.**
 - A: `std` ist kein Schlüsselwort und als Name einer Variable, eines Feldes oder einer Funktion erlaubt. Ein
   Ordner `std/` oder eine Datei `std.ipp` direkt im Quellordner ist ein Fehler, ebenso `import … as std;`. Das
-  gilt auch mit `--stdlib <Pfad>`. **(Empfehlung)**
+  gilt auch, wenn `--stdlib <Pfad>` angegeben ist. Die Regel betrifft nur den Quellordner des Programms, nicht
+  den Ordner aus `--stdlib`, der selbst den Ordner `std/` enthält (Entwurf 6.10). **(Empfehlung)**
 - B: `std` ist überall als Name verboten.
 
 **F31 – `import std;`.**
@@ -362,3 +441,44 @@ liest.** Spec 10.6 erlaubt einem `static`-Feld nur das Lesen von Feldern **darü
   warnt, wenn er es direkt sieht. **(Empfehlung)**
 - B: Das Programm bricht mit einem Laufzeitfehler ab (Exit-Code 70).
 - C: undefiniertes Verhalten.
+
+**F37 – Aufteilen der Kommandozeile unter Windows.** (Spec 5.3; Entwurf 6.9) Der Laufzeit-Einstieg holt die
+Kommandozeile mit `GetCommandLineW` und teilt sie in `argv` auf. `CommandLineToArgvW` liegt in `shell32.dll` und
+ist nach Entwurf 1 nicht erlaubt.
+- A: nach den Regeln der Microsoft-C-Laufzeit:
+  - Leerzeichen und Tabulator trennen Argumente außerhalb von Anführungszeichen.
+  - Ein Anführungszeichen `"` beginnt oder beendet einen Abschnitt in Anführungszeichen. Es gehört nicht zum
+    Argument. Innerhalb eines solchen Abschnitts ergibt `""` ein Anführungszeichen im Argument, und der
+    Abschnitt geht weiter.
+  - 2n Backslashes vor einem Anführungszeichen ergeben n Backslashes. Das Anführungszeichen wirkt dann wie im
+    vorigen Punkt (n ist eine Anzahl ab 1).
+  - 2n + 1 Backslashes vor einem Anführungszeichen ergeben n Backslashes und ein Anführungszeichen im Argument
+    (n ist eine Anzahl ab 0). `\"` ergibt also ein Anführungszeichen.
+  - Backslashes, auf die kein Anführungszeichen folgt, bleiben unverändert.
+  - `argv[0]` reicht bis zum ersten Leerzeichen oder Tabulator außerhalb von Anführungszeichen.
+    Anführungszeichen werden entfernt, Backslashes bleiben dort immer unverändert.
+  - Eine einzelne Surrogat-Einheit wird bei der Umwandlung nach UTF-8 zu U+FFFD.
+
+  **(Empfehlung)**
+- B: nur an Leerraum trennen, ohne Regeln für Anführungszeichen.
+
+**F38 – Stößt ein Objekt einer Unterklasse die statische Initialisierung der Oberklassen an?** (Spec 10.6,
+*Initialization*; Entwurf 6.4, *Lazy Statics*) Die Antwort kommt nach Spec 10.6, *Initialization*.
+- A: Ja. Das Erzeugen eines Objekts initialisiert zuerst die Oberklassen, von der obersten nach unten, danach
+  die Klasse selbst. Ein Zugriff auf ein geerbtes statisches Mitglied über die Unterklasse initialisiert die
+  Klasse, die das Mitglied deklariert. **(Empfehlung)**
+- B: Nein, nur die Klasse des Objekts. Der Konstruktor der Oberklasse liest dann die Nullwerte ihrer zur
+  Laufzeit berechneten `static`-Felder, wenn sie noch nicht initialisiert ist.
+
+**F45 – Welche DLLs und Symbole ein Programm beim Start braucht.** (Spec 15; Entwurf 1, 4.1 Zeile *DLL_PATH*,
+6.8)
+- A: In die Import-Tabelle kommen genau die `import_from`-Symbole, die das übersetzte Programm aufrufen kann,
+  und ihre DLLs. Ein `DLL_PATH` ohne benutztes Symbol wird weder importiert noch kopiert. Fehlt beim Start eine
+  importierte DLL oder ein Symbol, startet das Programm nicht. Das legt Windows fest. Die Spec sagt dazu
+  bisher nichts, in Spec 15 kommt es als *is unspecified*. **(Empfehlung)**
+- B: Jede deklarierte DLL und jedes deklarierte Symbol wird importiert, und jede DLL mit Ordner wird kopiert.
+
+**F46 – Erschöpfte Ressourcen.** (Entwurf 4.1, Zeile *Laufzeitfehler*)
+- A: Reicht der Speicher für `new` nicht, kann ein Thread nicht gestartet werden oder schlägt das Schreiben der
+  Ausgabe fehl, ist das ein Laufzeitfehler (Meldung auf der Fehlerausgabe, Exit-Code 70). **(Empfehlung)**
+- B: undefiniertes Verhalten.

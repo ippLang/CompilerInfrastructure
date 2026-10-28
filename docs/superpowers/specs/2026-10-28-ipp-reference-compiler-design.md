@@ -18,6 +18,10 @@ außen ist `kernel32.dll` von Windows, die das fertige Programm zur Laufzeit lä
 ## 2. Ziele, Nicht-Ziele, Anti-Ziele
 
 **Ziele**
+- **Oberste Priorität: keine Abweichung von der Spezifikation.** `ipp-Specification.md` ist verbindlich. Der
+  Compiler nimmt genau die Programme an, die die Spec erlaubt, lehnt genau die ab, die sie verbietet, und
+  übersetzt jedes Programm mit genau dem Verhalten, das sie beschreibt. Geht diese Priorität gegen eine andere
+  (Termin, Bequemlichkeit, Leistung), gewinnt die Spec. Wie das abgesichert wird, steht in Abschnitt 3.1.
 - Die ganze Sprache aus `ipp-Specification.md` (inklusive der Entscheidungen aus Abschnitt 4) wird übersetzt.
 - Ziel ist Windows x86-64: PE32+-Programme, die ohne weitere Dateien laufen.
 - Für jede Sprachregel gibt es Tests, für jedes Sprachmittel ein Programm, das als `.exe` läuft und geprüft wird.
@@ -33,8 +37,10 @@ außen ist `kernel32.dll` von Windows, die das fertige Programm zur Laufzeit lä
 - fremde Werkzeuge oder Bibliotheken: kein LLVM, kein externer Assembler oder Linker, keine C-Laufzeit, keine
   neuen Gradle-Abhängigkeiten außer JUnit
 - Code, den ein Einsteiger nicht nachvollziehen kann (Tricks ohne Erklärung, unnötige Abstraktionen)
-- stille Abweichungen von der Spezifikation: Jede Entscheidung, die die Spec nicht trifft, wird in der Spec
-  oder im Javadoc als **Entscheidung der Referenz** markiert.
+- **jede Abweichung von der Spezifikation**, auch eine markierte oder begründete. Ein Verhalten, das nur im
+  Javadoc oder in diesem Dokument steht und nicht in der Spec, gilt als Abweichung.
+- Entscheidungen über das Verhalten von Programmen, die der Bauende allein trifft. Füllt eine Lücke der Spec
+  das Verhalten, entscheidet der Besitzer, und die Entscheidung kommt in die Spec, bevor sie gebaut wird.
 
 ## 3. Rahmen
 
@@ -44,6 +50,25 @@ außen ist `kernel32.dll` von Windows, die das fertige Programm zur Laufzeit lä
 - Ausführbare Programme werden nur unter Windows gestartet. Tests, die eine `.exe` ausführen, sind auf anderen
   Systemen übersprungen (`@EnabledOnOs(WINDOWS)`).
 - Gepusht wird nach jeder abgeschlossenen Etappe nach `origin/ipp-reference`.
+
+## 3.1 Spec-Treue: wie sie abgesichert wird
+
+1. **Die Spec zuerst.** Was gebaut wird, steht vorher in der Spec. Gibt es dort eine Lücke (das Verhalten ist
+   nicht festgelegt, oder zwei Stellen widersprechen sich), wird nicht weitergebaut, was davon abhängt. Die
+   Lücke wird gesammelt und dem Besitzer vorgelegt. Seine Antwort kommt in die Spec, erst danach in den Code.
+   Unabhängige Teile laufen in der Zwischenzeit weiter.
+2. **Jede Regel hat Tests.** Zu jeder Regel der Spec gibt es mindestens einen Test, der sie einhält, und einen,
+   der sie verletzt. Jeder Test nennt in seinem Kopfkommentar den Spec-Abschnitt. Eine Liste im Arbeitsplan
+   ordnet Spec-Abschnitte ihren Tests zu, damit Lücken auffallen.
+3. **Bei einem Widerspruch gewinnt die Spec.** Widerspricht ein vorhandener Test, ein Beispiel im Leitfaden
+   oder eine Javadoc-Zeile der Spec, wird nicht die Spec angepasst, sondern das Gegenstück. Ist unklar, welche
+   Seite richtig ist, entscheidet der Besitzer.
+4. **Prüfung am Ende jeder Etappe.** Bevor eine Etappe gepusht wird, prüfen mehrere unabhängige Prüfer
+   Implementierung, Tests und Leitfaden gegen die betroffenen Spec-Abschnitte. Sie suchen gezielt nach
+   Abweichungen, auch nach Verhalten, das die Spec gar nicht vorsieht. Jeder Fund wird behoben oder als Lücke
+   nach Punkt 1 vorgelegt. Eine Etappe mit offenen Abweichungen gilt nicht als fertig.
+5. **Leitfaden und Spec bleiben gleich.** Der Leitfaden darf erklären und Beispiele geben, aber keine Regel
+   enthalten, die nicht in der Spec steht.
 
 ## 4. Sprachänderungen, die zuerst nachgezogen werden
 
@@ -72,10 +97,11 @@ Etappe M0 trägt sie nach und stellt die bisherigen Beispiele um:
 Neue Schlüsselwörter: `delete ref`. Neue Tokens: `| ^ ~ << ...` und die Zuweisungen. `>>` liefert der Lexer
 als zwei `>`; der Parser setzt zwei direkt benachbarte `>` (laut `SourceSpan`) in Ausdrücken zum Shift zusammen.
 
-### 4.1 Entscheidungen der Referenz
+### 4.1 Vorschläge für Lücken der Spec
 
-Diese Punkte hat die Spec nicht festgelegt. Die Referenz entscheidet sie so und markiert sie in der Spec als
-*decision of the reference*:
+Diese Punkte hat die Spec bisher nicht festgelegt. Sie sind **Vorschläge an den Besitzer**. Mit der Freigabe
+dieses Entwurfs gelten sie als seine Entscheidung und kommen in M0 als **normale Regeln** in die Spec, ohne
+Sondermarkierung. Was er hier streicht oder ändert, wird so nicht gebaut.
 
 | Thema | Entscheidung |
 |---|---|
@@ -89,6 +115,7 @@ Diese Punkte hat die Spec nicht festgelegt. Die Referenz entscheidet sie so und 
 | Standardbibliothek | Die API von `std.*` entwirft die Referenz. Dazu gehören Zahl→Text-Umwandlungen für die Ausgabe-Tests. |
 | Division durch 0 | bei Ganzzahlen undefiniertes Verhalten, wie in C (auf x86 bricht das Programm ab). Bei Gleitkomma IEEE 754. |
 | `print` | schreibt den Text ohne Zeilenumbruch, es gibt zusätzlich `println`. Die Ausgabe ist UTF-16 auf die Konsole und UTF-8, wenn sie umgeleitet wird. |
+| Laufzeitfehler | Die Fehler, die die Spec zur Laufzeit vorsieht (z.B. ein Zyklus bei der statischen Initialisierung), schreiben eine Meldung auf die Fehlerausgabe und beenden das Programm mit Exit-Code 70. |
 
 ## 5. Wie gebaut wird: erst ein Durchstich, dann in die Breite
 
@@ -152,7 +179,10 @@ In dieser Reihenfolge, jeder Schritt in einer eigenen Klasse:
 
 Das Ergebnis ist der AST plus Tabellen (Symbol → Deklaration, Ausdruck → Typ), die der IR-Generator liest.
 
-### 6.4 Speicherlayout und Laufzeitmodell (Entscheidungen der Referenz)
+### 6.4 Speicherlayout und Laufzeitmodell
+
+Das hier ist Umsetzung, kein Sprachverhalten: Ein Programm kann diese Details nicht beobachten, außer über
+undefiniertes Verhalten. Was beobachtbar ist, steht in der Spec (Abschnitt 4 und 4.1).
 
 - **Objekte:** Ein Objekt beginnt mit einem Zeiger auf die vtable seiner Klasse. Danach folgen die Felder in
   Deklarationsreihenfolge, mit natürlicher Ausrichtung.
@@ -172,7 +202,8 @@ Das Ergebnis ist der AST plus Tabellen (Symbol → Deklaration, Ausdruck → Typ
 - **Lazy Statics:** pro Klasse ein Zustand (0 = offen, 1 = läuft, 2 = fertig) und eine Init-Funktion. Ein Zugriff
   auf eine Klasse im Zustand 1 aus demselben Thread bricht mit einer Meldung ab. Gegen andere Threads schützt
   ein Lock pro Klasse.
-- **Laufzeitfehler** (z.B. ein Zyklus bei der Initialisierung): Meldung auf `stderr`, dann `ExitProcess(70)`.
+- **Laufzeitfehler** (Verhalten siehe 4.1): Meldung über `WriteFile` auf `STD_ERROR_HANDLE`, dann
+  `ExitProcess(70)`.
 
 ### 6.5 IR
 
@@ -213,7 +244,8 @@ Vereinfachen des Kontrollflusses dazu. Dafür werden der Dominatorbaum und eine 
 - **Standardbibliothek** in i++, ausgeliefert mit dem Compiler (unter `src/main/resources/std/`, beim Bauen
   neben das Programm kopiert): `std.text` (UTF-8/UTF-16), `std.thread` (`Thread`), `std.io` (`print` an der
   Konsole über `WriteConsoleW`, umgeleitet über `WriteFile`). Die Option `--stdlib <Pfad>` ersetzt den Ort.
-- `print(str)` wird zu einer gewöhnlichen Funktion aus `std.io`, die automatisch importiert ist.
+- `print(str)` und `println(str)` sind gewöhnliche Funktionen aus `std.lang`, das automatisch sichtbar ist
+  (siehe 4.1). Sie benutzen `std.io`.
 
 ### 6.10 Treiber
 
@@ -234,6 +266,12 @@ Vereinfachen des Kontrollflusses dazu. Dafür werden der Dominatorbaum und eine 
 - Die `programs/`-Ordner werden ab M7 von den Tests ausgeführt.
 
 ## 8. Was dem Bauenden überlassen bleibt
+
+Nur Dinge, die das Verhalten nicht ändern. Was man von außen sieht, legt die Spec fest (Abschnitt 3.1): ob
+ein Programm angenommen oder abgelehnt wird, ob es Warnungen gibt, auf welcher Zeile Fehler und Warnungen
+stehen, Ausgabe und Exit-Code. Die Regeln für die Zeile einer Meldung stehen bisher nur in
+`src/test/resources/ipp/README.md`; M0 übernimmt sie in die Spec. Der genaue Wortlaut einer Meldung bleibt
+dem Bauenden überlassen.
 
 - interne Klassenaufteilung innerhalb einer Stufe und Namen von Hilfsklassen
 - die konkreten Optimierungs-Pässe ab `-O1` (über die genannten hinaus)

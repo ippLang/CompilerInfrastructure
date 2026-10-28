@@ -7,10 +7,10 @@ import java.nio.file.Path;
 
 public record FileSource(Path path, String content) implements SourceFile {
   public static FileSource read(Path path) throws IOException {
-    return new FileSource(path, Files.readString(path));
+    return new FileSource(path, normalizeFileEndings(Files.readString(path)));
   }
   private static String normalizeFileEndings(String s){
-    return s.replace("\n\r","\n").replace('\r', '\n');
+    return s.replace("\r\n","\n").replace('\r', '\n');
   }
 }
 

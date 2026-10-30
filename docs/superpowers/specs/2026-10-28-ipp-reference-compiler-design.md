@@ -28,7 +28,11 @@ Stand: 28.10.2026 · Branch: `ipp-reference`
 > **Freigabe:**
 > - Entwurf als Ganzes: **ausstehend**
 > - Vorschläge aus Abschnitt 4.1: **ausstehend**
-> - Offene Fragen: in `docs/superpowers/specs/2026-10-28-open-questions.md` (F1–F48, K1–K4), **unbeantwortet**
+> - Offene Fragen: in `docs/superpowers/specs/2026-10-28-open-questions.md` (F1–F61, K1–K4), **beantwortet am 28.
+>   bis 30.10.2026**. Jede Antwort steht dort unter ihrer Frage. Sprachantworten kommen in M0 in die Spec, außer
+>   Antworten zu einer Zeile aus Abschnitt 4.1: Sie kommen mit dieser Zeile in die Spec, also erst nach der Freigabe
+>   der Vorschläge aus Abschnitt 4.1, für die Zeilen *print* und *Automatisch sichtbar* erst in M5 und für die
+>   Zeile *Thread* erst in M11 (Klarstellung in Abschnitt 4.1).
 >
 > Nach einer Freigabe steht an der jeweiligen Stelle "erteilt am <Datum>" (`<Datum>` ist ein Platzhalter).
 >
@@ -77,8 +81,8 @@ vom Referenz-Compiler zum Besitzer. Daraus folgt:
 
 Es wird **alles selbst gebaut**, auch Objektdatei-Schreiber, Linker und Laufzeit. Laufzeit und
 Standardbibliothek benutzen nach außen nur `kernel32.dll` von Windows. Ein Programm benutzt zusätzlich nur
-DLLs, die es selbst mit `DLL_PATH` angibt. Ob jede angegebene DLL importiert wird oder nur eine, deren Symbole
-das Programm benutzt, entscheidet F45.
+DLLs, die es selbst mit `DLL_PATH` angibt. Importiert wird von diesen nur eine DLL, von der das übersetzte
+Programm mindestens ein `import_from`-Symbol aufrufen kann (F45, beantwortet: A).
 
 ## 2. Ziele, Nicht-Ziele, Anti-Ziele
 
@@ -100,7 +104,7 @@ das Programm benutzt, entscheidet F45.
   Programm, das als `.exe` läuft und geprüft wird.
 - Die vorhandenen Interfaces (`frontend`, `ir`, `middleend`, `backend`, `object`, `linker`, `driver`) werden
   umgesetzt. Reichen sie nicht, werden sie geändert. Der Bauende begründet jede Änderung im Javadoc des
-  Interfaces und im Arbeitsplan. Ob dafür eine Zustimmung des Besitzers nötig ist, entscheidet Frage K1.
+  Interfaces und im Arbeitsplan. Eine Zustimmung des Besitzers ist dafür nicht nötig (K1, beantwortet: A).
 
 **Nicht-Ziele** (vorerst)
 - Linux, macOS, ELF, Mach-O, ARM. Die Architektur lässt Platz dafür, gebaut wird es nicht.
@@ -140,7 +144,10 @@ das Programm benutzt, entscheidet F45.
    nicht festgelegt, oder zwei Stellen widersprechen sich), wird nicht weitergebaut, was davon abhängt. Die
    Lücke kommt in `docs/superpowers/specs/2026-10-28-open-questions.md` und wird dem Besitzer vorgelegt. Seine
    Antwort kommt in die Spec, erst danach in den Code. Wann vorgelegt wird und ob eine Etappe mit offenen Lücken
-   als fertig gilt, entscheidet Frage K4.
+   als fertig gilt, legt K4 fest (beantwortet: A): Lücken werden gesammelt und am Ende der Etappe gemeinsam
+   vorgelegt. Eine Lücke, die die ganze Etappe aufhält, wird sofort vorgelegt. Eine Etappe darf mit offenen
+   Lücken abgeschlossen und gepusht werden, wenn jede Lücke im Arbeitsplan steht und vorgelegt ist. Der abhängige
+   Teil wird nachgeholt, sobald die Antwort kommt. Spätere Etappen dürfen beginnen.
 2. **Jede Regel hat Tests.** Zu jeder Regel der Spec gibt es mindestens einen Test, der sie einhält, und einen,
    der sie verletzt (Ausnahmen in Abschnitt 3.2, Regel 7). Eine *Regel* ist ein Satz oder Aufzählungspunkt der
    Spec mit einer Formulierung aus Abschnitt 3.2, Regel 2, oder ein beschreibender Satz nach derselben Regel.
@@ -252,31 +259,41 @@ Entscheidungen zusammen. Wo eine Zusammenfassung noch nicht genau genug für ein
 letzte Spalte die offene Frage aus dem Fragen-Dokument. Diese Einzelheiten kommen erst nach der Antwort in die
 Spec.
 
+**Klarstellung:** Steht in der Spalte *Offen* "beantwortet (…)", ist jede dort genannte Frage beantwortet. Ein
+Buchstabe hinter der Nummer nennt die gewählte Option, "eigene Antwort" oder eine Nummer ohne Buchstaben verweist
+auf den Wortlaut und die Bedeutung unter der Frage. Die Einzelheiten stehen dann in der Antwort im Fragen-Dokument,
+nicht in der Spalte *Entscheidung des Besitzers*, und kommen mit dieser Zeile in die Spec. Dasselbe gilt für die
+Spalte *Offen* in Abschnitt 4.1.
+
 | Thema | Entscheidung des Besitzers | Offen |
 |---|---|---|
-| Speicher | manuell, mit `new` und `delete` und einem Destruktor `~K()` (`K` ist ein Platzhalter für den Klassennamen). `delete x;` tut bei `null` nichts, gibt sonst frei, und setzt danach `x` auf `null`. Jeder Zugriff über einen anderen Verweis auf das freigegebene Objekt ist danach undefiniertes Verhalten (Einzelheiten und Warnung: F22). Destruktoren laufen von der Unterklasse zur Oberklasse. Eine Klasse ohne Destruktor hat einen leeren. | F21, F22, F23 |
-| Arrays mit eigenem Speicher | `i32[] s = {1, 2, 3};` und `u8[] t = u8"…";` (Länge aus dem Startwert) oder `u8[256] b;` (Länge angegeben, mit Nullen gefüllt). Ist die angegebene Länge größer als der Startwert, wird mit Nullen aufgefüllt. Lokal liegt der Speicher auf dem Stack, als Feld direkt im Objekt. Ein solches Array kann nicht Ziel einer Zuweisung sein (`s = t;` ist ein Fehler) und nicht mit `delete` freigegeben werden. `return s;` mit einem Array `s` mit eigenem Speicher ist ein Fehler, auch bei einem Feld (`return this.buf;`). Ob und wie ein Verweis ein solches Array bekommt (`i32[] r = s;`), entscheidet F25. | F24, F25 |
-| Array-Verweise | `T[]` **ohne** Länge und ohne Startwert-Literal ist ein Verweis wie eine Variable vom Typ einer Klasse, anfangs `null`. Beispiele: Feld `u8[] pixels;`, spätes Zuweisen `x = new i32[5];`, Rückgabe `fn i32[] make()`, Parameter `fn sum(i32[] v)`. Ein Verweis kann auf ein Heap-Array (`new i32[n]`, `new i32[] {…}`, `new u8"…"`) oder auf ein übergebenes Array mit eigenem Speicher zeigen. `delete` über einen Verweis auf ein Array mit eigenem Speicher ist undefiniertes Verhalten. Ob die `null`-Warnungen aus Spec 9.4 auch für Verweise gelten, entscheidet F47. | F25, F26, F47 |
-| Arrays allgemein | Der Index wird **zur Laufzeit nicht** geprüft. Ein Zugriff außerhalb von 0 bis `length - 1` (beide eingeschlossen) ist undefiniertes Verhalten. Das gilt auch für `s[i]` auf `str`. Die Warnung aus Spec 9.4 bei einem Index außerhalb einer beim Kompilieren bekannten Länge bleibt. Für welche Indizes und welche Arrays sie gilt, entscheidet F44. `.length` hat den Typ `i64`. | K3, F44 |
-| Text | `str` ist UTF-16, `u8[]` ist UTF-8. `str`-Literale stehen fest im Programm, `delete` gibt sie nicht frei. Zur Laufzeit erzeugte `str` gibt man mit `delete` frei. `==` und `!=` auf `str` vergleichen **Adressen**. Den Inhalt vergleicht eine Funktion der Standardbibliothek. | F27, F28 |
-| Überladen | Funktionen, Methoden und Konstruktoren dürfen gleiche Namen mit verschiedenen Parametern haben. Ein mehrdeutiger Aufruf ist ein Fehler. `&square` (`square` ist ein Beispielname) wählt die Überladung über den Zieltyp. Ohne Zieltyp ist es bei mehreren Kandidaten ein Fehler. (Zum Vergleich: wie in Java.) | F10, F11 |
-| Referenzparameter | Parameter `&T`. Beim Aufruf steht vor dem Argument immer `ref`: `swap(ref a, ref b)`. Die Zusätze `synchronized` und `volatile` gehören zum Typ eines Referenzparameters (`&synchronized i32`, `&volatile i32`) und müssen genau zum Argument passen. Ein Parameter ohne `&` kann nicht `synchronized` oder `volatile` sein. | F6, F7 |
-| Funktionszeiger | Aufruf über den Zeiger direkt: `f(3)`. `(@f)(3)` ist ein Fehler. Methodenzeiger über `&(K.m)` (`K` und `m` sind Platzhalter): Das Objekt ist der erste Parameter, aufgerufen wird die Methode der tatsächlichen Klasse des Objekts. | F8, F9 |
-| Generics | Schreibweise `class Box<T>` und `fn <T> T first(T[] a)`. Einschränkungen `<T extends K implements (I, J)>` (`K`, `I`, `J` sind Platzhalter). Eine variable Typliste `A...` steht in der Typparameterliste zuletzt und höchstens einmal (`<A...>`, `<T, A...>`). Einen Parameter vom Typ einer variablen Typliste kann man innerhalb des Rumpfs nur als Ganzes weiterreichen (`work(args...)`). Für jede benutzte Belegung der Typparameter entsteht eine eigene Kopie (Monomorphisierung). Die Typen werden aus den Argumenten abgeleitet. Was außer Klassen und Funktionen generisch sein kann, entscheidet F42. Ob jede Belegung eigene `static`-Felder hat, entscheidet F41. | F12, F13, F14, F17, F41, F42 |
-| Threads | `new Thread(&add, ref total, 5)`, möglich über Generics. `Thread` hat eine Methode `join()`, Ergebnisse kommen über Referenzparameter zurück. Ein Data Race ist undefiniertes Verhalten. Was `synchronized (a)` bei einem Referenzparameter `a` sperrt, entscheidet F39. | F18, F19, F20, F39 |
-| Neue Operatoren | `<<`, `>>`, `&`, `\|`, `^`, `~` sowie `&=`, `\|=`, `^=`, `<<=`, `>>=`, nur für Ganzzahlen. `>>` schiebt bei Typen mit Vorzeichen das Vorzeichen nach, bei Typen ohne Vorzeichen Nullen. Zu große Schiebeweiten werden maskiert. Innerhalb einer Typparameterliste oder Typargumentliste schließt `>>` zwei solche Listen. Wann zwei `>` zu `>>` werden, steht unten unter *Shift nach rechts*. | F3, F43 |
-| Klammer-Pflicht | Eine Rangfolge gibt es nur noch für einstellige Operatoren, für `*`, `/`, `%`, für `+`, `-`, für Vergleiche und für `&&` oder `\|\|`. Alle anderen Mischungen von Operatoren müssen geklammert werden. Der **Operand** des **Präfix**-Operators `&` (Adresse) und des Präfix-Operators `@` (Dereferenz) in einem Ausdruck ist nach der Rangfolge (Postfix bindet stärker, F1) entweder ein einzelner unqualifizierter Name oder eine Klammer `( … )`, an die kein Postfix-Teil (`.`, `->`, `[ ]`, Aufruf) anschließt. Daher sind `@p.x`, `@p->x`, `@p[i]`, `@f()`, `@(p).x`, `&a[i]`, `&(a)[i]` und `&o.f` Fehler. Man schreibt `(@p).x` oder `@(p.x)`, `(@p)[i]` oder `@(p[i])`, `&(a[i])`, `&(o.f)`. `@p++;` ist `(@p)++;`, weil `++` nur als eigene Anweisung steht (Spec 6). **Klarstellung:** Die Regel für `&` und `@` gilt nicht für das zweistellige `&` (Bit-Und): `x & 0xFF` ist erlaubt. Sie gilt nicht in Typen: `@@i32`, `@i32[]`, `@fn i32 (i32)` und `&synchronized i32` sind gültige Typen. Ein qualifizierter Name ist kein einzelner Name: `&ln.helper` und `&Counter.created` sind Fehler, man schreibt `&(ln.helper)` und `&(Counter.created)`. Wie der Parser einen Cast `( Name )` von einer Klammer unterscheidet, entscheidet F48. | F1, F2, K2, F48 |
-| Präprozessor | Es gibt kein `#if`. Makros dürfen über mehrere Zeilen gehen, mit `\` am Zeilenende. | F35 |
-| Module | Re-Export mit `export import`. Die Standardbibliothek wird mit dem Compiler installiert, ein anderer Pfad lässt sich per Option angeben. Das Paket `std` ist für sie reserviert. | F30, F31 |
+| Speicher | manuell, mit `new` und `delete` und einem Destruktor `~K()` (`K` ist ein Platzhalter für den Klassennamen). `delete x;` tut bei `null` nichts, gibt sonst frei, und setzt danach `x` auf `null`. Jeder Zugriff über einen anderen Verweis auf das freigegebene Objekt ist danach undefiniertes Verhalten (Einzelheiten und Warnung: F22). Destruktoren laufen von der Unterklasse zur Oberklasse. Eine Klasse ohne Destruktor hat einen leeren. | beantwortet (F21 A, F22 A, F23 A) |
+| Arrays mit eigenem Speicher | `i32[] s = {1, 2, 3};` und `u8[] t = u8"…";` (Länge aus dem Startwert) oder `u8[256] b;` (Länge angegeben, mit Nullen gefüllt). Ist die angegebene Länge größer als der Startwert, wird mit Nullen aufgefüllt. Lokal liegt der Speicher auf dem Stack, als Feld direkt im Objekt. Ein solches Array kann nicht Ziel einer Zuweisung sein (`s = t;` ist ein Fehler) und nicht mit `delete` freigegeben werden. `return s;` mit einem Array `s` mit eigenem Speicher ist ein Fehler, auch bei einem Feld (`return this.buf;`). Ob und wie ein Verweis ein solches Array bekommt (`i32[] r = s;`), legt F25 fest. Muster zum Befüllen (`{$0 - $39 = $}`) legt F55 fest. | beantwortet (F24 A, F25 A, F55, F56 A) |
+| Array-Verweise | `T[]` **ohne** Länge und ohne Startwert-Literal ist ein Verweis wie eine Variable vom Typ einer Klasse, anfangs `null`. Beispiele: Feld `u8[] pixels;`, spätes Zuweisen `x = new i32[5];`, Rückgabe `fn i32[] make()`, Parameter `fn sum(i32[] v)`. Ein Verweis kann auf ein Heap-Array (`new i32[n]`, `new i32[] {…}`, `new u8"…"`) oder auf ein übergebenes Array mit eigenem Speicher zeigen. `delete` über einen Verweis auf ein Array mit eigenem Speicher ist undefiniertes Verhalten. Ob die `null`-Warnungen aus Spec 9.4 auch für Verweise gelten, legt F47 fest. | beantwortet (F25 A, F26 A, F47 A mit Zusatz) |
+| Arrays allgemein | Der Index wird **zur Laufzeit nicht** geprüft. Ein Zugriff außerhalb von 0 bis `length - 1` (beide eingeschlossen) ist undefiniertes Verhalten. Das gilt auch für `s[i]` auf `str`. Wann ein Index außerhalb einer beim Kompilieren bekannten Länge ein Fehler und wann er eine Warnung ist, legt F44 fest. `.length` hat den Typ `i64`. | beantwortet (K3 A, F44 eigene Antwort, F58 A) |
+| Text | `str` ist UTF-16, `u8[]` ist UTF-8. `str`-Literale stehen fest im Programm, `delete` gibt sie nicht frei. Zur Laufzeit erzeugte `str` gibt man mit `delete` frei. `==` und `!=` auf `str` vergleichen **Adressen**. Den Inhalt vergleicht eine Funktion der Standardbibliothek. | beantwortet (F27 A, F28 A) |
+| Überladen | Funktionen, Methoden und Konstruktoren dürfen gleiche Namen mit verschiedenen Parametern haben. Ein mehrdeutiger Aufruf ist ein Fehler. `&square` (`square` ist ein Beispielname) wählt die Überladung über den Zieltyp. Ohne Zieltyp ist es bei mehreren Kandidaten ein Fehler. (Zum Vergleich: wie in Java.) | beantwortet (F10 A mit Warnung, F11 A) |
+| Referenzparameter | Parameter `&T`. Beim Aufruf steht vor dem Argument immer `ref`: `swap(ref a, ref b)`. Die Zusätze `synchronized` und `volatile` gehören zum Typ eines Referenzparameters (`&synchronized i32`, `&volatile i32`) und müssen genau zum Argument passen. Ein Parameter ohne `&` kann nicht `synchronized` oder `volatile` sein. | beantwortet (F6 A, F7 A) |
+| Funktionszeiger | Aufruf über den Zeiger direkt: `f(3)`. `(@f)(3)` ist ein Fehler. Methodenzeiger über `&(K.m)` (`K` und `m` sind Platzhalter): Das Objekt ist der erste Parameter, aufgerufen wird die Methode der tatsächlichen Klasse des Objekts. | beantwortet (F8 Teil a A, Teil b eigene Antwort, F9 A) |
+| Generics | Schreibweise `class Box<T>` und `fn <T> T first(T[] a)`. Einschränkungen `<T extends K implements (I, J)>` (`K`, `I`, `J` sind Platzhalter). Eine variable Typliste `A...` steht in der Typparameterliste zuletzt und höchstens einmal (`<A...>`, `<T, A...>`). Einen Parameter vom Typ einer variablen Typliste kann man innerhalb des Rumpfs nur als Ganzes weiterreichen (`work(args...)`). Für jede benutzte Belegung der Typparameter entsteht eine eigene Kopie (Monomorphisierung). Die Typen werden aus den Argumenten abgeleitet. Was außer Klassen und Funktionen generisch sein kann, legt F42 fest. Ob jede Belegung eigene `static`-Felder hat, legt F41 fest. Die Typparameter-Arten `primitive_type` und `primitive_num` legt F52 fest. | beantwortet (F12 B, F13 A, F14 A und D, F17 A, F41 A, F42 A, F52, F57) |
+| Threads | `new Thread(&add, ref total, 5)`, möglich über Generics. `Thread` hat eine Methode `join()`, Ergebnisse kommen über Referenzparameter zurück. Ein Data Race ist undefiniertes Verhalten. Was ein Data Race ist, legt F20 fest. Was `synchronized (a)` bei einem Referenzparameter `a` sperrt, legt F39 fest. | beantwortet (F18 A, F19 B, F20 C, F39 A) |
+| Neue Operatoren | `<<`, `>>`, `&`, `\|`, `^`, `~` sowie `&=`, `\|=`, `^=`, `<<=`, `>>=`, nur für Ganzzahlen. `>>` schiebt bei Typen mit Vorzeichen das Vorzeichen nach, bei Typen ohne Vorzeichen Nullen. Schiebeweiten werden **nicht** maskiert: Was bei einer zu großen oder negativen Weite gilt, legen F3 und F49 fest. Neu sind außerdem die Rotationen `<<<` und `>>>` mit `<<<=` und `>>>=` (F50). Innerhalb einer Typparameterliste oder Typargumentliste schließt `>>` zwei solche Listen. Wann zwei `>` zu `>>` werden, steht unten unter *Shift nach rechts*. | beantwortet (F3 eigene Antwort, F43 A, F49, F50) |
+| Klammer-Pflicht | Eine Rangfolge gibt es nur noch für einstellige Operatoren, für `*`, `/`, `%`, für `+`, `-`, für Vergleiche und für `&&` oder `\|\|`. Alle anderen Mischungen von Operatoren müssen geklammert werden. Der **Operand** des **Präfix**-Operators `&` (Adresse) und des Präfix-Operators `@` (Dereferenz) in einem Ausdruck ist nach der Rangfolge (Postfix bindet stärker, F1) entweder ein einzelner unqualifizierter Name oder eine Klammer `( … )`, an die kein Postfix-Teil (`.`, `->`, `[ ]`, Aufruf) anschließt. **Ausnahme** (K2, beantwortet: B): Mehrere `@` dürfen direkt hintereinander stehen (`@@pp = 9;`). Dann gilt die Regel für den Operanden des letzten `@`. Eine Kette aus `&` und `@` gemischt (`&@p`, `@&x`) ist ein Fehler. Daher sind `@p.x`, `@p->x`, `@p[i]`, `@f()`, `@(p).x`, `&a[i]`, `&(a)[i]` und `&o.f` Fehler. Man schreibt `(@p).x` oder `@(p.x)`, `(@p)[i]` oder `@(p[i])`, `&(a[i])`, `&(o.f)`. `@p++;` ist `(@p)++;`, weil `++` nur als eigene Anweisung steht (Spec 6). **Klarstellung:** Die Regel für `&` und `@` gilt nicht für das zweistellige `&` (Bit-Und): `x & 0xFF` ist erlaubt. Sie gilt nicht in Typen: `@@i32`, `@i32[]`, `@fn i32 (i32)` und `&synchronized i32` sind gültige Typen. Ein qualifizierter Name ist kein einzelner Name: `&ln.helper` und `&Counter.created` sind Fehler, man schreibt `&(ln.helper)` und `&(Counter.created)`. Einen Cast `(T) x` gibt es nach F48 nicht mehr, jeder Cast heißt `cast<T>(x)`. `( … )` in einem Ausdruck ist deshalb immer eine Klammer. | beantwortet (F1 A und C, F2 A, K2 B, F48 C) |
+| Präprozessor | Es gibt kein `#if`. Makros dürfen über mehrere Zeilen gehen, mit `\` am Zeilenende. | beantwortet (F35 A, Teil a und b) |
+| Module | Re-Export mit `export import`. Die Standardbibliothek wird mit dem Compiler installiert, ein anderer Pfad lässt sich per Option angeben. Das Paket `std` ist für sie reserviert. Die Schreibweise der Import-Zeilen (Dateipfad statt Modulname, `"…"` und `<…>`) legt F54 fest, das Weitergeben einer einzelnen Deklaration F53. | beantwortet (F30 A, F31 A, F53, F54, F59 A) |
 | `import_from` | auch auf oberster Ebene einer Datei, dann ist es eine Funktion des Moduls. In einer Klasse ist es eine statische Methode. | – |
-| `3.` | bleibt eine gültige Zahl (`f64`). | F4 |
+| `3.` | bleibt eine gültige Zahl (`f64`). | beantwortet (F4 eigene Antwort, F51) |
 
-**Neue Schlüsselwörter.** Es sind zwei getrennte Wörter, jedes ein eigenes Token:
+**Neue Schlüsselwörter.** Jedes Wort ist ein eigenes Token. Die letzten drei Zeilen kommen aus den Antworten auf
+F48 und F52:
 
 | Schlüsselwort | Token-Art | Bedeutung |
 |---|---|---|
 | `delete` | `DELETE` | gibt ein Objekt, ein Heap-Array oder einen `str` frei: `delete x;` |
 | `ref` | `REF` | kennzeichnet beim Aufruf ein Argument für einen Referenzparameter: `swap(ref a, ref b)` |
+| `cast` | `CAST` | Cast: `cast<i64>(x)` (F48) |
+| `primitive_type` | `PRIMITIVE_TYPE` | Art eines Typparameters: `<primitive_type C>` (F52) |
+| `primitive_num` | `PRIMITIVE_NUM` | Art eines Typparameters: `<primitive_num D>` (F52) |
 
 **Neue Tokens für Operatoren.** Jede Zeile ist genau ein Token. Die Zeichen stehen in Backticks, ohne
 Platzhalter:
@@ -292,14 +309,19 @@ Platzhalter:
 | `^=` | `CARET_EQUAL` | `a ^= b` |
 | `<<=` | `LESS_LESS_EQUAL` | `a <<= b` |
 | `...` | `ELLIPSIS` | drei Punkte als **ein** Token, für variable Typlisten: `<A...>`, `A... args`, `work(args...)` |
+| `<<<` | `LESS_LESS_LESS` | Rotation nach links (F50) |
+| `<<<=` | `LESS_LESS_LESS_EQUAL` | `a <<<= b` (F50) |
+| `$` | `DOLLAR` | Index in einem Muster: `new i32[40] {$0 - $39 = $}` (F55) |
 
 **Shift nach rechts.** Für `>>` und `>>=` gibt es **keine** eigene Token-Art. Der Lexer liefert `>>` als die zwei
 Tokens `GREATER`, `GREATER` und `>>=` als die zwei Tokens `GREATER`, `GREATER_EQUAL`. Der Parser setzt sie zu `>>`
 bzw. `>>=` zusammen, wenn beide Tokens laut `SourceSpan` ohne Zeichen dazwischen stehen **und** der Parser an
 dieser Stelle nach einem vollständigen Operanden einen zweistelligen Operator oder einen Zuweisungsoperator
 erwartet. Innerhalb einer Typparameterliste oder Typargumentliste, die mit `<` geöffnet wurde, setzt er nie
-zusammen, auch wenn die Liste in einem Ausdruck steht. Welche `SourceSpan` bei Tokens aus einer
-Makro-Ersetzung zählt, entscheidet F43. **Klarstellung:** `x >>= 2;` ist eine Anweisung und wird trotzdem zusammengesetzt.
+zusammen, auch wenn die Liste in einem Ausdruck steht. Dieselben Regeln gelten für `>>>` (drei Tokens `GREATER`)
+und `>>>=` (`GREATER`, `GREATER`, `GREATER_EQUAL`) aus F50. **Klarstellung:** Erfüllen drei Tokens diese
+Bedingungen, setzt der Parser sie zu `>>>` bzw. `>>>=` zusammen, nie zu `>>` und einem folgenden `>` oder `>=`. Welche `SourceSpan` bei Tokens aus einer
+Makro-Ersetzung zählt, legt F43 fest (beantwortet: A). **Klarstellung:** `x >>= 2;` ist eine Anweisung und wird trotzdem zusammengesetzt.
 `new Box<Box<i32>>()` und `unsafe_cast<Box<i32>>(x)` enthalten zwei schließende `>`. `a > > b` (mit Leerzeichen)
 ist kein Shift, sondern ein Fehler.
 
@@ -329,16 +351,16 @@ API nach der Zeile *Standardbibliothek* entschieden ist.
 | Thema | Vorschlag | Offen |
 |---|---|---|
 | Generische Methoden | Eine *generische Methode* ist eine Methode mit eigener Typparameterliste (`fn <U> U map(…)`). Methoden einer generischen Klasse ohne eigene Typparameterliste sind keine generischen Methoden: Sie dürfen `abstract` sein, `override` tragen und Interface-Methoden umsetzen, weil jede Belegung wie `Box<i32>` eine eigene vtable bekommt. Eine generische Methode darf nicht `abstract` sein, trägt nie `override` und steht nicht in einem Interface. Deklariert eine Unterklasse eine Methode mit dem Namen einer geerbten generischen Methode und mit gleich vielen Typparametern und Parametern, deren Typen nach Umbenennen der Typparameter gleich sind, ist das ein Fehler (Spec 10.3). Beispiel: Erbt die Klasse `fn <U> U map(U x)`, ist `fn <V> V map(V x)` ein Fehler, `fn i32 map(i32 x)` eine erlaubte Überladung. (Zum Vergleich: wie Templates in C++, die nicht virtuell sein können.) | – |
-| Prüfen generischer Rümpfe | Der Rumpf wird **einmal** gegen die Einschränkungen geprüft, nicht pro Belegung. Bei uneingeschränktem `T` ist z.B. `a + b` ein Fehler. Was genau erlaubt ist: siehe F13. Ob Aufrufe überladener Funktionen im Rumpf dabei einmal oder in jeder Kopie neu aufgelöst werden und ob Warnungen pro Kopie entstehen, entscheidet F40. (Zum Vergleich: wie Java.) | F13, F40 |
-| `Thread` | `Thread<A...>` ist eine generische Klasse der Standardbibliothek. Sie speichert den Funktionszeiger und die Argumente in einem Feld vom Typ ihrer variablen Typliste (`A... args`). | F15, F16, F18, F19 |
-| Automatisch sichtbar | Das Modul `std.lang` ist in jedem Modul ohne `import` und ohne Präfix sichtbar. Es exportiert **genau** `print`, `println` und `Thread`. Nicht exportierte Hilfsdeklarationen in `std.lang` sind erlaubt. Bis M11 fehlt `Thread`. Jede andere Deklaration der Standardbibliothek braucht `import`. (Zum Vergleich: wie `java.lang`.) | F19, F29 |
-| `str` | `s.length` hat den Typ `i64` und ist die Anzahl der **UTF-16-Einheiten**, nicht der Zeichen: `"😀".length` ist 2. `s[i]` liefert die UTF-16-Einheit an Position `i` als `chr`. Gültig ist `i` von 0 bis `s.length - 1`, beide eingeschlossen. `s[i]` hat keine Adresse: `s[i] = 'a';`, `&(s[i])` und `ref s[i]` sind Fehler. Es gibt kein `+` für `str`. Zusammensetzen und Vergleichen des Inhalts übernimmt das Modul `std.text`. Ein `str` kann `null` sein. Ob die `null`-Warnungen aus Spec 9.4 für `str` gelten, entscheidet F47. | F47 |
-| `export import` | Ein weitergegebenes Modul ist unter dem importierenden Modul erreichbar: Enthält `facade` die Zeile `export import geometry.point;`, schreibt ein Modul mit `import facade;` den Namen `facade.point.Point`. | F31 |
-| `DLL_PATH` | Ein Pfad (der Text in Anführungszeichen) **ohne** Ordner, z.B. `"kernel32.dll"`, bezeichnet eine System-DLL. Windows sucht sie beim Start des Programms, der Compiler kopiert sie nicht. Ein **relativer** Pfad mit Ordner, z.B. `"libs/x.dll"`, gilt relativ zum Quellordner, also zu dem Ordner, den `ippc` als `<Quellordner>` bekommt (Abschnitt 6.10, Spec 12.1). Ein **absoluter** Pfad gilt so, wie er ist (Spec 15). Ordner-Trenner sind `/` und der Backslash. Eine DLL mit Ordner muss beim Kompilieren existieren, sonst ist das ein Fehler auf der Zeile des `DLL_PATH`. Der Analyzer meldet ihn, unabhängig von `--emit`. Sie wird neben die `.exe` kopiert, und in die Import-Tabelle kommt nur ihr Dateiname. Ob das auch für eine DLL gilt, deren Symbole das Programm nicht benutzt, entscheidet F45. Haben zwei DLLs mit Ordner denselben Dateinamen (ohne Beachtung der Groß- und Kleinschreibung), oder hat eine DLL mit Ordner den Dateinamen einer System-DLL, die das Programm oder die Laufzeit importiert (z.B. `kernel32.dll`), ist das ein Fehler auf der Zeile des zweiten `DLL_PATH` bzw. des `DLL_PATH` mit Ordner. Das Wort *Name* bezeichnet hier nur den Bezeichner, z.B. `kernel32` in `DLL_PATH kernel32 = "kernel32.dll";`. Programme unter `run/` benutzen nur System-DLLs. Ein Test unter `invalid/analyzer/`, der eine fehlende DLL mit Ordner als Fehler prüft, ist erlaubt. | F32, F45; ändert Spec 15 ("relative to the source folder" gilt nur noch für Pfade mit Ordner) |
+| Prüfen generischer Rümpfe | Der Rumpf wird **einmal** gegen die Einschränkungen geprüft, nicht pro Belegung. Bei uneingeschränktem `T` ist z.B. `a + b` ein Fehler. Was genau erlaubt ist: siehe F13 und F52. Ob Aufrufe überladener Funktionen im Rumpf dabei einmal oder in jeder Kopie neu aufgelöst werden und ob Warnungen pro Kopie entstehen, legt F40 fest. (Zum Vergleich: wie Java.) | beantwortet (F13 A, F40 A, F52, F57) |
+| `Thread` | `Thread<A...>` ist eine generische Klasse der Standardbibliothek im Modul `std.thread` (Datei `std/thread.ipp`, F19). Sie speichert den Funktionszeiger und die Argumente in einem Feld vom Typ ihrer variablen Typliste (`A... args`). | beantwortet (F15 A, F16 A, F18 A, F19 B) |
+| Automatisch sichtbar | Das Modul `std.lang` ist in jedem Modul ohne `import` und ohne Präfix sichtbar. Es exportiert **genau** `print`, `println` und `Thread`. `Thread` deklariert es nicht selbst, sondern gibt es mit `export import Thread from <std/thread.ipp>;` weiter (F19, F53, F54). Nicht exportierte Hilfsdeklarationen in `std.lang` sind erlaubt. Bis M11 fehlt `Thread`. Jede andere Deklaration der Standardbibliothek braucht `import`. Eine eigene Deklaration mit dem Namen `print`, `println` oder `Thread` verdeckt das Original und gibt eine Warnung (F29). Der Text dieser Warnung nennt den Import `import <std/lang.ipp>;`, über den das Original erreichbar bleibt; den übrigen Wortlaut wählt der Bauende (Abschnitt 8, Punkt 5). (Zum Vergleich: wie `java.lang`.) | beantwortet (F19 B, F29 A mit Warnung) |
+| `str` | `s.length` hat den Typ `i64` und ist die Anzahl der **UTF-16-Einheiten**, nicht der Zeichen: `"😀".length` ist 2. `s[i]` liefert die UTF-16-Einheit an Position `i` als `chr`. Gültig ist `i` von 0 bis `s.length - 1`, beide eingeschlossen. `s[i]` hat keine Adresse: `s[i] = 'a';`, `&(s[i])` und `ref s[i]` sind Fehler. Es gibt kein `+` für `str`. Zusammensetzen und Vergleichen des Inhalts übernimmt das Modul `std.text`. Ein `str` kann `null` sein. Ob die `null`-Warnungen aus Spec 9.4 für `str` gelten, legt F47 fest. | beantwortet (F47 A mit Zusatz) |
+| `export import` | Ein weitergegebenes Modul ist unter dem importierenden Modul erreichbar: Enthält `facade.ipp` die Zeile `export import "geometry/point.ipp";`, schreibt ein Modul mit `import "facade.ipp";` den Namen `facade.point.Point`. Die Schreibweise der Import-Zeilen legt F54 fest, das Weitergeben einer einzelnen Deklaration F53. | beantwortet (F31 A, F53, F54) |
+| `DLL_PATH` | Ein Pfad (der Text in Anführungszeichen) **ohne** Ordner, z.B. `"kernel32.dll"`, bezeichnet eine System-DLL. Windows sucht sie beim Start des Programms, der Compiler kopiert sie nicht. Ein **relativer** Pfad mit Ordner, z.B. `"libs/x.dll"`, gilt relativ zum Quellordner, also zu dem Ordner, den `ippc` als `<Quellordner>` bekommt (Abschnitt 6.10, Spec 12.1). Ein **absoluter** Pfad gilt so, wie er ist (Spec 15). Ordner-Trenner sind `/` und der Backslash. Eine DLL mit Ordner muss beim Kompilieren existieren, sonst ist das ein Fehler auf der Zeile des `DLL_PATH`. Der Analyzer meldet ihn, unabhängig von `--emit`. Sie wird neben die `.exe` kopiert, und in die Import-Tabelle kommt nur ihr Dateiname. Kann das übersetzte Programm kein `import_from`-Symbol einer DLL aufrufen, wird diese DLL weder importiert noch kopiert (F45). **Klarstellung:** Nur Kopieren und Import entfallen dann. Die übrigen Regeln dieser Zeile gelten auch für eine solche DLL, z.B. muss eine DLL mit Ordner beim Kompilieren existieren. Haben zwei DLLs mit Ordner denselben Dateinamen (ohne Beachtung der Groß- und Kleinschreibung), oder hat eine DLL mit Ordner den Dateinamen einer System-DLL, die das Programm oder die Laufzeit importiert (z.B. `kernel32.dll`), ist das ein Fehler auf der Zeile des zweiten `DLL_PATH` bzw. des `DLL_PATH` mit Ordner. Das Wort *Name* bezeichnet hier nur den Bezeichner, z.B. `kernel32` in `DLL_PATH kernel32 = "kernel32.dll";`. Programme unter `run/` benutzen nur System-DLLs. Ein Test unter `invalid/analyzer/`, der eine fehlende DLL mit Ordner als Fehler prüft, ist erlaubt. | beantwortet (F32 A, F45 A, F60 Teil 1 A); ändert Spec 15 ("relative to the source folder" gilt nur noch für Pfade mit Ordner) |
 | Standardbibliothek | Die API von `std.*` (Namen, Signaturen, Verhalten, auch das Format Zahl → Text, z.B. für `1.0`, NaN, `-0.0`) entwirft der Bauende **als Vorschlag**. Jede Etappe legt den Teil, den sie braucht, nach Abschnitt 3.1, Punkt 1 dem Besitzer vor: M5 `print` und `println`, M7 die Art, wie die Bibliothek gefunden und geladen wird, sowie die API von `std.text` und `std.io`, M11 `Thread`. `std.text` kommt erst in M7, weil ein `import` erst ab M7 gebaut wird und eine Testdatei mit `import` nach Abschnitt 5 deshalb mindestens zu M7 gehört. Nach seiner Entscheidung kommt dieser Teil in die Spec, erst danach in den Code. In der Spec steht er in Spec 17. Dieser Abschnitt heißt dann *Standard Library* und ersetzt den bisherigen Inhalt *Built-in Functions (Draft)*. | – |
-| Division | Division durch 0 und Minimum / −1: siehe F5. Bei Gleitkomma gilt IEEE 754. | F5 |
-| `print` | `print(s)` schreibt den Text ohne Zeilenumbruch, `println(s)` mit Zeilenumbruch. Die Ausgabe ist UTF-16 auf die Konsole und UTF-8, wenn sie umgeleitet wird. Einzelheiten: F33. | F33 |
-| Laufzeitfehler | Die Fehler, die die Spec zur Laufzeit vorsieht (ein Zyklus bei der statischen Initialisierung, Spec 10.6; dazu je nach Antwort F36 und F46), schreiben eine Meldung auf die Fehlerausgabe und beenden das Programm mit Exit-Code 70. | F34, F36, F46 |
+| Division | Division durch 0 und Minimum / −1: siehe F5. Bei Gleitkomma gilt IEEE 754. | beantwortet (F5 B) |
+| `print` | `print(s)` schreibt den Text ohne Zeilenumbruch, `println(s)` mit Zeilenumbruch. Die Ausgabe ist UTF-16 auf die Konsole und UTF-8, wenn sie umgeleitet wird. Einzelheiten: F33. | beantwortet (F33 A) |
+| Laufzeitfehler | Die Fehler, die die Spec zur Laufzeit vorsieht (ein Zyklus bei der statischen Initialisierung, Spec 10.6; dazu nach F46: Der Speicher für `new` reicht nicht, ein Thread kann nicht gestartet werden, oder das Schreiben der Ausgabe schlägt fehl), schreiben eine Meldung auf die Fehlerausgabe und beenden das Programm mit Exit-Code 70. Der Fall aus F36 ist kein Laufzeitfehler. | beantwortet (F34 A, F36 A, F46 A, F60 Teil 2 A) |
 | Folgefehler des Parsers | Nach einem Syntaxfehler überspringt der Parser Tokens nach Abschnitt 6.2 (Panic-Mode). Danach meldet er keinen weiteren Parser-Fehler, bis er ein `;` oder `}` gelesen hat, das er nicht übersprungen hat. Das übersprungene `;` beendet diese Zeit also nicht. Eine Datei unter `invalid/parser/` markiert nur die Zeilen der Fehler selbst. M0 ergänzt das in `src/test/resources/ipp/README.md` und in den Regeln für die Zeile einer Meldung in der Spec. | – |
 | Ziel der Phasen-Tests | Phasen-Tests (`IppSourceFileTest`, `programs/`) übersetzen ab M0 für das Ziel `Target` = `win`, `Arch` = `x86_64` (Spec 16.2), wie `ippc` (Abschnitt 6.10). M0 ändert den Satz über `x86_64-unknown-linux-gnu` in `src/test/resources/ipp/README.md` entsprechend. Dadurch gilt in Testdateien der Zweig `#case(win)` von `#switch-start Target`. | – |
 
@@ -372,7 +394,7 @@ fehlschlägt.
 
 | Etappe | Inhalt | fertig, wenn |
 |---|---|---|
-| **M0** | Abschnitt 4 und die freigegebenen Zeilen aus 4.1 in Spec, Tests, Leitfaden und `IppTokenKind`, soweit sie nach Abschnitt 4 und der Klarstellung in Abschnitt 4.1 schon in M0 hineinkommen. Antworten auf die bis dahin beantworteten Fragen aus F1–F48 und K1–K4 in die Spec bzw. in diesen Entwurf. Überarbeitung der **vorhandenen** Spec, READMEs und `.md`-Dateien nach Abschnitt 3.2: Spec 0 *Terms*, feste Formulierungen, Beispiel und Gegenbeispiel, Klarstellungen. Die Regeln für die Zeile einer Meldung aus `src/test/resources/ipp/README.md` kommen in die Spec. Aus Spec 18 *Open Questions* werden beantwortete Punkte gestrichen. Der Abschnitt bleibt mit Nummer 18 bestehen, notfalls leer mit dem Satz "No open questions." Verweise auf gestrichene Punkte (z.B. in Spec 14.1) werden durch Verweise auf die neue Regel ersetzt. Etappen-Kennzeichnung `// stage: …` in allen `.ipp`-Testdateien. Lücken, die dabei auffallen, gehen nach Abschnitt 3.1, Punkt 1 an den Besitzer. | Spec und Leitfaden enthalten Abschnitt 4 und die freigegebenen Zeilen aus 4.1, soweit sie schon in M0 hineinkommen, und jede bis dahin beantwortete Frage. Unbeantwortete Fragen (F1–F48, K2, K3) und neue Lücken stehen als offen im Arbeitsplan. M0 gilt trotzdem als fertig, unabhängig von der Antwort auf K4. Was von einer offenen Frage abhängt, wird nach Abschnitt 3.1, Punkt 1 nicht gebaut. Prüfung nach Abschnitt 3.2 ohne offene Funde. Tests kompilieren, kein Test schlägt fehl. |
+| **M0** | Abschnitt 4 und die freigegebenen Zeilen aus 4.1 in Spec, Tests, Leitfaden und `IppTokenKind`, soweit sie nach Abschnitt 4 und der Klarstellung in Abschnitt 4.1 schon in M0 hineinkommen. Antworten auf die bis dahin beantworteten Fragen aus F1–F61 und K1–K4 in die Spec bzw. in diesen Entwurf. Überarbeitung der **vorhandenen** Spec, READMEs und `.md`-Dateien nach Abschnitt 3.2: Spec 0 *Terms*, feste Formulierungen, Beispiel und Gegenbeispiel, Klarstellungen. Die Regeln für die Zeile einer Meldung aus `src/test/resources/ipp/README.md` kommen in die Spec. Aus Spec 18 *Open Questions* werden beantwortete Punkte gestrichen. Der Abschnitt bleibt mit Nummer 18 bestehen, notfalls leer mit dem Satz "No open questions." Verweise auf gestrichene Punkte (z.B. in Spec 14.1) werden durch Verweise auf die neue Regel ersetzt. Etappen-Kennzeichnung `// stage: …` in allen `.ipp`-Testdateien. Lücken, die dabei auffallen, gehen nach Abschnitt 3.1, Punkt 1 an den Besitzer. | Spec und Leitfaden enthalten Abschnitt 4 und die freigegebenen Zeilen aus 4.1, soweit sie schon in M0 hineinkommen, und jede bis dahin beantwortete Frage. Unbeantwortete Fragen (Stand 30.10.2026: keine) und neue Lücken stehen als offen im Arbeitsplan. M0 gilt trotzdem als fertig, unabhängig von der Antwort auf K4. Was von einer offenen Frage abhängt, wird nach Abschnitt 3.1, Punkt 1 nicht gebaut. Prüfung nach Abschnitt 3.2 ohne offene Funde. Tests kompilieren, kein Test schlägt fehl. |
 | **M1** | Lexer vollständig, auf Basis von `IppLexer` | alle Lexer- und Token-Tests grün |
 | **M2** | Präprozessor | alle Präprozessor-Tests grün |
 | **M3** | **Durchstich:** `fn i64 main() { return 42; }` wird zu einer `.exe` mit Exit-Code 42. Jede Stufe existiert in einfachster Form: Parser, AST, Analyzer, IR, Pass-Pipeline mit `mem2reg`, Backend, COFF-Schreiber, Linker, Laufzeit-Einstieg (vorläufig, Abschnitt 6.9), Treiber. | der End-to-End-Test für dieses Programm ist grün |
@@ -411,8 +433,8 @@ einzeln übernommen werden.
 - **Präprozessor:** `IppPreprocessor`, wie in Spec 16 beschrieben. Er arbeitet auf Tokens und gibt einen
   `TokenStream` zurück.
 - **Parser:** rekursiver Abstieg. Ausdrücke laufen über eine Rangfolge-Tabelle, die die Klammer-Pflicht
-  durchsetzt: Wer zwei Operatoren ohne festgelegte Rangfolge mischt, bekommt einen Fehler. Ob `( Name )` ein
-  Cast oder eine Klammer ist, entscheidet F48.
+  durchsetzt: Wer zwei Operatoren ohne festgelegte Rangfolge mischt, bekommt einen Fehler. Einen Cast `(T) x`
+  gibt es nach F48 nicht mehr, `( … )` in einem Ausdruck ist immer eine Klammer.
 - **Nach einem Syntaxfehler** (Panic-Mode) überspringt der Parser Tokens bis einschließlich zum nächsten `;`
   oder bis vor das nächste `}`, je nachdem, was zuerst kommt. Das `}` schließt dann den umgebenden Block. Danach
   macht der Parser mit der nächsten Anweisung bzw. Deklaration weiter. Er meldet keinen weiteren Parser-Fehler,
@@ -442,10 +464,12 @@ Hilfsklassen innerhalb eines Schritts sind frei (Abschnitt 8, erster Punkt).
 3. Ausdrücke und Anweisungen typprüfen, inklusive Literal-Bereichen, Überladen (auch mit generischen Kandidaten
    und dem Ableiten der Typargumente) und `ref`. Rümpfe generischer Funktionen und Klassen werden hier einmal
    gegen ihre Einschränkungen geprüft (Abschnitt 4.1, Zeile *Prüfen generischer Rümpfe*).
-4. Flussanalysen: Rückgabe auf jedem Pfad, `goto`-Regeln, mögliche `null`-Werte (für welche Typen: F47),
-   Benutzung nach `delete`, bewiesene Downcasts, Zyklen bei statischer Initialisierung.
-5. Generics: für jede benutzte Belegung eine Kopie anlegen. Ob eine Kopie dabei erneut geprüft wird (Aufrufe
-   neu auflösen, Warnungen pro Kopie), entscheidet F40.
+4. Flussanalysen: Rückgabe auf jedem Pfad, `goto`-Regeln, Variablen, die auf manchen oder auf jedem Weg `null`
+   sind (F47),
+   Benutzung nach `delete`, bewiesene Downcasts, Zyklen bei statischer Initialisierung, Indizes außerhalb einer
+   bekannten Länge (F44).
+5. Generics: für jede benutzte Belegung eine Kopie anlegen. Eine Kopie wird dabei nicht erneut geprüft: Aufrufe
+   werden nicht neu aufgelöst, und Warnungen entstehen nur aus dem Rumpf (F40, beantwortet: A).
 
 Das Ergebnis ist der AST plus Tabellen (Symbol → Deklaration, Ausdruck → Typ), die der IR-Generator liest.
 
@@ -472,7 +496,8 @@ Regeln in Abschnitt 4 und 4.1.
     Variablen, die gleichzeitig bestehen, teilen sich nie einen Lock. Erhält eine neue Variable die Adresse
     einer nicht mehr bestehenden, darf sie deren Lock weiterbenutzen. Das ist nicht beobachtbar, weil jeder
     Block seine Locks beim Verlassen freigibt. Angelegte Locks bleiben bis zum Programmende bestehen.
-  - Was `synchronized (a)` sperrt, wenn `a` ein Referenzparameter ist, entscheidet F39.
+  - Ist `a` ein Referenzparameter, sperrt `synchronized (a)` die Variable des Aufrufers, auf die `a` verweist
+    (F39, beantwortet: A).
   - Ein `synchronized`-Block ermittelt zuerst den Lock jeder genannten Variable, nimmt jeden Lock nur einmal und
     sperrt dann in aufsteigender Reihenfolge der **Lock-Adressen**, nicht der Variablen-Adressen. Das ergibt die
     feste Sperr-Reihenfolge aus Spec 14.3.
@@ -481,15 +506,15 @@ Regeln in Abschnitt 4 und 4.1.
 - **Lazy Statics:** Jede Klasse mit `static`-Feldern, die zur Laufzeit berechnet werden, hat einen Zustand
   (0 = offen, 1 = läuft, 2 = fertig), eine Init-Funktion und einen Lock gegen andere Threads. Geprüft wird nur an
   den Stellen, die nach Spec 10.6 die Initialisierung anstoßen: Ein statisches Mitglied wird von außerhalb der
-  Klasse erreicht, oder das erste Objekt wird erzeugt. Ob das Erzeugen eines Objekts auch die Oberklassen
-  initialisiert, entscheidet F38. Trifft eine solche Stelle in dem Thread, der die Init-Funktion gerade
+  Klasse erreicht, oder das erste Objekt wird erzeugt. Das Erzeugen eines Objekts initialisiert zuerst die
+  Oberklassen, von der obersten nach unten (F38, beantwortet: A). Trifft eine solche Stelle in dem Thread, der die Init-Funktion gerade
   ausführt, auf Zustand 1, ist das ein Laufzeitfehler (Abschnitt 4.1, Zeile *Laufzeitfehler*). Zugriffe
   innerhalb der Klasse, auch aus der Init-Funktion selbst, werden nicht geprüft. **Ausnahme:** Der Startwert
   eines `unsafe_static`-Felds stößt die Initialisierung seiner eigenen Klasse an wie ein Zugriff von außen
   (Spec 10.6). Trifft eine Prüfstelle in einem **anderen** Thread auf Zustand 1, wartet sie auf den Lock.
   Vorher trägt sie in eine Warte-Tabelle ein, auf welche Klasse ihr Thread wartet. Ergibt die Tabelle einen
-  Kreis aus Threads, ist das ein Laufzeitfehler (Abschnitt 4.1, Zeile *Laufzeitfehler*). Was gilt, wenn die Init-Funktion über einen Methodenaufruf ein eigenes, noch nicht berechnetes Feld liest,
-  entscheidet F36.
+  Kreis aus Threads, ist das ein Laufzeitfehler (Abschnitt 4.1, Zeile *Laufzeitfehler*). Liest die Init-Funktion über einen Methodenaufruf ein eigenes, noch nicht berechnetes Feld, hat es noch
+  seinen Nullwert (F36, beantwortet: A).
 - **Laufzeitfehler** (Verhalten: Abschnitt 4.1, Zeile *Laufzeitfehler*): Meldung über `WriteFile` auf
   `STD_ERROR_HANDLE`, dann `ExitProcess(70)`.
 
@@ -529,8 +554,8 @@ Pässe ab `-O1`. Bis M12 führt `-O1` dieselben Pässe aus wie `-O0`.
   (`REL32`, `ADDR64`).
 - **Linker:** Er liest die eigenen COFF-Dateien (Programm und Laufzeit), löst Symbole auf, ordnet die Abschnitte
   an, wendet Relokationen an und baut die **Import-Tabelle**. Dort werden die Symbole aus
-  `DLL_PATH`/`import_from` und die Laufzeit-Importe aus `kernel32.dll` eingetragen. Ob jedes deklarierte Symbol
-  und jede deklarierte DLL hineinkommt oder nur benutzte, entscheidet F45. Import-Libraries (`.lib`)
+  `DLL_PATH`/`import_from` und die Laufzeit-Importe aus `kernel32.dll` eingetragen. Aus `DLL_PATH`/`import_from`
+  kommen nur Symbole hinein, die das Programm aufrufen kann, und deren DLLs (F45, beantwortet: A). Import-Libraries (`.lib`)
   braucht er nicht, weil der Compiler aus `DLL_PATH` weiß, welche DLL ein Symbol liefert.
 - **PE32+-Schreiber:** Kopf, Abschnittstabelle, Einstiegspunkt.
 
@@ -539,19 +564,20 @@ Pässe ab `-O1`. Bis M12 führt `-O1` dieselben Pässe aus wie `-O0`.
 - **Laufzeit-Einstieg, vorläufig bis M10:** M3 erzeugt den Einstieg direkt als IR im Compiler: `main` aufrufen,
   das Ergebnis an `ExitProcess` geben. Eingebaute Hilfsfunktionen des Compilers (Liste im Arbeitsplan) rufen
   `kernel32` ohne `import_from` auf. M5 erweitert den Einstieg um `GetCommandLineW` → Aufteilen in Argumente
-  (Regeln: F37) → UTF-8 per `WideCharToMultiByte` → `main(argc, argv)`. M10 ersetzt die Hilfsfunktionen durch `import_from`, soweit möglich,
+  (Regeln: F37, beantwortet: A) → UTF-8 per `WideCharToMultiByte` → `main(argc, argv)`. M10 ersetzt die Hilfsfunktionen durch `import_from`, soweit möglich,
   und der Einstieg wird dann in i++ geschrieben. Das Laufzeit-Objekt wird bei jedem Übersetzen aus diesen
   Quellen erzeugt.
 - **Standardbibliothek** in i++. Die Quellen liegen unter `src/main/stdlib/`: darin der Ordner `std/` (z.B.
-  `src/main/stdlib/std/lang.ipp`) und, wenn F31 mit A beantwortet wird, die Datei `std.ipp`. Der Gradle-Build
+  `src/main/stdlib/std/lang.ipp`) und die Datei `std.ipp` (F31, beantwortet: A). Der Gradle-Build
   (`installDist` des `application`-Plugins) kopiert den Inhalt von `src/main/stdlib/` in den Ordner
   `<Installation>/stdlib/`, neben den Ordner `bin/` mit dem Startskript von `ippc` (`<Installation>` ist ein
   Platzhalter für den Installationsordner). Dort sucht `ippc` sie, wenn `--stdlib` fehlt (Abschnitt 6.10). Beim
   Übersetzen eines Programms wird **nichts** neben die `.exe` kopiert: Die geladenen Module der Bibliothek
   (Abschnitt 6.2) werden in die `.exe` übersetzt.
 - **Module der Standardbibliothek** (Vorschlag, API nach Abschnitt 4.1, Zeile *Standardbibliothek*):
-  - `std.lang`: automatisch sichtbar (Abschnitt 4.1, Zeile *Automatisch sichtbar*), enthält `print`, `println`,
-    `Thread`
+  - `std.lang`: automatisch sichtbar (Abschnitt 4.1, Zeile *Automatisch sichtbar*), deklariert `print` und
+    `println` und gibt `Thread` aus `std.thread` weiter (F19)
+  - `std.thread`: deklariert `Thread` (Abschnitt 4.1, Zeile `Thread`)
   - `std.text`: UTF-8 ↔ UTF-16, Vergleichen und Zusammensetzen von `str`, Zahl → Text
   - `std.io`: Schreiben auf Konsole und Fehlerausgabe (an der Konsole über `WriteConsoleW`, umgeleitet über
     `WriteFile`)
@@ -564,11 +590,14 @@ Pässe ab `-O1`. Bis M12 führt `-O1` dieselben Pässe aus wie `-O0`.
 
 - Ein Kommandozeilenprogramm `ippc`:
 
-  `ippc <Quellordner> -o <Ausgabedatei> [--emit=ir|asm|obj|exe] [-O0|-O1|-O2] [--stdlib <Pfad>]`
+  `ippc <Quellordner> -o <Ausgabedatei> [--emit=ir|asm|obj|exe] [-O0|-O1|-O2] [--stdlib <Pfad>] [--path <Ordner>]`
 
   **Klarstellung:** In dieser Zeile heißt `[ … ]` "optional" und `|` "eine Wahl zwischen den Möglichkeiten".
-  Beides tippt man nicht mit. `<Quellordner>`, `<Ausgabedatei>` und `<Pfad>` sind Platzhalter. Beispiel:
-  `ippc src -o app.exe -O1`.
+  Beides tippt man nicht mit. `<Quellordner>`, `<Ausgabedatei>`, `<Pfad>` und `<Ordner>` sind Platzhalter.
+  `--path <Ordner>` darf mehrmals stehen. Ein relativer `<Ordner>` oder `<Pfad>` gilt relativ zum Arbeitsordner, in dem `ippc` gestartet wird (F61, beantwortet: A). Beispiel: `ippc src -o app.exe -O1 --path libs --path C:/ipp/extra`.
+- `--path <Ordner>` nennt einen Ordner, in dem `import <…>` sucht. Gesucht wird in der Reihenfolge der
+  Kommandozeile, der erste Treffer gilt. `<std/…>` und `<std.ipp>` sucht `ippc` immer im Wurzelordner der
+  Standardbibliothek (F54, beantwortet). `CompilerOptions` bekommt dafür `List<Path> importPaths()`.
 - `-o <Ausgabedatei>` ist Pflicht und benennt auch bei `--emit=ir`, `--emit=asm` oder `--emit=obj` die
   geschriebene Datei. Ohne `--emit` gilt `exe`, ohne `-O…` gilt `-O0`.
 - `ippc` übersetzt immer für das Ziel `Target` = `win`, `Arch` = `x86_64` (Spec 16.2), auch auf einem anderen
@@ -627,15 +656,17 @@ Dem Bauenden ausdrücklich überlassen sind **genau** die folgenden fünf Punkte
 dieses Dokument nicht festlegt (siehe Kopf, Absatz "Frei ist …" nach *Für den Bauenden verbindlich*). Was Abschnitt 6 festlegt, ist Vorgabe.
 Keine dieser Freiheiten darf etwas ändern, das man von außen sieht. Das legt die Spec fest (Abschnitt 3.1): ob
 ein Programm angenommen oder abgelehnt wird, ob es Warnungen gibt, auf welcher Zeile Fehler und Warnungen
-stehen, Ausgabe und Exit-Code des übersetzten i++-Programms. Die Regeln für die Zeile einer Meldung stehen bisher
-nur in `src/test/resources/ipp/README.md`. M0 übernimmt sie in die Spec. Das Verhalten von `ippc` selbst legt
-Abschnitt 6.10 fest. Für den Wortlaut von Laufzeitmeldungen siehe F34.
+stehen, Ausgabe (außer dem Wortlaut einer Laufzeitmeldung, Punkt 5) und Exit-Code des übersetzten i++-Programms.
+Die Regeln für die Zeile einer Meldung stehen bisher nur in `src/test/resources/ipp/README.md`. M0 übernimmt sie in
+die Spec. Das Verhalten von `ippc` selbst legt Abschnitt 6.10 fest.
 
 1. die Aufteilung in Hilfsklassen innerhalb einer Stufe bzw. eines Analyzer-Schritts, und deren Namen
 2. die konkreten Optimierungs-Pässe ab `-O1`, über die in Abschnitt 6.6 genannten hinaus
 3. das Format der Name-Mangling-Namen und der IR-Textform (dokumentiert im Arbeitsplan)
 4. die Reihenfolge der Arbeit innerhalb einer Etappe
-5. der Wortlaut von Compiler-Meldungen (Präfix nach Abschnitt 9, Zeilenformat nach Abschnitt 6.10)
+5. der Wortlaut von Compiler-Meldungen (Präfix nach Abschnitt 9, Zeilenformat nach Abschnitt 6.10, Inhalt der
+   Warnung aus F29 nach Abschnitt 4.1, Zeile *Automatisch sichtbar*) und von Laufzeitmeldungen auf der
+   Fehlerausgabe (F34, beantwortet: A; Tests vergleichen die Fehlerausgabe nicht, Abschnitt 7)
 
 ## 9. Code-Stil (aus den Dateien des Besitzers)
 
@@ -660,6 +691,7 @@ Abschnitt 6.10 fest. Für den Wortlaut von Laufzeitmeldungen siehe F34.
   zuerst eine winzige `.exe` mit festen Bytes zum Laufen bringen, dann schrittweise erzeugen. Dazu Tests auf
   Feldebene.
 - **Nur unter Windows ausführbar:** Wer die Tests unter Linux startet, sieht nur die Phasen-Tests.
-- **Viele offene Sprachfragen:** F1–F48 betreffen Einzelheiten fast aller Themen aus Abschnitt 4. Gegenmittel:
-  Sie werden möglichst vor oder in M0 beantwortet. Bis zur Antwort wird nichts gebaut, was von der jeweiligen
-  Frage abhängt.
+- **Viele neue Sprachregeln:** F1–F61 sind beantwortet (28. bis 30.10.2026). Einige Antworten führen neue
+  Sprachmittel ein (`cast<T>(x)`, `<<<` und `>>>`, `primitive_type` und `primitive_num`, Import mit Dateipfad,
+  Muster mit `$`). Beim Eintragen in die Spec in M0 können neue Lücken auffallen. Gegenmittel: Abschnitt 3.1,
+  Punkt 1 und die Antwort auf K4. Bis zur Antwort wird nichts gebaut, was von der jeweiligen Lücke abhängt.

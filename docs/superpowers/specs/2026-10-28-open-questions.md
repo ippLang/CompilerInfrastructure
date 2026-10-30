@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 28.10.2026 · Branch: `ipp-reference`
+Stand: 30.10.2026 · Branch: `ipp-reference` · **Alle Fragen sind beantwortet** (28. bis 30.10.2026).
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -20,7 +20,20 @@ Stand: 28.10.2026 · Branch: `ipp-reference`
 > aus der ersten Runde: Drei unabhängige Leser haben Stellen gesucht, die man auf mehr als eine Weise verstehen
 > kann, ein vierter hat die Funde gegengeprüft. F37–F48 kommen aus der zweiten Runde. Die Nummern sind nach
 > Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
-> Bestätigungen zum Ablauf.
+> Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei der Prüfung der Antworten (Gruppe F). F49–F55 stehen
+> am Ende ihrer Gruppe.
+>
+> **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
+> ein Platzhalter für den Tag der Antwort). Ein Buchstabe nennt die gewählte Option. Weicht der Besitzer von den
+> Optionen ab, steht sein Wortlaut in „…“, danach die Regel, die daraus folgt, so wie der Besitzer sie auf
+> Rückfrage bestätigt hat: unter **Bedeutung:** (auch *Bedeutung von Teil …* oder *Bedeutung des Zusatzes*), in
+> den Sätzen direkt nach dem Wortlaut oder in einer eigenen Frage, die die Antwort mit Nummer nennt (z.B. F52).
+> Eine Frage mit mehreren Teilen nennt die Antwort für jeden Teil. Wurden die Teile an verschiedenen Tagen
+> beantwortet, steht das Datum hinter jedem Teil statt hinter **Antwort**. Eine
+> Option, die erst beim Beantworten hinzukam, heißt "beim Beantworten ergänzt". Gilt eine Antwort, die einer
+> früheren Antwort widerspricht, sagt die spätere Frage das ausdrücklich. Für eine Antwort gilt dieselbe
+> Verbindlichkeit wie für die Frage (siehe oben): Sie wird erst verbindlich, wenn sie in der Spec bzw. im Entwurf
+> steht.
 
 ---
 
@@ -31,6 +44,8 @@ Stand: 28.10.2026 · Branch: `ipp-reference`
 - A: Ja, ohne Rückfrage. **(Empfehlung)**
 - B: Nein, jede Interface-Änderung braucht vorher die Zustimmung des Besitzers.
 
+**Antwort (28.10.2026):** A.
+
 **K2 – `@@pp` nach der Klammer-Pflicht.** Nach der Regel aus Entwurf 4, Zeile *Klammer-Pflicht* ("der Operand
 von Präfix-`&` und Präfix-`@` ist ein einzelner unqualifizierter Name oder eine Klammer") ist `@@pp` (Zeiger auf Zeiger zweimal dereferenzieren) ein Fehler, man schreibt
 `@(@pp)`. Bisher steht `@@pp = 9;` als gültiges Beispiel im Leitfaden (Kapitel 7).
@@ -40,9 +55,14 @@ von Präfix-`&` und Präfix-`@` ist ein einzelner unqualifizierter Name oder ein
   ein Operand nach der Regel aus Entwurf 4, Zeile *Klammer-Pflicht*. Eine Kette aus `&` und `@` gemischt
   (`&@p`, `@&x`) ist ein Fehler.
 
+**Antwort (28.10.2026):** B. `@@pp = 9;` bleibt gültig, `@@p.x` ist ein Fehler (nach dem letzten `@` steht `p.x`,
+also kein einzelner Name), man schreibt `@@(p.x)` oder `(@@p).x`.
+
 **K3 – Typ eines Array-Index.** Welche Typen darf `i` in `a[i]` haben?
 - A: jeden Ganzzahltyp (`i8` bis `u64`), wie ein Zeiger-Offset in Spec 9.2. **(Empfehlung)**
 - B: nur `i64`, passend zu `.length`.
+
+**Antwort (28.10.2026):** A.
 
 **K4 – Umgang mit offenen Lücken während einer Etappe.**
 - A: Lücken werden gesammelt und am Ende der Etappe gemeinsam vorgelegt. Eine Lücke, die die ganze Etappe
@@ -53,6 +73,8 @@ von Präfix-`&` und Präfix-`@` ist ein einzelner unqualifizierter Name oder ein
   danach.
 - In beiden Optionen gilt für M0 die Regel aus Entwurf 5 (Spalte *fertig, wenn*): M0 gilt auch mit
   unbeantworteten Fragen als fertig.
+
+**Antwort (28.10.2026):** A.
 
 ---
 
@@ -85,6 +107,10 @@ zweistelligen Operator, ist das ein Fehler (`a + b << 2`, `x & 0xFF == 0`).
   - D: `&&` bindet stärker als `||`, wie bisher.
 - In allen Optionen bleibt `x instanceof T && y` (Spec 10.7) ohne Klammern gültig.
 
+**Antwort (28.10.2026):** Vergleiche: A. Logik: C. Zusammen mit F2 A folgt: `a < b == c < d` ist ein Fehler, man
+schreibt `(a < b) == (c < d)`. Wegen F48 enthält Stufe 2 keinen Cast `(T) x` mehr. `cast<T>(x)` steht in Stufe 1
+neben `unsafe_cast<T>(x)`. Die neuen Operatoren `<<<` und `>>>` (F50) stehen wie `<<` und `>>` in keiner Stufe.
+
 **F2 – Mehrere Operatoren hintereinander.** Festgelegt ist "Gleiche Operatoren hintereinander sind erlaubt".
 - A: Operatoren **derselben Stufe** dürfen hintereinander stehen, von links nach rechts zusammengefasst:
   `a + b - c` ist `(a + b) - c`, `a * b / c % d` ist `((a * b) / c) % d`. Von `<<`, `>>`, `&`, `|`, `^` darf
@@ -92,6 +118,8 @@ zweistelligen Operator, ist das ein Fehler (`a + b << 2`, `x & 0xFF == 0`).
   `a << b >> c` sind Fehler. Vergleiche dürfen nicht hintereinander stehen: `a == b == c` und `a < b < c` sind
   Fehler. **(Empfehlung)**
 - B: Nur **dasselbe Token** darf hintereinander stehen: `a + b + c` ist erlaubt, `a + b - c` braucht Klammern.
+
+**Antwort (28.10.2026):** A. Für `<<<` und `>>>` gilt dasselbe wie für `<<` und `>>` (F50, Teil 4).
 
 **F3 – Schiebeweite bei `<<` und `>>`.** Festgelegt ist "zu große Schiebeweiten werden maskiert (wie Java)".
 - A: Die Weite wird mit (Bitbreite des linken Typs − 1) verundet: 7 bei `i8`/`u8`, 15 bei `i16`/`u16`, 31 bei
@@ -104,11 +132,26 @@ zweistelligen Operator, ist das ein Fehler (`a + b << 2`, `x & 0xFF == 0`).
     **(Empfehlung)**
   - D: derselbe Typ wie der linke Operand.
 
+**Antwort (28.10.2026):** Maskierung: weder A noch B, eigene Antwort: „einmal << für shift und <<< für ein roll. bei
+<< 9 für u8 wird somit alles 0 während bei <<< die bits rotieren. das selbe gilt für die andere richtung.“
+Typ der Weite: C.
+**Bedeutung:** `<<` und `>>` maskieren die Weite **nicht**. Ist die Weite mindestens die Bitbreite des linken Typs,
+ergibt `<<` den Wert 0. `>>` ergibt bei Typen ohne Vorzeichen 0, bei Typen mit Vorzeichen den Wert aus F49, Teil 1.
+`u8 x = 1; x << 9` ergibt 0. Eine negative Weite regelt F49, Teil 2. Neu sind die Operatoren `<<<` (Rotation nach
+links) und `>>>` (Rotation nach rechts), Einzelheiten in F50. Der Satz "Zu große Schiebeweiten werden maskiert" in
+Entwurf 4, Zeile *Neue Operatoren*, entfällt damit.
+
 **F4 – Zahlen wie `3.f`, `3.e5`, `3._`.** Festgelegt ist "`3.` bleibt erlaubt". Spec 2.5 sagt nicht, was gilt,
 wenn direkt nach dem Punkt ein Buchstabe oder `_` folgt.
 - A: Das ist ein Fehler. Man schreibt `3.0f` und `3.0e5`. `3.` allein ist das `f64`-Literal 3,0.
   **(Empfehlung)**
 - B: `3.f` ist das `f32`-Literal 3,0, und `3.e5` ist `3.0e5`. `3._` ist ein Fehler.
+
+**Antwort (28.10.2026):** eigene Antwort: „alles gültig, aber das _ ist nur an jeder dritten stelle erlaubt. Das
+zwingt den Programmierer die Zahlen ordentlich zu schreiben. "1_000", "0.000_1" sind gültig aber nicht "10_0"
+0._1 ist nicht gültig.“
+**Bedeutung:** Für `3.f` und `3.e5` gilt B: `3.f` ist das `f32`-Literal 3,0, `3.e5` ist `3.0e5`. `3._` ist ein
+Fehler, weil `_` direkt nach dem Punkt steht. Die neue Regel für `_` steht in F51.
 
 **F5 – Division durch 0 und Minimum / −1.**
 - A: Bei Ganzzahlen sind `/` und `%` durch 0 undefiniertes Verhalten. Minimum / −1 ergibt nach Spec 4.3
@@ -116,6 +159,11 @@ wenn direkt nach dem Punkt ein Buchstabe oder `_` folgt.
   Compiler erzeugt dafür eigenen Code, weil der Befehl `idiv` sonst abbricht. **(Empfehlung)**
 - B: Auch Minimum / −1 und Minimum % −1 sind undefiniertes Verhalten.
 - Bei Gleitkomma gilt in beiden Fällen IEEE 754 (z.B. 1.0 / 0.0 ist +∞).
+- C (beim Beantworten ergänzt): wie Java. `/` und `%` durch 0 beenden das Programm mit einem Laufzeitfehler
+  (Exit-Code 70), Minimum / −1 wie A.
+
+**Antwort (28.10.2026):** B. Ganzzahl-`/` und -`%` durch 0 sowie Minimum / −1 und Minimum % −1 sind undefiniertes
+Verhalten.
 
 **F43 – `>>` aus Makros.** (Entwurf 4, *Shift nach rechts*; Spec 16.4) Der Parser setzt zwei `>` zu `>>`
 zusammen, wenn sie laut `SourceSpan` ohne Zeichen dazwischen stehen. Bei Tokens aus einer Makro-Ersetzung zeigt
@@ -127,6 +175,9 @@ zählt?
   **(Empfehlung)**
 - B: Tokens aus Makros werden nie zusammengesetzt.
 
+**Antwort (28.10.2026):** A. Die Regel gilt genauso für die drei `>` von `>>>` und für `>>>=` (F50, Teil 3): Alle
+beteiligten Tokens stammen aus derselben Quelle und stehen dort ohne Zeichen dazwischen.
+
 **F48 – Cast oder Klammer?** (Spec 7, Rangfolge Stufe 2 aus F1) Der Parser läuft vor der Namensauflösung und
 weiß nicht, ob `a` in `(a) & b`, `(a) - b`, `(f)(3)` ein Typ ist.
 - A: `( Name )` ist ein Cast, wenn `Name` ein eingebauter Typ ist (`i32`, `str` …), oder wenn auf `)` ein Name,
@@ -137,6 +188,92 @@ weiß nicht, ob `a` in `(a) & b`, `(a) - b`, `(f)(3)` ein Typ ist.
   einen Parameter erlaubt (Spec 10.7). Man schreibt also `(K) x` (`K` ist ein Platzhalter für einen
   Klassennamen). `(K) (x)` ist ein Aufruf und damit ein Fehler. **(Empfehlung, rein syntaktisch)**
 - B: Der Parser fragt eine Tabelle der Typnamen ab, die der `ModuleLoader` vorher einsammelt.
+- C (beim Beantworten ergänzt): Die Form `(T) x` entfällt. Jeder Cast heißt `cast<T>(x)`.
+
+**Antwort (28.10.2026):** C. Anlass war der Einwand des Besitzers „wir haben doch cast<T>(x) und unsafe_cast<T>(x)“.
+`cast<T>(x)` stand bis dahin weder in der Spec noch im Entwurf.
+**Bedeutung:** Die Form `(T) x` entfällt ganz, für Zahl-Umwandlungen und für Downcasts. Man schreibt
+`cast<i64>(x)` statt `(i64) x`. `cast` ist ein Schlüsselwort (Token-Art `CAST`). `cast<T>(x)` steht in Rangstufe 1
+neben `unsafe_cast<T>(x)` (F1). Die Downcast-Regeln aus Spec 10.7 gelten für `cast<T>(x)` statt für `(T) x`. Jede
+Klammer `( … )` in einem Ausdruck ist damit eine Klammer: `(a) & b` ist Bit-Und, `(a) - b` eine Subtraktion,
+`(f)(3)` ein Aufruf.
+
+**F49 – Schiebeweite bei `<<` und `>>` ohne Maskierung.** (entstanden aus F3; Entwurf 4, Zeile *Neue Operatoren*)
+Nach F3 maskieren `<<` und `>>` die Weite nicht.
+- Teil 1 – Was ergibt `>>` bei einem Typ mit Vorzeichen, wenn die Weite mindestens die Bitbreite ist?
+  - A: Jedes Bit ist gleich dem Vorzeichenbit: 0 bei einem Wert ≥ 0, −1 bei einem Wert < 0. `i8 x = -4; x >> 9`
+    ergibt −1. Das ist dasselbe wie neunmal um 1 schieben. **(Empfehlung)**
+  - B: immer 0.
+- Teil 2 – Was gilt bei einer negativen Weite (z.B. `x << -1`)?
+  - A: wie eine zu große Weite: 0, bzw. bei `>>` auf einem Typ mit Vorzeichen der Wert aus Teil 1.
+    **(Empfehlung, kein Mehraufwand)**
+  - B: undefiniertes Verhalten (wie C und C++).
+  - C: Schieben in die andere Richtung: `x << -n` ist `x >> n`, und `x >> -n` ist `x << n`. `n` ist der
+    mathematische Betrag der Weite, ohne Überlauf. Ist `n` mindestens die Bitbreite, gilt die Regel für zu große
+    Weiten in der neuen Richtung.
+  - D: Laufzeitfehler (Exit-Code 70).
+- Aufwand auf x86-64 bei einer Weite, die erst zur Laufzeit feststeht: Die Regel aus F3 kostet etwa 2 Befehle
+  (`cmp` und `cmov`). A und B kosten nichts zusätzlich, C kostet etwa 4 bis 6 Befehle statt 2, D einen Vergleich
+  mit Sprung. Bei einer Weite, die beim Kompilieren feststeht, kostet keine Option etwas.
+
+**Antwort (28.10.2026):** Teil 1: A. Teil 2: C, mit dem Zusatz: „der Compiler soll es möglichst wegoptimieren, wenn
+erkannt werden kann das es immer positiv an einer stelle ist.“
+**Bedeutung des Zusatzes:** Kann der Compiler an einer Stelle beweisen, dass die Weite nie negativ ist (z.B. weil
+ihr Typ kein Vorzeichen hat oder ihr Wert beim Kompilieren feststeht), erzeugt er dort keinen Code für die andere
+Richtung. Das ändert kein Verhalten, nur den erzeugten Code, und kommt nicht in die Spec.
+
+**F50 – Rotation mit `<<<` und `>>>`.** (entstanden aus F3) `<<<` rotiert nach links, `>>>` nach rechts. Die Weite
+darf jeden Ganzzahltyp haben, das Ergebnis hat den Typ des linken Operanden (F3, C).
+- Teil 1 – Wie wirkt die Weite?
+  - A: Sie wird mathematisch modulo Bitbreite genommen (Ergebnis 0 bis Bitbreite − 1, beide eingeschlossen), auch
+    wenn sie negativ ist. Bei `u8`: `x <<< 9` ist `x <<< 1`, `x <<< -1` ist `x <<< 7` und damit `x >>> 1`.
+    **(Empfehlung, auf x86-64 genau ein Befehl `rol` bzw. `ror`)**
+  - B: wie A, aber eine negative Weite ist undefiniertes Verhalten.
+- Teil 2 – Für welche Typen?
+  - A: alle Ganzzahltypen. Rotiert wird das Bitmuster: `i8` mit Wert −128 `<<< 1` ergibt 1. **(Empfehlung)**
+  - B: nur Typen ohne Vorzeichen (`u8` bis `u64`).
+- Teil 3 – Zuweisungsformen und Tokens:
+  - A: `<<<=` und `>>>=` gibt es. `<<<` ist ein Token `LESS_LESS_LESS`, `<<<=` ein Token `LESS_LESS_LESS_EQUAL`.
+    `>>>` sind drei Tokens `GREATER`, `>>>=` die Tokens `GREATER`, `GREATER`, `GREATER_EQUAL`. Der Parser setzt
+    sie nach denselben Regeln zusammen wie `>>` (Entwurf 4, *Shift nach rechts*; F43). Grund: In
+    `Box<Box<Box<i32>>>` stehen am Ende drei schließende `>`. **(Empfehlung)**
+  - B: keine Zuweisungsformen.
+- Teil 4 – Dürfen sie hintereinander stehen?
+  - A: nur derselbe Operator, wie bei `<<` nach F2 A: `a <<< b <<< c` ist `(a <<< b) <<< c`. `a <<< b >>> c` und
+    `a <<< b << c` sind Fehler. **(Empfehlung)**
+  - B: nie, immer mit Klammern.
+  - C: `<<`, `>>`, `<<<` und `>>>` frei mischbar, von links nach rechts (wie Java und C; ändert F2 A).
+- **Klarstellung:** `>>>` ist in i++ eine Rotation, nicht wie in Java ein Shift nach rechts ohne Vorzeichen.
+
+**Antwort (28.10.2026):** Teil 1: A. Teil 2: A. Teil 3: A. Teil 4: A.
+
+**F51 – Wo `_` in Zahlen stehen darf.** (entstanden aus F4; Spec 2.4, 2.5) Spec 2.4 erlaubt `_` heute zwischen zwei
+Ziffern, nicht am Anfang, nicht am Ende und nicht direkt nach dem Präfix (`1_000_000`, `0xFF_FF`). Nach F4 darf
+`_` in Dezimalzahlen nur nach je drei Ziffern stehen. Gezählt wird vor dem Punkt (und in einer Zahl ohne Punkt) von
+rechts, nach dem Punkt vom Punkt aus nach rechts: `1_000` und `0.000_1` sind gültig, `10_0` und `0._1` Fehler.
+- Teil 1 – Gilt die Dreier-Regel auch für Hex-, Binär- und Oktal-Literale?
+  - A: Hex und Binär in Vierergruppen, Oktal in Dreiergruppen. `0xFF_FF` wird ein Fehler. **(Empfehlung)**
+  - B: alle in Dreiergruppen.
+  - C: nur Dezimalzahlen. Hex-, Binär- und Oktal-Literale behalten die Regel aus Spec 2.4.
+- Teil 2 – Muss `_` an **jeder** Gruppengrenze stehen?
+  - A: alle oder keine, getrennt für den Teil vor und den Teil nach dem Punkt: `1_000_000` gültig, `1000_000`
+    Fehler. **(Empfehlung)**
+  - B: Jedes `_` muss an einer Gruppengrenze stehen, aber nicht an jeder Grenze steht eines: `1000_000` gültig.
+- Teil 3 – Darf `_` im Exponenten stehen?
+  - A: nein, Fehler. **(Empfehlung)**
+  - B: ja, mit der Dreier-Regel wie vor dem Punkt.
+
+**Antwort (28.10.2026):** Teil 1: C, Wortlaut: „Aber ich will das es nur bei Dezimal verbindlich ist. Ansonsten soll
+der Programmierer frei entscheiden düfen wo er _ setzt.“ Teil 2: B. Teil 3: B.
+**Bedeutung:** *Dezimalzahl* heißt hier: ein Ganzzahl-Literal ohne Präfix oder ein Gleitkomma-Literal. Ein Literal
+besteht aus bis zu drei Ziffernteilen: dem Teil vor dem Punkt, dem Teil nach dem Punkt und dem Exponenten (die
+Ziffern nach `e`, ohne Vorzeichen). In einer Dezimalzahl steht `_` nur zwischen zwei Ziffern desselben Teils (Spec
+2.4) und zusätzlich nur an einer Gruppengrenze:
+- im Teil vor dem Punkt und im Exponenten: Rechts vom `_` folgen bis zum Ende des Teils eine durch 3 teilbare
+  Anzahl Ziffern (3, 6, 9 und jedes weitere Vielfache von 3). `_` zählt dabei nicht als Ziffer.
+- im Teil nach dem Punkt: Links vom `_` stehen bis zum Punkt eine durch 3 teilbare Anzahl Ziffern (wie oben).
+`1_000`, `1000_000`, `0.000_1`, `1_000.000_1` und `1_000f` sind gültig. `10_0`, `1_0000`, `0._1`, `3._` und
+`1_000_.5` sind Fehler.
 
 ---
 
@@ -150,6 +287,8 @@ weiß nicht, ob `a` in `(a) & b`, `(a) - b`, `(f)(3)` ein Typ ist.
 - B: wie A, aber mit Klammer-Pflicht wie bei `&`: `ref (o.f)`, `ref (a[i])`.
 - C: nur einfache Namen: `ref x`.
 
+**Antwort (28.10.2026):** A.
+
 **F7 – `&synchronized volatile T`.**
 - A: Erlaubt. Ein Referenzparameter trägt dieselben Zusätze wie die Variable, auf die er zeigt: `&i32`,
   `&synchronized i32`, `&volatile i32` oder `&synchronized volatile i32`. Das Argument muss genau dieselben
@@ -158,11 +297,24 @@ weiß nicht, ob `a` in `(a) & b`, `(a) - b`, `(f)(3)` ein Typ ist.
   **(Empfehlung)**
 - B: Nur einer der beiden Zusätze ist erlaubt.
 
+**Antwort (28.10.2026):** A.
+
 **F8 – Was man aufrufen kann.** Festgelegt ist "Aufruf nur `f(3)`", gemeint war: nicht `(@f)(3)`.
 - A: Jeder Ausdruck vom Typ `@fn …` kann aufgerufen werden: `f(3)`, `handlers[i](3)`, `make()(3)`, `o.cb(3)`.
   `(@f)(3)` ist ein Fehler. Ein Feld und eine Methode mit gleichem Namen in derselben Klasse (auch geerbt)
   sind ein Fehler, damit `o.cb(3)` eindeutig ist. **(Empfehlung)**
 - B: Nur ein einfacher Name einer Variable oder eines Parameters kann aufgerufen werden.
+- Beim Beantworten in zwei Teile getrennt, weil Option A zwei Fragen enthielt: Teil a – welche Ausdrücke man
+  aufrufen kann. Teil b – ob ein Feld und eine Methode in derselben Klasse gleich heißen dürfen.
+
+**Antwort (28.10.2026):** Teil a: A (jeder Ausdruck vom Typ `@fn …`). Teil b: eigene Antwort: „Wenn es eine funktion
+gibt und man ein feld nach ihr benennen will oder umgekehrt ist das ein fehler. außer das feld/methode ist in der
+Erbung nicht sichtbar,“
+**Bedeutung von Teil b:** Ein Feld und eine Methode mit gleichem Namen in derselben Klasse sind ein Fehler, auch
+wenn eines von beiden geerbt ist. Ein geerbtes Feld oder eine geerbte Methode zählt nicht mit, wenn sie in der
+Unterklasse nach Spec 10.2 nicht sichtbar ist. Beispiel: Die Klasse `Base` im Modul `a` hat das Feld
+`f64 cache;` (ohne `protected` und ohne `export`, also nur im Modul `a` sichtbar). Eine Unterklasse von `Base` in
+einem anderen Modul darf eine Methode `cache` haben.
 
 **F9 – Methodenzeiger `&(K.m)`.** (`K` und `m` sind Platzhalter für einen Klassen- und einen Methodennamen.)
 - A: `&(K.m)` mit einem Klassen- **oder Interface**namen `K` und einer Instanzmethode `m` ergibt einen Zeiger,
@@ -172,6 +324,8 @@ weiß nicht, ob `a` in `(a) & b`, `(a) - b`, `(f)(3)` ein Typ ist.
   ein Fehler, gebundene Zeiger gibt es nicht. Das ist die einzige Stelle, an der eine Instanzmethode über den
   Klassennamen erreicht wird (Ausnahme von Spec 10.6). **(Empfehlung)**
 - B: wie A, aber nur Klassennamen, keine Interfaces.
+
+**Antwort (28.10.2026):** A.
 
 **F10 – Welche Überladung gewinnt.** Festgelegt: Überladen wie Java, ein mehrdeutiger Aufruf ist ein Fehler.
 Vorschlag für die ausgeschriebene Regel (ohne "wie Java"):
@@ -188,6 +342,12 @@ Vorschlag für die ausgeschriebene Regel (ohne "wie Java"):
   ist ein Fehler. **(Empfehlung)**
 - B: Strenger: Passt mehr als eine Überladung, ist der Aufruf immer ein Fehler.
 
+**Antwort (28.10.2026):** A, mit dem Zusatz: „es muss ein Warning geben beim Compiler.“ Auf Rückfrage festgelegt,
+wann: Der Compiler warnt auf der Zeile des Aufrufs, wenn mehr als eine Überladung passt und der Gewinner nicht jedes
+Argument genau trifft. Ein Argument trifft genau, wenn es kein Literal ist und sein Typ gleich dem Parametertyp
+ist. Beispiele: `f(5)` bei `f(i32)` und `f(i64)` ruft `f(i32)` auf und gibt eine Warnung. `f(c)` mit `Circle c`
+bei `f(Circle)` und `f(Shape)` ruft `f(Circle)` auf, ohne Warnung.
+
 **F11 – Woher `&square` den Zieltyp bekommt, wenn `square` überladen ist.**
 - A: Einen Zieltyp gibt es bei Deklaration und Zuweisung (der deklarierte Typ), bei `return` (Rückgabetyp), als
   Argument einer **nicht überladenen** Funktion mit **nicht generischem** Parametertyp, im Cast
@@ -195,6 +355,8 @@ Vorschlag für die ausgeschriebene Regel (ohne "wie Java"):
   `new Thread(&add, ref total, 5)` mit überladenem `add` ein Fehler. Man schreibt
   `@fn (&i32, i32) f = &add;` und übergibt `f`. **(Empfehlung)**
 - B: Nur bei Deklaration und Zuweisung.
+
+**Antwort (29.10.2026):** A. Wegen F48 heißt der Cast in Option A jetzt `cast<@fn …>(&square)`.
 
 ---
 
@@ -206,6 +368,14 @@ Vorschlag für die ausgeschriebene Regel (ohne "wie Java"):
   Komma sonst den nächsten Typparameter beginnt. **(Empfehlung)**
 - B: Klammern nur bei mehreren Interfaces: `T implements I` und `T implements (I, J)`.
 
+**Antwort (28.10.2026):** B. Klarstellung des Besitzers am 29.10.2026 zu seinem Beispiel `T extends (A, B)` (siehe
+F13): Es war nur ein Beispiel für die Liste. `extends` nimmt nur eine Klasse, Interfaces stehen hinter
+`implements`. Diese Aufteilung ist dieselbe wie bei Klassen (Spec 10.5). **Klarstellung:** Die Klammern um mehrere
+Interfaces gelten nur in einer Typparameterliste. Eine Klasse schreibt weiter ohne Klammern
+`class Circle extends Shape implements Drawable, Sized` (Spec 10.5). Gültig sind also `T`, `T extends K`, `T implements I`,
+`T implements (I, J)`, `T extends K implements I` und `T extends K implements (I, J)`. Dazu kommen
+`primitive_type T` und `primitive_num T` (F52).
+
 **F13 – Was ein Rumpf mit einem uneingeschränkten `T` tun darf, und welche Typargumente erlaubt sind.**
 - A: Mit uneingeschränktem `T` nur: Variablen, Felder, Parameter und Rückgaben vom Typ `T`, Zuweisen,
   Weiterreichen. `==`, `!=`, `null`, `delete`, Operatoren und Mitglieder sind Fehler. Mit `T extends K` kommen
@@ -215,6 +385,13 @@ Vorschlag für die ausgeschriebene Regel (ohne "wie Java"):
   **(Empfehlung)**
 - B: Wie A, aber `==` und `!=` sind auch bei uneingeschränktem `T` erlaubt (bei Klassen und `str` vergleichen
   sie Adressen, bei Zahlen Werte).
+- Beim Beantworten in zwei Teile getrennt: Teil a – was ein Rumpf mit einem uneingeschränkten `T` tun darf (A oder
+  B). Teil b – welche Typargumente erlaubt sind (der Satz "Typargument darf **jeder** Typ sein …" aus A, oder nur
+  Klassen und Interfaces wie in Java).
+
+**Antwort (28.10.2026):** Teil a: A, mit eigener Erweiterung: „Ich habe erst zu allgemein "Nein" Tendiert aber,
+erweitern wir das konzept der Generics: primitive_type und primitive_num. beispiel der liste in den klammern:
+<T extends (A, B), primitive_type C, primitive_num D, E>“. Die Erweiterung steht in F52. Teil b: A.
 
 **F14 – Wie Typargumente bestimmt werden.**
 - A: Bei generischen Funktionen nur aus den Argumenten. `first<i32>(a)` ist ein Fehler, ebenso eine Funktion,
@@ -228,10 +405,14 @@ Vorschlag für die ausgeschriebene Regel (ohne "wie Java"):
   - D: Hat die Variable einen Startwert, darf man die Typargumente weglassen: `Thread t = new Thread(…);`.
     **(Empfehlung)**
 
+**Antwort (30.10.2026):** A und D.
+
 **F15 – Felder vom Typ einer variablen Typliste (`A... args`).**
 - A: Jede generische Klasse darf ein solches Feld deklarieren. Es kann nur als Ganzes weitergereicht werden
   (`f(args...)`). **(Empfehlung)**
 - B: Nur in Modulen des Pakets `std`. Anderswo ist es ein Fehler.
+
+**Antwort (30.10.2026):** A.
 
 **F16 – `ref` an eine variable Typliste.**
 - A: An einen Parameter vom Typ einer variablen Typliste darf jedes Argument mit `ref` übergeben werden, auch
@@ -241,6 +422,8 @@ Vorschlag für die ausgeschriebene Regel (ohne "wie Java"):
 - B: Nur `Thread` aus der Standardbibliothek darf das (wo `Thread` deklariert ist: F19). Im Anwendercode ist
   `ref` an eine variable Typliste ein Fehler.
 
+**Antwort (30.10.2026):** A.
+
 **F17 – Wohin `args...` weitergereicht werden darf.**
 - A: An eine Funktion, einen Konstruktor oder einen Funktionszeiger, dessen Parameterliste mit einem Parameter
   vom Typ **derselben** variablen Typliste endet (`fn <A...> work(A... a)` oder `@fn (A...)`). Davor dürfen
@@ -249,16 +432,23 @@ Vorschlag für die ausgeschriebene Regel (ohne "wie Java"):
 - B: Wie A, aber auch an eine nicht generische Funktion, wenn die Typen nach dem Einsetzen passen (dann wird
   erst nach dem Einsetzen geprüft).
 
+**Antwort (30.10.2026):** A.
+
 **F18 – Verhalten von `Thread`.**
 - A: Der Konstruktor nimmt einen Funktionszeiger **ohne** Rückgabetyp (`@fn (A...)`), einer mit Rückgabetyp ist
   ein Fehler. Der Thread startet im Konstruktor. `join()` wartet, bis er endet. Ein weiteres `join()` kehrt
   sofort zurück. `delete t` wartet vorher wie `join()`. **(Empfehlung)**
 - B: Wie A, aber ein Funktionszeiger mit Rückgabetyp ist erlaubt, und der Rückgabewert wird verworfen.
 
+**Antwort (30.10.2026):** A.
+
 **F19 – Wo `Thread` deklariert ist.**
 - A: In `std.lang`. Ein Modul `std.thread` gibt es nicht. **(Empfehlung, weil B eine neue Sprachform braucht)**
 - B: In `std.thread`. `std.lang` macht genau diese Klasse ohne Präfix sichtbar. Dafür bräuchte es eine neue
   Form, die eine einzelne Deklaration weitergibt (z.B. `export import std.thread.Thread;`).
+
+**Antwort (30.10.2026):** B. Die neue Form legen F53 und F54 fest. Nach F54 steht in `std/lang.ipp` die Zeile
+`export import Thread from <std/thread.ipp>;`.
 
 **F20 – Was ein Data Race ist.** Festgelegt: Ein Data Race ist undefiniertes Verhalten.
 - A: Ein Data Race liegt vor, wenn zwei Threads ohne festgelegte Reihenfolge auf dieselbe Variable zugreifen,
@@ -268,11 +458,27 @@ Vorschlag für die ausgeschriebene Regel (ohne "wie Java"):
   einer der möglichen Werte. **(Empfehlung)**
 - B: Jeder gleichzeitige Zugriff ohne Lock mit mindestens einem Schreibzugriff ist ein Data Race, auch auf
   `volatile`.
+- C (beim Beantworten ergänzt): wie A, aber bei einer `volatile`-Variable sind zwei ungeordnete Schreibzugriffe ein
+  Data Race.
+
+**Antwort (30.10.2026):** zuerst B, nach Rückfrage C. Grund der Rückfrage: B macht auch das Muster "ein Thread setzt
+ein Flag, ein anderer liest es" zu undefiniertem Verhalten und widerspricht Spec 14.2 ("every read sees the latest
+value written by any thread").
+**Bedeutung:** Ein Data Race liegt vor, wenn zwei Threads ohne festgelegte Reihenfolge auf dieselbe Variable
+zugreifen, mindestens einer davon schreibt, die Variable nicht `synchronized` ist und nicht beide Zugriffe in
+`synchronized`-Blöcken stehen, die diese Variable sperren. Bei einer `volatile`-Variable (ohne `synchronized`) ist
+es nur dann ein Data Race, wenn **beide** Zugriffe schreiben. Schreiben schließt `++`, `--`, `+=` und die übrigen
+Zuweisungsformen ein. Beispiel: `volatile bool done;` – ein Thread schreibt `done = true;`, ein anderer liest
+`done` in einer Schleife: kein Data Race. `volatile i32 v;` – zwei Threads führen `v++;` aus: Data Race,
+undefiniertes Verhalten. Der Satz zu `++` in Spec 14.2 ("`++` and `+=` are allowed, but they are not one step:
+another thread can write in between") wird in M0 entsprechend angepasst.
 
 **F39 – Was sperrt `synchronized (a)`, wenn `a` ein Referenzparameter ist?** (Spec 14.3; Entwurf 6.4, *Locks*)
 - A: die Variable des Aufrufers, auf die `a` verweist. Das ist derselbe Lock wie bei `synchronized (x)` im
   Aufrufer. **(Empfehlung, passt zu `&synchronized i32` aus F7)**
 - B: den Parameter selbst. Das schließt den Aufrufer nicht aus.
+
+**Antwort (30.10.2026):** A.
 
 **F40 – Überladen und Warnungen in generischen Rümpfen.** (Entwurf 4.1, Zeile *Prüfen generischer Rümpfe*)
 Beispiel: `f(x)` mit `x` vom Typ `T extends K`, dazu die Überladungen `f(K)` und `f(Circle)`.
@@ -280,6 +486,8 @@ Beispiel: `f(x)` mit `x` vom Typ `T extends K`, dazu die Überladungen `f(K)` un
   `K`). Eine Kopie ruft immer dieselbe Überladung auf, auch `Box<Circle>` ruft `f(K)`. Warnungen entstehen nur
   aus dem Rumpf, nicht pro Kopie. **(Empfehlung, passt zu "einmal geprüft")**
 - B: Jede Kopie löst neu auf: `Box<Circle>` ruft `f(Circle)`. Warnungen entstehen pro Kopie.
+
+**Antwort (30.10.2026):** A.
 
 **F41 – Statische Mitglieder generischer Klassen.** (Entwurf 4, Zeile *Generics*)
 - A: Jede Belegung hat eigene `static`-Felder und eigene `static`-Methoden. Man erreicht beide nur mit
@@ -289,11 +497,44 @@ Beispiel: `f(x)` mit `x` vom Typ `T extends K`, dazu die Überladungen `f(K)` un
 - C: Alle Belegungen teilen sich die `static`-Felder und `static`-Methoden (`Box.count`, `Box.make()`). Dann
   darf weder der Typ eines solchen Felds noch die Signatur einer solchen Methode `T` enthalten.
 
+**Antwort (30.10.2026):** A.
+
 **F42 – Was generisch sein kann.** (Entwurf 4, Zeile *Generics*; Entwurf 4.1, Zeile *Generische Methoden*)
 - A: Klassen (auch `abstract`), Interfaces, Funktionen und Methoden (Entwurf 4.1). Lambdas nicht. Eine Klasse
   setzt eine bestimmte Belegung eines generischen Interfaces um: `class C implements Comparable<C>`.
   **(Empfehlung)**
 - B: nur Klassen, Funktionen und Methoden. `interface I<T>` ist ein Fehler.
+
+**Antwort (30.10.2026):** A.
+
+**F52 – Typparameter-Arten `primitive_type` und `primitive_num`.** (entstanden aus F13; Entwurf 4, Zeile
+*Generics*; Entwurf 4.1, Zeile *Prüfen generischer Rümpfe*) Der Besitzer erweitert die Typparameterliste um zwei
+Arten. Sein Beispiel: `<T extends (A, B), primitive_type C, primitive_num D, E>` (zu `extends (A, B)` siehe F12).
+Das Wort steht vor dem Namen des Typparameters. Ein uneingeschränktes `T` bleibt nach F13 A.
+- Teil 1 – Welche Typen darf `primitive_num D` annehmen?
+  - A: alle Zahltypen: `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, `u64`, `f32`, `f64`. **(Empfehlung)**
+  - B: nur Ganzzahltypen (`i8` bis `u64`).
+- Teil 2 – Welche Typen darf `primitive_type C` annehmen? Im Rumpf erlaubt `primitive_type` `==` und `!=`.
+  - A: alle Zahltypen sowie `chr` und `bool` (Spec 3), keine Verweise und keine Zeiger. **(Empfehlung)**
+  - B: wie A und zusätzlich `str`.
+- Teil 3 – Was darf ein Rumpf mit `primitive_num D`?
+  - A: genau die Operationen, die die Spec für **jeden** der zehn Zahltypen erlaubt. Der Rumpf wird einmal geprüft
+    (Entwurf 4.1). Erlaubt sind z.B. `+`, `-`, `*`, `/`, `+=`, `<`, `==` und `cast<…>` zwischen `D` und einem
+    Zahltyp. Fehler sind `%` (nur Ganzzahlen, Spec 4.3), einstelliges `-` (nicht für `u8` bis `u64`, Spec 4.3) und
+    die Bit-Operatoren. **(Empfehlung)**
+  - B: Jede Belegung wird einzeln geprüft: `%` im Rumpf ist erlaubt, ein Fehler entsteht erst bei einer Belegung wie
+    `f64`.
+- Teil 4 – Darf ein Literal direkt als `D` stehen (`D x = 0;`)?
+  - A: Nein. Ein Literal hat im generischen Rumpf seinen Standardtyp (`i32`, `f64`). Man schreibt
+    `D x = cast<D>(0);`. **(Empfehlung)**
+  - B: Ja, ein Ganzzahl-Literal von 0 bis 127 (beide eingeschlossen), bei `f32` und `f64` als Gleitkommawert.
+- Teil 5 – Sind `primitive_type` und `primitive_num` Schlüsselwörter?
+  - A: Ja, Token-Arten `PRIMITIVE_TYPE` und `PRIMITIVE_NUM`. `i32 primitive_num = 1;` ist ein Fehler.
+    **(Empfehlung)**
+  - B: Nein, nur innerhalb einer Typparameterliste haben sie diese Bedeutung.
+
+**Antwort:** Teil 1: A (29.10.2026). Teil 2: A (29.10.2026). Teil 3: A (30.10.2026). Teil 4: A (30.10.2026).
+Teil 5: A (30.10.2026).
 
 ---
 
@@ -307,6 +548,8 @@ Beispiel: `f(x)` mit `x` vom Typ `T extends K`, dazu die Überladungen `f(K)` un
   nicht die Objekte, auf die seine Elemente zeigen. **(Empfehlung)**
 - B: Jeder Ausdruck. Das Setzen auf `null` entfällt, wo es nicht möglich ist.
 
+**Antwort (30.10.2026):** A.
+
 **F22 – Verweise nach `delete` und die Warnung.** Festgelegt: Andere Verweise sind danach undefiniert
 (Warnung, wo erkennbar).
 - A: Jeder **Zugriff** auf das freigegebene Objekt über einen anderen Verweis, einen `@T`-Zeiger oder einen
@@ -317,12 +560,16 @@ Beispiel: `f(x)` mit `x` vom Typ `T extends K`, dazu die Überladungen `f(K)` un
   "wo erkennbar" dafür zu ungenau ist)**
 - B: Wie A, aber jede Benutzung des alten Verweises (auch Vergleich und Kopie) ist undefiniert.
 
+**Antwort (30.10.2026):** A.
+
 **F23 – Form des Destruktors.**
 - A: `~K()` (K = Klassenname): ohne `fn`, ohne Parameter, ohne Rückgabetyp, ohne Modifikatoren, höchstens
   einmal pro Klasse. Kein `override`, nicht aufrufbar (`c.~K()` ist ein Fehler). `delete x` ruft den
   Destruktor der tatsächlichen Klasse auf, danach automatisch die der Oberklassen bis zur obersten, auch wenn
   `x` als Oberklasse oder Interface deklariert ist. **(Empfehlung)**
 - B: Ein Destruktor ist eine Methode `fn ~K()` mit `override` in Unterklassen und kann aufgerufen werden.
+
+**Antwort (30.10.2026):** A.
 
 **F24 – Arrays mit eigenem Speicher im Detail.**
 - A: Die Länge in `T[N]` steht beim Kompilieren fest (Literal oder globale Konstante) und ist mindestens 1. Ein
@@ -332,6 +579,8 @@ Beispiel: `f(x)` mit `x` vom Typ `T extends K`, dazu die Überladungen `f(K)` un
   statischen Datenbereich). Bei `const` sind auch die Elemente unveränderlich. `T[N]` als Typ eines Parameters,
   einer Rückgabe oder als Typargument ist ein Fehler. **(Empfehlung)**
 - B: Wie A, aber `N` darf auch ein Laufzeitwert sein (Array variabler Länge auf dem Stack).
+
+**Antwort (30.10.2026):** A.
 
 **F25 – Array-Literale außerhalb von Deklarationen, und Verweise auf eigenen Speicher.**
 - A: *Startwert-Literal* heißt `{…}` oder `u8"…"` direkt nach `=` in einer Deklaration. `new i32[] {…}` und
@@ -346,22 +595,37 @@ Beispiel: `f(x)` mit `x` vom Typ `T extends K`, dazu die Überladungen `f(K)` un
 - B: Ein Literal außerhalb einer Deklaration erzeugt ein vorübergehendes Array mit eigenem Speicher bis zum Ende
   der Anweisung: `sum({1, 2})` ist erlaubt.
 
+**Antwort (30.10.2026):** A. Ein Muster nach F55 direkt nach `=` in einer Deklaration, also ohne `new`
+(`i32[40] a = {$0 - $39 = $};`, F55 Teil 4), ist ebenfalls ein Startwert-Literal. `new i32[40] {$0 - $39 = $}` ist
+wie jedes `new` kein Startwert-Literal.
+
 **F26 – `new T[n]`.**
 - A: Füllt mit dem Nullwert des Elementtyps. `n` darf jeden Ganzzahltyp haben. `n = 0` ergibt ein leeres Array,
   ein negatives `n` ist undefiniertes Verhalten. `new i32[3] {1}` ist ein Fehler: mit `new` entweder Länge oder
   Startwerte. **(Empfehlung)**
 - B: Wie A, aber der Inhalt ist nicht festgelegt (schneller). Lesen vor dem Schreiben ist undefiniert.
 
+**Antwort (30.10.2026):** A, mit dem Zusatz: „schreibweisen für muster und array befüllung will ich zusätzlich
+haben.“ Die Muster stehen in F55. Ein Muster ist die einzige Ausnahme von "mit `new` entweder Länge oder
+Startwerte": `new i32[40] {$0 - $39 = $}` nennt beides.
+
 **F27 – Haben gleiche `str`-Literale dieselbe Adresse?** Festgelegt: `==` auf `str` vergleicht Adressen.
 - A: Ja. Gleiche Literale liegen im ganzen Programm (auch über Module hinweg) nur einmal im Speicher:
   `"ab" == "ab"` ist `true`. **(Empfehlung, weil das Ergebnis dann vorhersehbar ist)**
 - B: *unspecified*. Ein Programm darf sich auf keines von beiden verlassen.
+
+**Antwort (30.10.2026):** A.
 
 **F28 – `delete` auf einen `str`, der auf ein Literal zeigt.**
 - A: `delete s;` setzt `s` immer auf `null`. Zeigt `s` auf ein Literal, entfällt nur das Freigeben, und andere
   Verweise auf dasselbe Literal bleiben gültig. `delete "x";` direkt auf ein Literal ist ein Fehler.
   **(Empfehlung)**
 - B: `delete s;` bei einem Literal tut gar nichts, auch `s` bleibt unverändert.
+- C (beim Beantworten ergänzt): `delete` auf einen `str`, der auf ein Literal zeigt, ist undefiniertes Verhalten.
+
+**Antwort (30.10.2026):** A, nach der Rückfrage des Besitzers, wie das ohne GC prüfbar ist. Erklärung dazu: Ein
+`str`-Literal liegt im Datenbereich der `.exe`, nicht auf dem Heap. Die Laufzeit erkennt es daran, dass seine
+Adresse im Bereich der Literale liegt (zwei Vergleiche). Dafür braucht es weder GC noch VM.
 
 **F44 – Warnung bei einem Index außerhalb der Länge.** (Spec 9.4; Entwurf 4, Zeile *Arrays allgemein*) Spec 9.4
 warnt bei "an index or offset" außerhalb eines Arrays bekannter Länge und nimmt "one position behind the last
@@ -375,6 +639,23 @@ Verhalten.
 - C: wie A, aber die Ausnahme gilt weiter auch für einen Index, wie Spec 9.4 es heute sagt: `a[3]` bei drei
   Elementen gibt keine Warnung.
 
+**Antwort (30.10.2026):** eigene Antwort: „wenn es dazu kommen kann: Warning. Wenn an einer stelle definitiv außerhalb
+des bereichs gelesen oder geschrieben wird, kommt es zu einem Compile time error. Der Compiler sollte das erkennen
+können.“ Auf Rückfrage als fester Rahmen festgelegt, weil "kann dazu kommen" sonst bei fast jedem `a[i]` mit
+unbekanntem `i` warnen würde.
+**Bedeutung:** Die Länge eines Arrays ist *bekannt* bei einem Array mit eigenem Speicher und bei einem Verweis, dem
+in derselben Funktion `new T[N]` mit beim Kompilieren festem `N` zugewiesen wurde und der danach in dieser Funktion
+nicht neu zugewiesen wird. Bei bekannter Länge gilt:
+- **Fehler:** Der Index steht beim Kompilieren fest und liegt außerhalb von 0 bis `length - 1` (beide
+  eingeschlossen). Beispiel: `i32[3] a; a[3] = 1;`.
+- **Warnung:** Der Index ist die Zählvariable einer `for`-Schleife der Form `for (T i = A; i < B; i++)` (statt `<`
+  auch `<=`, `>`, `>=`, statt `i++` auch `i--`; `T`, `A` und `B` sind Platzhalter für einen Typ und zwei
+  Ausdrücke), `A` und `B` stehen beim Kompilieren fest, `i` wird im Rumpf nicht zugewiesen, und mindestens ein Wert, den `i` dabei annimmt, liegt außerhalb. Beispiel:
+  `for (i32 i = 0; i <= 3; i++) { a[i] = 0; }` bei drei Elementen.
+- Sonst (z.B. der Index ist ein Parameter): weder Fehler noch Warnung.
+Die Ausnahme "eine Position hinter dem letzten Element" aus Spec 9.4 gilt nur noch für Zeiger-Offsets. Das ändert
+Spec 9.4.
+
 **F47 – Gelten die `null`-Warnungen aus Spec 9.4 auch für Verweise?** (Spec 9.4, 13.3; Entwurf 4, Zeile
 *Array-Verweise*; Entwurf 6.3, Schritt 4) Gemeint sind beide Warnungen aus Spec 9.4: deklariert ohne Wert, und
 benutzt, während der Wert `null` sein kann. Ein *Verweis* ist ein Wert vom Typ einer Klasse, eines Interfaces,
@@ -382,6 +663,58 @@ benutzt, während der Wert `null` sein kann. Ein *Verweis* ist ein Wert vom Typ 
 - A: Nein. Sie gelten nur für `@T` und `@fn` (Spec 9.4, 13.3). Ein Zugriff über `null` bei Objekten, Arrays und
   `str` ist undefiniertes Verhalten ohne Warnung. **(Empfehlung)**
 - B: Ja, beide Warnungen gelten auch für Verweise, außer bei Feldern.
+
+**Antwort (30.10.2026):** A, mit dem Zusatz: „Bei vorschlag A währe das sogar ein error in der letzten zeile, weil der
+Compiler wissen kann das hier auf etwas undefiniertes garantiert zugegriffen wird.“ (Die letzte Zeile des gezeigten
+Beispiels war `Point q;` gefolgt von `q.x = 1;`.) Auf Rückfrage festgelegt:
+**Bedeutung:** Es gilt A. Zusätzlich ist ein Zugriff ein **Fehler**, wenn er über eine lokale Variable geht, die auf
+**jedem** Weg von ihrer Deklaration bis zum Zugriff `null` ist. Das ist sie, wenn sie ohne Wert deklariert wurde,
+mit `= null` zugewiesen wurde oder `delete` auf sie angewendet wurde, und danach auf keinem dieser Wege eine andere
+Zuweisung folgt. *Zugriff* heißt: Feld, Methode, Index, `->`, Dereferenz mit `@` oder Aufruf über `@fn`. Die Regel
+gilt für Verweise und für Zeiger (`@T`, `@fn`). Bei einem Zeiger, der auf jedem Weg `null` ist, tritt dieser Fehler
+an die Stelle der Warnung aus Spec 9.4 (ändert Spec 9.4). Ist die Variable nur auf manchen Wegen `null`, gilt für
+Verweise nichts, für Zeiger weiter die Warnung aus Spec 9.4. Beispiele: `Point q; q.x = 1;` ist ein Fehler.
+`delete r; r.x = 1;` ist ein Fehler. `Point s; if (c) { s = new Point(); } s.x = 1;` ist weder Fehler noch Warnung.
+
+**F55 – Muster zum Befüllen von Arrays.** (entstanden aus F26) Wortlaut des Besitzers mit seinen Beispielen:
+„schreibweisen für muster und array befüllung will ich zusätzlich haben.“
+
+```
+new i32[40]{$0 = 1, $1-$39 = 0} // erster index = 1 der rest 0
+new i32[40]{$0 - $39 = $} // hochzählen
+new i32[40]{$0 - $39 = 39-$} // runterzählen
+new i32[40]{$0 - $39 = $*$ + 4} // quadratisch runterzählen und +4
+new i32[40]{$0 - $39 = myFunction($)}//mit funktion
+```
+
+- Teil 1 – Grundregeln. Vorschlag **(Empfehlung)**:
+  - Nach `new T[N]` steht in `{ … }` eine durch Kommas getrennte Liste von Einträgen. Ein Eintrag ist
+    `$a = Ausdruck` oder `$a - $b = Ausdruck` (`a`, `b` und `Ausdruck` sind Platzhalter). `a` und `b` sind
+    Ganzzahl-Literale oder globale Konstanten. Der Bereich `$a - $b` enthält die Indizes `a` bis `b`, beide
+    eingeschlossen.
+  - Im Ausdruck steht `$` für den Index des Elements, das gerade befüllt wird.
+  - Ein Index, den kein Eintrag abdeckt, bekommt den Nullwert des Elementtyps (F26 A).
+  - Wird ein Index von zwei Einträgen abgedeckt, oder liegt ein Index außerhalb von 0 bis `N - 1` (beide
+    eingeschlossen), ist das ein
+    Fehler: `new i32[40] {$0 - $5 = 1, $5 = 2}` und `new i32[40] {$40 = 1}`.
+  - Die Ausdrücke werden aufsteigend nach Index ausgewertet, für jedes Element einmal. Bei
+    `{$0 - $39 = myFunction($)}` wird also `myFunction(0)`, dann `myFunction(1)` … aufgerufen.
+  - `$` ist ein neues Token mit der Token-Art `DOLLAR`. In `$0` folgt auf `DOLLAR` ein Ganzzahl-Literal.
+  - Andere Antwort: Grundregeln anders, im Freitext.
+- Teil 2 – Welchen Typ hat `$`?
+  - A: Ist der Elementtyp ein Zahltyp, ist `$` der Index, umgewandelt in den Elementtyp wie `cast<T>(…)`:
+    `new f64[4] {$0 - $3 = $ * 0.5}` ergibt 0.0, 0.5, 1.0, 1.5. Sonst ist `$` ein `i64`. **(Empfehlung)**
+  - B: immer `i64`. Dann braucht `new i32[40] {$0 - $39 = $}` ein `cast<i32>($)`.
+- Teil 3 – Gibt es Muster bei einer Länge, die erst zur Laufzeit feststeht (`new i32[n] {…}`)?
+  - A: Nein. `N` muss ein Ganzzahl-Literal oder eine globale Konstante sein, sonst ist das Muster ein Fehler.
+    **(Empfehlung, weil der Compiler dann Überlappung und Grenzen vollständig prüft)**
+  - B: Ja, die Grenzen dürfen dann Laufzeitwerte sein (`$0 - $(n - 1)`). Überlappung oder ein Index außerhalb ist
+    dann undefiniertes Verhalten.
+- Teil 4 – Gibt es Muster auch als Startwert eines Arrays mit eigenem Speicher?
+  - A: Ja, mit denselben Regeln: `i32[40] a = {$0 - $39 = $};`. **(Empfehlung)**
+  - B: Nein, nur mit `new`.
+
+**Antwort (30.10.2026):** Teil 1: Empfehlung angenommen. Teil 2: A. Teil 3: A. Teil 4: A.
 
 ---
 
@@ -394,12 +727,21 @@ benutzt, während der Wert `null` sein kann. Ein *Verweis* ist ein Wert vom Typ 
 - B: Eine eigene Deklaration mit gleichem Namen ist ein Fehler.
 - C: Sie bildet mit der Funktion aus `std.lang` eine Überladung.
 
+**Antwort (30.10.2026):** A, mit dem Zusatz „+ Warning“ und „Bei Deklaration und dann verweis auf den import.“ Auf
+Rückfrage bestätigt: Die eigene Deklaration gibt eine Warnung auf ihrer eigenen Zeile. Der Text der Warnung nennt
+den Import, über den das Original erreichbar bleibt. Wegen F54 heißt dieser Import `import <std/lang.ipp>;`, danach
+ist das Original `lang.print`.
+
 **F30 – Was "`std` ist reserviert" genau heißt.**
 - A: `std` ist kein Schlüsselwort und als Name einer Variable, eines Feldes oder einer Funktion erlaubt. Ein
   Ordner `std/` oder eine Datei `std.ipp` direkt im Quellordner ist ein Fehler, ebenso `import … as std;`. Das
   gilt auch, wenn `--stdlib <Pfad>` angegeben ist. Die Regel betrifft nur den Quellordner des Programms, nicht
   den Ordner aus `--stdlib`, der selbst den Ordner `std/` enthält (Entwurf 6.10). **(Empfehlung)**
 - B: `std` ist überall als Name verboten.
+
+**Antwort (30.10.2026):** A. In den Import-Formen aus F54 sind `import "…" as std;` und `import <…> as std;` ein
+Fehler. Ein Import `import "std/…";` in einem Modul des Programms sucht nach F54 im Quellordner. Weil dort kein Ordner `std/` stehen darf, findet er nie ein Modul
+und ist deshalb ein Fehler (Spec 12.3: "Importing a module that does not exist is an error").
 
 **F31 – `import std;`.**
 - A: Die Bibliothek enthält ein Modul `std` (Datei `std.ipp` neben dem Ordner `std/`), das jedes andere Modul
@@ -408,11 +750,17 @@ benutzt, während der Wert `null` sein kann. Ein *Verweis* ist ein Wert vom Typ 
 - B: `import <Paket>;` macht alle Module eines Pakets unter dem Paketnamen erreichbar, für jedes Paket.
 - Welche Module umfasst `import std;`: alle außer `std.lang` (das ist ohnehin sichtbar)? **(Empfehlung: ja)**
 
+**Antwort (30.10.2026):** A, und ja (alle Module außer `std/lang.ipp`). In der Import-Form aus F54 heißt die Zeile
+`import <std.ipp>;`, danach schreibt man z.B. `std.text.concat("a", "b")` (`concat` ist ein Beispielname).
+`<std.ipp>` wird wie `<std/…>` immer im Ordner der Standardbibliothek gesucht.
+
 **F32 – Prüfen der Symbole einer DLL beim Kompilieren.**
 - A: Geprüft werden nur DLLs mit Ordner (die beim Kompilieren existieren müssen). Fehlt ein Symbol aus
   `import_from` in ihrer Export-Tabelle, ist das ein **Fehler**. System-DLLs (ohne Ordner) werden nie geprüft,
   damit das Ergebnis nicht vom Rechner abhängt. **(Empfehlung)**
 - B: wie A, aber nur eine **Warnung**.
+
+**Antwort (30.10.2026):** A.
 
 **F33 – Einzelheiten von `print` und `println`.**
 - A: `println(s)` schreibt `s` und danach genau U+000A (LF), auch unter Windows (kein CR LF). Bei umgeleiteter
@@ -420,10 +768,14 @@ benutzt, während der Wert `null` sein kann. Ein *Verweis* ist ein Wert vom Typ 
   `println(null)` sind undefiniertes Verhalten. **(Empfehlung)**
 - B: wie A, aber `println` schreibt unter Windows CR LF (U+000D U+000A).
 
+**Antwort (30.10.2026):** A.
+
 **F34 – Text der Meldung bei einem Laufzeitfehler.**
 - A: Der Wortlaut bleibt dem Bauenden überlassen. Die Spec legt nur fest: eine Meldung auf der Fehlerausgabe,
   Exit-Code 70. Tests vergleichen die Fehlerausgabe nicht. **(Empfehlung)**
 - B: Die Spec legt den Text jeder Laufzeitmeldung fest.
+
+**Antwort (30.10.2026):** A.
 
 **F35 – Fortsetzung mit `\` und `#ifdef` auf die Zielinformationen.**
 - A: Steht ein Backslash als **letztes Zeichen** einer Direktivenzeile (direkt vor dem Zeilenumbruch, ohne
@@ -433,6 +785,10 @@ benutzt, während der Wert `null` sein kann. Ein *Verweis* ist ein Wert vom Typ 
   Zielinformationen fragt man nur mit `#switch-start` ab (Spec 16.3). **(Empfehlung)**
 - B: wie A, aber die Fortsetzung gilt nur für `#define`.
 - C: wie A, aber `#ifdef Target` ist erlaubt und immer wahr.
+- Beim Beantworten in zwei Teile getrennt: Teil a – für welche Direktiven die Fortsetzung gilt (A oder B). Teil b –
+  ob `#ifdef Target` und `#ifdef Arch` Fehler sind (A) oder erlaubt und immer wahr (C).
+
+**Antwort (30.10.2026):** Teil a: A. Teil b: A.
 
 **F36 – Statische Initialisierung, die über einen Methodenaufruf ein eigenes, noch nicht berechnetes Feld
 liest.** Spec 10.6 erlaubt einem `static`-Feld nur das Lesen von Feldern **darüber**. Liest der Startwert aber
@@ -441,6 +797,11 @@ liest.** Spec 10.6 erlaubt einem `static`-Feld nur das Lesen von Feldern **darü
   warnt, wenn er es direkt sieht. **(Empfehlung)**
 - B: Das Programm bricht mit einem Laufzeitfehler ab (Exit-Code 70).
 - C: undefiniertes Verhalten.
+
+**Antwort (30.10.2026):** A. "Wenn er es direkt sieht" heißt (so in der Rückfrage vorgelegt): Der Startwert eines
+`static`-Felds ruft direkt eine Methode derselben Klasse auf, und diese Methode liest ein `static`-Feld, das weiter
+unten steht. Die Warnung steht auf der Zeile dieses Startwerts. Beispiel: `static i32 a = f();` vor
+`static i32 b = 5;`, und `f` gibt `b` zurück. `a` ist dann 0.
 
 **F37 – Aufteilen der Kommandozeile unter Windows.** (Spec 5.3; Entwurf 6.9) Der Laufzeit-Einstieg holt die
 Kommandozeile mit `GetCommandLineW` und teilt sie in `argv` auf. `CommandLineToArgvW` liegt in `shell32.dll` und
@@ -462,6 +823,8 @@ ist nach Entwurf 1 nicht erlaubt.
   **(Empfehlung)**
 - B: nur an Leerraum trennen, ohne Regeln für Anführungszeichen.
 
+**Antwort (30.10.2026):** A.
+
 **F38 – Stößt ein Objekt einer Unterklasse die statische Initialisierung der Oberklassen an?** (Spec 10.6,
 *Initialization*; Entwurf 6.4, *Lazy Statics*) Die Antwort kommt nach Spec 10.6, *Initialization*.
 - A: Ja. Das Erzeugen eines Objekts initialisiert zuerst die Oberklassen, von der obersten nach unten, danach
@@ -469,6 +832,8 @@ ist nach Entwurf 1 nicht erlaubt.
   Klasse, die das Mitglied deklariert. **(Empfehlung)**
 - B: Nein, nur die Klasse des Objekts. Der Konstruktor der Oberklasse liest dann die Nullwerte ihrer zur
   Laufzeit berechneten `static`-Felder, wenn sie noch nicht initialisiert ist.
+
+**Antwort (30.10.2026):** A.
 
 **F45 – Welche DLLs und Symbole ein Programm beim Start braucht.** (Spec 15; Entwurf 1, 4.1 Zeile *DLL_PATH*,
 6.8)
@@ -478,7 +843,153 @@ ist nach Entwurf 1 nicht erlaubt.
   bisher nichts, in Spec 15 kommt es als *is unspecified*. **(Empfehlung)**
 - B: Jede deklarierte DLL und jedes deklarierte Symbol wird importiert, und jede DLL mit Ordner wird kopiert.
 
+**Antwort (30.10.2026):** A.
+
 **F46 – Erschöpfte Ressourcen.** (Entwurf 4.1, Zeile *Laufzeitfehler*)
 - A: Reicht der Speicher für `new` nicht, kann ein Thread nicht gestartet werden oder schlägt das Schreiben der
   Ausgabe fehl, ist das ein Laufzeitfehler (Meldung auf der Fehlerausgabe, Exit-Code 70). **(Empfehlung)**
 - B: undefiniertes Verhalten.
+
+**Antwort (30.10.2026):** A.
+
+**F53 – Eine einzelne Deklaration weitergeben.** (entstanden aus F19 B; Spec 12.3; Entwurf 4.1, Zeile
+`export import`) Nach F19 B gibt `std.lang` die Klasse `Thread` aus `std.thread` weiter. Dafür braucht es eine Form,
+die eine einzelne Deklaration weitergibt. Die Frage wurde in der damaligen Schreibweise gestellt
+(`export import std.thread.Thread;`). F54 hat die Schreibweise danach ersetzt.
+- Teil 1 – Wo darf diese Form stehen?
+  - A: in jedem Modul. Der Importeur erreicht die Deklaration wie ein weitergegebenes Modul über das
+    importierende Modul: `facade.Point`. **(Empfehlung)**
+  - B: nur in Modulen des Pakets `std`.
+- Teil 2 – `a.b.C` kann das Modul `a.b.C` (Datei `a/b/C.ipp`) oder die Deklaration `C` im Modul `a.b` sein. Was
+  gilt, wenn beides existiert?
+  - A: Fehler. **(Empfehlung)**
+  - B: Das Modul gewinnt.
+- Teil 3 – Darf man eine einzelne Deklaration auch ohne `export` importieren?
+  - A: Nein, `import` nimmt nur Module. **(Empfehlung)**
+  - B: Ja.
+
+**Antwort (30.10.2026):** Teil 1: A. Teil 2: eigene Antwort: „man muss bei dateien explizit die endung schreiben,
+dann gibt es auch das Problem nicht.“ Daraus entstand F54. Mit der Schreibweise aus F54 gibt es das Problem nicht
+mehr. Teil 3: zuerst A. **Die Antwort zu F54 ändert Teil 3 auf B.**
+
+**F54 – Import-Zeilen mit Dateipfad.** (entstanden aus F53; ändert Spec 12.3 und Entwurf 4.1, Zeile
+`export import`) Wortlaut des Besitzers: „pfade sollen mit "/" angegeben werden und die datei endung mit "." wie
+normal. beispiel: import Cube from geometry/3D.ipp“ und zur Suche: „standard relativ. mit <> wird von angegebenen
+PATH Variablen und in std geschaut.“ Die beiden zuerst gestellten Teilfragen (in welchen Zeilen die Endung `.ipp`
+steht, und ob Ordner `ipp` heißen dürfen) sind durch diesen Wortlaut erledigt. Die folgenden Teile wurden danach
+gestellt.
+- Teil 1 – Steht der Pfad in Anführungszeichen?
+  - A: Ja, als String wie bei `DLL_PATH`: `import Cube from "geometry/3D.ipp";`. **(Empfehlung)**
+  - B: Nein, wie im Beispiel. Dann setzt der Parser den Pfad aus Tokens zusammen.
+- Teil 2 – Gilt der Import einer einzelnen Deklaration ohne `export`? Das ändert F53, Teil 3.
+  - A: Ja. `import Cube from "geometry/3D.ipp";` macht `Cube` ohne Präfix sichtbar. **(Empfehlung)**
+  - B: Nein, nur mit `export import`.
+- Teil 3 – Wie importiert man ein ganzes Modul?
+  - A: `import "geometry/point.ipp";`. Das Präfix ist der Dateiname ohne `.ipp`: `point.Point`. Mit `as` ein
+    anderes Präfix: `import "geometry/line.ipp" as ln;`, dann `ln.Line`. Ist der Dateiname kein gültiger Name
+    (z.B. `3D`), ist der Import ohne `as` ein Fehler. **(Empfehlung)**
+  - B: gar nicht mehr, nur einzelne Deklarationen.
+- Teil 4 – Wovon ist ein Pfad in `"…"` relativ?
+  - A: vom Ordner der importierenden Datei; `..` ist erlaubt, solange der Pfad im Quellordner bleibt.
+    **(Empfehlung)**
+  - B: vom Quellordner; `..` ist ein Fehler.
+- Teil 5 – Was sind die "angegebenen PATH-Variablen" für `<…>`?
+  - A: die Ordner aus der Compiler-Option `--path <Ordner>`, die mehrfach stehen darf. **(Empfehlung)**
+  - B: die Umgebungsvariable `IPP_PATH`.
+  - C: beides, erst `--path`, dann `IPP_PATH`.
+- Teil 6 – Wie wird bei `<…>` gesucht?
+  - A: `<std/…>` immer im Ordner der Standardbibliothek. Jeder andere Pfad in den `--path`-Ordnern in der Reihenfolge
+    der Kommandozeile; der erste Treffer gilt. **(Empfehlung)**
+  - B: wie A, aber ein Treffer in zwei Ordnern ist ein Fehler.
+- Teil 7 – Wie gibt man in der neuen Form weiter?
+  - A: `export` steht vor jeder Import-Form: `export import "geometry/point.ipp";`,
+    `export import "geometry/line.ipp" as ln;`, `export import Cube from "geometry/3D.ipp";`,
+    `export import Thread from <std/thread.ipp>;`. Die Bedeutung bleibt wie in Entwurf 4.1, Zeile
+    `export import`, und F53. **(Empfehlung)**
+  - B: anders, im Freitext.
+- Teil 8 – Wovon ist `"…"` in einem Modul der Standardbibliothek oder eines `--path`-Ordners relativ?
+  - A: von dem Ordner, in dem dieses Modul gefunden wurde (Ordner der Standardbibliothek bzw. der `--path`-Ordner).
+    **(Empfehlung)**
+  - B: immer vom Quellordner des Programms.
+
+**Antwort (30.10.2026):** Teil 1: A. Teil 2: A. Teil 3: A. Teil 4: B. Teil 5: A. Teil 6: A. Teil 7: A, nach einer
+Erklärung, was `export import` bedeutet. Teil 8: A.
+**Bedeutung (zusammengefasst):**
+- Die drei Formen an Beispielen: `import "geometry/point.ipp";` (ganzes Modul), `import "geometry/line.ipp" as ln;`
+  (ganzes Modul mit eigenem Präfix), `import Cube from "geometry/3D.ipp";` (eine Deklaration, ohne Präfix). In
+  jeder Form darf der Pfad statt in Anführungszeichen in spitzen Klammern stehen: `import <json/parser.ipp>;`,
+  `import Thread from <std/thread.ipp>;`. Vor jeder Form darf `export` stehen.
+- Ordner-Trenner ist `/`, die Endung `.ipp` gehört zum Pfad.
+- `"…"` gilt in einem Modul des Programms relativ zum Quellordner. In einem Modul, das über `<…>` gefunden wurde,
+  gilt `"…"` relativ zu dem Ordner, in dem die Suche es gefunden hat: dem Wurzelordner der Standardbibliothek bzw.
+  dem `--path`-Ordner, nicht dem Ordner der Datei selbst (Teil 8). `..` ist ein Fehler.
+- `<std/…>` und `<std.ipp>` (F31) suchen immer im Ordner der Standardbibliothek. Jeder andere Pfad in `<…>` sucht
+  in den Ordnern aus `--path` in der Reihenfolge der Kommandozeile; der erste Treffer gilt.
+- Die Modulnamen aus Spec 12.1 (`geometry.point`) stehen nicht mehr in Import-Zeilen. Sie bleiben die Namen der
+  Module in Texten wie diesem (z.B. `std.lang`).
+
+---
+
+## F – Nachfragen aus der Prüfung der Antworten
+
+Die Fragen F56–F61 hat die Prüfung nach Entwurf 3.2 am 30.10.2026 in den Antworten zu F30, F36, F44, F45, F52, F54
+und F55 gefunden. Sie ergänzen diese Antworten. Alle sind am selben Tag beantwortet.
+
+**F56 – Muster ohne Länge und umgekehrte Bereiche.** (ergänzt F55)
+- A: Beides ist ein Fehler. Ein Muster braucht eine angegebene Länge: `i32[] a = {$0 - $39 = $};` ist ein Fehler,
+  `i32[40] b = {$0 - $39 = $};` ist gültig. Ein Bereich `$a - $b` mit `a` größer als `b` ist ein Fehler:
+  `new i32[40] {$5 - $3 = 1}`. **(Empfehlung)**
+- B: Beides ist erlaubt. Ohne Länge ist die Länge der größte Index + 1. `$5 - $3` ist dasselbe wie `$3 - $5`.
+
+**Antwort (30.10.2026):** A.
+
+**F57 – Was ein Rumpf mit `primitive_type C` noch darf, und `implements (I)`.** (ergänzt F52 und F12)
+- Teil 1 – Darf ein Rumpf mit `primitive_type C` außer `==` und `!=` noch etwas?
+  - A: Nein, die Liste ist abschließend. `a < b` und `cast<…>(c)` sind Fehler. **(Empfehlung)**
+  - B: Zusätzlich `cast<…>` zwischen `C` und einem Typ `X`, wenn die Spec den Cast zwischen `X` und **jedem** Typ
+    erlaubt, den `C` annehmen kann (alle Zahltypen, `chr`, `bool`).
+- Teil 2 – Ist `T implements (I)` mit Klammern um ein einziges Interface nach F12 B gültig?
+  - A: Ja. Bei einem Interface sind Klammern erlaubt, aber nicht nötig: `T implements I` und `T implements (I)`
+    sind gleichbedeutend. **(Empfehlung)**
+  - B: Nein, Fehler.
+
+**Antwort (30.10.2026):** Teil 1: B. Teil 2: A.
+
+**F58 – Wann die Länge bei F44 bekannt ist und was "steht beim Kompilieren fest" heißt.** (ergänzt F44)
+- A: Bekannt ist die Länge nur bei einer **lokalen** Variable (nicht bei einem Feld), der `new T[N]` zugewiesen
+  wurde und die auf **keinem** Weg zwischen dieser Zuweisung und dem Zugriff neu zugewiesen wird, und bei einem
+  Array mit eigenem Speicher. Ein Wert *steht beim Kompilieren fest*, wenn er ein Ganzzahl-Literal, eine globale
+  Konstante oder ein Ausdruck nur aus solchen ist. Beispiel mit der globalen Konstante `N` = 3:
+  `i32[] r = new i32[N]; r[N] = 1;` ist ein Fehler. Steht dazwischen `if (c) { r = other; }`, gilt für `r[5]`
+  nichts. `this.buf[5]` (Feld) wird nie geprüft. **(Empfehlung)**
+- B: Nur Literale stehen fest, und jede Zuweisung an die Variable irgendwo in der Funktion hebt die bekannte Länge
+  auf.
+
+**Antwort (30.10.2026):** A.
+
+**F59 – `std/` in einem `--path`-Ordner, `..` und absolute Pfade.** (ergänzt F30 und F54)
+- A: Enthält ein Ordner aus `--path` einen Ordner `std/` oder eine Datei `std.ipp` direkt in sich, ist das ein
+  Fehler. In `"…"` und in `<…>` sind `..` und absolute Pfade (z.B. `"C:/libs/x.ipp"`) Fehler. **(Empfehlung)**
+- B: Absolute Pfade und `..` sind erlaubt. Ein `std/` in einem `--path`-Ordner wird nicht beachtet.
+
+**Antwort (30.10.2026):** A.
+
+**F60 – Wann ein Programm ein Symbol "aufrufen kann" (F45), und wie tief F36 schaut.** (ergänzt F45 und F36)
+- Teil 1 – F45:
+  - A: Ein `import_from`-Symbol gilt als benutzt, wenn es irgendwo im übersetzten Programm aufgerufen oder mit `&`
+    genommen wird, auch wenn diese Stelle zur Laufzeit nie erreicht wird. Beispiel: Ruft eine nie aufgerufene
+    Funktion `MessageBoxW` auf (Beispielname), wird `MessageBoxW` trotzdem importiert. **(Empfehlung)**
+  - B: Nur Symbole, die übrig bleiben, nachdem nie aufgerufene Funktionen weggelassen wurden.
+- Teil 2 – F36:
+  - A: Gewarnt wird nur, wenn die **direkt** im Startwert aufgerufene Methode das Feld selbst liest. Liest sie es
+    erst über eine weitere Methode, gibt es keine Warnung. **(Empfehlung)**
+  - B: Auch über weitere Aufrufe von Methoden derselben Klasse, beliebig tief.
+
+**Antwort (30.10.2026):** Teil 1: A. Teil 2: A.
+
+**F61 – Wovon ein relativer Ordner in `--path` und `--stdlib` relativ ist.** (Treiber, Entwurf 6.10; keine
+Sprachfrage, kommt nicht in die Spec)
+- A: vom Arbeitsordner, in dem `ippc` gestartet wird. **(Empfehlung)**
+- B: vom `<Quellordner>`, den `ippc` bekommt.
+
+**Antwort (30.10.2026):** A.

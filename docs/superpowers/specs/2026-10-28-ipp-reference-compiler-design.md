@@ -26,7 +26,8 @@ Stand: 28.10.2026 · Branch: `ipp-reference`
 > das noch immer nur hier steht, **nachdem** es nach diesen Regeln in die Spec hätte kommen müssen.
 >
 > **Freigabe:**
-> - Entwurf als Ganzes: **ausstehend**
+> - Entwurf als Ganzes: **erteilt am 30.10.2026**. Der Besitzer hat sich vorbehalten, den Entwurf nach dem Nachlesen
+>   noch zu ändern. Eine solche Änderung gilt ab ihrem Commit.
 > - Vorschläge aus Abschnitt 4.1: **ausstehend**
 > - Offene Fragen: in `docs/superpowers/specs/2026-10-28-open-questions.md` (F1–F61, K1–K4), **beantwortet am 28.
 >   bis 30.10.2026**. Jede Antwort steht dort unter ihrer Frage. Sprachantworten kommen in M0 in die Spec, außer

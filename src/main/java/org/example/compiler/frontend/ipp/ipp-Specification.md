@@ -118,9 +118,9 @@ to an owned array (section 8).
   1. The initialization of `static` fields runs into a cycle at runtime (section 10.6).
   2. There is not enough memory for `new`.
   3. A thread cannot be started.
-  4. A write that the program performs through a built-in function (section 17) or through the standard library
-     fails. This holds for every output: the standard output, the standard error output and, if the standard
-     library writes files, files.
+  4. A write that a built-in function (section 17) or a function of the standard library performs fails. This
+     holds for every output: the standard output, the standard error output and, if the standard library writes
+     files, files.
   5. The stack of a thread is not large enough, for example because a function calls itself without end.
 
   **Clarification:** The whole program ends, not only the thread in which the runtime error happens. A runtime
@@ -131,10 +131,12 @@ to an owned array (section 8).
   is not computed yet, and it does so only through calls of methods of its own class, that is not a cycle in the
   sense of case 1 and not a runtime error (section 10.6).
 
-  **Clarification:** Case 4 covers only writes through built-in functions and the standard library, however
-  they perform them. When the program calls a function that a module outside the standard library binds with
-  `import_from` (section 15) and the write that this function performs fails, that is not a runtime error: the
-  program gets the return value of that function.
+  **Clarification:** Case 4 covers only writes that a built-in function or a function of the standard library
+  performs, however that function performs them, also when it calls a function bound with `import_from` for the
+  write. A function bound with `import_from` (section 15) is not a function of the standard library in the sense
+  of case 4, also when a module of the standard library binds it and passes it on with `export`. When a module
+  outside the standard library calls a function bound with `import_from` and the write that this function
+  performs fails, that is not a runtime error: the program gets the return value of that function.
 
 **Terms defined in other sections.** The following terms are defined in the section named next to them:
 

@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74 und F76 sind beantwortet** (28.10. bis 02.11.2026). F72, F74 und F76 sind offen.
+Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72 und F74 sind beantwortet** (28.10. bis 02.11.2026). F72 und F74 sind offen.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -1246,3 +1246,10 @@ API fest (Entwurf 4.1, Zeile *Standardbibliothek*; ab M10 schreibt sie selbst ü
   daran ändert nichts, welches Modul sie bindet.)**
 - B: Ja, Laufzeitfehler nach Fall 4: Die Funktion ist eine Deklaration der Standardbibliothek. Der Compiler bzw.
   die Standardbibliothek muss dann für jede so weitergegebene Funktion, die schreibt, den Rückgabewert prüfen.
+
+**Antwort (02.11.2026):** A.
+**Bedeutung:** Ruft ein Modul außerhalb der Standardbibliothek eine Funktion direkt auf, die ein Modul der
+Standardbibliothek mit `import_from` bindet und mit `export` weitergibt, und schlägt deren Schreibvorgang fehl, ist
+das kein Laufzeitfehler; das Programm bekommt den Rückgabewert der DLL-Funktion. Ein Laufzeitfehler nach Fall 4
+(F46 A, F75 Teil 1 A) entsteht nur, wenn eine Funktion der Standardbibliothek selbst den Schreibvorgang ausführt,
+auch wenn sie dafür intern eine mit `import_from` gebundene Funktion aufruft.

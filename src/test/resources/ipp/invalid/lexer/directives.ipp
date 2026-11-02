@@ -1,4 +1,5 @@
-// '#' must be directly followed by the name of a known directive (spec 2.10).
+// '#' must be directly followed by the name of a directive; names are case-sensitive, and there is no #if
+// (spec 2.10).
 // stage: M1
 // expect-error
 #definex A
@@ -10,3 +11,5 @@
 #Define C
 // expect-error
 #switch Target
+// expect-error
+#if X

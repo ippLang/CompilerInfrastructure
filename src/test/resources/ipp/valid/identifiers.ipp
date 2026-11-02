@@ -1,4 +1,5 @@
-// Feature: identifiers (spec 2.2)
+// Feature: identifiers (spec 2.2) and words that contain a keyword only as a part or differ from a keyword only in
+// letter case (spec 2.3)
 // stage: M4
 
 fn identifiers() {
@@ -10,4 +11,12 @@ fn identifiers() {
   i32 u8value = 5;        // starts like the u8 string prefix
   i32 CamelCase = 6;
   i32 _ = 7;
+  i32 deleted = 8;        // contains the keyword delete only as a part
+  i32 refs = 9;
+  i32 casting = 10;
+  i32 primitive = 11;
+  i32 primitive_types = 12;
+  i32 primitive_number = 13;
+  i32 Delete = 14;        // keywords are case-sensitive
+  i32 dll_path = 15;
 }

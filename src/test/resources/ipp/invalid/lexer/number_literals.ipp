@@ -1,4 +1,6 @@
-// Malformed number literals.
+// Malformed number literals (spec 2.4, 2.5): `_` only directly between two digits (all integer literals), groups
+// of three digits in decimal literals (before the point, after the point and in the exponent), and literals
+// without digits.
 // stage: M4
 fn f() {
 // expect-error
@@ -15,5 +17,32 @@ fn f() {
   i32 octalDigitTooBig = 0o8;
 // expect-error
   f64 emptyExponent = 1e;
+// expect-error
+  i32 doubleSeparator = 1__000;
+// expect-error
+  i32 hexTrailingSeparator = 0xFF_;
+// expect-error
+  i32 hexDoubleSeparator = 0xF__F;
+// expect-error
+  i32 groupOfOne = 10_0;
+// expect-error
+  i32 groupOfFour = 1_0000;
+// expect-error
+  f64 separatorAfterPoint = 0._1;
+// expect-error
+  f64 pointThenSeparator = 3._;
+// expect-error
+  f64 separatorBeforePoint = 1_000_.5;
+// expect-error
+  f64 fractionGroupOfTwo = 0.00_01;
+// expect-error
+  f64 fractionGroupOfFour = 0.0000_1;
+// expect-error
+  f64 exponentGroupOfTwo = 1e1_00;
+// expect-error
+  f64 separatorBeforeE = 1_e5;
+// expect-error
+  f32 separatorBeforeSuffix = 1_000_f;
   i32 fine = 1_000;
+  f64 alsoFine = 1_000.000_1;
 }

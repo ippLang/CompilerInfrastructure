@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72 und F74 sind beantwortet** (28.10. bis 02.11.2026). F72 und F74 sind offen.
+Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F77, F78 und F79 sind beantwortet** (28.10. bis 02.11.2026). F72, F74, F77, F78 und F79 sind offen.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -22,7 +22,7 @@ Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72 und F74
 > Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
 > Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei
 > der Prüfung der Antworten (Gruppe F), F62–F66 bei der Freigabe der Vorschläge aus Entwurf 4.1 und F67 und F68 aus einer
-> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I). F49–F55 stehen am Ende ihrer Gruppe.
+> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 (Gruppe J). F49–F55 stehen am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
 > ein Platzhalter für den Tag der Antwort). Ein Buchstabe nennt die gewählte Option. Weicht der Besitzer von den
@@ -1253,3 +1253,96 @@ Standardbibliothek mit `import_from` bindet und mit `export` weitergibt, und sch
 das kein Laufzeitfehler; das Programm bekommt den Rückgabewert der DLL-Funktion. Ein Laufzeitfehler nach Fall 4
 (F46 A, F75 Teil 1 A) entsteht nur, wenn eine Funktion der Standardbibliothek selbst den Schreibvorgang ausführt,
 auch wenn sie dafür intern eine mit `import_from` gebundene Funktion aufruft.
+
+---
+
+## J – Nachfragen beim Schreiben von Spec 1 und 2
+
+**F77 – Zerlegung in Tokens und Schreibweisen von Zahl-Literalen.** (Spec 2.2, 2.4, 2.5, 2.8, 2.9; entstanden in
+Aufgabe M0.3) Spec 2 zählt die Tokens auf, legt aber nicht fest, wie eine Zeichenfolge ohne Leerraum in Tokens
+zerlegt wird, und zeigt Zahl-Literale nur an Beispielen. Die Antworten F4 und F51 regeln nur `3.`, `3.f`, `3.e5`
+und `_`.
+- Teil 1 – Zerlegung ohne Leerraum. Manche Tokens beginnen mit einem anderen Token (`+` und `++`, `&` und `&&`,
+  `<<` und `<<<=`). Wie wird z.B. `a+++b` zerlegt?
+  - A: längste Übereinstimmung: An jeder Stelle wird das längste Token gebildet, das dort beginnt; für Bezeichner,
+    Schlüsselwörter und Zahl-Literale ebenso (Spec 2.2 sagt das schon für `classic`). `a+++b` ist `a`, `++`, `+`,
+    `b`; `&&&b` ist `&&`, `&`, `b`; `x-->0` ist `x`, `--`, `>`, `0`; `....` ist `...`, `.`. Weil es kein Token
+    `>>` gibt, ist `>>=` dann `>`, `>=`, wie Entwurf 4 (*Shift nach rechts*) verlangt. **(Empfehlung; so erwarten
+    es die vorhandenen Java-Tests, z.B. `IppLexerTokenTest.longestMatchWins`, und so stand es vor Aufgabe M0.3 im
+    Leitfaden `basics.html`)**
+  - B: wie A, aber zwei Operator-Tokens direkt hintereinander, deren Zeichen sich auch anders in Tokens zerlegen
+    lassen, sind ein Fehler: `a+++b` ist ein Fehler, `a++ + b` gültig.
+- Teil 2 – Zeichen direkt nach einem Zahl-Literal, die es nicht fortsetzen können: `2fast`, `3.x`, `1fx`,
+  `0xFFg`, `0b12`, `0o78`, `0b1f`, `1.5.3`. Nicht gemeint ist `_` nach einem Zahl-Literal: Nach Spec 2.4 gehört
+  es zum Literal und ist an falscher Stelle ein Fehler (`100_`).
+  - A: Fehler. Folgt auf ein Zahl-Literal direkt ein Buchstabe, eine Ziffer oder `.`, die nicht zum Literal
+    gehören können, ist das ein Fehler. **(Empfehlung)**
+  - B: Das Literal endet dort, das Folgende beginnt ein neues Token: `2fast` ist `2` und `fast`, `0b12` ist `0b1`
+    und `2`. Meist folgt dann ein Syntaxfehler. In einem Zweig, den der Präprozessor verwirft, ist es aber kein
+    Fehler (Spec 16.4: verworfene Zweige brauchen nur gültige Tokens).
+  - Folge für Tests: `invalid/lexer/number_literals.ipp` erwartet für `0x`, `0b`, `0b2`, `0o8` und `1e` einen
+    Fehler des Lexers; bei B wären einige davon Parser-Fehler. `IppLexerTokenTest.identifierCannotStartWithDigit`
+    erwartet für `2fast` die Tokens `INT_LITERAL`, `IDENT` (passt zu B).
+- Teil 3 – Darf ein Gleitkomma-Literal mit dem Punkt beginnen (`.5`)?
+  - A: Nein. `.5` ist das Token `.` und das Literal `5` (meist ein Syntaxfehler). **(Empfehlung: `.` ist schon
+    ein Token, und Spec 2.5 zeigt nur Formen mit einer Ziffer vor dem Punkt)**
+  - B: Ja, `.5` ist das `f64`-Literal 0,5.
+- Teil 4 – Darf der Exponent ein `+` haben (`1e+5`)?
+  - A: Ja, `1e+5` ist dasselbe wie `1e5`. **(Empfehlung)**
+  - B: Nein, nur `-` (`2e-3`).
+- Teil 5 – Groß- und Kleinschreibung in Zahl-Literalen und in `\uXXXX` (`XXXX` ist ein Platzhalter für die vier
+  Hex-Ziffern).
+  - A: Hex-Ziffern in beiden Schreibweisen (`0xff`, `0xFF`, `0xaBcD`, `ä`); die Präfixe `0x`, `0b`, `0o`, das
+    `e` des Exponenten und das Suffix `f` nur klein. `0XFF`, `1E5` und `1F` sind dann keine Literale (ein Fehler
+    bzw. nach Teil 2 B mehrere Tokens). **(Empfehlung; `valid/integer_literals.ipp` benutzt schon `0xaBcD`)**
+  - B: überall beide Schreibweisen (`0XFF`, `1E5`, `1F` sind gültig).
+  - C: Hex-Ziffern nur groß (`A` bis `F`), alles andere nur klein.
+
+**F78 – Kodierung der Quelldatei und Zeichen in Bezeichnern.** (Spec 1, 2.2; entstanden in Aufgabe M0.3) Spec 1
+sagt "encoding UTF-8", Spec 2.2 sagte "letter (Unicode)" und "digits".
+- Teil 1 – Was gilt für eine Datei, die kein gültiges UTF-8 ist?
+  - A: Das ist ein Fehler. **(Empfehlung)**
+  - B: undefiniertes Verhalten.
+- Teil 2 – Darf am Anfang der Datei eine Byte-Reihenfolge-Marke stehen (BOM, die Bytes EF BB BF, also U+FEFF)?
+  - A: Ja, sie wird überlesen. An anderer Stelle ist U+FEFF außerhalb von Kommentaren und Literalen ein Fehler
+    (Spec 2). **(Empfehlung: Windows-Editoren schreiben sie oft)**
+  - B: Nein, auch am Anfang ein Fehler (U+FEFF ist weder Leerraum noch Teil eines Tokens).
+- Teil 3 – Welche Zeichen sind Ziffern in einem Bezeichner?
+  - A: nur `0` bis `9`, wie in Zahl-Literalen. **(Empfehlung; so arbeitet der vorhandene `IppLexer`)**
+  - B: zusätzlich jede Unicode-Ziffer (allgemeine Kategorie Nd, z.B. U+0663).
+- Teil 4 – Unicode-Normalisierung von Bezeichnern. `größe` lässt sich mit `ö` (U+00F6) schreiben oder mit `o`
+  und dem Kombinationszeichen U+0308.
+  - A: keine Normalisierung. Zwei Bezeichner sind gleich, wenn ihre Zeichen gleich sind. Ein Kombinationszeichen
+    (allgemeine Kategorie M) ist kein Buchstabe nach Spec 2.2, die zerlegte Schreibweise von `größe` ist also ein
+    Fehler. **(Empfehlung)**
+  - B: Der Compiler bringt Bezeichner vor dem Vergleich in die Normalform NFC; die zerlegte Schreibweise ist dann
+    derselbe Bezeichner.
+
+**F79 – Zeilenumbrüche in Literalen und Wert eines Textblocks.** (Spec 2.6, 2.7, 2.8; entstanden in Aufgabe M0.3)
+Spec 2.7 sagte bisher nur: "The common indentation of all lines is removed (as in Java)". Nach Entwurf 3.2, Regel 3
+ersetzt "wie in Java" die Regel nicht, und offen ist, ob es nur das Entfernen der Einrückung oder Javas ganzes
+Verfahren meint. Die Spec enthält jetzt nur den sicheren Teil: Die gemeinsame Einrückung wird entfernt.
+- Teil 1 – Wie entsteht der Wert eines Textblocks?
+  - A: nach Javas Verfahren (Java Language Specification, Abschnitt 3.10.6), ausgeschrieben:
+    (1) Der Inhalt beginnt nach dem Zeilenumbruch hinter dem öffnenden `"""` und endet vor dem schließenden `"""`.
+    (2) Für die gemeinsame Einrückung zählen alle Zeilen, die nicht nur aus Leerzeichen und Tabs bestehen, und
+    zusätzlich die Zeile des schließenden `"""`, wenn vor ihm nur Leerzeichen und Tabs stehen. Ein Leerzeichen und
+    ein Tab zählen je als ein Zeichen.
+    (3) Von jeder Zeile werden so viele Zeichen am Anfang entfernt; eine Zeile nur aus Leerzeichen und Tabs wird
+    leer.
+    (4) Leerzeichen und Tabs am Ende jeder Zeile werden entfernt.
+    (5) Steht das schließende `"""` auf einer eigenen Zeile, endet der Wert mit einem Zeilenumbruch, sonst nicht.
+    (6) Erst danach werden Escape-Sequenzen ersetzt.
+    Der Textblock `poem` aus Spec 2.7 hat dann den Wert `Roses are "red",`, Zeilenumbruch,
+    `violets are ""blue"".`, Zeilenumbruch. **(Empfehlung, weil die Spec bisher "wie in Java" sagte)**
+  - B: wie A, aber Leerzeichen und Tabs am Ende einer Zeile bleiben erhalten (Schritt 4 entfällt).
+- Teil 2 – Darf eine Zeilenfortsetzung (`\` direkt vor einem Zeilenumbruch) in einem Textblock stehen? Spec 2.8
+  sagte "line continuation (strings only)" und nannte Textblöcke in ihrer Überschrift getrennt von "strings";
+  `valid/text_blocks.ipp` benutzt die Zeilenfortsetzung aber in einem Textblock.
+  - A: Ja, wie in Java: `\` und der Zeilenumbruch gehören nicht zum Wert. Ersetzt wird sie wie jede
+    Escape-Sequenz erst nach dem Entfernen der Einrückung (Teil 1, Schritt 6); die Einrückung der nächsten Zeile
+    ist dann schon entfernt. **(Empfehlung; passt zu `valid/text_blocks.ipp`)**
+  - B: Nein, das ist ein Fehler; `valid/text_blocks.ipp` wird angepasst.
+- Teil 3 – Darf ein Zeichen-Literal einen Zeilenumbruch enthalten (`'`, Zeilenumbruch, `'`)?
+  - A: Nein, das ist ein Fehler, wie in einem regulären String-Literal. **(Empfehlung)**
+  - B: Ja, der Wert ist U+000A.

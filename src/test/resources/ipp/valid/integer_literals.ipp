@@ -1,4 +1,5 @@
-// Feature: integer literals (spec 2.4)
+// Feature: integer literals (spec 2.4): the four forms, a leading 0, and the separator `_` (anywhere between two
+// digits in hexadecimal, binary and octal literals; at group boundaries of three digits in decimal literals).
 // stage: M4
 
 fn integers() {
@@ -14,4 +15,10 @@ fn integers() {
   i32 leadingZero = 017;            // 17 – a leading 0 is not octal
   i64 big = 9_000_000_000;          // literal adapts to i64
   u8 maxByte = 255;
+  i32 notEveryBoundary = 1000_000;  // not every group boundary needs a _
+  i32 sixDigitsRight = 1_000000;    // 6 digits to the right of _
+  i32 hexAnyPosition = 0xF_FFF;     // hexadecimal: _ between any two digits
+  i32 binaryAnyPosition = 0b1_0_1;
+  i32 octalAnyPosition = 0o7_77;
+  i32 _1000 = 1;                    // _1000 begins with _, so it is an identifier (spec 2.2), not a literal
 }

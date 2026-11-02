@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 30.10.2026 · Branch: `ipp-reference` · **Alle Fragen sind beantwortet** (28. bis 30.10.2026).
+Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen sind beantwortet** (28.10. bis 02.11.2026).
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -20,7 +20,7 @@ Stand: 30.10.2026 · Branch: `ipp-reference` · **Alle Fragen sind beantwortet**
 > aus der ersten Runde: Drei unabhängige Leser haben Stellen gesucht, die man auf mehr als eine Weise verstehen
 > kann, ein vierter hat die Funde gegengeprüft. F37–F48 kommen aus der zweiten Runde. Die Nummern sind nach
 > Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
-> Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei der Prüfung der Antworten (Gruppe F). F49–F55 stehen
+> Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei der Prüfung der Antworten (Gruppe F), F62–F66 bei der Freigabe der Vorschläge aus Entwurf 4.1 (Gruppe G). F49–F55 stehen
 > am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
@@ -448,7 +448,8 @@ erweitern wir das konzept der Generics: primitive_type und primitive_num. beispi
   Form, die eine einzelne Deklaration weitergibt (z.B. `export import std.thread.Thread;`).
 
 **Antwort (30.10.2026):** B. Die neue Form legen F53 und F54 fest. Nach F54 steht in `std/lang.ipp` die Zeile
-`export import Thread from <std/thread.ipp>;`.
+`export import Thread from <std/thread.ipp>;`. **Geändert durch F62 (02.11.2026):** `Thread` steht weiter im Modul
+`std.thread`. Ein Modul `std.lang` gibt es nicht, also auch diese Zeile nicht.
 
 **F20 – Was ein Data Race ist.** Festgelegt: Ein Data Race ist undefiniertes Verhalten.
 - A: Ein Data Race liegt vor, wenn zwei Threads ohne festgelegte Reihenfolge auf dieselbe Variable zugreifen,
@@ -730,7 +731,7 @@ new i32[40]{$0 - $39 = myFunction($)}//mit funktion
 **Antwort (30.10.2026):** A, mit dem Zusatz „+ Warning“ und „Bei Deklaration und dann verweis auf den import.“ Auf
 Rückfrage bestätigt: Die eigene Deklaration gibt eine Warnung auf ihrer eigenen Zeile. Der Text der Warnung nennt
 den Import, über den das Original erreichbar bleibt. Wegen F54 heißt dieser Import `import <std/lang.ipp>;`, danach
-ist das Original `lang.print`.
+ist das Original `lang.print`. **Diese Antwort gilt nicht mehr (F62, F63, 02.11.2026).**
 
 **F30 – Was "`std` ist reserviert" genau heißt.**
 - A: `std` ist kein Schlüsselwort und als Name einer Variable, eines Feldes oder einer Funktion erlaubt. Ein
@@ -752,7 +753,8 @@ und ist deshalb ein Fehler (Spec 12.3: "Importing a module that does not exist i
 
 **Antwort (30.10.2026):** A, und ja (alle Module außer `std/lang.ipp`). In der Import-Form aus F54 heißt die Zeile
 `import <std.ipp>;`, danach schreibt man z.B. `std.text.concat("a", "b")` (`concat` ist ein Beispielname).
-`<std.ipp>` wird wie `<std/…>` immer im Ordner der Standardbibliothek gesucht.
+`<std.ipp>` wird wie `<std/…>` immer im Ordner der Standardbibliothek gesucht. **Geändert durch F64
+(02.11.2026):** `import <std.ipp>;` umfasst alle Module der Standardbibliothek.
 
 **F32 – Prüfen der Symbole einer DLL beim Kompilieren.**
 - A: Geprüft werden nur DLLs mit Ordner (die beim Kompilieren existieren müssen). Fehlt ein Symbol aus
@@ -926,7 +928,7 @@ Erklärung, was `export import` bedeutet. Teil 8: A.
 - `<std/…>` und `<std.ipp>` (F31) suchen immer im Ordner der Standardbibliothek. Jeder andere Pfad in `<…>` sucht
   in den Ordnern aus `--path` in der Reihenfolge der Kommandozeile; der erste Treffer gilt.
 - Die Modulnamen aus Spec 12.1 (`geometry.point`) stehen nicht mehr in Import-Zeilen. Sie bleiben die Namen der
-  Module in Texten wie diesem (z.B. `std.lang`).
+  Module in Texten wie diesem (z.B. `std.io`).
 
 ---
 
@@ -993,3 +995,78 @@ Sprachfrage, kommt nicht in die Spec)
 - B: vom `<Quellordner>`, den `ippc` bekommt.
 
 **Antwort (30.10.2026):** A.
+
+---
+
+## G – Nachfragen aus der Freigabe von Entwurf 4.1
+
+Die Fragen F62–F66 sind am 02.11.2026 bei der Freigabe der Vorschläge aus Entwurf 4.1 entstanden, aus der Antwort
+des Besitzers zur Zeile *Automatisch sichtbar* (heute *Import der Standardbibliothek*): „std.lang muss auch ein import sein.“ Die Zeile schlug vor, dass
+das Modul `std.lang` in jedem Modul ohne `import` sichtbar ist. F62–F65 kommen aus dieser Antwort, F66 aus der Prüfung der Antworten zu F62–F65. Alle sind am selben Tag beantwortet.
+**Diese Antworten ändern die Antworten zu F19, F29 und F31.** Wo eine Antwort hier einer früheren widerspricht,
+gilt die Antwort hier.
+
+**F62 – Wo `print`, `println` und `Thread` stehen, wenn kein Modul ohne `import` sichtbar ist.** (ändert F19 und
+Entwurf 4.1, Zeile *Import der Standardbibliothek*, vorher *Automatisch sichtbar*)
+- Teil 1 – Wo stehen `print` und `println`?
+  - A: weiter im Modul `std.lang` (Datei `std/lang.ipp`). `std.lang` ist ein Modul wie jedes andere:
+    `import print from <std/lang.ipp>;`. **(Empfehlung)**
+  - B: im Modul `std.io` (Datei `std/io.ipp`). Ein Modul `std.lang` gibt es nicht mehr:
+    `import println from <std/io.ipp>;`.
+- Teil 2 – Gibt `std.lang` die Klasse `Thread` weiter (Zeile `export import Thread from <std/thread.ipp>;`)?
+  - A: Nein. `Thread` erreicht man nur über das Modul `std.thread`: `import Thread from <std/thread.ipp>;`.
+    **(Empfehlung, weil das Weitergeben nur nötig war, damit `Thread` ohne `import` sichtbar ist)**
+  - B: Ja.
+
+**Antwort (02.11.2026):** Teil 1: B. Teil 2: A.
+**Bedeutung:** Kein Modul der Standardbibliothek ist ohne `import` sichtbar. Jede Deklaration der
+Standardbibliothek braucht einen `import` nach F54. `print` und `println` stehen im Modul `std.io`. `Thread` steht
+nur im Modul `std.thread`. Ein Modul `std.lang` und eine Datei `std/lang.ipp` gibt es nicht. Von der Antwort zu F19
+bleibt: `Thread` steht im Modul `std.thread`. Der Satz, dass `std/lang.ipp` die Zeile
+`export import Thread from <std/thread.ipp>;` enthält, gilt nicht mehr. Die Antwort zu F29 gilt nicht mehr, weil es kein
+Modul gibt, das ohne `import` sichtbar ist. Was bei gleichem Namen gilt, legen F63 und F66 fest.
+
+**F63 – Eigene Deklaration mit dem Namen einer einzeln importierten Deklaration.** (ersetzt F29; Spec 12.3)
+Ein Modul importiert eine einzelne Deklaration (`import X from …;`, F54) und deklariert selbst etwas mit dem Namen
+`X`.
+- A: Fehler auf der Zeile der eigenen Deklaration, wie bei zwei Deklarationen gleichen Namens im selben Modul.
+  **(Empfehlung)**
+- B: Die eigene Deklaration verdeckt die importierte und gibt eine Warnung auf ihrer Zeile.
+
+**Antwort (02.11.2026):** A.
+**Bedeutung:** Beispiel: `import print from <std/io.ipp>;` und danach `fn print(i32 x) { … }` im selben Modul ist
+ein Fehler auf der Zeile von `fn print`. `fn println(str s) { … }` ist in diesem Modul gültig, weil `println` nicht
+einzeln importiert ist. **Klarstellung:** Der Fehler gilt auch, wenn sich die Parameter unterscheiden. Die eigene
+und die importierte Funktion bilden keine Überladung; der Vergleich in Option A betrifft nur, dass es ein Fehler
+ist. Welche eigenen Deklarationen gemeint sind, legt F66 fest. Ein Import eines ganzen Moduls (`import <std/io.ipp>;`) macht die Namen nur mit Präfix
+sichtbar (`io.print`). Eine eigene Deklaration `print` ist dann gültig.
+
+**F64 – Welche Module `import <std.ipp>;` umfasst.** (ändert F31)
+- A: alle Module der Standardbibliothek. **(Empfehlung)**
+- B: alle außer `std.lang`, wie bisher in der Antwort zu F31.
+
+**Antwort (02.11.2026):** A.
+**Bedeutung:** Die Datei `std.ipp` gibt jedes Modul der Standardbibliothek mit `export import` weiter. Die
+Ausnahme für `std/lang.ipp` aus der Antwort zu F31 entfällt; nach F62 gibt es dieses Modul ohnehin nicht.
+
+**F65 – In welcher Etappe der `import` für `print` und `println` gebaut wird.** (Ablauffrage, Entwurf 5 und 6.9;
+kommt nicht in die Spec) Nach F62 braucht `println` einen `import`. `print` und `println` baut M5, den `import` bisher
+erst M7.
+- A: M5 baut nur den Import einer einzelnen Deklaration aus der Standardbibliothek
+  (`import println from <std/io.ipp>;`). Alle anderen Import-Formen baut M7. Eine Testdatei, die außer dieser
+  Form keinen `import` benutzt, gehört deshalb nicht allein wegen des `import` zu M7. **(Empfehlung)**
+- B: M5 baut das ganze Import-System, das bisher zu M7 gehört.
+
+**Antwort (02.11.2026):** A.
+**Bedeutung:** M5 baut genau `import X from <std/…>;` ohne `export` (`X` ist ein Platzhalter für den Namen einer
+Deklaration). Alle anderen Importe baut M7, auch `export import X from <std/…>;` und `import X from "…";`.
+
+**F66 – Welche eigenen Deklarationen F63 meint.** (ergänzt F63; entstanden bei der Prüfung der Antworten)
+- A: nur Deklarationen auf oberster Ebene des Moduls (Funktionen, Klassen, Interfaces, globale Konstanten). Eine
+  Methode, ein Feld, ein Parameter oder eine lokale Variable mit dem Namen einer einzeln importierten Deklaration
+  ist kein Fehler und verdeckt den importierten Namen in ihrem Gültigkeitsbereich. **(Empfehlung)**
+- B: jede Deklaration im Modul, auch Methoden, Felder, Parameter und lokale Variablen.
+
+**Antwort (02.11.2026):** A.
+**Bedeutung:** Beispiel: Nach `import print from <std/io.ipp>;` ist `fn print(i32 x) { … }` auf oberster Ebene ein
+Fehler. Die Methode `fn print() { … }` in einer Klasse und der Parameter in `fn f(str print) { … }` sind gültig.

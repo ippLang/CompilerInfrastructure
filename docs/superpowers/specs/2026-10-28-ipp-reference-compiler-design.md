@@ -28,12 +28,16 @@ Stand: 28.10.2026 · Branch: `ipp-reference`
 > **Freigabe:**
 > - Entwurf als Ganzes: **erteilt am 30.10.2026**. Der Besitzer hat sich vorbehalten, den Entwurf nach dem Nachlesen
 >   noch zu ändern. Eine solche Änderung gilt ab ihrem Commit.
-> - Vorschläge aus Abschnitt 4.1: **ausstehend**
-> - Offene Fragen: in `docs/superpowers/specs/2026-10-28-open-questions.md` (F1–F61, K1–K4), **beantwortet am 28.
->   bis 30.10.2026**. Jede Antwort steht dort unter ihrer Frage. Sprachantworten kommen in M0 in die Spec, außer
->   Antworten zu einer Zeile aus Abschnitt 4.1: Sie kommen mit dieser Zeile in die Spec, also erst nach der Freigabe
->   der Vorschläge aus Abschnitt 4.1, für die Zeilen *print* und *Automatisch sichtbar* erst in M5 und für die
->   Zeile *Thread* erst in M11 (Klarstellung in Abschnitt 4.1).
+> - Vorschläge aus Abschnitt 4.1: **erteilt am 02.11.2026**. Die Zeile *Import der Standardbibliothek* (vorher
+>   *Automatisch sichtbar*) hat der Besitzer dabei geändert. Daraus entstanden F62–F66: F62 ändert diese Zeile und
+>   die Zeilen *Thread* und *print*, F63, F64 und F66 die Zeile *Module* in Abschnitt 4, F65 die Zeile
+>   *Standardbibliothek* und Abschnitt 5. Die Zeilen *Thread*, *print* und *Standardbibliothek* hat er unverändert
+>   freigegeben; sie sind danach an die Antworten zu F62 und F65 angepasst.
+> - Offene Fragen: in `docs/superpowers/specs/2026-10-28-open-questions.md` (F1–F66, K1–K4), **beantwortet am 28.10.
+>   bis 02.11.2026**. Jede Antwort steht dort unter ihrer Frage. Sprachantworten kommen in M0 in die Spec, außer
+>   Antworten zu einer Zeile aus Abschnitt 4.1: Sie kommen mit dieser Zeile in die Spec, also in M0, für die Zeilen
+>   *print* und *Import der Standardbibliothek* erst in M5 und für die Zeile *Thread* erst in M11 (Klarstellung in
+>   Abschnitt 4.1).
 >
 > Nach einer Freigabe steht an der jeweiligen Stelle "erteilt am <Datum>" (`<Datum>` ist ein Platzhalter).
 >
@@ -281,7 +285,7 @@ Spalte *Offen* in Abschnitt 4.1.
 | Neue Operatoren | `<<`, `>>`, `&`, `\|`, `^`, `~` sowie `&=`, `\|=`, `^=`, `<<=`, `>>=`, nur für Ganzzahlen. `>>` schiebt bei Typen mit Vorzeichen das Vorzeichen nach, bei Typen ohne Vorzeichen Nullen. Schiebeweiten werden **nicht** maskiert: Was bei einer zu großen oder negativen Weite gilt, legen F3 und F49 fest. Neu sind außerdem die Rotationen `<<<` und `>>>` mit `<<<=` und `>>>=` (F50). Innerhalb einer Typparameterliste oder Typargumentliste schließt `>>` zwei solche Listen. Wann zwei `>` zu `>>` werden, steht unten unter *Shift nach rechts*. | beantwortet (F3 eigene Antwort, F43 A, F49, F50) |
 | Klammer-Pflicht | Eine Rangfolge gibt es nur noch für einstellige Operatoren, für `*`, `/`, `%`, für `+`, `-`, für Vergleiche und für `&&` oder `\|\|`. Alle anderen Mischungen von Operatoren müssen geklammert werden. Der **Operand** des **Präfix**-Operators `&` (Adresse) und des Präfix-Operators `@` (Dereferenz) in einem Ausdruck ist nach der Rangfolge (Postfix bindet stärker, F1) entweder ein einzelner unqualifizierter Name oder eine Klammer `( … )`, an die kein Postfix-Teil (`.`, `->`, `[ ]`, Aufruf) anschließt. **Ausnahme** (K2, beantwortet: B): Mehrere `@` dürfen direkt hintereinander stehen (`@@pp = 9;`). Dann gilt die Regel für den Operanden des letzten `@`. Eine Kette aus `&` und `@` gemischt (`&@p`, `@&x`) ist ein Fehler. Daher sind `@p.x`, `@p->x`, `@p[i]`, `@f()`, `@(p).x`, `&a[i]`, `&(a)[i]` und `&o.f` Fehler. Man schreibt `(@p).x` oder `@(p.x)`, `(@p)[i]` oder `@(p[i])`, `&(a[i])`, `&(o.f)`. `@p++;` ist `(@p)++;`, weil `++` nur als eigene Anweisung steht (Spec 6). **Klarstellung:** Die Regel für `&` und `@` gilt nicht für das zweistellige `&` (Bit-Und): `x & 0xFF` ist erlaubt. Sie gilt nicht in Typen: `@@i32`, `@i32[]`, `@fn i32 (i32)` und `&synchronized i32` sind gültige Typen. Ein qualifizierter Name ist kein einzelner Name: `&ln.helper` und `&Counter.created` sind Fehler, man schreibt `&(ln.helper)` und `&(Counter.created)`. Einen Cast `(T) x` gibt es nach F48 nicht mehr, jeder Cast heißt `cast<T>(x)`. `( … )` in einem Ausdruck ist deshalb immer eine Klammer. | beantwortet (F1 A und C, F2 A, K2 B, F48 C) |
 | Präprozessor | Es gibt kein `#if`. Makros dürfen über mehrere Zeilen gehen, mit `\` am Zeilenende. | beantwortet (F35 A, Teil a und b) |
-| Module | Re-Export mit `export import`. Die Standardbibliothek wird mit dem Compiler installiert, ein anderer Pfad lässt sich per Option angeben. Das Paket `std` ist für sie reserviert. Die Schreibweise der Import-Zeilen (Dateipfad statt Modulname, `"…"` und `<…>`) legt F54 fest, das Weitergeben einer einzelnen Deklaration F53. | beantwortet (F30 A, F31 A, F53, F54, F59 A) |
+| Module | Re-Export mit `export import`. Die Standardbibliothek wird mit dem Compiler installiert, ein anderer Pfad lässt sich per Option angeben. Das Paket `std` ist für sie reserviert. Die Schreibweise der Import-Zeilen (Dateipfad statt Modulname, `"…"` und `<…>`) legt F54 fest, das Weitergeben einer einzelnen Deklaration F53. Deklariert ein Modul auf oberster Ebene (Funktion, Klasse, Interface, globale Konstante) etwas mit dem Namen einer Deklaration, die es einzeln importiert (`import X from …;`, `X` ist ein Platzhalter), ist das ein Fehler auf der Zeile der eigenen Deklaration, auch wenn sich die Parameter unterscheiden (F63, F66). Beispiel: Nach `import print from <std/io.ipp>;` ist `fn print(i32 x) { … }` ein Fehler auf der Zeile von `fn print`; `fn println(str s) { … }` ist gültig. Eine Methode, ein Feld, ein Parameter oder eine lokale Variable mit diesem Namen ist kein Fehler und verdeckt den importierten Namen in ihrem Gültigkeitsbereich (F66). `import <std.ipp>;` macht jedes Modul der Standardbibliothek mit dem Präfix `std.` erreichbar, z.B. `std.io.println("a");`. Dazu gibt die Datei `std.ipp` jedes Modul der Standardbibliothek mit `export import` weiter (F31, F64). | beantwortet (F30 A, F31 A, F53, F54, F59 A, F63 A, F64 A, F66 A) |
 | `import_from` | auch auf oberster Ebene einer Datei, dann ist es eine Funktion des Moduls. In einer Klasse ist es eine statische Methode. | – |
 | `3.` | bleibt eine gültige Zahl (`f64`). | beantwortet (F4 eigene Antwort, F51) |
 
@@ -345,25 +349,25 @@ Sondermarkierung, und zwar in M0, soweit der folgende Absatz nichts anderes sagt
 wann vorgelegt wird) kommen nicht hinein. Ein Vergleich "(Zum Vergleich: …)" kommt höchstens als zusätzlicher
 Hinweis nach Abschnitt 3.2, Regel 3 hinein. Ein Teil mit "siehe F<n>", "Einzelheiten: F<n>", "entscheidet
 F<n>" oder "(F<n>)" kommt erst mit der Antwort auf F<n> hinein (`<n>` ist ein Platzhalter für die Nummer). Die
-Zeile *Standardbibliothek* ist nur Ablauf und kommt nicht in die Spec. Die Zeilen *print* und *Automatisch
-sichtbar* kommen erst in M5 in die Spec, die Zeile *Thread* erst in M11, jeweils wenn der zugehörige Teil der
+Zeile *Standardbibliothek* ist nur Ablauf und kommt nicht in die Spec. Die Zeilen *print* und *Import der
+Standardbibliothek* kommen erst in M5 in die Spec, die Zeile *Thread* erst in M11, jeweils wenn der zugehörige Teil der
 API nach der Zeile *Standardbibliothek* entschieden ist.
 
 | Thema | Vorschlag | Offen |
 |---|---|---|
 | Generische Methoden | Eine *generische Methode* ist eine Methode mit eigener Typparameterliste (`fn <U> U map(…)`). Methoden einer generischen Klasse ohne eigene Typparameterliste sind keine generischen Methoden: Sie dürfen `abstract` sein, `override` tragen und Interface-Methoden umsetzen, weil jede Belegung wie `Box<i32>` eine eigene vtable bekommt. Eine generische Methode darf nicht `abstract` sein, trägt nie `override` und steht nicht in einem Interface. Deklariert eine Unterklasse eine Methode mit dem Namen einer geerbten generischen Methode und mit gleich vielen Typparametern und Parametern, deren Typen nach Umbenennen der Typparameter gleich sind, ist das ein Fehler (Spec 10.3). Beispiel: Erbt die Klasse `fn <U> U map(U x)`, ist `fn <V> V map(V x)` ein Fehler, `fn i32 map(i32 x)` eine erlaubte Überladung. (Zum Vergleich: wie Templates in C++, die nicht virtuell sein können.) | – |
 | Prüfen generischer Rümpfe | Der Rumpf wird **einmal** gegen die Einschränkungen geprüft, nicht pro Belegung. Bei uneingeschränktem `T` ist z.B. `a + b` ein Fehler. Was genau erlaubt ist: siehe F13 und F52. Ob Aufrufe überladener Funktionen im Rumpf dabei einmal oder in jeder Kopie neu aufgelöst werden und ob Warnungen pro Kopie entstehen, legt F40 fest. (Zum Vergleich: wie Java.) | beantwortet (F13 A, F40 A, F52, F57) |
-| `Thread` | `Thread<A...>` ist eine generische Klasse der Standardbibliothek im Modul `std.thread` (Datei `std/thread.ipp`, F19). Sie speichert den Funktionszeiger und die Argumente in einem Feld vom Typ ihrer variablen Typliste (`A... args`). | beantwortet (F15 A, F16 A, F18 A, F19 B) |
-| Automatisch sichtbar | Das Modul `std.lang` ist in jedem Modul ohne `import` und ohne Präfix sichtbar. Es exportiert **genau** `print`, `println` und `Thread`. `Thread` deklariert es nicht selbst, sondern gibt es mit `export import Thread from <std/thread.ipp>;` weiter (F19, F53, F54). Nicht exportierte Hilfsdeklarationen in `std.lang` sind erlaubt. Bis M11 fehlt `Thread`. Jede andere Deklaration der Standardbibliothek braucht `import`. Eine eigene Deklaration mit dem Namen `print`, `println` oder `Thread` verdeckt das Original und gibt eine Warnung (F29). Der Text dieser Warnung nennt den Import `import <std/lang.ipp>;`, über den das Original erreichbar bleibt; den übrigen Wortlaut wählt der Bauende (Abschnitt 8, Punkt 5). (Zum Vergleich: wie `java.lang`.) | beantwortet (F19 B, F29 A mit Warnung) |
+| `Thread` | `Thread<A...>` ist eine generische Klasse der Standardbibliothek im Modul `std.thread` (Datei `std/thread.ipp`, F19, F62). Sie speichert den Funktionszeiger und die Argumente in einem Feld vom Typ ihrer variablen Typliste (`A... args`). | beantwortet (F15 A, F16 A, F18 A, F19 B, F62 Teil 2 A) |
+| Import der Standardbibliothek | Kein Modul der Standardbibliothek ist ohne `import` sichtbar. Eine Deklaration der Standardbibliothek ist in einem Modul nur erreichbar, wenn das Modul sie oder ihr Modul mit einer Import-Zeile nach F54 importiert: einzeln (`import println from <std/io.ipp>;`, dann `println("a");`), als ganzes Modul (`import <std/io.ipp>;`, dann `io.println("a");`) oder über `import <std.ipp>;` (dann `std.io.println("a");`). `print` und `println` stehen im Modul `std.io`, `Thread` steht im Modul `std.thread` (F62). Ein Modul `std.lang` gibt es nicht. | geändert am 02.11.2026: Der Vorschlag lautete, dass ein Modul `std.lang` mit `print`, `println` und `Thread` in jedem Modul ohne `import` sichtbar ist. Wortlaut des Besitzers: „std.lang muss auch ein import sein.“ Beantwortet (F19 B, F62 Teil 1 B, Teil 2 A). Die Regel bei gleichem Namen (F63) und `import <std.ipp>;` (F64) stehen in Abschnitt 4, Zeile *Module*. |
 | `str` | `s.length` hat den Typ `i64` und ist die Anzahl der **UTF-16-Einheiten**, nicht der Zeichen: `"😀".length` ist 2. `s[i]` liefert die UTF-16-Einheit an Position `i` als `chr`. Gültig ist `i` von 0 bis `s.length - 1`, beide eingeschlossen. `s[i]` hat keine Adresse: `s[i] = 'a';`, `&(s[i])` und `ref s[i]` sind Fehler. Es gibt kein `+` für `str`. Zusammensetzen und Vergleichen des Inhalts übernimmt das Modul `std.text`. Ein `str` kann `null` sein. Ob die `null`-Warnungen aus Spec 9.4 für `str` gelten, legt F47 fest. | beantwortet (F47 A mit Zusatz) |
 | `export import` | Ein weitergegebenes Modul ist unter dem importierenden Modul erreichbar: Enthält `facade.ipp` die Zeile `export import "geometry/point.ipp";`, schreibt ein Modul mit `import "facade.ipp";` den Namen `facade.point.Point`. Die Schreibweise der Import-Zeilen legt F54 fest, das Weitergeben einer einzelnen Deklaration F53. | beantwortet (F31 A, F53, F54) |
 | `DLL_PATH` | Ein Pfad (der Text in Anführungszeichen) **ohne** Ordner, z.B. `"kernel32.dll"`, bezeichnet eine System-DLL. Windows sucht sie beim Start des Programms, der Compiler kopiert sie nicht. Ein **relativer** Pfad mit Ordner, z.B. `"libs/x.dll"`, gilt relativ zum Quellordner, also zu dem Ordner, den `ippc` als `<Quellordner>` bekommt (Abschnitt 6.10, Spec 12.1). Ein **absoluter** Pfad gilt so, wie er ist (Spec 15). Ordner-Trenner sind `/` und der Backslash. Eine DLL mit Ordner muss beim Kompilieren existieren, sonst ist das ein Fehler auf der Zeile des `DLL_PATH`. Der Analyzer meldet ihn, unabhängig von `--emit`. Sie wird neben die `.exe` kopiert, und in die Import-Tabelle kommt nur ihr Dateiname. Kann das übersetzte Programm kein `import_from`-Symbol einer DLL aufrufen, wird diese DLL weder importiert noch kopiert (F45). **Klarstellung:** Nur Kopieren und Import entfallen dann. Die übrigen Regeln dieser Zeile gelten auch für eine solche DLL, z.B. muss eine DLL mit Ordner beim Kompilieren existieren. Haben zwei DLLs mit Ordner denselben Dateinamen (ohne Beachtung der Groß- und Kleinschreibung), oder hat eine DLL mit Ordner den Dateinamen einer System-DLL, die das Programm oder die Laufzeit importiert (z.B. `kernel32.dll`), ist das ein Fehler auf der Zeile des zweiten `DLL_PATH` bzw. des `DLL_PATH` mit Ordner. Das Wort *Name* bezeichnet hier nur den Bezeichner, z.B. `kernel32` in `DLL_PATH kernel32 = "kernel32.dll";`. Programme unter `run/` benutzen nur System-DLLs. Ein Test unter `invalid/analyzer/`, der eine fehlende DLL mit Ordner als Fehler prüft, ist erlaubt. | beantwortet (F32 A, F45 A, F60 Teil 1 A); ändert Spec 15 ("relative to the source folder" gilt nur noch für Pfade mit Ordner) |
-| Standardbibliothek | Die API von `std.*` (Namen, Signaturen, Verhalten, auch das Format Zahl → Text, z.B. für `1.0`, NaN, `-0.0`) entwirft der Bauende **als Vorschlag**. Jede Etappe legt den Teil, den sie braucht, nach Abschnitt 3.1, Punkt 1 dem Besitzer vor: M5 `print` und `println`, M7 die Art, wie die Bibliothek gefunden und geladen wird, sowie die API von `std.text` und `std.io`, M11 `Thread`. `std.text` kommt erst in M7, weil ein `import` erst ab M7 gebaut wird und eine Testdatei mit `import` nach Abschnitt 5 deshalb mindestens zu M7 gehört. Nach seiner Entscheidung kommt dieser Teil in die Spec, erst danach in den Code. In der Spec steht er in Spec 17. Dieser Abschnitt heißt dann *Standard Library* und ersetzt den bisherigen Inhalt *Built-in Functions (Draft)*. | – |
+| Standardbibliothek | Die API von `std.*` (Namen, Signaturen, Verhalten, auch das Format Zahl → Text, z.B. für `1.0`, NaN, `-0.0`) entwirft der Bauende **als Vorschlag**. Jede Etappe legt den Teil, den sie braucht, nach Abschnitt 3.1, Punkt 1 dem Besitzer vor: M5 `print` und `println` im Modul `std.io` sowie die Art, wie ein Modul der Bibliothek gefunden und geladen wird, M7 die übrige API von `std.io` und die API von `std.text`, M11 `Thread`. M5 baut von den Importen nur `import X from <std/…>;` ohne `export` (`X` ist ein Platzhalter für den Namen einer Deklaration), alle anderen Importe baut M7 (F65). Nach seiner Entscheidung kommt dieser Teil in die Spec, erst danach in den Code. In der Spec steht er in Spec 17. Dieser Abschnitt heißt dann *Standard Library* und ersetzt den bisherigen Inhalt *Built-in Functions (Draft)*. | beantwortet (F65 A) |
 | Division | Division durch 0 und Minimum / −1: siehe F5. Bei Gleitkomma gilt IEEE 754. | beantwortet (F5 B) |
-| `print` | `print(s)` schreibt den Text ohne Zeilenumbruch, `println(s)` mit Zeilenumbruch. Die Ausgabe ist UTF-16 auf die Konsole und UTF-8, wenn sie umgeleitet wird. Einzelheiten: F33. | beantwortet (F33 A) |
+| `print` | `print(s)` schreibt den Text ohne Zeilenumbruch, `println(s)` mit Zeilenumbruch. Beide stehen im Modul `std.io` (F62). Die Ausgabe ist UTF-16 auf die Konsole und UTF-8, wenn sie umgeleitet wird. Einzelheiten: F33. | beantwortet (F33 A, F62 Teil 1 B) |
 | Laufzeitfehler | Die Fehler, die die Spec zur Laufzeit vorsieht (ein Zyklus bei der statischen Initialisierung, Spec 10.6; dazu nach F46: Der Speicher für `new` reicht nicht, ein Thread kann nicht gestartet werden, oder das Schreiben der Ausgabe schlägt fehl), schreiben eine Meldung auf die Fehlerausgabe und beenden das Programm mit Exit-Code 70. Der Fall aus F36 ist kein Laufzeitfehler. | beantwortet (F34 A, F36 A, F46 A, F60 Teil 2 A) |
 | Folgefehler des Parsers | Nach einem Syntaxfehler überspringt der Parser Tokens nach Abschnitt 6.2 (Panic-Mode). Danach meldet er keinen weiteren Parser-Fehler, bis er ein `;` oder `}` gelesen hat, das er nicht übersprungen hat. Das übersprungene `;` beendet diese Zeit also nicht. Eine Datei unter `invalid/parser/` markiert nur die Zeilen der Fehler selbst. M0 ergänzt das in `src/test/resources/ipp/README.md` und in den Regeln für die Zeile einer Meldung in der Spec. | – |
-| Ziel der Phasen-Tests | Phasen-Tests (`IppSourceFileTest`, `programs/`) übersetzen ab M0 für das Ziel `Target` = `win`, `Arch` = `x86_64` (Spec 16.2), wie `ippc` (Abschnitt 6.10). M0 ändert den Satz über `x86_64-unknown-linux-gnu` in `src/test/resources/ipp/README.md` entsprechend. Dadurch gilt in Testdateien der Zweig `#case(win)` von `#switch-start Target`. | – |
+| Ziel der Phasen-Tests | Phasen-Tests (`IppSourceFileTest`, `programs/`) übersetzen ab M0 für das Ziel `Target` = `win`, `Arch` = `x86_64` (Spec 16.2), wie `ippc` (Abschnitt 6.10). M0 ändert den Satz über `x86_64-unknown-linux-gnu` in `src/test/resources/ipp/README.md` entsprechend. Dadurch gilt in Testdateien der Zweig `#case(win)` von `#switch-start Target`. | – (Bemerkung des Besitzers bei der Freigabe: „vorerst nur windows code. Später sollen aber noch andere Betriebssysteme als target dienen können.“ Das entspricht Abschnitt 2, Nicht-Ziele.) |
 
 ## 5. Wie gebaut wird: erst ein Durchstich, dann in die Breite
 
@@ -395,14 +399,14 @@ fehlschlägt.
 
 | Etappe | Inhalt | fertig, wenn |
 |---|---|---|
-| **M0** | Abschnitt 4 und die freigegebenen Zeilen aus 4.1 in Spec, Tests, Leitfaden und `IppTokenKind`, soweit sie nach Abschnitt 4 und der Klarstellung in Abschnitt 4.1 schon in M0 hineinkommen. Antworten auf die bis dahin beantworteten Fragen aus F1–F61 und K1–K4 in die Spec bzw. in diesen Entwurf. Überarbeitung der **vorhandenen** Spec, READMEs und `.md`-Dateien nach Abschnitt 3.2: Spec 0 *Terms*, feste Formulierungen, Beispiel und Gegenbeispiel, Klarstellungen. Die Regeln für die Zeile einer Meldung aus `src/test/resources/ipp/README.md` kommen in die Spec. Aus Spec 18 *Open Questions* werden beantwortete Punkte gestrichen. Der Abschnitt bleibt mit Nummer 18 bestehen, notfalls leer mit dem Satz "No open questions." Verweise auf gestrichene Punkte (z.B. in Spec 14.1) werden durch Verweise auf die neue Regel ersetzt. Etappen-Kennzeichnung `// stage: …` in allen `.ipp`-Testdateien. Lücken, die dabei auffallen, gehen nach Abschnitt 3.1, Punkt 1 an den Besitzer. | Spec und Leitfaden enthalten Abschnitt 4 und die freigegebenen Zeilen aus 4.1, soweit sie schon in M0 hineinkommen, und jede bis dahin beantwortete Frage. Unbeantwortete Fragen (Stand 30.10.2026: keine) und neue Lücken stehen als offen im Arbeitsplan. M0 gilt trotzdem als fertig, unabhängig von der Antwort auf K4. Was von einer offenen Frage abhängt, wird nach Abschnitt 3.1, Punkt 1 nicht gebaut. Prüfung nach Abschnitt 3.2 ohne offene Funde. Tests kompilieren, kein Test schlägt fehl. |
+| **M0** | Abschnitt 4 und die freigegebenen Zeilen aus 4.1 in Spec, Tests, Leitfaden und `IppTokenKind`, soweit sie nach Abschnitt 4 und der Klarstellung in Abschnitt 4.1 schon in M0 hineinkommen. Antworten auf die bis dahin beantworteten Fragen aus F1–F66 und K1–K4 in die Spec bzw. in diesen Entwurf. Überarbeitung der **vorhandenen** Spec, READMEs und `.md`-Dateien nach Abschnitt 3.2: Spec 0 *Terms*, feste Formulierungen, Beispiel und Gegenbeispiel, Klarstellungen. Die Regeln für die Zeile einer Meldung aus `src/test/resources/ipp/README.md` kommen in die Spec. Aus Spec 18 *Open Questions* werden beantwortete Punkte gestrichen. Der Abschnitt bleibt mit Nummer 18 bestehen, notfalls leer mit dem Satz "No open questions." Verweise auf gestrichene Punkte (z.B. in Spec 14.1) werden durch Verweise auf die neue Regel ersetzt. Etappen-Kennzeichnung `// stage: …` in allen `.ipp`-Testdateien. Lücken, die dabei auffallen, gehen nach Abschnitt 3.1, Punkt 1 an den Besitzer. | Spec und Leitfaden enthalten Abschnitt 4 und die freigegebenen Zeilen aus 4.1, soweit sie schon in M0 hineinkommen, und jede bis dahin beantwortete Frage. Unbeantwortete Fragen (Stand 02.11.2026: keine) und neue Lücken stehen als offen im Arbeitsplan. M0 gilt trotzdem als fertig, unabhängig von der Antwort auf K4. Was von einer offenen Frage abhängt, wird nach Abschnitt 3.1, Punkt 1 nicht gebaut. Prüfung nach Abschnitt 3.2 ohne offene Funde. Tests kompilieren, kein Test schlägt fehl. |
 | **M1** | Lexer vollständig, auf Basis von `IppLexer` | alle Lexer- und Token-Tests grün |
 | **M2** | Präprozessor | alle Präprozessor-Tests grün |
 | **M3** | **Durchstich:** `fn i64 main() { return 42; }` wird zu einer `.exe` mit Exit-Code 42. Jede Stufe existiert in einfachster Form: Parser, AST, Analyzer, IR, Pass-Pipeline mit `mem2reg`, Backend, COFF-Schreiber, Linker, Laufzeit-Einstieg (vorläufig, Abschnitt 6.9), Treiber. | der End-to-End-Test für dieses Programm ist grün |
 | **M4** | Ausdrücke, alle Zahltypen, Casts, Variablen, Konstanten, Kontrollfluss, Labels und `goto`, Funktionen, Überladen | die `.ipp`-Tests mit `// stage: M4` sind in allen Phasen grün, die zugehörigen Programme in `run/` laufen |
-| **M5** | Arrays, `str`, `u8[]`, `print`, `println`, Pointer, `main(argc, argv)`, `new` und `delete` für Arrays | wie M4, für `// stage: M5` |
+| **M5** | Arrays, `str`, `u8[]`, `print`, `println`, von den Importen nur `import X from <std/…>;` ohne `export` (`X` ist ein Platzhalter für den Namen einer Deklaration) (F65), Pointer, `main(argc, argv)`, `new` und `delete` für Arrays. Jede Testdatei, die `print` oder `println` ohne `import` benutzt, bekommt am Dateianfang für jeden dieser beiden Namen, den sie benutzt, eine eigene Zeile: `import print from <std/io.ipp>;` bzw. `import println from <std/io.ipp>;`. | wie M4, für `// stage: M5` |
 | **M6** | Klassen: Felder, Methoden, Konstruktor, Destruktor, Vererbung, virtuelle Aufrufe, Interfaces, `static` und `unsafe_static`, Downcasts, `instanceof`, `with` | wie M4, für `// stage: M6` |
-| **M7** | Module, Pakete, Sichtbarkeit, Import-Zyklen, Re-Export, Laden der Standardbibliothek | wie M4, für `// stage: M7`, und zusätzlich alle `programs/`-Tests mit Etappe bis M7 grün (Abschnitt 7) |
+| **M7** | Module, Pakete, Sichtbarkeit, alle Importe außer dem aus M5 (also auch `import X from "…";`, `export import …`, `import "…";` und `import <std.ipp>;`), Import-Zyklen, Re-Export, Laden von Modulen der Standardbibliothek über jeden Import nach Abschnitt 6.2 | wie M4, für `// stage: M7`, und zusätzlich alle `programs/`-Tests mit Etappe bis M7 grün (Abschnitt 7) |
 | **M8** | Generics inklusive Einschränkungen und variabler Typlisten | wie M7, für `// stage: M8` |
 | **M9** | Referenzparameter und `ref`, Lambdas, Funktionszeiger, Methodenzeiger | wie M7, für `// stage: M9` |
 | **M10** | `DLL_PATH` und `import_from` für beliebige DLLs; Ersetzen der vorläufigen `kernel32`-Hilfsfunktionen (Abschnitt 6.9) | wie M7, für `// stage: M10` |
@@ -446,12 +450,14 @@ einzeln übernommen werden.
 - **Mehrere Module:** `Frontend` und `StagedFrontend` arbeiten bisher auf einer einzelnen Datei. Dazu kommt eine
   Ebene **Programm**: Ein `ModuleLoader` liest jede `.ipp`-Datei unter `<Quellordner>`. Jede ist ein Modul des
   Programms (Spec 12.1), auch wenn kein anderes Modul sie importiert. Aus der Standardbibliothek lädt er
-  `std.lang` und jedes Modul, das ein geladenes Modul importiert, transitiv. Jedes geladene Modul wird
+  jedes Modul, das ein geladenes Modul importiert, transitiv. Jedes geladene Modul wird
   vollständig geprüft und übersetzt, einschließlich seiner `unsafe_static`-Felder. Der Linker darf Funktionen
   weglassen, die nie aufgerufen werden. Parser und Analyzer laufen über alle Module zusammen, weil
   Import-Zyklen erlaubt sind.
-- **Ein-Datei-API:** Sie bleibt für die bestehenden Tests erhalten. Ab M5 lädt sie zusätzlich `std.lang` aus
-  der Standardbibliothek (Abschnitt 6.9), sodass `print` auch in Einzeldatei-Tests sichtbar ist. In Tests ist
+- **Ein-Datei-API:** Sie bleibt für die bestehenden Tests erhalten. Ab M5 lädt sie zusätzlich jedes Modul der
+  Standardbibliothek, das die Datei importiert, und transitiv jedes Modul, das ein so geladenes Modul importiert
+  (Abschnitt 6.9), sodass `import println from <std/io.ipp>;` auch in
+  Einzeldatei-Tests gilt. In Tests ist
   der Wurzelordner der Standardbibliothek `src/main/stdlib/` (Abschnitt 6.9).
 
 ### 6.3 Analyzer
@@ -569,23 +575,21 @@ Pässe ab `-O1`. Bis M12 führt `-O1` dieselben Pässe aus wie `-O0`.
   und der Einstieg wird dann in i++ geschrieben. Das Laufzeit-Objekt wird bei jedem Übersetzen aus diesen
   Quellen erzeugt.
 - **Standardbibliothek** in i++. Die Quellen liegen unter `src/main/stdlib/`: darin der Ordner `std/` (z.B.
-  `src/main/stdlib/std/lang.ipp`) und die Datei `std.ipp` (F31, beantwortet: A). Der Gradle-Build
+  `src/main/stdlib/std/io.ipp`) und die Datei `std.ipp` (F31 und F64, beantwortet: A). Der Gradle-Build
   (`installDist` des `application`-Plugins) kopiert den Inhalt von `src/main/stdlib/` in den Ordner
   `<Installation>/stdlib/`, neben den Ordner `bin/` mit dem Startskript von `ippc` (`<Installation>` ist ein
   Platzhalter für den Installationsordner). Dort sucht `ippc` sie, wenn `--stdlib` fehlt (Abschnitt 6.10). Beim
   Übersetzen eines Programms wird **nichts** neben die `.exe` kopiert: Die geladenen Module der Bibliothek
   (Abschnitt 6.2) werden in die `.exe` übersetzt.
 - **Module der Standardbibliothek** (Vorschlag, API nach Abschnitt 4.1, Zeile *Standardbibliothek*):
-  - `std.lang`: automatisch sichtbar (Abschnitt 4.1, Zeile *Automatisch sichtbar*), deklariert `print` und
-    `println` und gibt `Thread` aus `std.thread` weiter (F19)
   - `std.thread`: deklariert `Thread` (Abschnitt 4.1, Zeile `Thread`)
   - `std.text`: UTF-8 ↔ UTF-16, Vergleichen und Zusammensetzen von `str`, Zahl → Text
-  - `std.io`: Schreiben auf Konsole und Fehlerausgabe (an der Konsole über `WriteConsoleW`, umgeleitet über
-    `WriteFile`)
-- **Reihenfolge:** M5 baut `print` und `println` in `std.lang` über die vorläufigen Hilfsfunktionen. M5 baut den
-  `ModuleLoader` nur so weit, dass er `std.lang` lädt, und baut die automatische Sichtbarkeit (Abschnitt 4.1,
-  Zeile *Automatisch sichtbar*) einschließlich der Antwort auf F29. M7 vervollständigt den `ModuleLoader`
-  (Importe, Pakete, Zyklen) und lädt die übrige Bibliothek.
+  - `std.io`: deklariert `print` und `println` (F62); Schreiben auf Konsole und Fehlerausgabe (an der Konsole über
+    `WriteConsoleW`, umgeleitet über `WriteFile`)
+- **Reihenfolge:** M5 baut `print` und `println` in `std.io` über die vorläufigen Hilfsfunktionen. M5 baut den
+  `ModuleLoader` nur so weit, dass er `import X from <std/…>;` ohne `export` auflöst (`X` ist ein Platzhalter für den Namen einer Deklaration)
+  und das importierte Modul lädt (F65), einschließlich der Antwort auf F63. M7 vervollständigt den `ModuleLoader`
+  (Importe, Pakete, Zyklen) und lädt Module der Standardbibliothek über jeden Import.
 
 ### 6.10 Treiber
 
@@ -612,7 +616,7 @@ Pässe ab `-O1`. Bis M12 führt `-O1` dieselben Pässe aus wie `-O0`.
   Abhängigkeit.
 - `CompilerOptions` bekommt `Path standardLibrary()`. Das ist der **Wurzelordner** der Bibliothek: der Pfad aus
   `--stdlib`, sonst `<Installation>/stdlib/` (Abschnitt 6.9). Modulnamen ergeben sich nach Spec 12.1 relativ zu
-  diesem Ordner, `<Wurzel>/std/lang.ipp` ist also das Modul `std.lang` (`<Wurzel>` ist ein Platzhalter für
+  diesem Ordner, `<Wurzel>/std/io.ipp` ist also das Modul `std.io` (`<Wurzel>` ist ein Platzhalter für
   diesen Ordner).
 
 ## 7. Tests
@@ -665,8 +669,7 @@ die Spec. Das Verhalten von `ippc` selbst legt Abschnitt 6.10 fest.
 2. die konkreten Optimierungs-Pässe ab `-O1`, über die in Abschnitt 6.6 genannten hinaus
 3. das Format der Name-Mangling-Namen und der IR-Textform (dokumentiert im Arbeitsplan)
 4. die Reihenfolge der Arbeit innerhalb einer Etappe
-5. der Wortlaut von Compiler-Meldungen (Präfix nach Abschnitt 9, Zeilenformat nach Abschnitt 6.10, Inhalt der
-   Warnung aus F29 nach Abschnitt 4.1, Zeile *Automatisch sichtbar*) und von Laufzeitmeldungen auf der
+5. der Wortlaut von Compiler-Meldungen (Präfix nach Abschnitt 9, Zeilenformat nach Abschnitt 6.10) und von Laufzeitmeldungen auf der
    Fehlerausgabe (F34, beantwortet: A; Tests vergleichen die Fehlerausgabe nicht, Abschnitt 7)
 
 ## 9. Code-Stil (aus den Dateien des Besitzers)
@@ -692,7 +695,7 @@ die Spec. Das Verhalten von `ippc` selbst legt Abschnitt 6.10 fest.
   zuerst eine winzige `.exe` mit festen Bytes zum Laufen bringen, dann schrittweise erzeugen. Dazu Tests auf
   Feldebene.
 - **Nur unter Windows ausführbar:** Wer die Tests unter Linux startet, sieht nur die Phasen-Tests.
-- **Viele neue Sprachregeln:** F1–F61 sind beantwortet (28. bis 30.10.2026). Einige Antworten führen neue
+- **Viele neue Sprachregeln:** F1–F66 sind beantwortet (28.10. bis 02.11.2026). Einige Antworten führen neue
   Sprachmittel ein (`cast<T>(x)`, `<<<` und `>>>`, `primitive_type` und `primitive_num`, Import mit Dateipfad,
   Muster mit `$`). Beim Eintragen in die Spec in M0 können neue Lücken auffallen. Gegenmittel: Abschnitt 3.1,
   Punkt 1 und die Antwort auf K4. Bis zur Antwort wird nichts gebaut, was von der jeweiligen Lücke abhängt.

@@ -1200,7 +1200,9 @@ und Verhalten, das nur im Entwurf steht, gilt als Abweichung (Entwurf 2, Anti-Zi
 error*, Fall 4; Entwurf 4.1, Zeile *Laufzeitfehler*; F46) F46 A macht einen Laufzeitfehler daraus, dass „das
 Schreiben der Ausgabe fehlschlägt“. Spec 0 enthält davon nur den sicheren Teil: Das Schreiben auf die
 Standardausgabe schlägt fehl. Offen ist:
-- Teil 1 – Welche Schreibvorgänge zählen außerdem?
+- Teil 1 – Welche Schreibvorgänge zählen außerdem? Alle Optionen betreffen nur Schreibvorgänge über die
+  Standardbibliothek. Schreiben über eine mit `import_from` gebundene Funktion einer DLL (Spec 15) ist in keiner
+  Option ein Laufzeitfehler.
   - A: jedes Schreiben, das das Programm über die Standardbibliothek ausführt: auf die Standardausgabe, auf die
     Fehlerausgabe und, falls `std.io` später Dateien schreiben kann, in Dateien. **(Empfehlung, ein Fehler wird
     nie still übergangen)**

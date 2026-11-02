@@ -32,7 +32,7 @@ below the list):
 - *is an error*: the compiler rejects the program.
 - *gives a warning*: the compiler reports a warning and translates the program.
 - *stops the program with a runtime error*: the running program writes a message to the standard error output
-  and ends with exit code 70. All cases in which this happens are listed under *runtime error* (0.2).
+  and ends with exit code 70. The cases in which this happens are listed under *runtime error* (0.2).
 - *is undefined behaviour*: from the moment this happens, this specification fixes nothing more about the
   program. Output that the program has written before stays written. "The behaviour is undefined" means the
   same.
@@ -65,9 +65,9 @@ error is translated.
 - **source folder**: the folder that the compiler is given when it translates a program. The names of the
   modules in it are formed relative to it (section 12.1). How the compiler is given the source folder is not
   part of this specification.
-- **standard library**: the modules that are installed together with the compiler. The compiler can instead be
-  given another folder that holds the standard library; how it is given this folder is not part of this
-  specification.
+- **standard library**: the modules in the standard library folder. By default this is the folder that is
+  installed together with the compiler; the compiler can instead be given another folder. How the compiler is
+  given this folder is not part of this specification.
 - **top level**: the part of a module that is outside every function, class and interface. Section 5.1 says what
   may stand there. A `const` declared at the top level is a **global constant**.
 
@@ -76,15 +76,16 @@ error is translated.
 - **object**: an instance of a class. `new` creates objects (section 10.1). Arrays and `str` values are not
   objects.
 - **object reference**: a value that points to an object, to an array or to a `str`, or that is `null`. A
-  variable, field, parameter, array element or return value holds an object reference when its type is a class,
-  an interface or `str`, or when its type is an array type written without a length (`T[]`, where `T` is a
-  placeholder for the element type) and its declaration does not declare an owned array.
-- **owned array**: an array whose memory belongs to the variable, field or constant that the declaration
-  declares (for an instance field: to each object), as opposed to an array that `new` creates. Examples: `u8[256] b;`, `i32[] s = {1, 2, 3};` and `u8[] t = u8"…";` each declare an owned
-  array. Section 8 says which declarations declare an owned array and how long its memory exists.
+  variable, constant, field, parameter, array element or return value holds an object reference when its type is
+  a class, an interface or `str`, or when its type is an array type written without a length (`T[]`, where `T`
+  is a placeholder for the element type) and it does not hold an owned array.
+- **owned array**: an array whose memory belongs to the variable, constant or field that holds it (for an
+  instance field: to each object), as opposed to an array that `new` creates. Examples: `u8[256] b;`,
+  `i32[] s = {1, 2, 3};` and `u8[] t = u8"…";` each declare an owned array. Section 8 says which declarations
+  declare an owned array and how long its memory exists.
 - **reference parameter**: a parameter whose type begins with `&`, such as `a` in `fn swap(&i32 a, &i32 b)`.
   Section 13.1 says what it stands for and which arguments it takes.
-- **starting value**: the expression after `=` in the declaration of a variable, a field or a constant: `5` in
+- **starting value**: the expression after `=` in the declaration of a variable, a constant or a field: `5` in
   `i32 x = 5;`.
 
 **Clarification:** An object reference is not a reference parameter, and a reference parameter is not an object
@@ -92,8 +93,8 @@ reference. The word *reference* is used in this specification only as part of th
 where `T` is a placeholder for a type) and a function pointer (type `@fn …`) are not object references, although
 they can be `null` as well.
 
-**Clarification:** A variable or field that holds an owned array does not hold an object reference. An object reference
-can point to an owned array (section 8).
+**Clarification:** A variable, constant or field that holds an owned array does not hold an object reference. An
+object reference can point to an owned array (section 8).
 
 **Generics**
 
@@ -109,9 +110,9 @@ can point to an owned array (section 8).
 
 - **exit code**: the number that the program hands to the operating system when it ends. Section 5.3 says how
   `main` sets it.
-- **runtime error**: a runtime error happens at runtime in exactly the following cases. Each of them stops the
-  program with a runtime error (0.1): the program writes a message to the standard error output and ends with
-  exit code 70.
+- **runtime error**: each of the following cases is a runtime error and stops the program with a runtime error
+  (0.1): the program writes a message to the standard error output and ends with exit code 70. Whether further
+  cases are runtime errors is still open (section 18, item 9).
   1. The initialization of `static` fields runs into a cycle at runtime (section 10.6).
   2. There is not enough memory for `new`.
   3. A thread cannot be started.
@@ -119,7 +120,7 @@ can point to an owned array (section 8).
 
   **Clarification:** The whole program ends, not only the thread in which the runtime error happens. A runtime
   error is not an error in the sense of *is an error* (0.1): the compiler translates the program, and the
-  runtime error happens only when the running program reaches one of these cases.
+  runtime error happens only when the running program reaches such a case.
 
   **Clarification:** When the starting value of a `static` field reads a `static` field of its own class that
   is not computed yet, and it does so only through calls of methods of its own class, that is not a cycle in the
@@ -933,3 +934,8 @@ A standard library will follow later.
 7. `3.` as a number conflicts with possible future ranges like `1..10`.
 8. Modules: re-export of another module's declarations, and how the standard library
    is found.
+9. Runtime errors (section 0.2, *runtime error*): whether it is also a runtime error when the
+   stack of a thread is not large enough (for example because of too deep recursion or a large
+   local owned array), when writing other output than the standard output through the standard
+   library fails (for example writing to the standard error output), or when writing the
+   message of a runtime error itself fails.

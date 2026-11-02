@@ -57,6 +57,8 @@ einer Lücke, die die ganze Etappe aufhält.
 | Frage | Etappe | Spec | zurückgehalten bis zur Antwort |
 |---|---|---|---|
 | F72 | M0 | – (Entwurf 5) | Etappe der 10 Dateien mit `chr` (vorläufig M12); Teil 2 vorläufig A — bei Antwort B wird `invalid/preprocessor/unterminated_switch.ipp` M4 |
+| F73 | M0 | 0 (Begriff *runtime error*), 8 | jeder Satz, was bei einem Stack-Überlauf gilt; in Laufzeit und Backend keine Behandlung des Stack-Überlaufs |
+| F74 | M0 | 0 (Begriff *program*), 12.1 | der Satz, welche Module zu einem Programm gehören; das Lesen von `.ipp`-Dateien im Quellordner, die kein Modul importiert (`ModuleLoader`, M5 und M7) |
 
 ### 2.2 Verworfene Prüfer-Meldungen (Entwurf 3.1, Punkt 4 und 3.2, Prüfung Punkt 2)
 
@@ -79,6 +81,12 @@ verletzenden Test verlangt, *entfällt (unspecified)* bei Regeln mit *is unspeci
 
 | Spec | Regel (Kurzform) | einhaltend | verletzend |
 |---|---|---|---|
+| 0.2 *runtime error* | Ein Laufzeitfehler schreibt eine Meldung auf die Fehlerausgabe und beendet das ganze Programm mit Exit-Code 70 | – (kommt mit dem `run/`-Test zu Fall 1 aus M0.8) | entfällt (Laufzeit) |
+| 0.2 *runtime error*, Fall 1 (mit 10.6) | Zyklus bei der Initialisierung von `static`-Feldern zur Laufzeit → Laufzeitfehler | – (M0.8, Spec 10.6) | entfällt (Laufzeit) |
+| 0.2 *runtime error*, Fall 2 | zu wenig Speicher für `new` → Laufzeitfehler | – (M0.7, F46 A für `new`) | entfällt (Laufzeit) |
+| 0.2 *runtime error*, Fall 3 | ein Thread kann nicht gestartet werden → Laufzeitfehler | – (kein Test bekannt, der das sicher auslöst; Prüfung in M0.13, Schritt 3) | entfällt (Laufzeit) |
+| 0.2 *runtime error*, Fall 4 | das Schreiben der Ausgabe schlägt fehl → Laufzeitfehler | – (kein Test bekannt, der das sicher auslöst; Prüfung in M0.13, Schritt 3) | entfällt (Laufzeit) |
+| 0.2 *runtime error*, 2. Klarstellung (mit 10.6) | Startwert liest über einen Methodenaufruf ein eigenes, noch nicht berechnetes `static`-Feld → kein Laufzeitfehler | – (M0.8, Spec 10.6) | entfällt (Laufzeit) |
 
 ### 2.5 Eingebaute Hilfsfunktionen des Compilers (Entwurf 6.9)
 

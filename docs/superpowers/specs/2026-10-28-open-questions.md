@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72 sind beantwortet** (28.10. bis 02.11.2026). F72 ist offen.
+Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F73 und F74 sind beantwortet** (28.10. bis 02.11.2026). F72, F73 und F74 sind offen.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -22,7 +22,7 @@ Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72 sind be
 > Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
 > Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei
 > der Prüfung der Antworten (Gruppe F), F62–F66 bei der Freigabe der Vorschläge aus Entwurf 4.1 und F67 und F68 aus einer
-> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H). F49–F55 stehen am Ende ihrer Gruppe.
+> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 und F74 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I). F49–F55 stehen am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
 > ein Platzhalter für den Tag der Antwort). Ein Buchstabe nennt die gewählte Option. Weicht der Besitzer von den
@@ -1160,3 +1160,37 @@ Präprozessor übrig bleibt? Vorläufig gilt A (Entscheidung des Bauenden, bis z
   dahin behalten hat (z.B. hat `invalid/preprocessor/unterminated_switch.ipp` damit die Etappe M2).
   **(Empfehlung)**
 - B: Sprachmittel in verworfenen Zweigen zählen ebenfalls.
+
+---
+
+## I – Nachfragen beim Schreiben von Spec 0
+
+**F73 – Stack-Überlauf.** (Spec 0, Begriff *runtime error*; Entwurf 4, Zeile *Arrays mit eigenem Speicher*:
+„Lokal liegt der Speicher auf dem Stack“; Entwurf 4.1, Zeile *Laufzeitfehler*; F46) Entwurf 4.1, Zeile
+*Laufzeitfehler*, nennt genau diese Laufzeitfehler: einen Zyklus bei der statischen Initialisierung, zu wenig
+Speicher für `new`, einen Thread, der nicht gestartet werden kann, und das Schreiben der Ausgabe, das fehlschlägt
+(F46). Was gilt, wenn der Stack eines Threads nicht reicht, sagen weder die Spec noch eine Antwort. Das passiert
+bei zu tiefer Rekursion oder bei einem großen lokalen Array mit eigenem Speicher, z.B. `u8[100000000] b;` (das
+sind 100 000 000 Bytes). Unter Windows beendet das Betriebssystem das Programm dann mit dem Exit-Code
+`0xC00000FD` (Ausnahme *stack overflow*), wenn das Programm nichts dagegen tut. Wie groß der Stack ist, fragt
+diese Frage nicht.
+- A: Laufzeitfehler (Meldung auf der Fehlerausgabe, Exit-Code 70), wie die erschöpften Ressourcen aus F46. Die
+  Laufzeit fängt den Überlauf mit Funktionen aus `kernel32` ab (`AddVectoredExceptionHandler`,
+  `SetThreadStackGuarantee`). **(Empfehlung, passt zu F46)**
+- B: undefiniertes Verhalten.
+- C: *unspecified*: Das Programm endet, aber Meldung und Exit-Code legt die Spec nicht fest.
+
+**F74 – Welche Module zu einem Programm gehören.** (Spec 0, Begriff *program*; Spec 12.1; Entwurf 6.2) Spec 12.1
+sagt nur, dass jede `.ipp`-Datei ein Modul ist. Welche Module zusammen ein Programm bilden, sagt die Spec nicht.
+Entwurf 6.2 legt es für den `ModuleLoader` fest: Jede `.ipp`-Datei unter dem Quellordner ist ein Modul des
+Programms, auch wenn kein anderes Modul sie importiert. Aus der Standardbibliothek wird jedes Modul geladen, das ein
+geladenes Modul importiert, auch über weitere Importe, und jedes geladene Modul wird vollständig geprüft und
+übersetzt. Das ist von außen sichtbar, z.B. bei einem Fehler oder einem zweiten `main` in einer Datei, die kein
+Modul importiert. Entwurf 6.2 ist aber kein Änderungsauftrag an die Spec (Entwurf, Kopf: nur Abschnitt 4 und 4.1),
+und Verhalten, das nur im Entwurf steht, gilt als Abweichung (Entwurf 2, Anti-Ziele).
+- A: wie Entwurf 6.2: Zu einem Programm gehört jede `.ipp`-Datei im Quellordner und in allen seinen
+  Unterordnern, auch wenn kein Modul sie importiert. Dazu gehört jedes Modul der Standardbibliothek und jedes
+  Modul aus einem Ordner aus `--path`, das ein Modul des Programms importiert, auch über weitere Importe. Jedes
+  dieser Module wird vollständig geprüft und übersetzt. **(Empfehlung, wie Entwurf 6.2)**
+- B: Zu einem Programm gehören nur das Modul mit `main` und jedes Modul, das es importiert, auch über weitere
+  Importe. Andere Dateien im Quellordner liest der Compiler nicht.

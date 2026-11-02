@@ -59,6 +59,7 @@ einer Lücke, die die ganze Etappe aufhält.
 | F72 | M0 | – (Entwurf 5) | Etappe der 10 Dateien mit `chr` (vorläufig M12); Teil 2 vorläufig A — bei Antwort B wird `invalid/preprocessor/unterminated_switch.ipp` M4 |
 | F73 | M0 | 0 (Begriff *runtime error*), 8 | jeder Satz, was bei einem Stack-Überlauf gilt; in Laufzeit und Backend keine Behandlung des Stack-Überlaufs |
 | F74 | M0 | 0 (Begriff *program*), 12.1 | der Satz, welche Module zu einem Programm gehören; das Lesen von `.ipp`-Dateien im Quellordner, die kein Modul importiert (`ModuleLoader`, M5 und M7) |
+| F75 | M0 | 0 (Begriff *runtime error*, Fall 4), 17 | jeder Satz, ob außer dem Schreiben auf die Standardausgabe weitere Schreibvorgänge (Fehlerausgabe, Dateien) einen Laufzeitfehler auslösen, und was gilt, wenn das Schreiben der Laufzeitfehler-Meldung selbst fehlschlägt; die Behandlung dieser Fälle in Laufzeit und `std.io` |
 
 ### 2.2 Verworfene Prüfer-Meldungen (Entwurf 3.1, Punkt 4 und 3.2, Prüfung Punkt 2)
 
@@ -85,7 +86,7 @@ verletzenden Test verlangt, *entfällt (unspecified)* bei Regeln mit *is unspeci
 | 0.2 *runtime error*, Fall 1 (mit 10.6) | Zyklus bei der Initialisierung von `static`-Feldern zur Laufzeit → Laufzeitfehler | – (M0.8, Spec 10.6) | entfällt (Laufzeit) |
 | 0.2 *runtime error*, Fall 2 | zu wenig Speicher für `new` → Laufzeitfehler | – (M0.7, F46 A für `new`) | entfällt (Laufzeit) |
 | 0.2 *runtime error*, Fall 3 | ein Thread kann nicht gestartet werden → Laufzeitfehler | – (kein Test bekannt, der das sicher auslöst; Prüfung in M0.13, Schritt 3) | entfällt (Laufzeit) |
-| 0.2 *runtime error*, Fall 4 | das Schreiben der Ausgabe schlägt fehl → Laufzeitfehler | – (kein Test bekannt, der das sicher auslöst; Prüfung in M0.13, Schritt 3) | entfällt (Laufzeit) |
+| 0.2 *runtime error*, Fall 4 | das Schreiben auf die Standardausgabe schlägt fehl → Laufzeitfehler | – (kein Test bekannt, der das sicher auslöst; Prüfung in M0.13, Schritt 3) | entfällt (Laufzeit) |
 | 0.2 *runtime error*, 2. Klarstellung (mit 10.6) | Startwert liest über einen Methodenaufruf ein eigenes, noch nicht berechnetes `static`-Feld → kein Laufzeitfehler | – (M0.8, Spec 10.6) | entfällt (Laufzeit) |
 
 ### 2.5 Eingebaute Hilfsfunktionen des Compilers (Entwurf 6.9)
@@ -268,7 +269,7 @@ Jede dieser Aufgaben hat dieselben Schritte. Was sie betrifft, steht in der Tabe
 |---|---|---|---|
 | **M0.2** Rahmen | Kopf, neu Spec 0 | Kopf mit Zweck und Verbindlichkeit *verbindlich* (Entwurf 3.2, Regel 9); Markdown-Hinweis zu `\|` (Regel 11); Spec 0 *Terms*: jeder Fachbegriff der Spec (mindestens *object reference*, *reference parameter*, *type parameter list*, *type argument list*, *variable type list*, *module*, *package*, *owned array*, *runtime error*) und die festen Formulierungen aus Entwurf 3.2, Regel 2, mit *stops the program with a runtime error* = Meldung auf der Fehlerausgabe und Exit-Code 70 (Entwurf 4.1, Zeile *Laufzeitfehler*; F34 A, F46 A, F60 Teil 2 A); unter *runtime error* stehen alle Fälle dieser Zeile: ein Zyklus bei der statischen Initialisierung, zu wenig Speicher für `new`, ein Thread kann nicht gestartet werden, das Schreiben der Ausgabe schlägt fehl; Regel für Nummern neuer Abschnitte. | `index.html` (Begriffe) |
 | **M0.3** Lexik | 1, 2.1 – 2.10 | Entwurf 4: Tabellen *Neue Schlüsselwörter*, *Neue Tokens für Operatoren*, *Shift nach rechts* (Lexer-Teil: kein Token `>>`, Klarstellung), Zeile *`3.`*; F4 (eigene Antwort), F51 (Teil 1 C, Teil 2 B, Teil 3 B; Bedeutung im Fragen-Dokument). | `basics.html`, `literals.html` |
-| **M0.5** Typen | 3, 4 | F48 C (`cast<T>(x)`, `(T) x` entfällt); Zeile *Division* aus 4.1 mit F5 B und IEEE 754. | `types.html` |
+| **M0.5** Typen | 3, 4 | F48 C (`cast<T>(x)`, `(T) x` entfällt); Zeile *Division* aus 4.1 mit F5 B und IEEE 754. | `types.html`, `index.html` |
 | **M0.6** Ausdrücke | 5, 6, 7, 9.1, 13.3 (nur F11) | Entwurf 4: Zeilen *Überladen*, *Neue Operatoren*, *Klammer-Pflicht*, *Shift nach rechts* (Parser-Teil); F1 A und C, F2 A, K2 B, F3, F43 A, F49, F50, F10 A mit Warnung (Bedeutung im Fragen-Dokument), F11 A; F37 A (Spec 5.3, Aufteilen der Kommandozeile). In Schritt 6 prüft der Prüfer zusätzlich, dass keine Spec-Stelle, kein Test und kein Leitfaden-Beispiel Schiebeweiten maskiert (F3, F49). | `variables.html`, `statements.html` |
 | **M0.7** Speicher | 3 (Zeile `T[]`), 8, 9 | Entwurf 4: Zeilen *Speicher*, *Arrays mit eigenem Speicher*, *Array-Verweise*, *Arrays allgemein*, *Text*; 4.1 Zeile `str`; K3 A, F21 A, F22 A, F24 A, F25 A, F26 A, F27 A, F28 A, F44, F47 A mit Zusatz, F55, F56 A, F58 A; F46 A für `new`. | `arrays.html`, `pointers.html` |
 | **M0.8** Klassen | 10, 11 | Destruktor (Entwurf 4, Zeile *Speicher*; F23 A); F8 Teil b (Feld und Methode gleichen Namens); Downcasts in 10.7 mit `cast<T>(x)` (F48); statische Initialisierung F36 A, F38 A, F60 Teil 2 A, Zyklus = runtime error (4.1 Zeile *Laufzeitfehler*). | `classes.html` |
@@ -312,6 +313,13 @@ deutschen Javadoc mit Beispiel, wie die vorhandenen.
   grep -rnE "(^|>)\s*(export )?import [a-z_.]+( as [a-z_]+)?;" src/test/resources/ipp src/main/java/org/example/compiler/frontend/ipp
   grep -rnE "[=(,] *\([A-Z][A-Za-z0-9_]*\) *[a-z(]" src/test/resources/ipp src/main/java/org/example/compiler/frontend/ipp
   grep -rnE "#if\b|std\.lang|std/lang" src/test/resources/ipp src/main/java/org/example/compiler/frontend/ipp
+  ```
+  Außerdem die Begriffe aus Spec 0 (Klarstellung zu *object reference* in Spec 0.2, Begriff *starting value*,
+  Klarstellung zu *error* in Spec 0.1). Jeder Treffer außerhalb der Definitionen in Spec 0 ist ein Fund
+  (`G` ist ein Platzhalter für den Ordner `src/main/java/org/example/compiler/frontend/ipp`):
+  ```bash
+  grep -nwE "references?" G/ipp-Specification.md G/guide/*.html | grep -vE "object references?|reference parameters?|reference\.html"
+  grep -nE "initial value|compile-time error|reference or copy" G/ipp-Specification.md G/guide/*.html
   ```
 - [ ] **Schritt 2: Etappen prüfen.** Ein Unteragent prüft für jede `.ipp`-Datei die Etappe gegen Entwurf 5 und
   meldet Abweichungen; der Bauende korrigiert sie.

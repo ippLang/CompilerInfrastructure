@@ -22,7 +22,8 @@ specification.
 
 ### 0.1 Fixed Formulations
 
-Rules are written only with the following formulations:
+Rules are written only with the following formulations or as descriptive sentences in the present tense (see
+below the list):
 
 - *must* / *must not*: a requirement on the program. A sentence with *must* or *must not* names, in the same
   sentence, the consequence of a violation: "…; otherwise it is an error" or "…; otherwise the behaviour is
@@ -41,8 +42,10 @@ Rules are written only with the following formulations:
 Descriptive sentences in the present tense, such as "Overflow wraps around", also fix behaviour. The words
 *usually*, *normally* and *should* are not used in rules.
 
-**Clarification:** *Error* without a qualifier always means an error in the sense of *is an error*: the compiler
-finds it while it translates the program. A runtime error (0.2) is not an error in this sense.
+**Clarification:** In rules, the noun *error* without a qualifier always means an error in the sense of *is an
+error*: the compiler finds it while it translates the program. A runtime error (0.2) is not an error in this
+sense. Fixed names that contain the word, such as *standard error output*, *runtime error* and the directive
+`#error`, are not meant.
 
 **Clarification:** A warning alone never makes the compiler reject a program. A program that has warnings but no
 error is translated.
@@ -62,7 +65,9 @@ error is translated.
 - **source folder**: the folder that the compiler is given when it translates a program. The names of the
   modules in it are formed relative to it (section 12.1). How the compiler is given the source folder is not
   part of this specification.
-- **standard library**: the modules that are installed together with the compiler.
+- **standard library**: the modules that are installed together with the compiler. The compiler can instead be
+  given another folder that holds the standard library; how it is given this folder is not part of this
+  specification.
 - **top level**: the part of a module that is outside every function, class and interface. Section 5.1 says what
   may stand there. A `const` declared at the top level is a **global constant**.
 
@@ -73,9 +78,9 @@ error is translated.
 - **object reference**: a value that points to an object, to an array or to a `str`, or that is `null`. A
   variable, field, parameter, array element or return value holds an object reference when its type is a class,
   an interface or `str`, or when its type is an array type written without a length (`T[]`, where `T` is a
-  placeholder for the element type) and it is not an owned array.
-- **owned array**: an array whose memory belongs to the declaration that declares it, as opposed to an array that
-  `new` creates. Examples: `u8[256] b;`, `i32[] s = {1, 2, 3};` and `u8[] t = u8"…";` each declare an owned
+  placeholder for the element type) and its declaration does not declare an owned array.
+- **owned array**: an array whose memory belongs to the variable, field or constant that the declaration
+  declares (for an instance field: to each object), as opposed to an array that `new` creates. Examples: `u8[256] b;`, `i32[] s = {1, 2, 3};` and `u8[] t = u8"…";` each declare an owned
   array. Section 8 says which declarations declare an owned array and how long its memory exists.
 - **reference parameter**: a parameter whose type begins with `&`, such as `a` in `fn swap(&i32 a, &i32 b)`.
   Section 13.1 says what it stands for and which arguments it takes.
@@ -87,7 +92,7 @@ reference. The word *reference* is used in this specification only as part of th
 where `T` is a placeholder for a type) and a function pointer (type `@fn …`) are not object references, although
 they can be `null` as well.
 
-**Clarification:** A variable or field that holds an owned array is not an object reference. An object reference
+**Clarification:** A variable or field that holds an owned array does not hold an object reference. An object reference
 can point to an owned array (section 8).
 
 **Generics**
@@ -110,15 +115,15 @@ can point to an owned array (section 8).
   1. The initialization of `static` fields runs into a cycle at runtime (section 10.6).
   2. There is not enough memory for `new`.
   3. A thread cannot be started.
-  4. Writing the output of the program fails.
+  4. Writing to the standard output of the program fails.
 
   **Clarification:** The whole program ends, not only the thread in which the runtime error happens. A runtime
   error is not an error in the sense of *is an error* (0.1): the compiler translates the program, and the
   runtime error happens only when the running program reaches one of these cases.
 
-  **Clarification:** When the starting value of a `static` field reads, through a method call, a `static` field
-  of its own class that is not computed yet, that is not a cycle in the sense of case 1 and not a runtime error
-  (section 10.6).
+  **Clarification:** When the starting value of a `static` field reads a `static` field of its own class that
+  is not computed yet, and it does so only through calls of methods of its own class, that is not a cycle in the
+  sense of case 1 and not a runtime error (section 10.6).
 
 **Terms defined in other sections.** The following terms are defined in the section named next to them:
 
@@ -166,10 +171,13 @@ can point to an owned array (section 8).
 
 ### 0.4 Section Numbers
 
-- The sections are numbered from 0; section 0 comes first. A section keeps its number.
+- The sections are numbered from 0. A section keeps its number.
 - A section that is added to this specification gets the next free number at the end of its parent section:
   one more than the highest number that a section at the same level of that parent has ever had. A new
-  top-level section gets one more than the highest top-level number that was ever given.
+  top-level section gets one more than the highest top-level number that was ever given. Section 0 is the only
+  exception: it stands before section 1.
+- A heading without a number inside a section, such as *Initialization* and *unsafe_static* in section 10.6, is
+  a part of that section and not a section of its own. It gets no number.
 - A number is never given to another section, also not when its section is removed. A section number named in
   a text therefore keeps naming the same section.
 

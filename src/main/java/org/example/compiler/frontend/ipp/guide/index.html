@@ -54,7 +54,7 @@ fn i64 main() {
     <li><a href="basics.html"><span class="n">1</span><span><strong>Source files and tokens</strong><small>Files, line breaks, comments, identifiers, keywords, operators</small></span></a></li>
     <li><a href="literals.html"><span class="n">2</span><span><strong>Literals</strong><small>Integers, floating-point numbers, characters, strings, text blocks, escapes</small></span></a></li>
     <li><a href="types.html"><span class="n">3</span><span><strong>Types and type rules</strong><small>The built-in types, casts, signed versus unsigned, overflow</small></span></a></li>
-    <li><a href="variables.html"><span class="n">4</span><span><strong>Variables, constants and functions</strong><small>Declarations, scope, const, return types, references, lambdas, function pointers</small></span></a></li>
+    <li><a href="variables.html"><span class="n">4</span><span><strong>Variables, constants and functions</strong><small>Declarations, scope, const, return types, reference parameters, lambdas, function pointers</small></span></a></li>
     <li><a href="statements.html"><span class="n">5</span><span><strong>Statements and expressions</strong><small>Assignments, if, loops, labels and goto, operator precedence, short-circuit</small></span></a></li>
     <li><a href="arrays.html"><span class="n">6</span><span><strong>Arrays</strong><small>Array literals, indexing, length, u8 strings as byte arrays</small></span></a></li>
     <li><a href="pointers.html"><span class="n">7</span><span><strong>Pointers</strong><small>Addresses with &amp;, values with @, pointers and arrays, null, -&gt;, the arguments of main</small></span></a></li>
@@ -103,7 +103,7 @@ fn i64 main() {
         <tr><td>type parameter list</td><td>The list in angle brackets that declares type parameters: <code>&lt;T&gt;</code> in <code>class Box&lt;T&gt;</code>.</td></tr>
         <tr><td>type argument list</td><td>The list in angle brackets that gives types at a use: <code>&lt;i32&gt;</code> in <code>Box&lt;i32&gt;</code>.</td></tr>
         <tr><td>variable type list</td><td>A type parameter whose name is followed by <code>...</code>, such as <code>A...</code> in <code>&lt;T, A...&gt;</code>. It stands for a list of types.</td></tr>
-        <tr><td>runtime error</td><td>The running program writes a message to the standard error output and ends with exit code 70. This happens in exactly four cases: the initialization of <code>static</code> fields runs into a cycle at runtime, there is not enough memory for <code>new</code>, a thread cannot be started, or writing the output of the program fails.</td></tr>
+        <tr><td>runtime error</td><td>The running program writes a message to the standard error output and ends with exit code 70. This happens in exactly four cases: the initialization of <code>static</code> fields runs into a cycle at runtime, there is not enough memory for <code>new</code>, a thread cannot be started, or writing to the standard output of the program fails.</td></tr>
         <tr><td>undefined behaviour</td><td>From the moment it happens, the specification fixes nothing more about the program. Output written before stays written.</td></tr>
       </tbody>
     </table>

@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F73 und F74 sind beantwortet** (28.10. bis 02.11.2026). F72, F73 und F74 sind offen.
+Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72 bis F75 sind beantwortet** (28.10. bis 02.11.2026). F72 bis F75 sind offen.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -22,7 +22,7 @@ Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F73 un
 > Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
 > Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei
 > der Prüfung der Antworten (Gruppe F), F62–F66 bei der Freigabe der Vorschläge aus Entwurf 4.1 und F67 und F68 aus einer
-> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 und F74 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I). F49–F55 stehen am Ende ihrer Gruppe.
+> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F75 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I). F49–F55 stehen am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
 > ein Platzhalter für den Tag der Antwort). Ein Buchstabe nennt die gewählte Option. Weicht der Besitzer von den
@@ -1178,7 +1178,8 @@ diese Frage nicht.
   Laufzeit fängt den Überlauf mit Funktionen aus `kernel32` ab (`AddVectoredExceptionHandler`,
   `SetThreadStackGuarantee`). **(Empfehlung, passt zu F46)**
 - B: undefiniertes Verhalten.
-- C: *unspecified*: Das Programm endet, aber Meldung und Exit-Code legt die Spec nicht fest.
+- C: *unspecified* zwischen genau zwei Möglichkeiten: (1) ein Laufzeitfehler wie in A, oder (2) das Programm
+  endet ohne Meldung mit dem Exit-Code, den das Betriebssystem vergibt (unter Windows `0xC00000FD`).
 
 **F74 – Welche Module zu einem Programm gehören.** (Spec 0, Begriff *program*; Spec 12.1; Entwurf 6.2) Spec 12.1
 sagt nur, dass jede `.ipp`-Datei ein Modul ist. Welche Module zusammen ein Programm bilden, sagt die Spec nicht.
@@ -1188,9 +1189,23 @@ geladenes Modul importiert, auch über weitere Importe, und jedes geladene Modul
 übersetzt. Das ist von außen sichtbar, z.B. bei einem Fehler oder einem zweiten `main` in einer Datei, die kein
 Modul importiert. Entwurf 6.2 ist aber kein Änderungsauftrag an die Spec (Entwurf, Kopf: nur Abschnitt 4 und 4.1),
 und Verhalten, das nur im Entwurf steht, gilt als Abweichung (Entwurf 2, Anti-Ziele).
-- A: wie Entwurf 6.2: Zu einem Programm gehört jede `.ipp`-Datei im Quellordner und in allen seinen
+- A: wie Entwurf 6.2 und 6.10 (Ordner aus `--path`): Zu einem Programm gehört jede `.ipp`-Datei im Quellordner und in allen seinen
   Unterordnern, auch wenn kein Modul sie importiert. Dazu gehört jedes Modul der Standardbibliothek und jedes
   Modul aus einem Ordner aus `--path`, das ein Modul des Programms importiert, auch über weitere Importe. Jedes
-  dieser Module wird vollständig geprüft und übersetzt. **(Empfehlung, wie Entwurf 6.2)**
+  dieser Module wird vollständig geprüft und übersetzt. **(Empfehlung, wie Entwurf 6.2 und 6.10)**
 - B: Zu einem Programm gehören nur das Modul mit `main` und jedes Modul, das es importiert, auch über weitere
   Importe. Andere Dateien im Quellordner liest der Compiler nicht.
+
+**F75 – Welches Schreiben der Fall „Schreiben der Ausgabe schlägt fehl“ meint.** (Spec 0, Begriff *runtime
+error*, Fall 4; Entwurf 4.1, Zeile *Laufzeitfehler*; F46) F46 A macht einen Laufzeitfehler daraus, dass „das
+Schreiben der Ausgabe fehlschlägt“. Spec 0 enthält davon nur den sicheren Teil: Das Schreiben auf die
+Standardausgabe schlägt fehl. Offen ist:
+- Teil 1 – Welche Schreibvorgänge zählen außerdem?
+  - A: jedes Schreiben, das das Programm über die Standardbibliothek ausführt: auf die Standardausgabe, auf die
+    Fehlerausgabe und, falls `std.io` später Dateien schreiben kann, in Dateien. **(Empfehlung, ein Fehler wird
+    nie still übergangen)**
+  - B: nur die Standardausgabe und die Fehlerausgabe; Dateien legt die API von `std.io` selbst fest (M7).
+  - C: nur die Standardausgabe; ein Fehler beim Schreiben auf die Fehlerausgabe wird übergangen.
+- Teil 2 – Was gilt, wenn das Schreiben der Meldung eines Laufzeitfehlers selbst fehlschlägt?
+  - A: Das Programm endet trotzdem mit Exit-Code 70, ohne Meldung. **(Empfehlung)**
+  - B: undefiniertes Verhalten.

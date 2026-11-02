@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72 und F74 sind beantwortet** (28.10. bis 02.11.2026). F72 und F74 sind offen.
+Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74 und F76 sind beantwortet** (28.10. bis 02.11.2026). F72, F74 und F76 sind offen.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -22,7 +22,7 @@ Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72 und F74
 > Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
 > Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei
 > der Prüfung der Antworten (Gruppe F), F62–F66 bei der Freigabe der Vorschläge aus Entwurf 4.1 und F67 und F68 aus einer
-> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F75 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I). F49–F55 stehen am Ende ihrer Gruppe.
+> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I). F49–F55 stehen am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
 > ein Platzhalter für den Tag der Antwort). Ein Buchstabe nennt die gewählte Option. Weicht der Besitzer von den
@@ -1230,3 +1230,19 @@ den ein Modul außerhalb der Standardbibliothek über eine mit `import_from` geb
 Laufzeitfehler, auch wenn er fehlschlägt; das Programm bekommt den Rückgabewert der DLL-Funktion. Damit gilt F46 A
 für das Schreiben nur in dieser Einschränkung. Der Besitzer hat diese Einschränkung bewusst gewählt: Der Text von
 Teil 3 nennt sie.
+
+**F76 – Schreiben über eine Funktion, die die Standardbibliothek mit `import_from` bindet.** (Spec 0, Begriff
+*runtime error*, Fall 4 und 3. Klarstellung; Spec 15; F75 Teil 1 A und Teil 3 A) Nach F75 ist ein fehlschlagender
+Schreibvorgang über die Standardbibliothek ein Laufzeitfehler (Teil 1), ein fehlschlagender Schreibvorgang über
+eine Funktion, die ein Modul außerhalb der Standardbibliothek mit `import_from` bindet, nicht (Teil 3). Offen ist
+der Fall dazwischen: Ein Modul der Standardbibliothek bindet eine DLL-Funktion, die schreibt, mit `import_from` und
+gibt sie mit `export` weiter (Spec 15: `import_from kernel32.WriteFile as export …;`). Ein Modul des Programms
+außerhalb der Standardbibliothek importiert diese Funktion und ruft sie selbst auf; der Schreibvorgang schlägt
+fehl. Ist das ein Laufzeitfehler? Ob die Standardbibliothek solche Funktionen überhaupt weitergibt, legt erst ihre
+API fest (Entwurf 4.1, Zeile *Standardbibliothek*; ab M10 schreibt sie selbst über `import_from`, Entwurf 6.9).
+- A: Nein. Es gilt dasselbe wie in F75 Teil 3: Das Programm bekommt den Rückgabewert der DLL-Funktion und wertet ihn
+  selbst aus. Fall 4 meint nur Funktionen der Standardbibliothek, die nicht selbst mit `import_from` gebunden sind.
+  **(Empfehlung: Wie in F75 Teil 3 kann der Compiler nach Spec 15 das Verhalten einer DLL-Funktion nicht prüfen;
+  daran ändert nichts, welches Modul sie bindet.)**
+- B: Ja, Laufzeitfehler nach Fall 4: Die Funktion ist eine Deklaration der Standardbibliothek. Der Compiler bzw.
+  die Standardbibliothek muss dann für jede so weitergegebene Funktion, die schreibt, den Rückgabewert prüfen.

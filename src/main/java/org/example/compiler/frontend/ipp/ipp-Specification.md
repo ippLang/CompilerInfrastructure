@@ -80,8 +80,8 @@ error is translated.
   variable, constant, field, parameter, array element or return value holds an object reference when its type is
   a class, an interface or `str`, or when its type is an array type written without a length (`T[]`, where `T`
   is a placeholder for the element type) and there is no array whose memory belongs to it.
-- **owned array**: an array whose memory belongs to a variable, constant or field (for an instance field: to
-  each object), as opposed to an array that `new` creates. Examples: `u8[256] b;`,
+- **owned array**: an array whose memory belongs to a variable, constant or field (for an instance field: one
+  such array per object), as opposed to an array that `new` creates. Examples: `u8[256] b;`,
   `i32[] s = {1, 2, 3};` and `u8[] t = u8"…";` each declare an owned array. Section 8 says which declarations
   declare an owned array and how long its memory exists.
 - **reference parameter**: a parameter whose type begins with `&`, such as `a` in `fn swap(&i32 a, &i32 b)`.
@@ -94,8 +94,9 @@ reference. The word *reference* is used in this specification only as part of th
 where `T` is a placeholder for a type) and a function pointer (type `@fn …`) are not object references, although
 they can be `null` as well.
 
-**Clarification:** A variable, constant or field for which there is an array whose memory belongs to it does
-not hold an object reference. An object reference can point to an owned array (section 8).
+**Clarification:** A variable, constant or field for which there is an array whose memory belongs to it (for
+an instance field: one such array per object) does not hold an object reference. An object reference can point
+to an owned array (section 8).
 
 **Generics**
 
@@ -117,8 +118,9 @@ not hold an object reference. An object reference can point to an owned array (s
   1. The initialization of `static` fields runs into a cycle at runtime (section 10.6).
   2. There is not enough memory for `new`.
   3. A thread cannot be started.
-  4. A write that the program performs through the standard library fails. This holds for every output: the
-     standard output, the standard error output and, if the standard library writes files, files.
+  4. A write that the program performs through a built-in function (section 17) or through the standard library
+     fails. This holds for every output: the standard output, the standard error output and, if the standard
+     library writes files, files.
   5. The stack of a thread is not large enough, for example because a function calls itself without end.
 
   **Clarification:** The whole program ends, not only the thread in which the runtime error happens. A runtime
@@ -129,10 +131,10 @@ not hold an object reference. An object reference can point to an owned array (s
   is not computed yet, and it does so only through calls of methods of its own class, that is not a cycle in the
   sense of case 1 and not a runtime error (section 10.6).
 
-  **Clarification:** Case 4 covers only writes through the standard library, however the standard library
-  performs them. When a module outside the standard library calls a function bound with `import_from`
-  (section 15) and the write that this function performs fails, that is not a runtime error: the program gets
-  the return value of that function.
+  **Clarification:** Case 4 covers only writes through built-in functions and the standard library, however
+  they perform them. When the program calls a function that a module outside the standard library binds with
+  `import_from` (section 15) and the write that this function performs fails, that is not a runtime error: the
+  program gets the return value of that function.
 
 **Terms defined in other sections.** The following terms are defined in the section named next to them:
 

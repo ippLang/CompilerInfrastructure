@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72 bis F75 sind beantwortet** (28.10. bis 02.11.2026). F72 bis F75 sind offen.
+Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72 und F74 sind beantwortet** (28.10. bis 02.11.2026). F72 und F74 sind offen.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -1181,6 +1181,8 @@ diese Frage nicht.
 - C: *unspecified* zwischen genau zwei Möglichkeiten: (1) ein Laufzeitfehler wie in A, oder (2) das Programm
   endet ohne Meldung mit dem Exit-Code, den das Betriebssystem vergibt (unter Windows `0xC00000FD`).
 
+**Antwort (02.11.2026):** A.
+
 **F74 – Welche Module zu einem Programm gehören.** (Spec 0, Begriff *program*; Spec 12.1; Entwurf 6.2) Spec 12.1
 sagt nur, dass jede `.ipp`-Datei ein Modul ist. Welche Module zusammen ein Programm bilden, sagt die Spec nicht.
 Entwurf 6.2 legt es für den `ModuleLoader` fest: Jede `.ipp`-Datei unter dem Quellordner ist ein Modul des
@@ -1220,3 +1222,11 @@ Standardausgabe schlägt fehl. Offen ist:
     **(Empfehlung: Nach Spec 15 kann der Compiler das Verhalten einer DLL-Funktion nicht prüfen und weiß nicht,
     welche Funktion schreibt.)**
   - B: Ja.
+
+**Antwort (02.11.2026):** Teil 1: A. Teil 2: A. Teil 3: A.
+**Bedeutung von Teil 3:** Der Laufzeitfehler „das Schreiben der Ausgabe schlägt fehl“ aus F46 A gilt nur für
+Schreibvorgänge über die Standardbibliothek, gleich wie die Standardbibliothek intern schreibt. Ein Schreibvorgang,
+den ein Modul außerhalb der Standardbibliothek über eine mit `import_from` gebundene Funktion macht, ist kein
+Laufzeitfehler, auch wenn er fehlschlägt; das Programm bekommt den Rückgabewert der DLL-Funktion. Damit gilt F46 A
+für das Schreiben nur in dieser Einschränkung. Der Besitzer hat diese Einschränkung bewusst gewählt: Der Text von
+Teil 3 nennt sie.

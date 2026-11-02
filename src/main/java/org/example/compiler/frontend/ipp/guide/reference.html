@@ -134,7 +134,6 @@
     <li>Arrays: they can only be created with <code>{ … }</code>, so there is no short way to create, say, 1000 zeros yet.</li>
     <li><code>3.</code> is a valid number, which conflicts with a possible future range syntax such as <code>1..10</code>.</li>
     <li>Modules: whether a module can pass on the declarations of another module (re-export), and where the compiler finds the standard library.</li>
-    <li>Runtime errors: whether it is also a runtime error when the stack of a thread is not large enough (for example because of too deep recursion or a large local owned array), and when writing output other than the standard output fails (for example writing to the standard error output, or a write that the program makes through a function bound with <code>import_from</code>); and what happens when writing the message of a runtime error itself fails.</li>
   </ol>
 
   <nav class="pager" aria-label="Chapter navigation">

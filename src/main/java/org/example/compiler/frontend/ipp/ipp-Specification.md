@@ -17,8 +17,8 @@
 
 This section explains the fixed formulations in which the rules of this specification are written (0.1),
 defines technical terms and names the sections that define the others (0.2), explains the notation of this
-specification (0.3) and says how its sections are numbered (0.4). Every technical term has exactly one meaning in this
-specification.
+specification (0.3) and says how its sections are numbered (0.4). Every technical term has exactly one meaning
+in this specification.
 
 ### 0.1 Fixed Formulations
 
@@ -32,7 +32,8 @@ below the list):
 - *is an error*: the compiler rejects the program.
 - *gives a warning*: the compiler reports a warning and translates the program.
 - *stops the program with a runtime error*: the running program writes a message to the standard error output
-  and ends with exit code 70. The cases known so far are listed under *runtime error* (0.2).
+  and ends with exit code 70. When writing this message fails, the program ends with exit code 70 without a
+  message. The cases in which this happens are listed under *runtime error* (0.2).
 - *is undefined behaviour*: from the moment this happens, this specification fixes nothing more about the
   program. Output that the program has written before stays written. "The behaviour is undefined" means the
   same.
@@ -65,9 +66,9 @@ error is translated.
 - **source folder**: the folder that the compiler is given when it translates a program. The names of the
   modules in it are formed relative to it (section 12.1). How the compiler is given the source folder is not
   part of this specification.
-- **standard library**: the modules in the standard library folder and its subfolders. By default this is the folder that is
-  installed together with the compiler; the compiler can instead be given another folder. How the compiler is
-  given this folder is not part of this specification.
+- **standard library**: the modules in the standard library folder and its subfolders. By default this is the
+  folder that is installed together with the compiler; the compiler can instead be given another folder. How
+  the compiler is given this folder is not part of this specification.
 - **top level**: the part of a module that is outside every function, class and interface. Section 5.1 says what
   may stand there. A `const` declared at the top level is a **global constant**.
 
@@ -78,7 +79,7 @@ error is translated.
 - **object reference**: a value that points to an object, to an array or to a `str`, or that is `null`. A
   variable, constant, field, parameter, array element or return value holds an object reference when its type is
   a class, an interface or `str`, or when its type is an array type written without a length (`T[]`, where `T`
-  is a placeholder for the element type) and no owned array belongs to it.
+  is a placeholder for the element type) and there is no array whose memory belongs to it.
 - **owned array**: an array whose memory belongs to a variable, constant or field (for an instance field: to
   each object), as opposed to an array that `new` creates. Examples: `u8[256] b;`,
   `i32[] s = {1, 2, 3};` and `u8[] t = u8"…";` each declare an owned array. Section 8 says which declarations
@@ -93,8 +94,8 @@ reference. The word *reference* is used in this specification only as part of th
 where `T` is a placeholder for a type) and a function pointer (type `@fn …`) are not object references, although
 they can be `null` as well.
 
-**Clarification:** A variable, constant or field to which an owned array belongs does not hold an object
-reference. An object reference can point to an owned array (section 8).
+**Clarification:** A variable, constant or field for which there is an array whose memory belongs to it does
+not hold an object reference. An object reference can point to an owned array (section 8).
 
 **Generics**
 
@@ -110,13 +111,15 @@ reference. An object reference can point to an owned array (section 8).
 
 - **exit code**: the number that the program hands to the operating system when it ends. Section 5.3 says how
   `main` sets it.
-- **runtime error**: each of the following cases is a runtime error and stops the program with a runtime error
-  (0.1): the program writes a message to the standard error output and ends with exit code 70. Whether the
-  cases in section 18, item 9 are runtime errors is still open.
+- **runtime error**: exactly the following cases are runtime errors. Each of them stops the program with a
+  runtime error (0.1): the program writes a message to the standard error output and ends with exit code 70.
+  When writing this message fails, the program ends with exit code 70 without a message.
   1. The initialization of `static` fields runs into a cycle at runtime (section 10.6).
   2. There is not enough memory for `new`.
   3. A thread cannot be started.
-  4. Writing to the standard output of the program fails.
+  4. A write that the program performs through the standard library fails. This holds for every output: the
+     standard output, the standard error output and, if the standard library writes files, files.
+  5. The stack of a thread is not large enough, for example because a function calls itself without end.
 
   **Clarification:** The whole program ends, not only the thread in which the runtime error happens. A runtime
   error is not an error in the sense of *is an error* (0.1): the compiler translates the program, and the
@@ -125,6 +128,11 @@ reference. An object reference can point to an owned array (section 8).
   **Clarification:** When the starting value of a `static` field reads a `static` field of its own class that
   is not computed yet, and it does so only through calls of methods of its own class, that is not a cycle in the
   sense of case 1 and not a runtime error (section 10.6).
+
+  **Clarification:** Case 4 covers only writes through the standard library, however the standard library
+  performs them. When a module outside the standard library calls a function bound with `import_from`
+  (section 15) and the write that this function performs fails, that is not a runtime error: the program gets
+  the return value of that function.
 
 **Terms defined in other sections.** The following terms are defined in the section named next to them:
 
@@ -934,9 +942,3 @@ A standard library will follow later.
 7. `3.` as a number conflicts with possible future ranges like `1..10`.
 8. Modules: re-export of another module's declarations, and how the standard library
    is found.
-9. Runtime errors (section 0.2, *runtime error*): whether it is also a runtime error when the
-   stack of a thread is not large enough (for example because of too deep recursion or a large
-   local owned array), and when writing output other than the standard output fails (for
-   example writing to the standard error output, or a write that the program makes through a
-   function bound with `import_from`); and what happens when writing the message of a runtime
-   error itself fails.

@@ -1,4 +1,5 @@
 // Module shapes.circle – package shapes
+// stage: M7
 export fn f64 area(f64 r) {
   return pi() * r * r;
 }

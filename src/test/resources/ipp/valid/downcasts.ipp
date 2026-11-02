@@ -1,4 +1,5 @@
 // Feature: instanceof, checked downcasts and unsafe_cast (spec 10.z)
+// stage: M6
 
 abstract class Shape {
   abstract fn f64 area();

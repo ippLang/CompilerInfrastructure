@@ -1,4 +1,5 @@
 // Visibility and arguments in a with block (spec 10).
+// stage: M6
 class N {
   i32 size = 0;
 

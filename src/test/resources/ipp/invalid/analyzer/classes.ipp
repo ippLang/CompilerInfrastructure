@@ -1,4 +1,5 @@
 // Class rules (spec 9).
+// stage: M6
 class Counter {
   i32 value;
 

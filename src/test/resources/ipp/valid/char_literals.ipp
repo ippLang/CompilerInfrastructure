@@ -1,4 +1,5 @@
 // Feature: character literals (spec 2.6, 2.8)
+// stage: M12
 
 fn chars() {
   chr letter = 'A';

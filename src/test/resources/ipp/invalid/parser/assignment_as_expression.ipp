@@ -1,4 +1,5 @@
 // Assignments, ++ and -- are statements, not expressions.
+// stage: M4
 fn f(i32 b, i32 c) {
   i32 a = 0;
   i32 x = 0;

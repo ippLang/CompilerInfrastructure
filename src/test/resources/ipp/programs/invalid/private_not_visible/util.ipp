@@ -1,4 +1,5 @@
 // Module util
+// stage: M7
 export fn i32 visible() {
   return secret();
 }

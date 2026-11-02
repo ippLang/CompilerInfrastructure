@@ -2,6 +2,7 @@
 //   fn i64 main()
 //   fn i64 main(i64 argc, @u8[] argv)
 // Every definition below has a wrong signature.
+// stage: M12
 
 // expect-error
 fn main() {

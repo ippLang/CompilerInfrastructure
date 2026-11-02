@@ -1,4 +1,5 @@
 // Characters that are not part of i++.
+// stage: M4
 fn f() {
 // expect-error
   i32 a = 1 $ 2;

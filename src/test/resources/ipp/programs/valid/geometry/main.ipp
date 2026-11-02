@@ -1,4 +1,5 @@
 // Module main – uses the package geometry from outside
+// stage: M7
 import geometry.point;
 import geometry.line as ln;
 

@@ -1,4 +1,5 @@
 // Feature: how static fields get their values (spec 10.y)
+// stage: M6
 
 const i32 KB = 1024;
 

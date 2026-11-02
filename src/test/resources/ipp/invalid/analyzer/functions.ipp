@@ -1,4 +1,5 @@
 // Function rules (spec 5.2).
+// stage: M5
 // expect-error
 fn i32 missingReturn(i32 x) {
   if (x > 0) {

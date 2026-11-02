@@ -1,4 +1,5 @@
 // Feature: data types and type rules (spec 3, 4)
+// stage: M12
 
 fn types() {
   i8 a = -128;

@@ -1,4 +1,5 @@
 // Feature: arrays (spec 8)
+// stage: M12
 
 fn arrays() {
   i32[] primes = { 2, 3, 5, 7, 11 };

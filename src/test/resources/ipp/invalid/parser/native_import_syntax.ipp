@@ -1,4 +1,5 @@
 // Syntax of DLL_PATH and import_from (spec 15).
+// stage: M10
 // expect-error
 DLL_PATH missingValue;
 // expect-error

@@ -1,4 +1,5 @@
 // Feature: expressions and operator precedence (spec 7)
+// stage: M5
 
 fn arithmetic(i32 a, i32 b) {
   i32 r1 = 1 + 2 * 3;             // 7

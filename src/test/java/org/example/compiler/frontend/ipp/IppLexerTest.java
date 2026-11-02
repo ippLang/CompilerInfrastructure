@@ -18,10 +18,12 @@ import org.example.compiler.common.FileSource;
 import org.example.compiler.common.ListDiagnosticReporter;
 import org.example.compiler.frontend.Token;
 import org.example.compiler.frontend.TokenKind;
+import org.example.compiler.testing.Stage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 /** Jeder Test bricht nach 2 Sekunden ab – eine Endlosschleife im Lexer lässt den Test scheitern statt hängen. */
+@Stage("M1")
 @Timeout(value = 2, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 public class IppLexerTest {
 

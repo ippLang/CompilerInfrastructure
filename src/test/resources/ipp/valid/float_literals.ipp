@@ -1,4 +1,5 @@
 // Feature: floating-point literals (spec 2.5)
+// stage: M4
 
 fn floats() {
   f64 pi = 3.14159;

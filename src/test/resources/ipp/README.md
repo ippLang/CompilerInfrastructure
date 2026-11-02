@@ -1,17 +1,143 @@
 # i++ test programs
 
-Every `.ipp` file in this folder is run by `IppSourceFileTest`.
+**Purpose:** This file describes the `.ipp` test programs in this folder and how `IppSourceFileTest` runs them.
+**Binding force:** descriptive. The language i++ is defined only by the spec
+(`src/main/java/org/example/compiler/frontend/ipp/ipp-Specification.md`, *the spec*). The order of the work and
+the rules of the test framework come from the design
+(`docs/superpowers/specs/2026-10-28-ipp-reference-compiler-design.md`, *the design*). If this file contradicts
+the spec or the design, the spec or the design is right.
 
-| Folder                  | Meaning                                                                 |
-|-------------------------|-------------------------------------------------------------------------|
-| `valid/`                | Correct programs. No phase may report an error. Warnings are allowed.   |
-| `invalid/lexer/`        | The lexer must report the marked errors.                                |
-| `invalid/preprocessor/` | The lexer must succeed; the preprocessor must report the marked errors. |
+**Clarification:** The section *Where an error is reported* is not yet part of the spec. The design (section 8)
+moves these rules into the spec in stage `M0`; until then this file is their only source.
+
+Every `.ipp` file in this folder is run by `IppSourceFileTest`, except the files under `programs/` (see the
+section *Programs made of several modules*).
+
+| Folder                  | Meaning                                                                        |
+|-------------------------|--------------------------------------------------------------------------------|
+| `valid/`                | Correct programs. No phase may report an error. Warnings are allowed.          |
+| `invalid/lexer/`        | The lexer must report the marked errors.                                       |
+| `invalid/preprocessor/` | The lexer must succeed; the preprocessor must report the marked errors.        |
 | `invalid/parser/`       | Lexer and preprocessor must succeed; the parser must report the marked errors. |
-| `invalid/analyzer/`     | All earlier phases must succeed; the analyzer must report the marked errors. |
+| `invalid/analyzer/`     | All earlier phases must succeed; the analyzer must report the marked errors.   |
+| `programs/`             | Programs made of several modules (not run yet, see below).                     |
 
-The phases run in this order: lexer → preprocessor → parser → analyzer. Every test compiles for the target
-`x86_64-unknown-linux-gnu`, so `#switch-start Target` picks the same branch on every machine.
+The phases run in this order: lexer, preprocessor, parser, analyzer. Every phase test compiles for the target
+`Target` = `win`, `Arch` = `x86_64` (spec 16.2; the target triple is `x86_64-pc-windows-msvc`), so that
+`#switch-start Target` picks the same branch on every machine.
+
+**Clarification:** The test files are written for this target. In a `#switch-start Target` block, the branch
+`#case(win)` matches; the branches `#case(unix)` and `#case(linux)` do not match.
+
+## Stages
+
+The design (section 5) builds the compiler in stages. A *stage* is the letter `M` followed by a number from 0 to
+12 (both included) without leading zeros: `M0`, `M1`, up to `M12`.
+
+**Clarification:** `M13`, `m1` and `M01` are not stages. A stage with a space before or after it is not a stage
+either, except in `current-stage.txt` (see below).
+
+### The current stage
+
+The file `src/test/resources/ipp/current-stage.txt` holds the *current stage*: one stage on its own line, for
+example:
+
+```
+M0
+```
+
+Spaces and line breaks around the stage in this file are ignored. A test that needs the current stage fails if
+the file is missing or does not hold a stage.
+
+### The stage of a `.ipp` file
+
+Every `.ipp` file names its stage in its header comment with the line `// stage: M<n>`, where `M<n>` is a
+stage. The stage of a file is the latest stage of all language features the file uses, according to the table
+in the design (section 5).
+
+- The *header comment* is every line from the start of the file up to, but not including, the first line that
+  is neither empty nor (after removing the spaces at its start and end) a line starting with `//`.
+- The header comment contains exactly one line that starts with `// stage: ` (after removing the spaces at its
+  start and end). Exactly one space follows the colon. The rest of that line is the stage.
+- If the line is missing, appears twice, or its rest is not a stage, the test of the file fails. It is not
+  skipped.
+
+Valid header:
+
+```
+// Feature: casts (spec 4.1)
+// stage: M4
+
+fn f() { }
+```
+
+Invalid headers:
+
+```
+// Feature: casts (spec 4.1)      // error: no stage line
+
+fn f() { }
+```
+
+```
+fn f() { }
+// stage: M4                      // error: below the first line of code, so not in the header comment
+```
+
+```
+// stage: M4
+// stage: M5                      // error: two stage lines
+```
+
+**Clarification:** A language feature counts for the stage of a file when it is written in the file, also in a
+branch that the preprocessor drops (for example `#case(unix)` for the target `win`).
+
+**Clarification:** The line `// stage: M<n>` is a normal comment for every phase of the compiler. It is not a
+marker in the sense of the section *Markers*.
+
+### Files under `programs/`
+
+Every file of a program carries its own `// stage:` line. The stage of such a file is at least `M7`, because a
+program made of several modules needs modules (design, section 5, row `M7`). For the program as a whole, the
+latest stage of its files counts.
+
+### Stages of Java tests
+
+A Java test class or test method may carry the annotation `@Stage("M<n>")` (from
+`org.example.compiler.testing.Stage`). The test is disabled when the stage of its class or the stage of its
+method is later than the current stage. The reason shown is `stage M<n> is later than current stage M<c>`,
+where `M<c>` is the current stage. A test without `@Stage` always runs.
+
+Example: with the current stage `M0`, the class `IppLexerTest` (annotated `@Stage("M1")`) is disabled. With the
+current stage `M1` it runs.
+
+### Which phase tests run
+
+`IppSourceFileTest` reads the stage of the file before every phase. This way a missing stage line fails the test
+also in a phase that is skipped.
+
+- The lexer phase runs for every file when the current stage is `M1` or later. The preprocessor phase runs for
+  every file when the current stage is `M2` or later.
+- In every other case, and always in the parser and analyzer phases, the test of a file is skipped when the
+  stage of the file is later than the current stage. The reason is
+  `stage M<d> is later than current stage M<c>`, where `M<d>` is the stage of the file and `M<c>` is the current
+  stage.
+
+**Clarification:** With the current stage `M1`, the lexer test of a file with the stage `M12` runs. Only the
+parser and analyzer tests of that file wait for the stage `M12`.
+
+**Clarification:** With the current stage `M0`, every phase test of every file is skipped, because every file
+has the stage `M1` or later.
+
+### Reasons for skipping a test
+
+A test is skipped only for one of these reasons (design, section 5, *Was "grün" heißt*):
+
+- The stage of the file or of the Java test is later than the current stage.
+- A phase before the tested phase reports errors in an `invalid/` file: the failure belongs to that earlier
+  phase and shows up in its own tests.
+- The tested phase still throws `UnsupportedOperationException("TODO: …")` (see the section *Phases that do
+  not exist yet*).
 
 ## Markers
 
@@ -22,46 +148,80 @@ A comment line marks the **next** line:
   str s = "abc
 ```
 
-- `// expect-error` – at least one error on the next line.
-- `// expect-warning` – at least one warning on the next line.
+- `// expect-error`: at least one error is reported on the next line.
+- `// expect-warning`: at least one warning is reported on the next line.
 
-The test compares the set of lines: every marked line needs a diagnostic, and no
-other line may have one. Several errors on the same line count as one. Warnings are
-only compared in files that contain an `// expect-warning` marker.
+The test compares the set of lines: every marked line needs a diagnostic, and no other line may have one.
+Several errors on the same line count as one. Warnings are only compared in files that contain an
+`// expect-warning` marker.
 
-Where an error is reported:
+Example that passes: the error is on the marked line.
 
-- unterminated strings, text blocks and character literals: on the line of the opening quote
+```
+// expect-error
+  i32 e = 1 ^ 2;
+```
+
+Example that fails: the error is on a line without a marker.
+
+```
+  i32 e = 1 ^ 2;     // error: the lexer reports an error here, but the line has no marker
+```
+
+## Where an error is reported
+
+Each item names a case and the line on which the diagnostic of that case is reported:
+
+- an unterminated string, text block or character literal: on the line of the opening quote
 - a `goto` that breaks a rule: on the line of the `goto`
-- a missing `return`: on the line of the function's `fn`
+- a missing `return`: on the line of the `fn` of the function
 - a duplicate declaration: on the line of the second declaration
-- a class that does not implement an abstract or interface method, or that declares an
-  abstract method without being abstract: on the line of the class (like `javac`)
+- a class that does not implement an abstract or interface method, or that declares an abstract method without
+  being abstract: on the line of the class
 - an inheritance cycle: on the line of every class in the cycle
-- a cycle between static fields (direct references or `unsafe_static(…)` lists): on the line
-  of every field in the cycle
-- a static field that reads a later, not constant static field of its own class: on the line
-  of the field that reads
+- a cycle between static fields (direct references or `unsafe_static(…)` lists): on the line of every field in
+  the cycle
+- a static field that reads a later, not constant static field of its own class: on the line of the field that
+  reads
 - an `#ifdef`, `#ifndef` or `#switch-start` that is never closed: on the line that opens it
 - a macro defined twice: on the line of the second `#define`
 - a missing `return` in a lambda: on the line of `lambda`
 
+Example: the duplicate declaration is reported on the line of the second `x`.
+
+```
+fn f() {
+  i32 x = 1;
+// expect-error
+  i32 x = 2;
+}
+```
+
+Counterexample: the marker is on the line of the first `x`, so the test fails.
+
+```
+fn f() {
+// expect-error
+  i32 x = 1;     // error: the diagnostic is not reported on this line
+  i32 x = 2;
+}
+```
+
 ## Programs made of several modules
 
-`programs/valid/<name>/` and `programs/invalid/<name>/` each hold one program: the folder is
-the source root, every `.ipp` file inside is one module (`geometry/point.ipp` is the module
-`geometry.point`). The markers work the same way, in any of the program's files.
+`programs/valid/<name>/` and `programs/invalid/<name>/` each hold one program: the folder is the source root,
+and every `.ipp` file inside is one module (`geometry/point.ipp` is the module `geometry.point`). The markers
+work the same way, in any of the files of the program.
 
-These programs are **not run yet**: `IppSourceFileTest` checks single files, and the frontend
-works on one `SourceFile` at a time. They will be added to the test once the frontend can load
-and analyze several modules together.
+These programs are **not run yet**: `IppSourceFileTest` checks single files, and the frontend works on one
+`SourceFile` at a time. The design (section 7) lets `IppSourceFileTest` take them in from stage `M7` on, once the
+frontend can load and analyze several modules together.
 
 ## Phases that do not exist yet
 
-As long as a phase still throws `UnsupportedOperationException("TODO: …")`, its tests
-are reported as skipped instead of failed. They run automatically once the phase is
-implemented.
+As long as a phase still throws `UnsupportedOperationException("TODO: …")`, its tests are reported as skipped
+instead of failed. They run automatically once the phase is implemented.
 
-While the preprocessor is a stub, files **without** any directive skip it and go straight to the
-parser, so the parser can be tested first. Files with directives are skipped in the parser and
-analyzer phases until the preprocessor exists.
+While the preprocessor is a stub, files **without** any directive skip it and go straight to the parser, so the
+parser can be tested first. Files **with** directives are skipped in the parser and analyzer phases until the
+preprocessor exists.

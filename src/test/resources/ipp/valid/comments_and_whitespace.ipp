@@ -1,5 +1,6 @@
 // Feature: whitespace and comments (spec 2.1)
 // A comment runs to the end of the line.
+// stage: M4
 
 fn spacing() {
   i32   a   =   1 ;      // extra spaces between tokens are fine

@@ -1,4 +1,5 @@
 // Errors in #ifdef, #ifndef, #else and #endif (spec 16).
+// stage: M2
 #define A
 
 // expect-error

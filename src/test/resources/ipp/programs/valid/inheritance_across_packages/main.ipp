@@ -1,4 +1,5 @@
 // Module main – another package than shapes
+// stage: M7
 import shapes.shape;
 
 class Square extends shape.Shape {           // exported class: allowed everywhere

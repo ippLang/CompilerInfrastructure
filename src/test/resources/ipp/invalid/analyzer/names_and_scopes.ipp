@@ -1,4 +1,5 @@
 // Names must be declared, unique per block and used inside their scope (spec 5.1).
+// stage: M4
 fn undeclared() {
 // expect-error
   i32 y = notDeclared;

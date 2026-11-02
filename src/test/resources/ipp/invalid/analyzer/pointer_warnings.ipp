@@ -1,4 +1,5 @@
 // Dangers the compiler warns about (spec 9.4). None of these is an error.
+// stage: M5
 
 fn uninitializedPointer() {
 // expect-warning

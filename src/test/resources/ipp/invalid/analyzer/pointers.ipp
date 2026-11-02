@@ -1,4 +1,5 @@
 // Pointer rules (spec 9).
+// stage: M6
 fn dereferenceNonPointer() {
   i32 x = 1;
 // expect-error

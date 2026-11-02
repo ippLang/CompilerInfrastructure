@@ -1,4 +1,5 @@
 // Feature: static fields and methods (spec 10.y)
+// stage: M7
 
 class Counter {
   static i32 created = 0;               // one value for the whole class, not one per object

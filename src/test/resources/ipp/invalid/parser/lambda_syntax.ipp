@@ -1,4 +1,5 @@
 // Syntax of lambdas, function pointer types and reference parameters (spec 13).
+// stage: M9
 fn f() {
 // expect-error
   @fn i32 (i32 x) a = null;                            // a type lists only types, no names

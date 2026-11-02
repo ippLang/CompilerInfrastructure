@@ -1,4 +1,5 @@
 // Feature: text blocks (spec 2.7)
+// stage: M5
 
 fn textBlocks() {
   str poem = """

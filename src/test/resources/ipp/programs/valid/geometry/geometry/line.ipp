@@ -1,4 +1,5 @@
 // Module geometry.line – package geometry
+// stage: M7
 import geometry.point;
 
 export class Line {

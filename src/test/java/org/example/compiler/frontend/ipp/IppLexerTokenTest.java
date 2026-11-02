@@ -15,6 +15,7 @@ import org.example.compiler.common.FileSource;
 import org.example.compiler.common.ListDiagnosticReporter;
 import org.example.compiler.frontend.Token;
 import org.example.compiler.frontend.TokenKind;
+import org.example.compiler.testing.Stage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
@@ -23,6 +24,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** Checks which tokens the lexer produces, one feature of the language at a time. */
+@Stage("M1")
 @Timeout(value = 2, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 public class IppLexerTokenTest {
 

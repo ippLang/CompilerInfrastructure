@@ -1,4 +1,5 @@
 // Feature: pointers to objects, (@p).x and p->x (spec 9.5)
+// stage: M6
 
 class Counter {
   i32 value = 0;

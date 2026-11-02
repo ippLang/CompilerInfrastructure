@@ -1,4 +1,5 @@
 // Visibility of classes and members across packages.
+// stage: M7
 import shapes.shape;
 
 // expect-error

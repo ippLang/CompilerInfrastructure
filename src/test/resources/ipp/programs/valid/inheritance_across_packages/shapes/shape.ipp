@@ -1,4 +1,5 @@
 // Module shapes.shape – package shapes
+// stage: M7
 export abstract class Shape {
   protected f64 area;                // package shapes + every subclass, also in other packages
   f64 cache;                         // only this module

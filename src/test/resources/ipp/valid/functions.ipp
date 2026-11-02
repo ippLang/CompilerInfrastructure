@@ -1,4 +1,5 @@
 // Feature: functions (spec 5.2)
+// stage: M5
 
 fn sayHello() {
   print("Hello");

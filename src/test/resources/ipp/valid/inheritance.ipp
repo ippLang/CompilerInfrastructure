@@ -1,4 +1,5 @@
 // Feature: inheritance, interfaces, abstract, final, override, super (spec 10.x)
+// stage: M7
 
 interface Drawable {
   fn draw();

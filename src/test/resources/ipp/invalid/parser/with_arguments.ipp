@@ -1,4 +1,5 @@
 // with arguments: a method call needs "as", other expressions are not allowed.
+// stage: M6
 class N {
   i32 size = 0;
 }

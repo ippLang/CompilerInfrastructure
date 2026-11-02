@@ -1,4 +1,5 @@
 // Feature: reference parameters, lambdas and function pointers (spec 13)
+// stage: M9
 
 fn swap(&i32 a, &i32 b) {                // & in a parameter: a reference to the caller's variable, no copy
   i32 tmp = a;

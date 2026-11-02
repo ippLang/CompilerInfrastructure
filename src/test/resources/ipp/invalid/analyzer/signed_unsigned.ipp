@@ -1,4 +1,5 @@
 // Signed and unsigned types are never mixed (spec 4).
+// stage: M4
 fn compare() {
   i32 x = -1;
   u32 y = 1;

@@ -1,4 +1,5 @@
 // Syntax of extends and implements (spec 10.x).
+// stage: M6
 class A { }
 class B { }
 interface I { fn run(); }

@@ -1,4 +1,5 @@
 // Feature: identifiers (spec 2.2)
+// stage: M4
 
 fn identifiers() {
   i32 counter = 0;

@@ -1,4 +1,5 @@
 // Syntax of import, export and protected (spec 12).
+// stage: M7
 import std.text;
 import geometry.point as gp;
 

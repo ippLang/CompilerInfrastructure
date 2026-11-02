@@ -1,4 +1,5 @@
 // Rules for DLL_PATH and import_from (spec 15).
+// stage: M10
 DLL_PATH kernel32 = "kernel32.dll";
 // expect-error
 DLL_PATH kernel32 = "other.dll";                          // the name is taken

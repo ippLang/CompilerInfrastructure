@@ -1,4 +1,5 @@
 // Rules for static members (spec 10.y).
+// stage: M6
 class Counter {
   static i32 created = 0;
   i32 value = 0;

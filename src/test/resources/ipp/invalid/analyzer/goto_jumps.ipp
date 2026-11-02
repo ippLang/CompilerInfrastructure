@@ -1,4 +1,5 @@
 // Where goto must not jump (spec 6.x).
+// stage: M6
 fn overDeclaration() {
 // expect-error
   goto skip;

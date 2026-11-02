@@ -1,4 +1,5 @@
 // Inheritance rules (spec 10.x).
+// stage: M6
 abstract class Shape {
   abstract fn f64 area();
 

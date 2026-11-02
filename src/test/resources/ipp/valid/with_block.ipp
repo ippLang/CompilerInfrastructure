@@ -1,4 +1,5 @@
 // Feature: with block (spec 10)
+// stage: M6
 
 const i32 GLOBAL_LIMIT = 3;
 

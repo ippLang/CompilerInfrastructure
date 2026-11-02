@@ -1,4 +1,5 @@
 // protected is visible inside the package (folder), not outside of it.
+// stage: M7
 import shapes.circle;
 
 fn i64 main() {

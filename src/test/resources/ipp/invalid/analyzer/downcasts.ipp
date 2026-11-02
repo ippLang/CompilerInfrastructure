@@ -1,4 +1,5 @@
 // A downcast needs proof – otherwise a compile-time error (spec 10.z).
+// stage: M6
 abstract class Shape {
   abstract fn f64 area();
 }

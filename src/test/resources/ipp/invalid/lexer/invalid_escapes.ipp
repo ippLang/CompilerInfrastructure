@@ -1,4 +1,5 @@
 // Escape sequences that do not exist or are incomplete.
+// stage: M12
 fn f() {
 // expect-error
   str unknown = "a\qb";

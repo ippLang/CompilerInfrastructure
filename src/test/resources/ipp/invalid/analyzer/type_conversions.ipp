@@ -1,4 +1,5 @@
 // No implicit conversions between types (spec 4).
+// stage: M12
 fn widening() {
   i32 a = 5;
 // expect-error

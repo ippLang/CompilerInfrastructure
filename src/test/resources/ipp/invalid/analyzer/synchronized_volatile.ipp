@@ -1,4 +1,5 @@
 // Rules for synchronized and volatile (spec 14).
+// stage: M11
 class Account {
   i64 balance;
 // expect-error

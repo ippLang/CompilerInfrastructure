@@ -1,4 +1,5 @@
 // Syntax of the dependency list of unsafe_static (spec 10.y).
+// stage: M6
 class Config {
   unsafe_static i32 port = read();
   static fn i32 read() { return 1; }

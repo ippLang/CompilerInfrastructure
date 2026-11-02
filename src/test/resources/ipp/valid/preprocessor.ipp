@@ -1,4 +1,5 @@
-// Feature: preprocessor (spec 16). The tests compile for x86_64-unknown-linux-gnu.
+// Feature: preprocessor (spec 16). The tests compile for Target = win, Arch = x86_64.
+// stage: M10
 
 #define LOGGING
 #define MAX_USERS 100
@@ -50,12 +51,12 @@ const bool QUIET = true;
 #switch-start Target
 #case(win)
 fn windowsOnly() {
-  UnknownWindowsType w = 1;              // not checked: this branch is not selected on linux
-}
-#case(linux)
-fn linuxOnly() {
   #ifdef MAX_USERS
   print("directives may be indented");
   #endif
+}
+#case(linux)
+fn linuxOnly() {
+  UnknownLinuxType w = 1;                // not checked: this branch is not selected on win
 }
 #switch-end

@@ -1,4 +1,5 @@
-// Errors in #switch-start … #switch-end (spec 16). The tests compile for x86_64-unknown-linux-gnu.
+// Errors in #switch-start … #switch-end (spec 16). The tests compile for Target = win, Arch = x86_64.
+// stage: M2
 
 // expect-error
 #switch-start Colour
@@ -27,9 +28,9 @@
 #switch-end
 
 #switch-start Target
-#case(win)
-#error "not reached: win is not the target"
+#case(linux)
+#error "not reached: linux is not the target"
 #default
 // expect-error
-#error "reached: no case matches linux"
+#error "reached: no case matches win"
 #switch-end

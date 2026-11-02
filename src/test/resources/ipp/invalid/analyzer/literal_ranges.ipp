@@ -1,4 +1,5 @@
 // A literal only adapts to a type its value fits into (spec 4).
+// stage: M12
 fn ranges() {
 // expect-error
   u8 tooBig = 300;

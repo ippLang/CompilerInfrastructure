@@ -1,4 +1,5 @@
 // Feature: regular string literals (spec 2.7, 2.8)
+// stage: M5
 
 fn strings() {
   str empty = "";

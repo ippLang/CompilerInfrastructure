@@ -1,5 +1,6 @@
 // Module geometry.point – package geometry
 // Imports geometry.line, which imports this module again: cycles are allowed.
+// stage: M7
 import geometry.line;
 
 export class Point {

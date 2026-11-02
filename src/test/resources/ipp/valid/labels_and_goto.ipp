@@ -1,4 +1,5 @@
 // Feature: labels, goto, labeled break and continue (spec 6.x)
+// stage: M5
 
 fn backwardJump() {
   i32 attempts = 0;

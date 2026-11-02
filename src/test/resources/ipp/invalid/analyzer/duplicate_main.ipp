@@ -1,4 +1,5 @@
 // A program has exactly one main (spec 5.3).
+// stage: M5
 fn i64 main() {
   return 0;
 }

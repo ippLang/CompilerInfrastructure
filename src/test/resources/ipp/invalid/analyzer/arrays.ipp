@@ -1,4 +1,5 @@
 // Array rules (spec 8).
+// stage: M5
 fn mixedElementTypes() {
 // expect-error
   i32[] a = { 1, true };

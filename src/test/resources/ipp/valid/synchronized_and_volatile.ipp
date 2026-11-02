@@ -1,4 +1,5 @@
 // Feature: synchronized and volatile variables, synchronized blocks (spec 14)
+// stage: M11
 
 class Account {
   synchronized i64 balance = 0;          // every single access is locked

@@ -1,4 +1,5 @@
 // Feature: integer literals (spec 2.4)
+// stage: M4
 
 fn integers() {
   i32 decimal = 1234;

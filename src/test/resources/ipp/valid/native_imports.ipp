@@ -1,4 +1,5 @@
 // Feature: functions from native libraries (spec 15)
+// stage: M10
 
 DLL_PATH kernel32 = "kernel32.dll";      // only a reference for the linker
 DLL_PATH imaging = "native/imaging.dll"; // relative to the source folder

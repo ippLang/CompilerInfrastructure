@@ -1,4 +1,5 @@
 // @ and & are prefix operators only, never between two values.
+// stage: M6
 fn f() {
   i32 x = 1;
 // expect-error

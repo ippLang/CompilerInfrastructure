@@ -1,4 +1,5 @@
 // Feature: variables and constants (spec 5.1)
+// stage: M4
 
 const i32 MAX = 100;
 const i32 DOUBLE_MAX = MAX * 2;

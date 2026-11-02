@@ -1,4 +1,5 @@
 // Rules for reference parameters, lambdas and function pointers (spec 13).
+// stage: M9
 fn i32 square(i32 x) { return x * x; }
 fn inc(&i32 v) { v++; }
 

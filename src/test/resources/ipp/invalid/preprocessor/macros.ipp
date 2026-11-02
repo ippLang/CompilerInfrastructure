@@ -1,4 +1,5 @@
 // Errors in #define, #undef and macro calls (spec 16).
+// stage: M4
 #define SQUARE(x) ((x) * (x))
 #define MAX 100
 

@@ -1,4 +1,5 @@
 // Feature: UTF-8 string literals (spec 2.7, 2.8)
+// stage: M5
 
 fn utf8() {
   u8[] empty = u8"";

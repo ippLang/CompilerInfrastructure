@@ -1,4 +1,5 @@
 // Syntax of unsafe_cast and instanceof (spec 10.z).
+// stage: M6
 class Shape { }
 class Circle extends Shape { }
 

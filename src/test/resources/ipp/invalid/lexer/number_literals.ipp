@@ -1,4 +1,5 @@
 // Malformed number literals.
+// stage: M4
 fn f() {
 // expect-error
   i32 trailingSeparator = 100_;

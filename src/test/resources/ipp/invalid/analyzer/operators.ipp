@@ -1,4 +1,5 @@
 // Operators only work on the types the spec allows (spec 4).
+// stage: M12
 fn unaryMinusOnUnsigned() {
   u32 y = 1;
 // expect-error

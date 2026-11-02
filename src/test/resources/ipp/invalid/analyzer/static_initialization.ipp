@@ -1,4 +1,5 @@
 // Rules for initializing static fields (spec 10.y).
+// stage: M6
 
 // --- static: cycles and order ---
 

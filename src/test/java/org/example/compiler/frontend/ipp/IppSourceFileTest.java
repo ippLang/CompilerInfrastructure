@@ -31,6 +31,7 @@ import org.example.compiler.frontend.ListTokenStream;
 import org.example.compiler.frontend.Token;
 import org.example.compiler.frontend.TokenStream;
 import org.example.compiler.frontend.ipp.ast.Program;
+import org.example.compiler.testing.Stages;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DynamicContainer;
 import org.junit.jupiter.api.DynamicNode;
@@ -39,17 +40,24 @@ import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.function.Executable;
 
 /**
- * Runs every {@code .ipp} file under {@code src/test/resources/ipp} through the i++ frontend.
+ * Führt jede {@code .ipp}-Datei unter {@code src/test/resources/ipp} durch das i++-Frontend.
  *
  * <ul>
- *   <li>{@code valid/*.ipp}: one test per phase (lexer, preprocessor, parser, analyzer); no phase may report an
- *       error.
- *   <li>{@code invalid/<phase>/*.ipp}: the earlier phases must succeed, the named phase must report errors
- *       exactly on the lines marked with {@code // expect-error} (the marker applies to the next line).
+ *   <li>{@code valid/*.ipp}: ein Test je Phase (Lexer, Präprozessor, Parser, Analyzer); keine Phase darf einen
+ *       Fehler melden.
+ *   <li>{@code invalid/<phase>/*.ipp}: die früheren Phasen müssen gelingen, die genannte Phase muss genau auf
+ *       den Zeilen Fehler melden, die mit {@code // expect-error} markiert sind (die Markierung gilt für die
+ *       nächste Zeile).
  * </ul>
  *
- * <p>A phase that still throws {@code UnsupportedOperationException("TODO: …")} makes its tests skipped instead
- * of failed. See {@code src/test/resources/ipp/README.md}.
+ * <p>Etappen (Entwurf 5, <i>Etappe einer Testdatei</i>): Jede Datei nennt im Kopfkommentar ihre Etappe
+ * ({@code // stage: M<n>}). Die Lexer-Phase läuft für jede Datei, wenn die aktuelle Etappe M1 oder später ist,
+ * die Präprozessor-Phase, wenn sie M2 oder später ist. Sonst, und in Parser und Analyzer immer, wird eine Datei
+ * übersprungen, deren Etappe später ist als die aktuelle Etappe. Die Etappe wird vor jeder Phase gelesen, damit
+ * eine fehlende Kennzeichnung auch in übersprungenen Phasen auffällt.
+ *
+ * <p>Eine Phase, die noch {@code UnsupportedOperationException("TODO: …")} wirft, lässt ihre Tests
+ * übersprungen statt fehlgeschlagen sein. Siehe {@code src/test/resources/ipp/README.md}.
  */
 public class IppSourceFileTest {
 
@@ -64,10 +72,11 @@ public class IppSourceFileTest {
   private static final Duration TIMEOUT = Duration.ofSeconds(5);
 
   /**
-   * Target for the preprocessor in every test, so that {@code #switch-start Target} picks the same branch on
-   * every machine. The test files are written for this target.
+   * Ziel für den Präprozessor in jedem Test (Entwurf 4.1, Zeile <i>Ziel der Phasen-Tests</i>): {@code Target} =
+   * {@code win}, {@code Arch} = {@code x86_64} (Spec 16.2). So wählt {@code #switch-start Target} auf jedem
+   * Rechner denselben Zweig. Die Testdateien sind für dieses Ziel geschrieben.
    */
-  private static final TargetTriple TARGET = TargetTriple.parse("x86_64-unknown-linux-gnu");
+  private static final TargetTriple TARGET = TargetTriple.parse("x86_64-pc-windows-msvc");
 
   private enum Phase { LEXER, PREPROCESSOR, PARSER, ANALYZER }
 
@@ -102,12 +111,14 @@ public class IppSourceFileTest {
   // ---------------------------------------------------------------------------------------------
 
   private static void assertValid(Path file, Phase phase) throws IOException {
+    skipIfStageIsLater(file, phase);
     ListDiagnosticReporter diagnostics = runUntil(file, phase);
     assertNoErrors(diagnostics, file, phase);
   }
 
   private static void assertInvalid(Path file, Phase phase) throws IOException {
     List<String> lines = Files.readAllLines(file);
+    skipIfStageIsLater(lines, phase);
     Set<Integer> expectedErrors = markedLines(lines, EXPECT_ERROR);
     Set<Integer> expectedWarnings = markedLines(lines, EXPECT_WARNING);
     assertFalse(expectedErrors.isEmpty() && expectedWarnings.isEmpty(),
@@ -123,6 +134,31 @@ public class IppSourceFileTest {
       Set<Integer> actualWarnings = linesOf(diagnostics, Severity.WARNING);
       assertEquals(expectedWarnings, actualWarnings, () -> file.getFileName()
           + ": expected warnings on lines " + expectedWarnings + ", got " + describe(diagnostics));
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Etappen (Entwurf 5)
+  // ---------------------------------------------------------------------------------------------
+
+  private static void skipIfStageIsLater(Path file, Phase phase) throws IOException {
+    skipIfStageIsLater(Files.readAllLines(file), phase);
+  }
+
+  /**
+   * Liest die Etappe der Datei und überspringt den Test, wenn sie später ist als die aktuelle Etappe. Die
+   * Lexer-Phase läuft ab M1, die Präprozessor-Phase ab M2 für jede Datei. Eine fehlende oder ungültige
+   * Kennzeichnung wirft {@link IllegalStateException}; der Test schlägt dann fehl, auch in einer Phase, die
+   * sonst übersprungen würde.
+   */
+  private static void skipIfStageIsLater(List<String> lines, Phase phase) {
+    int fileStage = Stages.ofFile(lines);
+    int current = Stages.current();
+    if((phase == Phase.LEXER && current >= 1) || (phase == Phase.PREPROCESSOR && current >= 2)) {
+      return;
+    }
+    if(fileStage > current) {
+      Assumptions.abort("stage M" + fileStage + " is later than current stage M" + current);
     }
   }
 

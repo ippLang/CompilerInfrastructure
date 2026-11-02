@@ -1,4 +1,5 @@
 // Feature: statements (spec 6)
+// stage: M5
 
 fn assignments() {
   i32 x = 0;

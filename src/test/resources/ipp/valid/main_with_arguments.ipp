@@ -1,6 +1,7 @@
 // Feature: program entry point with command-line arguments (spec 5.3)
 // As in C: every argument is a null-terminated sequence of bytes (u8, like C's char).
 // argv[0] is the program name, argv[argc] is null.
+// stage: M5
 
 fn i64 length(@u8 text) {
   i64 n = 0;

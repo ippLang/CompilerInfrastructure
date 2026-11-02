@@ -1,4 +1,5 @@
 // Feature: pointers (spec 9)
+// stage: M12
 
 fn swap(@i32 a, @i32 b) {
   i32 tmp = @a;

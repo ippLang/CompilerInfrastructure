@@ -1,4 +1,5 @@
 // Syntax errors in control-flow statements.
+// stage: M5
 fn missingParentheses(i32 x) {
 // expect-error
   if x > 0 { }

@@ -1,4 +1,5 @@
 // Character literals must contain exactly one UTF-16 code unit.
+// stage: M12
 fn f() {
 // expect-error
   chr empty = '';

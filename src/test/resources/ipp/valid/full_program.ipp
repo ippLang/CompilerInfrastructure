@@ -1,4 +1,5 @@
 // Feature: everything together – the example from the language guide
+// stage: M5
 
 const i32 LIMIT = 5;
 

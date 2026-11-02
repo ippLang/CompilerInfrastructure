@@ -91,7 +91,8 @@ fn f() { }
 
 Only the code that remains after the preprocessor for the target `Target` = `win`, `Arch` = `x86_64` counts.
 A language feature that is written only in a branch the preprocessor drops (for example `#case(unix)`) does not
-count for the stage of the file.
+count for the stage of the file. If the preprocessing ends with an error, the code that the preprocessor has kept
+up to that point counts.
 
 Example: the file below has the stage `M4`. The function `f` counts (functions are stage `M4`); the function in
 the branch `#case(unix)` is dropped for the target `win`, so the `@fn` in it (stage `M9`) does not count.
@@ -187,15 +188,16 @@ has the stage `M1` or later.
 
 A test is skipped only for one of these reasons (design, section 5, *Was "grün" heißt*):
 
-- The stage of the file or of the Java test is later than the current stage.
-- A phase before the tested phase reports errors in an `invalid/` file: the failure belongs to that earlier
-  phase and shows up in its own tests.
-- The tested phase still throws `UnsupportedOperationException("TODO: …")` (see the section *Phases that do
-  not exist yet*).
+1. The stage of the file or of the Java test is later than the current stage.
+2. A phase before the tested phase reports errors in an `invalid/` file: the failure belongs to that earlier
+   phase and shows up in its own tests.
+3. The tested phase still throws `UnsupportedOperationException("TODO: …")` (see the section *Phases that do
+   not exist yet*).
 
-Example: the current stage is `M3`, the file has the stage `M5`; its parser test is skipped because of the first
-reason. Counterexample: the current stage is `M5` and the file has the stage `M5`; its parser test must run. If
-it were skipped for another reason than the three above, that would be an error of the test framework.
+Example: the current stage is `M3`, the file has the stage `M5`; its parser test is skipped because of reason 1.
+
+Counterexample: the current stage is `M5` and the file has the stage `M5`; its parser test is not skipped for
+reason 1, because the stage of the file is not later than the current stage. Reasons 2 and 3 can still skip it.
 
 ## Markers
 

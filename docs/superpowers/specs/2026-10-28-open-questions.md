@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen sind beantwortet** (28.10. bis 02.11.2026).
+Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72 sind beantwortet** (28.10. bis 02.11.2026). F72 ist offen.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -1154,7 +1154,9 @@ Teil 1: Zu welcher Etappe gehören `chr` und `bool`?
 
 Teil 2: Entwurf 5 sagt: "Die Etappe einer `.ipp`-Datei ist die späteste Etappe aller Sprachmittel, die sie
 benutzt." Eine Datei mit Präprozessor-Direktiven hat Zweige, die der Präprozessor verwirft (z.B. `#case(unix)` für
-das Ziel `win`). Nach der Auslegung des Controllers zählt für die Etappe nur der Code, der für das Ziel `win`
-(`Target` = `win`, `Arch` = `x86_64`) nach dem Präprozessor übrig bleibt.
-- A: Ja, nur der übrig bleibende Code zählt. **(Empfehlung)**
+das Ziel `win`). Zählt für die Etappe nur der Code, der für `Target` = `win` (mit `Arch` = `x86_64`) nach dem
+Präprozessor übrig bleibt? Vorläufig gilt A (Entscheidung des Bauenden, bis zur Antwort).
+- A: Ja, nur der übrig bleibende Code zählt. Endet der Präprozessor mit einem Fehler, zählt der Code, den er bis
+  dahin behalten hat (z.B. hat `invalid/preprocessor/unterminated_switch.ipp` damit die Etappe M2).
+  **(Empfehlung)**
 - B: Sprachmittel in verworfenen Zweigen zählen ebenfalls.

@@ -56,7 +56,7 @@ einer Lücke, die die ganze Etappe aufhält.
 
 | Frage | Etappe | Spec | zurückgehalten bis zur Antwort |
 |---|---|---|---|
-| F72 | M0 | – (Entwurf 5) | Etappe der 10 Dateien mit `chr` (vorläufig M12) |
+| F72 | M0 | – (Entwurf 5) | Etappe der 10 Dateien mit `chr` (vorläufig M12); Teil 2 vorläufig A — bei Antwort B wird `invalid/preprocessor/unterminated_switch.ipp` M4 |
 
 ### 2.2 Verworfene Prüfer-Meldungen (Entwurf 3.1, Punkt 4 und 3.2, Prüfung Punkt 2)
 

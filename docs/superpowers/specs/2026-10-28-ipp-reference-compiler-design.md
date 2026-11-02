@@ -34,7 +34,7 @@ Stand: 28.10.2026 · Branch: `ipp-reference`
 >   *Standardbibliothek* und Abschnitt 5. Die Zeilen *Thread*, *print* und *Standardbibliothek* hat er unverändert
 >   freigegeben; sie sind danach an die Antworten zu F62 und F65 angepasst. F67 und F68 kamen am selben Tag aus einer
 >   Klarstellung des Besitzers zu F53 hinzu und ändern ebenfalls die Zeile *Module*.
-> - Offene Fragen: in `docs/superpowers/specs/2026-10-28-open-questions.md` (F1–F68, K1–K4), **beantwortet am 28.10.
+> - Offene Fragen: in `docs/superpowers/specs/2026-10-28-open-questions.md` (F1–F71, K1–K4), **beantwortet am 28.10.
 >   bis 02.11.2026**. Jede Antwort steht dort unter ihrer Frage. Sprachantworten kommen in M0 in die Spec, außer
 >   Antworten zu einer Zeile aus Abschnitt 4.1: Sie kommen mit dieser Zeile in die Spec, also in M0, für die Zeilen
 >   *print* und *Import der Standardbibliothek* erst in M5 und für die Zeile *Thread* erst in M11 (Klarstellung in
@@ -352,7 +352,10 @@ Hinweis nach Abschnitt 3.2, Regel 3 hinein. Ein Teil mit "siehe F<n>", "Einzelhe
 F<n>" oder "(F<n>)" kommt erst mit der Antwort auf F<n> hinein (`<n>` ist ein Platzhalter für die Nummer). Die
 Zeile *Standardbibliothek* ist nur Ablauf und kommt nicht in die Spec. Die Zeilen *print* und *Import der
 Standardbibliothek* kommen erst in M5 in die Spec, die Zeile *Thread* erst in M11, jeweils wenn der zugehörige Teil der
-API nach der Zeile *Standardbibliothek* entschieden ist.
+API nach der Zeile *Standardbibliothek* entschieden ist. **Ausnahme:** Die Antworten F15 und F16 (variable
+Typlisten), die in der Spalte *Offen* der Zeile *Thread* stehen, kommen schon in M0 in die Spec (F70, beantwortet: A). F18 und F19 stehen auch in der Spalte *Offen* der Zeile
+*Threads* in Abschnitt 4. Sie kommen trotzdem nicht in M0, sondern F19 mit der Zeile *Import der
+Standardbibliothek* in M5 und F18 mit der Zeile *Thread* in M11 (F71, beantwortet: A).
 
 | Thema | Vorschlag | Offen |
 |---|---|---|
@@ -385,6 +388,11 @@ der Arbeitsplan festlegt. Das Testgerüst geht so vor:
 - In allen anderen Fällen und in allen anderen Phasen (Parser, Analyzer, End-to-End-Lauf) wird eine Datei
   übersprungen, deren Etappe später ist als die aktuelle Etappe.
 
+**Etappe eines Java-Tests** (F69, beantwortet: A): Eine Java-Testklasse oder -methode mit der Annotation
+`@Stage("M<n>")` hat die Etappe `M<n>` (`<n>` ist ein Platzhalter für die Nummer). Ist sie später als die aktuelle
+Etappe, wird der Test übersprungen. Das gilt als Etappen-Kennzeichnung im Sinn von Grund (a) unten. Ein Java-Test
+ohne `@Stage` läuft immer.
+
 Tests der aktuellen Etappe dürfen fehlschlagen, solange die Etappe nicht fertig ist.
 
 **Was "grün" heißt:** Kein Test schlägt fehl, und kein Test wird übersprungen, außer
@@ -400,7 +408,7 @@ fehlschlägt.
 
 | Etappe | Inhalt | fertig, wenn |
 |---|---|---|
-| **M0** | Abschnitt 4 und die freigegebenen Zeilen aus 4.1 in Spec, Tests, Leitfaden und `IppTokenKind`, soweit sie nach Abschnitt 4 und der Klarstellung in Abschnitt 4.1 schon in M0 hineinkommen. Antworten auf die bis dahin beantworteten Fragen aus F1–F68 und K1–K4 in die Spec bzw. in diesen Entwurf. Überarbeitung der **vorhandenen** Spec, READMEs und `.md`-Dateien nach Abschnitt 3.2: Spec 0 *Terms*, feste Formulierungen, Beispiel und Gegenbeispiel, Klarstellungen. Die Regeln für die Zeile einer Meldung aus `src/test/resources/ipp/README.md` kommen in die Spec. Aus Spec 18 *Open Questions* werden beantwortete Punkte gestrichen. Der Abschnitt bleibt mit Nummer 18 bestehen, notfalls leer mit dem Satz "No open questions." Verweise auf gestrichene Punkte (z.B. in Spec 14.1) werden durch Verweise auf die neue Regel ersetzt. Etappen-Kennzeichnung `// stage: …` in allen `.ipp`-Testdateien. Lücken, die dabei auffallen, gehen nach Abschnitt 3.1, Punkt 1 an den Besitzer. | Spec und Leitfaden enthalten Abschnitt 4 und die freigegebenen Zeilen aus 4.1, soweit sie schon in M0 hineinkommen, und jede bis dahin beantwortete Frage. Unbeantwortete Fragen (Stand 02.11.2026: keine) und neue Lücken stehen als offen im Arbeitsplan. M0 gilt trotzdem als fertig, unabhängig von der Antwort auf K4. Was von einer offenen Frage abhängt, wird nach Abschnitt 3.1, Punkt 1 nicht gebaut. Prüfung nach Abschnitt 3.2 ohne offene Funde. Tests kompilieren, kein Test schlägt fehl. |
+| **M0** | Abschnitt 4 und die freigegebenen Zeilen aus 4.1 in Spec, Tests, Leitfaden und `IppTokenKind`, soweit sie nach Abschnitt 4 und der Klarstellung in Abschnitt 4.1 schon in M0 hineinkommen. Antworten auf die bis dahin beantworteten Fragen aus F1–F71 und K1–K4 in die Spec bzw. in diesen Entwurf. Überarbeitung der **vorhandenen** Spec, READMEs und `.md`-Dateien nach Abschnitt 3.2: Spec 0 *Terms*, feste Formulierungen, Beispiel und Gegenbeispiel, Klarstellungen. Die Regeln für die Zeile einer Meldung aus `src/test/resources/ipp/README.md` kommen in die Spec. Aus Spec 18 *Open Questions* werden beantwortete Punkte gestrichen. Der Abschnitt bleibt mit Nummer 18 bestehen, notfalls leer mit dem Satz "No open questions." Verweise auf gestrichene Punkte (z.B. in Spec 14.1) werden durch Verweise auf die neue Regel ersetzt. Etappen-Kennzeichnung `// stage: …` in allen `.ipp`-Testdateien. Lücken, die dabei auffallen, gehen nach Abschnitt 3.1, Punkt 1 an den Besitzer. | Spec und Leitfaden enthalten Abschnitt 4 und die freigegebenen Zeilen aus 4.1, soweit sie schon in M0 hineinkommen, und jede bis dahin beantwortete Frage. Unbeantwortete Fragen (Stand 02.11.2026: keine) und neue Lücken stehen als offen im Arbeitsplan. M0 gilt trotzdem als fertig, unabhängig von der Antwort auf K4. Was von einer offenen Frage abhängt, wird nach Abschnitt 3.1, Punkt 1 nicht gebaut. Prüfung nach Abschnitt 3.2 ohne offene Funde. Tests kompilieren, kein Test schlägt fehl. |
 | **M1** | Lexer vollständig, auf Basis von `IppLexer` | alle Lexer- und Token-Tests grün |
 | **M2** | Präprozessor | alle Präprozessor-Tests grün |
 | **M3** | **Durchstich:** `fn i64 main() { return 42; }` wird zu einer `.exe` mit Exit-Code 42. Jede Stufe existiert in einfachster Form: Parser, AST, Analyzer, IR, Pass-Pipeline mit `mem2reg`, Backend, COFF-Schreiber, Linker, Laufzeit-Einstieg (vorläufig, Abschnitt 6.9), Treiber. | der End-to-End-Test für dieses Programm ist grün |
@@ -696,7 +704,7 @@ die Spec. Das Verhalten von `ippc` selbst legt Abschnitt 6.10 fest.
   zuerst eine winzige `.exe` mit festen Bytes zum Laufen bringen, dann schrittweise erzeugen. Dazu Tests auf
   Feldebene.
 - **Nur unter Windows ausführbar:** Wer die Tests unter Linux startet, sieht nur die Phasen-Tests.
-- **Viele neue Sprachregeln:** F1–F68 sind beantwortet (28.10. bis 02.11.2026). Einige Antworten führen neue
+- **Viele neue Sprachregeln:** F1–F71 sind beantwortet (28.10. bis 02.11.2026). Einige Antworten führen neue
   Sprachmittel ein (`cast<T>(x)`, `<<<` und `>>>`, `primitive_type` und `primitive_num`, Import mit Dateipfad,
   Muster mit `$`). Beim Eintragen in die Spec in M0 können neue Lücken auffallen. Gegenmittel: Abschnitt 3.1,
   Punkt 1 und die Antwort auf K4. Bis zur Antwort wird nichts gebaut, was von der jeweiligen Lücke abhängt.

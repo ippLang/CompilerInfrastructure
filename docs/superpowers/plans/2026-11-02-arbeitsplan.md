@@ -1,0 +1,320 @@
+# Arbeitsplan – Referenz-Compiler für i++
+
+Stand: 02.11.2026 · Branch: `ipp-reference`
+
+> **Art dieses Dokuments:** Arbeitsdokument im Sinn von Entwurf 3.2, Regel 9. Es legt **kein Sprachverhalten**
+> fest. Verbindlich für die Sprache ist allein `src/main/java/org/example/compiler/frontend/ipp/ipp-Specification.md`
+> (*die Spec*), für den Ablauf der Entwurf `docs/superpowers/specs/2026-10-28-ipp-reference-compiler-design.md`
+> (*der Entwurf*). Widerspricht dieser Plan dem Entwurf, gilt der Entwurf.
+>
+> **Für agentische Ausführende:** PFLICHT-SKILL: superpowers:subagent-driven-development (empfohlen) oder
+> superpowers:executing-plans, Aufgabe für Aufgabe. Schritte haben Checkboxen (`- [ ]`).
+>
+> **Schreibweise:** wie im Entwurf (Kopf, *Klarstellung zur Schreibweise*). *Entwurf 5* meint Abschnitt 5 des
+> Entwurfs, *Spec 12.3* Abschnitt 12.3 der Spec, *F54* die Frage 54 im Fragen-Dokument
+> `docs/superpowers/specs/2026-10-28-open-questions.md`. In Tabellen steht `\|` für das Zeichen `|`.
+
+**Ziel:** den Referenz-Compiler nach dem Entwurf in den Etappen M0 bis M12 bauen; dieser Stand plant M0 im
+Einzelnen (Antworten in Spec, Tests, Leitfaden und `IppTokenKind`, Etappen im Testgerüst).
+
+**Vorgehen:** M0 ändert vor allem Texte. Code ändern nur M0.1 (Testgerüst) und M0.4 (Token-Arten, erst nachdem M0.3 die Tokens in die Spec geschrieben hat). Die Aufgaben laufen in der Reihenfolge ihrer Nummern. Ab M1 wird
+Etappe für Etappe gebaut, jede mit eigenem Abschnitt in Teil 3.
+
+**Technik:** Java 21, Gradle, JUnit Jupiter; Spec und Leitfaden englisch, Arbeitsdokumente deutsch.
+
+Dieser Plan enthält, was der Entwurf dem Arbeitsplan zuweist: Fortschritt und aktuelle Etappe (Teil 1), die
+Listen aus Entwurf 2, 3.1, 3.2, 6.5, 6.9 und 8 (Teil 2) und die Aufgaben der Etappen (Teil 3). Die Aufgaben von
+M1 bis M12 schreibt der Bauende zu Beginn der jeweiligen Etappe als eigenen Abschnitt in Teil 3, nach denselben
+Regeln wie M0.
+
+---
+
+## Teil 1 – Stand
+
+| Was | Stand |
+|---|---|
+| Aktuelle Etappe | M0, nicht begonnen |
+| Datei der aktuellen Etappe | `src/test/resources/ipp/current-stage.txt` (eine Zeile, z.B. `M0`; entsteht in Aufgabe M0.1). Sie ist die Datei aus Entwurf 5, *Etappe einer Testdatei*. |
+| Fertige Etappen | keine |
+| Letzter Push | `491eada` (nur Texte) |
+| Prüfung dieses Plans | Drei Runden nach Entwurf 3.2 am 02.11.2026. Die zehn Funde der Runde 3 sind eingearbeitet, aber nicht mehr geprüft. Die Prüfung ist damit *abgeschlossen*, aber nicht *ohne offene Funde*; die nächste Runde läuft mit Aufgabe M0.13, Schritt 4. |
+
+**Fortschritt M0:** Jede Aufgabe aus Teil 3 wird hier mit Datum und Commit abgehakt.
+
+- [ ] M0.1 – M0.13 (Einträge folgen beim Abarbeiten)
+
+---
+
+## Teil 2 – Listen
+
+### 2.1 Offene Lücken (Entwurf 3.1, Punkt 1)
+
+Keine. Eine neue Lücke bekommt im Fragen-Dokument die nächste freie Nummer (F72, F73 …) mit Optionen und
+Empfehlung und hier eine Zeile: Nummer, Etappe, betroffene Spec-Abschnitte, was bis zur Antwort nicht gebaut
+bzw. nicht in die Spec geschrieben wird. Vorgelegt wird nach K4 A gesammelt am Ende der Etappe, sofort nur bei
+einer Lücke, die die ganze Etappe aufhält.
+
+| Frage | Etappe | Spec | zurückgehalten bis zur Antwort |
+|---|---|---|---|
+
+### 2.2 Verworfene Prüfer-Meldungen (Entwurf 3.1, Punkt 4 und 3.2, Prüfung Punkt 2)
+
+| Datum | Etappe | Datei und Stelle | Meldung | Grund für das Verwerfen |
+|---|---|---|---|---|
+| 02.11.2026 | vor M0 | Entwurf 5, *Etappe eines Java-Tests* | Es fehlt, welche `@Stage` gilt, wenn Klasse und Methode eine tragen. | Das ist eine Einzelheit des Testgerüsts, die nach außen nichts ändert (Entwurf, Kopf: "Frei ist … jede Einzelheit, die dieses Dokument nicht festlegt"). Aufgabe M0.1 legt sie fest: Der Test ist deaktiviert, wenn eine der beiden Annotationen später ist als die aktuelle Etappe. |
+
+### 2.3 Geänderte Interfaces (Entwurf 2, K1 A)
+
+| Datum | Interface | Änderung | Begründung (steht auch im Javadoc) |
+|---|---|---|---|
+
+### 2.4 Zuordnung Spec-Abschnitt → Tests (Entwurf 3.1, Punkt 2)
+
+Eine Zeile pro Regel. *Regel* ist im Sinn von Entwurf 3.1, Punkt 2 gemeint. Spalte *einhaltend* nennt eine Datei
+unter `valid/`, `programs/valid/` oder `run/`, Spalte *verletzend* eine Datei mit Zeilennummer einer markierten
+Zeile. *entfällt (Laufzeit)* bzw. *entfällt (undefiniert)* steht dort, wo Entwurf 3.2, Regel 7 keinen
+verletzenden Test verlangt, *entfällt (unspecified)* bei Regeln mit *is unspecified*. Die Liste entsteht in M0
+(jede Aufgabe M0.2, M0.3 und M0.5 – M0.12 trägt ihre Zeilen ein) und wird in jeder Etappe ergänzt.
+
+| Spec | Regel (Kurzform) | einhaltend | verletzend |
+|---|---|---|---|
+
+### 2.5 Eingebaute Hilfsfunktionen des Compilers (Entwurf 6.9)
+
+Entsteht in M3 und M5. Je Zeile: Name, Signatur, aufgerufene `kernel32`-Funktion, Etappe, in der sie durch
+`import_from` ersetzt wird (M10).
+
+### 2.6 Name-Mangling und IR-Textform (Entwurf 6.5, 8 Punkt 3)
+
+Entsteht in M3 (IR-Textform, Mangling von Funktionen) und wird in M6 (Methoden), M7 (Module) und M8 (Belegungen
+von Typparametern) ergänzt.
+
+---
+
+## Teil 3 – Aufgaben
+
+### Globale Vorgaben (gelten für jede Aufgabe)
+
+- Gearbeitet wird nur im Worktree `C:\Users\richard.reinhardt\IdeaProjects\compiler-ipp-reference` auf dem Branch
+  `ipp-reference`. Im Ordner `C:\Users\richard.reinhardt\IdeaProjects\compiler` (Branch
+  `0-String-UTF8-UTF16-Numbers`) wird nichts geändert.
+- Java 21, Gradle, JUnit aus `build.gradle` (`junit-bom:6.0.0`), keine neue Abhängigkeit (Entwurf 2, Anti-Ziele;
+  Entwurf 3).
+- Code-Stil nach Entwurf 9: 2 Leerzeichen, `if(` ohne Leerzeichen, `else` auf neuer Zeile, deutscher Javadoc
+  (Testklassen kurz, ohne *Recherche*).
+- **Keine Sprachentscheidung durch den Bauenden.** Was weder die Spec noch die Antworten (K1–K4, F1–F71) noch
+  Entwurf 4 / 4.1 eindeutig festlegen, ist eine Lücke nach Entwurf 3.1, Punkt 1 (Teil 2.1). Der betroffene Satz kommt nicht in die Spec.
+- Die Spec ist englisch. Jede Antwort wird sinngleich übersetzt. Regeln benutzen nur die festen Formulierungen
+  aus Entwurf 3.2, Regel 2 (nach Aufgabe M0.2 in Spec 0 erklärt).
+- **Nicht in M0:** die Zeilen *print* und *Import der Standardbibliothek* aus Entwurf 4.1 mit den Antworten F19 B,
+  F33 A, F62 Teil 1 B und Teil 2 A kommen erst in M5 in die Spec, die Zeile *Thread* aus 4.1 mit F18 A erst in M11
+  (Entwurf 4.1, Klarstellung; F71 A). Was auch in Entwurf 4, Zeile *Module*, steht (z.B. `import <std.ipp>;`, F31,
+  F64), kommt trotzdem in M0. Ausnahme: F15 und F16 kommen in M0 (F70 A, Aufgabe M0.9). F29 gilt nicht mehr (F62,
+  F63). Spec 17 bleibt in M0 unverändert. Nie in die Spec kommen K1, K4, F61, F65, F69, F70, F71; von F34 nur der
+  Satz "Meldung auf der Fehlerausgabe, Exit-Code 70" (Aufgabe M0.2), der Wortlaut der Meldung bleibt frei.
+- **Nummern der Spec:** Bestehende Nummern bleiben. Neue Abschnitte bekommen die nächste freie Nummer am Ende
+  ihres übergeordneten Abschnitts (Entwurf 3.2, Regel 1). Diese Aufgaben legen dafür fest: **Spec 0** *Terms*
+  (M0.2), **Spec 19** *Generics* (M0.9), **Spec 20** *Diagnostics* (M0.12).
+- **Testdateien:** Jede neue oder geänderte `.ipp`-Datei trägt `// stage: M<n>` nach Aufgabe M0.1 und nennt im
+  Kopfkommentar jeden Spec-Abschnitt, den sie prüft (Entwurf 3.1, Punkt 2). Ihre Etappe ist die späteste Etappe
+  aller Sprachmittel, die sie benutzt, nach der Tabelle in Entwurf 5. Kommentare in Testdateien sind englisch.
+- **Leitfaden:** HTML unter `src/main/java/org/example/compiler/frontend/ipp/guide/`, englisch. Er enthält keine
+  Regel, die nicht in der Spec steht (Entwurf 3.1, Punkt 5), und kein Beispiel in alter Schreibweise.
+- **Prüfung pro Aufgabe:** Vor dem Commit liest ein neu gestarteter Unteragent die geänderten Texte nach Entwurf
+  3.2, *Prüfung* Punkt 1: jede geänderte Datei vollständig (Spec, README, Leitfaden-Seiten, geänderte
+  Testdateien), dazu die Spec und den ganzen Entwurf, keine Zusammenfassung der Sitzung. Funde werden nach Punkt 2 behandelt, verworfene Funde in Teil 2.2 eingetragen. Die weiteren Runden
+  nach Punkt 3 laufen gesammelt in Aufgabe M0.13.
+- **Commits:** eine Aufgabe, ein Commit (oder wenige), lokal. Gepusht wird erst am Ende von M0 (Entwurf 3,
+  *Pushen*), weil M0.1 Code ändert. Commit-Nachrichten enden mit
+  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- **Prüfbefehl** nach jeder Aufgabe: `./gradlew test` im Worktree. Erwartet: `BUILD SUCCESSFUL`. Weil die
+  aktuelle Etappe M0 ist und jede `.ipp`-Datei eine Etappe ab M1 hat, werden alle Phasen-Tests übersprungen
+  (Entwurf 5, *Was "grün" heißt*, Grund a); der Befehl prüft also, dass alles kompiliert, die Etappen-Regeln
+  greifen und kein Test ohne Etappe fehlschlägt.
+
+### Prüf-Schwerpunkte (Fehler, die kein einzelner Test sicher fängt)
+
+1. **Übersetzungsdrift:** Eine englische Spec-Regel sagt etwas anderes als die deutsche Antwort, z.B. *may*
+   statt *must*, eine fehlende Ausnahme (K2 B: `@@pp`), eine fehlende Grenze. Gegenmittel: In jeder Aufgabe
+   M0.2, M0.3 und M0.5 – M0.12 vergleicht der Prüfer jede neue Regel mit der genannten Antwort (Schritt *Prüfen*).
+2. **Zu früh eingetragen:** Teile von *print*, *Import der Standardbibliothek* oder *Thread* stehen schon nach
+   M0 in der Spec. Gegenmittel: Absatz **Abgrenzung** in den Tabellenzeilen M0.10, M0.11 und M0.12, geprüft in Schritt 6
+   *Prüfen*.
+3. **Alte Schreibweise übrig:** `(i64) x`, `import geometry.point;`, `import std;`, `#if`, maskierte
+   Schiebeweiten in Tests, Leitfaden oder Spec-Beispielen. Gegenmittel: Suchbefehle in M0.13, Schritt 1, für
+   Schiebeweiten die Prüfung in M0.6, Schritt 6.
+4. **Falsche Etappe einer Testdatei:** zu früh (die Datei schlägt in einer früheren Etappe fehl) oder zu spät
+   (ein Test läuft erst spät). Gegenmittel: M0.13, Schritt 2.
+5. **Regel ohne Test:** Teil 2.4 hat für eine Regel keinen einhaltenden oder verletzenden Test. Gegenmittel:
+   M0.13, Schritt 3.
+
+---
+
+### Aufgabe M0.1: Etappen im Testgerüst und Ziel `win`
+
+**Dateien:**
+- Neu: `src/test/java/org/example/compiler/testing/Stage.java` (Annotation)
+- Neu: `src/test/java/org/example/compiler/testing/StageCondition.java` (JUnit `ExecutionCondition`)
+- Neu: `src/test/java/org/example/compiler/testing/Stages.java` (Lesen und Vergleichen)
+- Neu: `src/test/java/org/example/compiler/testing/StagesTest.java`
+- Neu: `src/test/resources/ipp/current-stage.txt` mit genau der Zeile `M0`
+- Ändern: `src/test/java/org/example/compiler/frontend/ipp/IppSourceFileTest.java`
+- Ändern: `src/test/java/org/example/compiler/frontend/ipp/IppLexerTest.java`,
+  `src/test/java/org/example/compiler/frontend/ipp/IppLexerTokenTest.java` (je `@Stage("M1")` an der Klasse)
+- Ändern: `src/test/resources/ipp/README.md`, alle 101 `.ipp`-Dateien unter `src/test/resources/ipp/`
+
+**Schnittstellen:**
+- Erzeugt: `@Stage(String value)` (Ziel `TYPE` und `METHOD`, `@ExtendWith(StageCondition.class)` als
+  Meta-Annotation), `Stages.parse(String text) : int` (`"M0"` → 0 … `"M12"` → 12, sonst
+  `IllegalArgumentException`), `Stages.current() : int` (liest `current-stage.txt` vom Test-Classpath unter
+  `/ipp/current-stage.txt`), `Stages.ofFile(List<String> lines) : int` (Etappe einer `.ipp`-Datei).
+- Regel für `Stages.ofFile`: Der *Kopfkommentar* sind die Zeilen vom Dateianfang bis vor die erste Zeile, die
+  weder leer ist noch (nach `strip()`) mit `//` beginnt. Darin steht genau eine Zeile, die nach `strip()` mit
+  `// stage: ` beginnt; der Rest ist eine Etappe für `Stages.parse`. Fehlt sie, steht sie zweimal oder ist der
+  Rest ungültig, wirft `ofFile` eine `IllegalStateException` mit dem Grund. Der Test der Datei schlägt dann fehl
+  (Fehler des Testgerüsts, nicht übersprungen).
+- Regel für `IppSourceFileTest` (Entwurf 5): Phase `LEXER` läuft für jede Datei, wenn `Stages.current() >= 1`;
+  Phase `PREPROCESSOR` läuft für jede Datei, wenn `Stages.current() >= 2`. Sonst, und in den Phasen `PARSER` und
+  `ANALYZER` immer, wird die Datei mit `Assumptions.abort("stage M<d> is later than current stage M<c>")`
+  übersprungen, wenn ihre Etappe größer ist als `Stages.current()` (`<d>` und `<c>` sind Platzhalter). Die
+  Etappe wird **vor** jeder Phase gelesen, damit eine fehlende Kennzeichnung auch in übersprungenen Phasen
+  auffällt.
+- Regel für `StageCondition`: Ein Test ist deaktiviert, wenn die `@Stage(x)` seiner Klasse oder seiner Methode
+  später ist als die aktuelle Etappe (`Stages.parse(x) > Stages.current()`); Grund
+  `"stage x is later than current stage M<c>"` (`x` und `<c>` sind Platzhalter). Ohne `@Stage` an Klasse und
+  Methode läuft der Test immer (F69 A).
+
+- [ ] **Schritt 1: Fehlschlagenden Test schreiben** – `StagesTest` mit
+  ```java
+  @Test void parsesStages() { assertEquals(0, Stages.parse("M0")); assertEquals(12, Stages.parse("M12")); }
+  @Test void rejectsOtherText() { assertThrows(IllegalArgumentException.class, () -> Stages.parse("M13"));
+                                  assertThrows(IllegalArgumentException.class, () -> Stages.parse("m1")); }
+  @Test void readsStageFromHeaderComment() {
+    assertEquals(4, Stages.ofFile(List.of("// Feature: casts (spec 4.1)", "// stage: M4", "", "fn f() {}"))); }
+  @Test void rejectsMissingStage() {
+    assertThrows(IllegalStateException.class, () -> Stages.ofFile(List.of("// Feature: x", "fn f() {}"))); }
+  @Test void ignoresStageBelowCode() {
+    assertThrows(IllegalStateException.class, () -> Stages.ofFile(List.of("fn f() {}", "// stage: M4"))); }
+  @Test void rejectsTwoStages() {
+    assertThrows(IllegalStateException.class, () -> Stages.ofFile(List.of("// stage: M4", "// stage: M5"))); }
+  ```
+- [ ] **Schritt 2: Laufen lassen.** `./gradlew test --tests org.example.compiler.testing.StagesTest` → schlägt
+  fehl (Klasse `Stages` fehlt, Kompilierfehler).
+- [ ] **Schritt 3: `Stages`, `Stage`, `StageCondition` schreiben** nach den Schnittstellen oben;
+  `current-stage.txt` mit `M0` anlegen.
+- [ ] **Schritt 4: Laufen lassen.** Derselbe Befehl → `BUILD SUCCESSFUL`, 6 Tests bestanden.
+- [ ] **Schritt 5: `IppSourceFileTest` umstellen:** Etappen-Regel aus den Schnittstellen; `TARGET` wird
+  `TargetTriple.parse("x86_64-pc-windows-msvc")` (Entwurf 4.1, Zeile *Ziel der Phasen-Tests*; Spec 16.2:
+  `Target` = `win`, `Arch` = `x86_64`); Javadoc der Klasse auf Deutsch mit dem Verweis auf Entwurf 5.
+  `@Stage("M1")` an `IppLexerTest` und `IppLexerTokenTest`.
+- [ ] **Schritt 6: Jede `.ipp`-Datei kennzeichnen.** Je Datei die späteste Etappe ihrer Sprachmittel nach der
+  Tabelle in Entwurf 5 bestimmen (z.B. eine Datei, die außer Tokens kein Sprachmittel benutzt → `M1`;
+  Präprozessor-Direktiven → mindestens `M2`; Funktionen → mindestens `M4`; Klassen → mindestens `M6`; unter
+  `programs/` → mindestens `M7`). Fehlt ein Sprachmittel in der Tabelle von Entwurf 5, ist das eine Lücke
+  (Teil 2.1); bis zur Antwort bekommt die Datei `// stage: M12`. Dann `// stage: M<n>` in den Kopfkommentar schreiben. Dateien mit
+  `#switch-start Target` (`valid/preprocessor.ipp`, `invalid/preprocessor/switch.ipp`,
+  `invalid/preprocessor/unterminated_switch.ipp`) auf das Ziel `win` prüfen: Markierungen und Kommentare
+  müssen für den Zweig `#case(win)` stimmen.
+- [ ] **Schritt 7: README anpassen** (`src/test/resources/ipp/README.md`): Satz über
+  `x86_64-unknown-linux-gnu` durch das Ziel `Target` = `win`, `Arch` = `x86_64` ersetzen; neuer Abschnitt
+  *Stages* mit der Regel für `// stage:`, dem Kopfkommentar, `current-stage.txt`, `@Stage` für Java-Tests und
+  den Gründen für Überspringen (Entwurf 5); die übrige README nach Entwurf 3.2 überarbeiten (Regeln 2 bis 8,
+  z.B. keine Regel nur über einen Vergleich wie "(like `javac`)"). Kopf der Datei mit Zweck und Verbindlichkeit *beschreibend*
+  (Entwurf 3.2, Regel 9).
+- [ ] **Schritt 8: Prüfbefehl.** `./gradlew test` → `BUILD SUCCESSFUL`; im Bericht unter
+  `build/reports/tests/test/index.html` 0 Fehlschläge; `IppLexerTest` und `IppLexerTokenTest` deaktiviert,
+  alle Phasen-Tests übersprungen. Probe: `current-stage.txt` kurz auf `M1` setzen → `IppLexerTest` und
+  `IppLexerTokenTest` laufen und schlagen fehl, die Lexer-Phase von `IppSourceFileTest` läuft für jede Datei
+  (keine feste Anzahl von Fehlschlägen); danach wieder `M0`.
+- [ ] **Schritt 9: Prüfung der README und der geänderten Kopfkommentare aller `.ipp`-Dateien** (Globale
+  Vorgaben, *Prüfung pro Aufgabe*), dann Commit
+  `Tests: stage marks for .ipp files and Java tests, phase tests target win`.
+
+### Aufgaben M0.2, M0.3 und M0.5 – M0.12: Spec, Tests und Leitfaden je Kapitel
+
+Jede dieser Aufgaben hat dieselben Schritte. Was sie betrifft, steht in der Tabelle darunter.
+
+- [ ] **Schritt 1: Spec schreiben.** Die genannten Antworten und Zeilen aus Entwurf 4 / 4.1 als Regeln in die
+  genannten Spec-Abschnitte schreiben, den vorhandenen Text dieser Abschnitte nach Entwurf 3.2 überarbeiten
+  (feste Formulierungen, Begriffe aus Spec 0, Beispiel und Gegenbeispiel mit `// error: …` / `// warning: …` /
+  `// output: …` / `// undefined behaviour`, Klarstellungen, Grenzen, Tokens je in eigenem Backtick-Paar).
+  Widerspricht der vorhandene Text einer Antwort, gilt die Antwort. Eine Stelle, die keine Antwort und kein
+  Satz aus Entwurf 4 / 4.1 eindeutig macht, wird eine Lücke (Teil 2.1).
+- [ ] **Schritt 2: Tests schreiben.** Je neue oder geänderte Regel mindestens eine einhaltende Datei bzw. Zeile
+  und eine verletzende markierte Zeile (Ausnahmen Entwurf 3.2, Regel 7). Vorhandene Testdateien in alter
+  Schreibweise umstellen. Etappe jeder Datei nach Globale Vorgaben. Die Zeile einer erwarteten Meldung folgt der
+  Spec (bis M0.12: `src/test/resources/ipp/README.md`, Abschnitt *Where an error is reported*).
+- [ ] **Schritt 3: Leitfaden anpassen.** Genannte Seiten auf die neue Spec bringen; keine Regel ohne Spec.
+- [ ] **Schritt 4: Zuordnung eintragen.** Je Regel eine Zeile in Teil 2.4.
+- [ ] **Schritt 5: Prüfbefehl** `./gradlew test` → `BUILD SUCCESSFUL`.
+- [ ] **Schritt 6: Prüfen.** Ein neu gestarteter Unteragent bekommt jede geänderte Datei vollständig (Spec,
+  Leitfaden-Seiten, geänderte Testdateien), dazu die Spec und den ganzen Entwurf, keine Zusammenfassung der
+  Sitzung, und zusätzlich die genannten Antworten im Wortlaut des Fragen-Dokuments. Er meldet (a) jede Regel, die etwas
+  anderes sagt als ihre Antwort, (b) jede Stelle mit zwei Lesarten, (c) jede Regel ohne Test in Teil 2.4,
+  (d) Leitfaden-Sätze ohne Spec-Regel, (e) jeden Satz, den der Absatz **Abgrenzung** dieser Zeile oder die Globale
+  Vorgabe *Nicht in M0* ausschließt. Behandeln nach Globale Vorgaben, *Prüfung pro Aufgabe*.
+- [ ] **Schritt 7: Commit** `Spec <Abschnitte>: <Thema> (M0)` (`<Abschnitte>` und `<Thema>` sind Platzhalter).
+
+| Aufgabe | Spec | Inhalt (Antworten und Zeilen) | Leitfaden |
+|---|---|---|---|
+| **M0.2** Rahmen | Kopf, neu Spec 0 | Kopf mit Zweck und Verbindlichkeit *verbindlich* (Entwurf 3.2, Regel 9); Markdown-Hinweis zu `\|` (Regel 11); Spec 0 *Terms*: jeder Fachbegriff der Spec (mindestens *object reference*, *reference parameter*, *type parameter list*, *type argument list*, *variable type list*, *module*, *package*, *owned array*, *runtime error*) und die festen Formulierungen aus Entwurf 3.2, Regel 2, mit *stops the program with a runtime error* = Meldung auf der Fehlerausgabe und Exit-Code 70 (Entwurf 4.1, Zeile *Laufzeitfehler*; F34 A, F46 A, F60 Teil 2 A); unter *runtime error* stehen alle Fälle dieser Zeile: ein Zyklus bei der statischen Initialisierung, zu wenig Speicher für `new`, ein Thread kann nicht gestartet werden, das Schreiben der Ausgabe schlägt fehl; Regel für Nummern neuer Abschnitte. | `index.html` (Begriffe) |
+| **M0.3** Lexik | 1, 2.1 – 2.10 | Entwurf 4: Tabellen *Neue Schlüsselwörter*, *Neue Tokens für Operatoren*, *Shift nach rechts* (Lexer-Teil: kein Token `>>`, Klarstellung), Zeile *`3.`*; F4 (eigene Antwort), F51 (Teil 1 C, Teil 2 B, Teil 3 B; Bedeutung im Fragen-Dokument). | `basics.html`, `literals.html` |
+| **M0.5** Typen | 3, 4 | F48 C (`cast<T>(x)`, `(T) x` entfällt); Zeile *Division* aus 4.1 mit F5 B und IEEE 754. | `types.html` |
+| **M0.6** Ausdrücke | 5, 6, 7, 9.1, 13.3 (nur F11) | Entwurf 4: Zeilen *Überladen*, *Neue Operatoren*, *Klammer-Pflicht*, *Shift nach rechts* (Parser-Teil); F1 A und C, F2 A, K2 B, F3, F43 A, F49, F50, F10 A mit Warnung (Bedeutung im Fragen-Dokument), F11 A; F37 A (Spec 5.3, Aufteilen der Kommandozeile). In Schritt 6 prüft der Prüfer zusätzlich, dass keine Spec-Stelle, kein Test und kein Leitfaden-Beispiel Schiebeweiten maskiert (F3, F49). | `variables.html`, `statements.html` |
+| **M0.7** Speicher | 3 (Zeile `T[]`), 8, 9 | Entwurf 4: Zeilen *Speicher*, *Arrays mit eigenem Speicher*, *Array-Verweise*, *Arrays allgemein*, *Text*; 4.1 Zeile `str`; K3 A, F21 A, F22 A, F24 A, F25 A, F26 A, F27 A, F28 A, F44, F47 A mit Zusatz, F55, F56 A, F58 A; F46 A für `new`. | `arrays.html`, `pointers.html` |
+| **M0.8** Klassen | 10, 11 | Destruktor (Entwurf 4, Zeile *Speicher*; F23 A); F8 Teil b (Feld und Methode gleichen Namens); Downcasts in 10.7 mit `cast<T>(x)` (F48); statische Initialisierung F36 A, F38 A, F60 Teil 2 A, Zyklus = runtime error (4.1 Zeile *Laufzeitfehler*). | `classes.html` |
+| **M0.9** Generics | neu Spec 19 | Entwurf 4, Zeile *Generics*; 4.1 Zeilen *Generische Methoden*, *Prüfen generischer Rümpfe*; F12 B, F13 Teil a A und Teil b A, F14 A und D, F15 A und F16 A (F70 A: in M0, obwohl der Entwurf sie bei 4.1, Zeile *Thread*, nennt), F17 A, F40 A, F41 A, F42 A, F52, F57. **Abgrenzung:** kein Satz, dass `Thread` generisch ist oder ein Feld `A... args` hat (4.1, Zeile *Thread*, M11). | neu `generics.html`, Navigation in allen Seiten |
+| **M0.10** Module | 12 | Entwurf 4, Zeile *Module*; 4.1 Zeile `export import`; F30 A, F31 A, F53, F54, F59 A, F63 A, F64 A, F66 A, F67 A, F68 A. **Abgrenzung:** nichts aus 4.1, Zeile *Import der Standardbibliothek*, und kein Satz, dass `print` in `std.io` steht (M5). Beispiele der Zeile *Module*, die `print`, `println` oder `std.io` nennen, werden in M0 mit Modulen des Programms geschrieben (z.B. `import helper from "util.ipp";`); die Regeln selbst kommen vollständig hinein. Für `import <std.ipp>;` steht das Beispiel mit Platzhaltern nach Entwurf 3.2, Regel 5 (`std.m.f();`, wobei `m` und `f` Platzhalter sind); eine Testdatei prüft nur, dass `import <std.ipp>;` angenommen und `import <std.ipp> as std;` abgelehnt wird (F30). Mehrdatei-Tests unter `programs/` umstellen (Etappe nach Globale Vorgaben, mindestens M7). | `modules.html`, `classes.html` |
+| **M0.11** Funktionen, Threads | 13, 14 | Entwurf 4, Zeilen *Referenzparameter*, *Funktionszeiger*, *Threads*; F6 A, F7 A, F8 Teil a A, F9 A, F20 C (Satz zu `++` in Spec 14.2 anpassen), F39 A. Entwurf 4 kommt ganz in M0, also auch die Zeile *Threads*: Beispiel `new Thread(&add, ref total, 5)`, Methode `join()`, Ergebnisse über Referenzparameter, `new Thread(…)` ist über Generics möglich (ohne die Form von `Thread`), Data Race ist undefiniertes Verhalten; das Beispiel in Spec 14.1 bekommt `ref total`. **Abgrenzung:** der Ort von `Thread` (F19 B, F62 Teil 2 A) kommt erst in M5 mit 4.1, Zeile *Import der Standardbibliothek*; die übrige API (4.1, Zeile *Thread*; F18 A) erst in M11 (F71 A). Testdateien, die `Thread` benutzen, bekommen in M5 die Zeile `import Thread from <std/thread.ipp>;`, wie Testdateien mit `print` (Entwurf 5, Zeile M5). Spec 14.1 behält den Hinweis, dass die übrige API noch nicht festgelegt ist, mit Verweis auf Spec 18. | `pointers.html`, `threads.html` |
+| **M0.12** Rest | 5.1 (oberste Ebene), 15, 16, 18, neu Spec 20 | 4.1 Zeile `DLL_PATH` (ändert Spec 15), Entwurf 4 Zeilen *`import_from`* und *Präprozessor*; F32 A, F35 A, F45 A, F60 Teil 1 A. Spec 18: Punkte 2 bis 7 streichen; Punkt 1 auf die übrige API von `Thread` kürzen (außer `join()` und Ergebnissen über Referenzparameter; bleibt bis M11; der Teil zum ungeschützten Zugriff ist durch F20 beantwortet); Punkt 8: Re-Export streichen; offen bleibt nur, was über Entwurf 4, Zeile *Module*, F54 und F59 hinaus festzulegen ist (Entwurf 4.1, Zeile *Standardbibliothek*, M5); Verweise auf gestrichene Punkte ersetzen (Entwurf 5, Zeile M0). Spec 20 *Diagnostics*: Regeln für die Zeile einer Meldung aus der README und 4.1 Zeile *Folgefehler des Parsers* samt der Überspring-Regel aus Entwurf 6.2 (Parser, nach einem Syntaxfehler: bis einschließlich zum nächsten `;` oder bis vor das nächste `}`), ausgeschrieben ohne Verweis auf den Entwurf; die README verweist danach auf Spec 20 und ergänzt die Folgefehler-Regel. **Abgrenzung:** Spec 17 bleibt unverändert. | `preprocessor.html`, `reference.html` |
+
+### Aufgabe M0.4: Neue Token-Arten (nach M0.3)
+
+**Dateien:** Ändern `src/main/java/org/example/compiler/frontend/ipp/IppTokenKind.java`,
+`src/test/java/org/example/compiler/frontend/ipp/IppLexerTokenTest.java`.
+
+**Schnittstellen:** Erzeugt die Enum-Konstanten aus Entwurf 4, Tabellen *Neue Schlüsselwörter* und *Neue Tokens
+für Operatoren*: `DELETE("delete")`, `REF("ref")`, `CAST("cast")`, `PRIMITIVE_TYPE("primitive_type")`,
+`PRIMITIVE_NUM("primitive_num")` (Schlüsselwörter mit Text, wie `UNSAFE_CAST("unsafe_cast")`) und `PIPE`,
+`CARET`, `TILDE`, `LESS_LESS`, `AMPERSAND_EQUAL`, `PIPE_EQUAL`, `CARET_EQUAL`, `LESS_LESS_EQUAL`, `ELLIPSIS`,
+`LESS_LESS_LESS`, `LESS_LESS_LESS_EQUAL`, `DOLLAR` (mit `null` wie die übrigen Operatoren). Es gibt **keine**
+Token-Art für `>>`, `>>=`, `>>>`, `>>>=` (Entwurf 4, *Shift nach rechts*). Jede Konstante bekommt einen kurzen
+deutschen Javadoc mit Beispiel, wie die vorhandenen.
+
+- [ ] **Schritt 1: Tests schreiben** in `IppLexerTokenTest` (Klasse trägt `@Stage("M1")`, läuft also erst ab
+  M1): je Schlüsselwort `assertSingleToken("<wort>", <ART>)`; je Operator `assertSingleToken`; dazu
+  `kinds("a >> b")` = `IDENT, GREATER, GREATER, IDENT, EOF`, `kinds("a >>= b")` =
+  `IDENT, GREATER, GREATER_EQUAL, IDENT, EOF`, `kinds("a >>> b")` = `IDENT, GREATER, GREATER, GREATER, IDENT, EOF`,
+  `kinds("a <<<= b")` = `IDENT, LESS_LESS_LESS_EQUAL, IDENT, EOF`, `kinds("<A...>")` =
+  `LESS, IDENT, ELLIPSIS, GREATER, EOF`, `kinds("$0 - $39")` = `DOLLAR, INT_LITERAL, MINUS, DOLLAR, INT_LITERAL, EOF`.
+  Vorhandene Tests, die einem Ergebnis aus Entwurf 4 widersprechen, werden angepasst (Entwurf 3.1, Punkt 3).
+- [ ] **Schritt 2: Laufen lassen.** `./gradlew compileTestJava` → Kompilierfehler (Konstanten fehlen).
+- [ ] **Schritt 3: Konstanten in `IppTokenKind` ergänzen.** Den Lexer nicht ändern (das ist M1).
+- [ ] **Schritt 4: Prüfbefehl** → `BUILD SUCCESSFUL`. Probe mit `current-stage.txt` = `M1`: Die neuen Tests
+  laufen und schlagen fehl, weil der Lexer sie noch nicht kennt; danach wieder `M0`.
+- [ ] **Schritt 5: Commit** `IppTokenKind: keywords and operator tokens from design section 4`.
+
+### Aufgabe M0.13: Abschluss von M0
+
+- [ ] **Schritt 1: Alte Schreibweise suchen.** Jeder Befehl liefert keine Zeile, außer in Gegenbeispielen mit
+  `// error: …` bzw. `// expect-error` und (erster Befehl) in Funktionszeiger-Typen wie `@fn i32 (i32) g`:
+  ```bash
+  grep -rnE "\((i8|i16|i32|i64|u8|u16|u32|u64|f32|f64|chr|bool|str)\) *[A-Za-z0-9(]" src/test/resources/ipp src/main/java/org/example/compiler/frontend/ipp
+  grep -rnE "(^|>)\s*(export )?import [a-z_.]+( as [a-z_]+)?;" src/test/resources/ipp src/main/java/org/example/compiler/frontend/ipp
+  grep -rnE "[=(,] *\([A-Z][A-Za-z0-9_]*\) *[a-z(]" src/test/resources/ipp src/main/java/org/example/compiler/frontend/ipp
+  grep -rnE "#if\b|std\.lang|std/lang" src/test/resources/ipp src/main/java/org/example/compiler/frontend/ipp
+  ```
+- [ ] **Schritt 2: Etappen prüfen.** Ein Unteragent prüft für jede `.ipp`-Datei die Etappe gegen Entwurf 5 und
+  meldet Abweichungen; der Bauende korrigiert sie.
+- [ ] **Schritt 3: Zuordnung prüfen.** Ein Unteragent geht jede Regel der Spec durch und meldet jede, die in
+  Teil 2.4 fehlt oder keinen Test hat; der Bauende ergänzt Tests.
+- [ ] **Schritt 4: Unmissverständlichkeit, Runden 2 und 3** nach Entwurf 3.2, *Prüfung* Punkt 3, über alle in
+  M0 geänderten Texte (Spec, README, Leitfaden, dieser Plan, Kopfkommentare der Testdateien). M0 verlangt
+  *ohne offene Funde* (Entwurf 3.2, Prüfung Punkt 3).
+- [ ] **Schritt 5: Prüfung am Ende der Etappe** nach Entwurf 3.1, Punkt 4: mindestens zwei voneinander
+  unabhängige Unteragenten prüfen Spec, Tests und Leitfaden gegen Entwurf 4, 4.1 und die Antworten; nach
+  Korrekturen prüft ein neuer Unteragent die geänderten Stellen.
+- [ ] **Schritt 6: Lücken vorlegen.** Jede Zeile aus Teil 2.1 dem Besitzer vorlegen (K4 A).
+- [ ] **Schritt 7: Fertig-Kriterium** aus Entwurf 5, Zeile M0, abhaken; Teil 1 auf *M0 fertig* setzen,
+  `current-stage.txt` bleibt `M0`, bis M1 beginnt.
+- [ ] **Schritt 8: Push** `git push origin ipp-reference` (Entwurf 3, *Pushen*).

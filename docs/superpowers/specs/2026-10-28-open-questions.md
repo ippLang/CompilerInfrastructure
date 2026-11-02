@@ -22,7 +22,7 @@ Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen sind beantwortet**
 > Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
 > Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei
 > der Prüfung der Antworten (Gruppe F), F62–F66 bei der Freigabe der Vorschläge aus Entwurf 4.1 und F67 und F68 aus einer
-> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G). F49–F55 stehen am Ende ihrer Gruppe.
+> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F71 beim Schreiben des Arbeitsplans (Gruppe H). F49–F55 stehen am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
 > ein Platzhalter für den Tag der Antwort). Ein Buchstabe nennt die gewählte Option. Weicht der Besitzer von den
@@ -1108,3 +1108,37 @@ Prüfung der Antwort zu F67)
   - B: Ja. `Prism` bleibt auch über `facade.ipp` nur im Paket `geometry` sichtbar.
 
 **Antwort (02.11.2026):** Teil 1: A. Teil 2: A.
+
+---
+
+## H – Nachfragen beim Schreiben des Arbeitsplans
+
+**F69 – Etappe eines Java-Tests.** (Ablauffrage, Entwurf 5; kommt nicht in die Spec) Am 02.11.2026 schlagen 97
+Java-Tests des Lexers fehl (`IppLexerTest`, `IppLexerTokenTest`), weil der Lexer erst in M1 fertig wird. M0 verlangt
+„kein Test schlägt fehl“, die Etappen-Kennzeichnung `// stage:` gibt es aber nur für `.ipp`-Dateien.
+- A: Eine Java-Testklasse oder -methode bekommt die Annotation `@Stage("M1")`. Ist die aktuelle Etappe früher, wird
+  der Test übersprungen, wie eine `.ipp`-Datei mit `// stage: M1`. Das zählt als Etappen-Kennzeichnung im Sinn von
+  Entwurf 5. **(Empfehlung)**
+- B: Die Java-Tests des Lexers dürfen in M0 fehlschlagen; das Fertig-Kriterium von M0 bekommt diese Ausnahme.
+
+**Antwort (02.11.2026):** A.
+
+**F70 – Wann F15 und F16 in die Spec kommen.** (Ablauffrage, Entwurf 4.1, Klarstellung; kommt nicht in die Spec)
+F15 (Felder vom Typ einer variablen Typliste) und F16 (`ref` an eine variable Typliste) stehen im Entwurf nur in der
+Spalte *Offen* der Zeile *Thread* aus Entwurf 4.1. Nach der Klarstellung in Entwurf 4.1 kämen sie damit erst in M11
+in die Spec. Variable Typlisten baut aber M8.
+- A: in M0, zusammen mit den übrigen Regeln zu Generics. M8 baut sie. **(Empfehlung)**
+- B: in M11, mit der Zeile *Thread*. M8 baut variable Typlisten bis dahin ohne Felder und ohne `ref`.
+
+**Antwort (02.11.2026):** A.
+
+**F71 – Wann F18 und F19 in die Spec kommen.** (Ablauffrage, Entwurf 4 und 4.1; kommt nicht in die Spec) F18
+(Verhalten von `Thread`) und F19 (`Thread` steht im Modul `std.thread`) stehen in der Spalte *Offen* der Zeile *Threads*
+in Entwurf 4, die ganz in M0 in die Spec kommt, und zugleich bei den Zeilen *Thread* (M11) und *Import der
+Standardbibliothek* (M5) aus Entwurf 4.1.
+- A: F19 in M5 mit der Zeile *Import der Standardbibliothek*, F18 in M11 mit der Zeile *Thread*. Aus der Zeile
+  *Threads* schreibt M0 das Beispiel `new Thread(&add, ref total, 5)`, `join()`, Ergebnisse über Referenzparameter
+  und den Satz zum Data Race. **(Empfehlung)**
+- B: beide in M0.
+
+**Antwort (02.11.2026):** A.

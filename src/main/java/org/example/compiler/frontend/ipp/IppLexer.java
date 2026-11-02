@@ -77,13 +77,13 @@ public final class IppLexer implements Lexer {
     lexerState.addToken(IppTokenKind.EOF);
     return new ListTokenStream(lexerState.getTokens());
   }
-
+  //TODO
   private void u8TextBlockOrStringLiteral() {
     if(lexerState.matchAll('\"',2)){
       textBlock(TextMode.U8);
     }
     else if(lexerState.match('"')){
-      error("expected 0 1 3 of \"");
+      lexerState.addToken(IppTokenKind.STRING_LITERAL);
     }
     else{
       stringLiteral(TextMode.U8);

@@ -49,13 +49,14 @@ Regeln wie M0.
 
 ### 2.1 Offene Lücken (Entwurf 3.1, Punkt 1)
 
-Keine. Eine neue Lücke bekommt im Fragen-Dokument die nächste freie Nummer (F72, F73 …) mit Optionen und
+Eine neue Lücke bekommt im Fragen-Dokument die nächste freie Nummer (F72, F73 …) mit Optionen und
 Empfehlung und hier eine Zeile: Nummer, Etappe, betroffene Spec-Abschnitte, was bis zur Antwort nicht gebaut
 bzw. nicht in die Spec geschrieben wird. Vorgelegt wird nach K4 A gesammelt am Ende der Etappe, sofort nur bei
 einer Lücke, die die ganze Etappe aufhält.
 
 | Frage | Etappe | Spec | zurückgehalten bis zur Antwort |
 |---|---|---|---|
+| F72 | M0 | – (Entwurf 5) | Etappe der 10 Dateien mit `chr` (vorläufig M12) |
 
 ### 2.2 Verworfene Prüfer-Meldungen (Entwurf 3.1, Punkt 4 und 3.2, Prüfung Punkt 2)
 

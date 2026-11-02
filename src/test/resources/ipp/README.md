@@ -89,8 +89,34 @@ fn f() { }
 // stage: M5                      // error: two stage lines
 ```
 
-**Clarification:** A language feature counts for the stage of a file when it is written in the file, also in a
-branch that the preprocessor drops (for example `#case(unix)` for the target `win`).
+Only the code that remains after the preprocessor for the target `Target` = `win`, `Arch` = `x86_64` counts.
+A language feature that is written only in a branch the preprocessor drops (for example `#case(unix)`) does not
+count for the stage of the file.
+
+Example: the file below has the stage `M4`. The function `f` counts (functions are stage `M4`); the function in
+the branch `#case(unix)` is dropped for the target `win`, so the `@fn` in it (stage `M9`) does not count.
+
+```
+// stage: M4
+#switch-start Target
+#case(win)
+fn f() { }
+#case(unix)
+fn g(@fn (i32) h) { }
+#switch-end
+```
+
+Counterexample: the same file with `// stage: M9` is wrong, because the `@fn` is in a dropped branch.
+
+```
+// stage: M9                      // error: the latest stage of the remaining code is M4
+#switch-start Target
+#case(win)
+fn f() { }
+#case(unix)
+fn g(@fn (i32) h) { }
+#switch-end
+```
 
 **Clarification:** The line `// stage: M<n>` is a normal comment for every phase of the compiler. It is not a
 marker in the sense of the section *Markers*.
@@ -101,6 +127,19 @@ Every file of a program carries its own `// stage:` line. The stage of such a fi
 program made of several modules needs modules (design, section 5, row `M7`). For the program as a whole, the
 latest stage of its files counts.
 
+Example: `programs/valid/geometry/main.ipp` and `programs/valid/geometry/geometry/point.ipp` both carry
+`// stage: M7`. The program has the stage `M7`.
+
+Counterexample: a file under `programs/` with a stage earlier than `M7`.
+
+```
+// Module util
+// stage: M4                      // error: a file under programs/ has at least the stage M7
+export fn i32 visible() {
+  return 1;
+}
+```
+
 ### Stages of Java tests
 
 A Java test class or test method may carry the annotation `@Stage("M<n>")` (from
@@ -110,6 +149,14 @@ where `M<c>` is the current stage. A test without `@Stage` always runs.
 
 Example: with the current stage `M0`, the class `IppLexerTest` (annotated `@Stage("M1")`) is disabled. With the
 current stage `M1` it runs.
+
+Counterexample: a test that must wait for stage `M3` but has no annotation. It runs in every stage, so it fails
+as soon as the feature is missing.
+
+```
+@Test
+void parsesMain() { … }           // error: no @Stage("M3"), so it runs (and fails) in stages M0 to M2
+```
 
 ### Which phase tests run
 
@@ -122,6 +169,13 @@ also in a phase that is skipped.
   stage of the file is later than the current stage. The reason is
   `stage M<d> is later than current stage M<c>`, where `M<d>` is the stage of the file and `M<c>` is the current
   stage.
+
+Example: the current stage is `M1` and the file `valid/arrays.ipp` has the stage `M12`. The test of its lexer
+phase runs. The tests of its preprocessor, parser and analyzer phases are skipped with the reason
+`stage M12 is later than current stage M1`.
+
+Counterexample: the current stage is `M2` and the file has the stage `M12`. The preprocessor test runs as well,
+so skipping it is wrong.
 
 **Clarification:** With the current stage `M1`, the lexer test of a file with the stage `M12` runs. Only the
 parser and analyzer tests of that file wait for the stage `M12`.
@@ -138,6 +192,10 @@ A test is skipped only for one of these reasons (design, section 5, *Was "grün"
   phase and shows up in its own tests.
 - The tested phase still throws `UnsupportedOperationException("TODO: …")` (see the section *Phases that do
   not exist yet*).
+
+Example: the current stage is `M3`, the file has the stage `M5`; its parser test is skipped because of the first
+reason. Counterexample: the current stage is `M5` and the file has the stage `M5`; its parser test must run. If
+it were skipped for another reason than the three above, that would be an error of the test framework.
 
 ## Markers
 

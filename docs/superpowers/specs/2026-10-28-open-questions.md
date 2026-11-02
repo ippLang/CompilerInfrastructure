@@ -22,7 +22,7 @@ Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen sind beantwortet**
 > Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
 > Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei
 > der Prüfung der Antworten (Gruppe F), F62–F66 bei der Freigabe der Vorschläge aus Entwurf 4.1 und F67 und F68 aus einer
-> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F71 beim Schreiben des Arbeitsplans (Gruppe H). F49–F55 stehen am Ende ihrer Gruppe.
+> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H). F49–F55 stehen am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
 > ein Platzhalter für den Tag der Antwort). Ein Buchstabe nennt die gewählte Option. Weicht der Besitzer von den
@@ -1142,3 +1142,19 @@ Standardbibliothek* (M5) aus Entwurf 4.1.
 - B: beide in M0.
 
 **Antwort (02.11.2026):** A.
+
+**F72 – Etappe von `chr` und `bool`; was für die Etappe einer Datei zählt.** (Ablauffrage, Entwurf 5; kommt nicht in
+die Spec) Die Tabelle der Etappen in Entwurf 5 nennt weder `chr` noch `bool`; in Spec 3 stehen beide neben den
+Zahltypen. M0.1 hat 10 `.ipp`-Dateien, die `chr` benutzen, vorläufig mit `// stage: M12` gekennzeichnet, bis diese
+Frage beantwortet ist. `bool` wird bis zur Antwort wie "Ausdrücke" und "Kontrollfluss" zu M4 gezählt.
+
+Teil 1: Zu welcher Etappe gehören `chr` und `bool`?
+- A: Beide gehören zu M4, zusammen mit Ausdrücken und allen Zahltypen. **(Empfehlung)**
+- B: `chr` gehört zu M5, zusammen mit `str`; `bool` gehört zu M4.
+
+Teil 2: Entwurf 5 sagt: "Die Etappe einer `.ipp`-Datei ist die späteste Etappe aller Sprachmittel, die sie
+benutzt." Eine Datei mit Präprozessor-Direktiven hat Zweige, die der Präprozessor verwirft (z.B. `#case(unix)` für
+das Ziel `win`). Nach der Auslegung des Controllers zählt für die Etappe nur der Code, der für das Ziel `win`
+(`Target` = `win`, `Arch` = `x86_64`) nach dem Präprozessor übrig bleibt.
+- A: Ja, nur der übrig bleibende Code zählt. **(Empfehlung)**
+- B: Sprachmittel in verworfenen Zweigen zählen ebenfalls.

@@ -1200,9 +1200,8 @@ und Verhalten, das nur im Entwurf steht, gilt als Abweichung (Entwurf 2, Anti-Zi
 error*, Fall 4; Entwurf 4.1, Zeile *Laufzeitfehler*; F46) F46 A macht einen Laufzeitfehler daraus, dass „das
 Schreiben der Ausgabe fehlschlägt“. Spec 0 enthält davon nur den sicheren Teil: Das Schreiben auf die
 Standardausgabe schlägt fehl. Offen ist:
-- Teil 1 – Welche Schreibvorgänge zählen außerdem? Alle Optionen betreffen nur Schreibvorgänge über die
-  Standardbibliothek. Schreiben über eine mit `import_from` gebundene Funktion einer DLL (Spec 15) ist in keiner
-  Option ein Laufzeitfehler.
+- Teil 1 – Welche Schreibvorgänge über die Standardbibliothek zählen außerdem? (Schreibvorgänge, die das
+  Programm selbst über `import_from` macht, fragt Teil 3.)
   - A: jedes Schreiben, das das Programm über die Standardbibliothek ausführt: auf die Standardausgabe, auf die
     Fehlerausgabe und, falls `std.io` später Dateien schreiben kann, in Dateien. **(Empfehlung, ein Fehler wird
     nie still übergangen)**
@@ -1211,3 +1210,13 @@ Standardausgabe schlägt fehl. Offen ist:
 - Teil 2 – Was gilt, wenn das Schreiben der Meldung eines Laufzeitfehlers selbst fehlschlägt?
   - A: Das Programm endet trotzdem mit Exit-Code 70, ohne Meldung. **(Empfehlung)**
   - B: undefiniertes Verhalten.
+- Teil 3 – Ist es ein Laufzeitfehler, wenn ein Schreibvorgang fehlschlägt, den das Programm selbst über eine mit
+  `import_from` gebundene Funktion einer DLL macht (Spec 15), also nicht über die Standardbibliothek? Beispiel:
+  Ein Modul bindet `WriteFile` aus `kernel32.dll` mit `import_from` und ruft es selbst auf. **Überschneidung:**
+  Ab M10 schreibt die Standardbibliothek selbst über `import_from` (Entwurf 6.9 und Entwurf 5, Zeile M10). Die
+  Antwort auf diesen Teil betrifft nur Aufrufe, die das Programm außerhalb der Standardbibliothek macht; für die
+  Standardbibliothek gilt Teil 1, egal wie sie intern schreibt.
+  - A: Nein. Das Programm bekommt den Rückgabewert der DLL-Funktion und wertet ihn selbst aus.
+    **(Empfehlung: Nach Spec 15 kann der Compiler das Verhalten einer DLL-Funktion nicht prüfen und weiß nicht,
+    welche Funktion schreibt.)**
+  - B: Ja.

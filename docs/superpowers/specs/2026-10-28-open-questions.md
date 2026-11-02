@@ -20,8 +20,9 @@ Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen sind beantwortet**
 > aus der ersten Runde: Drei unabhängige Leser haben Stellen gesucht, die man auf mehr als eine Weise verstehen
 > kann, ein vierter hat die Funde gegengeprüft. F37–F48 kommen aus der zweiten Runde. Die Nummern sind nach
 > Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
-> Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei der Prüfung der Antworten (Gruppe F), F62–F66 bei der Freigabe der Vorschläge aus Entwurf 4.1 (Gruppe G). F49–F55 stehen
-> am Ende ihrer Gruppe.
+> Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei
+> der Prüfung der Antworten (Gruppe F), F62–F66 bei der Freigabe der Vorschläge aus Entwurf 4.1 und F67 und F68 aus einer
+> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G). F49–F55 stehen am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
 > ein Platzhalter für den Tag der Antwort). Ein Buchstabe nennt die gewählte Option. Weicht der Besitzer von den
@@ -873,6 +874,10 @@ die eine einzelne Deklaration weitergibt. Die Frage wurde in der damaligen Schre
 **Antwort (30.10.2026):** Teil 1: A. Teil 2: eigene Antwort: „man muss bei dateien explizit die endung schreiben,
 dann gibt es auch das Problem nicht.“ Daraus entstand F54. Mit der Schreibweise aus F54 gibt es das Problem nicht
 mehr. Teil 3: zuerst A. **Die Antwort zu F54 ändert Teil 3 auf B.**
+**Klarstellung (02.11.2026):** *Ohne `export`* meint in dieser Frage das Wort `export` vor `import`. Teil 3 fragt also, ob
+`import X from …;` ohne `export` davor erlaubt ist, also ohne dass man die Deklaration weitergibt. Ob die importierte Deklaration in ihrem eigenen Modul `export` trägt, war nicht gefragt. Dazu der
+Besitzer: „import Cube from "geometry/3D.ipp" soll nur gehen, wenn Cube auch exportiert wird.“ Was genau gilt, legt
+F67 fest.
 
 **F54 – Import-Zeilen mit Dateipfad.** (entstanden aus F53; ändert Spec 12.3 und Entwurf 4.1, Zeile
 `export import`) Wortlaut des Besitzers: „pfade sollen mit "/" angegeben werden und die datei endung mit "." wie
@@ -916,6 +921,8 @@ gestellt.
 
 **Antwort (30.10.2026):** Teil 1: A. Teil 2: A. Teil 3: A. Teil 4: B. Teil 5: A. Teil 6: A. Teil 7: A, nach einer
 Erklärung, was `export import` bedeutet. Teil 8: A.
+**Klarstellung zu Teil 2 (02.11.2026):** wie bei F53, Teil 3: Gemeint war das Wort `export` vor `import`. Ob
+`import Cube from "geometry/3D.ipp";` auch gilt, wenn `Cube` in `geometry/3D.ipp` kein `export` trägt, legt F67 fest.
 **Bedeutung (zusammengefasst):**
 - Die drei Formen an Beispielen: `import "geometry/point.ipp";` (ganzes Modul), `import "geometry/line.ipp" as ln;`
   (ganzes Modul mit eigenem Präfix), `import Cube from "geometry/3D.ipp";` (eine Deklaration, ohne Präfix). In
@@ -998,11 +1005,12 @@ Sprachfrage, kommt nicht in die Spec)
 
 ---
 
-## G – Nachfragen aus der Freigabe von Entwurf 4.1
+## G – Nachfragen aus der Freigabe von Entwurf 4.1 und zu F53
 
 Die Fragen F62–F66 sind am 02.11.2026 bei der Freigabe der Vorschläge aus Entwurf 4.1 entstanden, aus der Antwort
 des Besitzers zur Zeile *Automatisch sichtbar* (heute *Import der Standardbibliothek*): „std.lang muss auch ein import sein.“ Die Zeile schlug vor, dass
-das Modul `std.lang` in jedem Modul ohne `import` sichtbar ist. F62–F65 kommen aus dieser Antwort, F66 aus der Prüfung der Antworten zu F62–F65. Alle sind am selben Tag beantwortet.
+das Modul `std.lang` in jedem Modul ohne `import` sichtbar ist. F62–F65 kommen aus dieser Antwort, F66 aus der Prüfung der Antworten zu F62–F65. F67 entstand am selben Tag aus einer Klarstellung des Besitzers
+zu F53, Teil 3 und F54, Teil 2, F68 aus der Prüfung der Antwort zu F67. Alle sind am selben Tag beantwortet.
 **Diese Antworten ändern die Antworten zu F19, F29 und F31.** Wo eine Antwort hier einer früheren widerspricht,
 gilt die Antwort hier.
 
@@ -1070,3 +1078,33 @@ Deklaration). Alle anderen Importe baut M7, auch `export import X from <std/…>
 **Antwort (02.11.2026):** A.
 **Bedeutung:** Beispiel: Nach `import print from <std/io.ipp>;` ist `fn print(i32 x) { … }` auf oberster Ebene ein
 Fehler. Die Methode `fn print() { … }` in einer Klasse und der Parameter in `fn f(str print) { … }` sind gültig.
+
+**F67 – Welche Deklarationen man einzeln importieren darf.** (ergänzt F53 Teil 3 und F54 Teil 2; Spec 12.2 und 12.3; Entwurf 4, Zeile *Module*)
+Entstanden aus der Klarstellung des Besitzers vom 02.11.2026: „import Cube from "geometry/3D.ipp" soll nur gehen, wenn
+Cube auch exportiert wird.“ Spec 12.2 kennt drei Stufen: ohne Wort nur das eigene Modul, `protected` alle Module
+desselben Pakets, `export` jedes Modul.
+- A: Man darf eine Deklaration einzeln importieren, wenn sie nach Spec 12.2 im importierenden Modul sichtbar ist:
+  mit `export` immer, mit `protected` nur aus einem Modul desselben Pakets. Sonst ist der Import ein Fehler auf der
+  Zeile des Imports. **(Empfehlung)**
+- B: nur mit `export`, auch im selben Paket.
+
+**Antwort (02.11.2026):** A.
+**Bedeutung:** In `geometry/3D.ipp` stehen `export class Cube`, `protected class Prism` und `class Helper`. In
+`geometry/scene.ipp` (dasselbe Paket `geometry`) sind `import Cube from "geometry/3D.ipp";` und
+`import Prism from "geometry/3D.ipp";` gültig, `import Helper from "geometry/3D.ipp";` ist ein Fehler auf dieser
+Zeile. In `main.ipp` (anderes Paket) ist `import Prism from "geometry/3D.ipp";` ein Fehler auf dieser Zeile.
+
+**F68 – Weitergegebene Deklarationen und F67.** (ergänzt F53 und F67; Entwurf 4, Zeile *Module*; entstanden bei der
+Prüfung der Antwort zu F67)
+- Teil 1 – `facade.ipp` enthält `export import Cube from "geometry/3D.ipp";`. Darf `main.ipp` `Cube` einzeln aus
+  `facade.ipp` importieren?
+  - A: Ja. Eine weitergegebene Deklaration zählt in `facade.ipp` wie eine eigene Deklaration mit `export`:
+    `import Cube from "facade.ipp";` ist gültig. **(Empfehlung)**
+  - B: Nein. Über `facade.ipp` erreicht man `Cube` nur als `facade.Cube` (F53).
+- Teil 2 – Darf ein Modul eine `protected` Deklaration weitergeben? Beispiel: In `geometry/facade.ipp` steht
+  `export import Prism from "geometry/3D.ipp";`, und in `geometry/3D.ipp` steht `protected class Prism`.
+  - A: Nein, das ist ein Fehler auf der Zeile von `export import`. Weitergeben kann man eine einzelne Deklaration
+    nur, wenn sie `export` trägt. **(Empfehlung)**
+  - B: Ja. `Prism` bleibt auch über `facade.ipp` nur im Paket `geometry` sichtbar.
+
+**Antwort (02.11.2026):** Teil 1: A. Teil 2: A.

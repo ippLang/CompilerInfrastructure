@@ -1,4 +1,4 @@
-// Operators only work on the types the spec allows (spec 4).
+// Operators only work on the types the spec allows (spec 4.1, 4.3).
 // stage: M12
 fn unaryMinusOnUnsigned() {
   u32 y = 1;
@@ -46,4 +46,9 @@ fn logicalOnNumbers(i32 a) {
 fn compareDifferentTypes(i32 a, str s) {
 // expect-error
   bool b = a == s;
+}
+
+fn orderOnlyForNumbers(str s, str t) {
+// expect-error
+  bool before = s < t;
 }

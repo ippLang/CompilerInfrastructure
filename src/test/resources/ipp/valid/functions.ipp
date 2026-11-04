@@ -1,4 +1,4 @@
-// Feature: functions (spec 5.2)
+// Feature: functions (spec 4.1, 4.2, 5.2)
 // stage: M5
 
 fn sayHello() {
@@ -34,7 +34,7 @@ fn i64 factorial(i32 n) {
   if (n <= 1) {
     return 1;
   }
-  return (i64) n * factorial(n - 1);
+  return cast<i64>(n) * factorial(n - 1);
 }
 
 fn calls() {

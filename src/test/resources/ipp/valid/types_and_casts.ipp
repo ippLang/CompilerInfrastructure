@@ -1,4 +1,4 @@
-// Feature: data types and type rules (spec 3, 4)
+// Feature: data types, casts, literals and type rules (spec 3, 4.1, 4.2, 4.3)
 // stage: M12
 
 fn types() {
@@ -18,8 +18,8 @@ fn types() {
   str n = "n";
 }
 
-// The minimum of a signed type: "-" is an operator, but the range check
-// uses the value of the whole "-literal" – as in C.
+// The smallest value of a signed type: "-" is an operator, but "-" directly
+// before an integer literal counts with it as one literal (spec 4.2).
 fn minimumValues() {
   i8 minI8 = -128;
   i16 minI16 = -32_768;
@@ -28,13 +28,20 @@ fn minimumValues() {
   i32 spaced = - 5;                    // a space after the minus changes nothing
 }
 
+// The casts from chr depend on the open question F85, part 1.
 fn casts(i32 c, u32 g, f64 j, chr k) {
-  i64 widened = (i64) c;
-  f64 converted = (f64) c;
-  i32 truncated = (i32) j;
-  u8 fromChr = (u8) k;
-  i32 nextCode = (i32) k + 1;          // the cast binds stronger than +
-  bool compared = (i64) c < (i64) g;   // signed and unsigned only after a cast
+  i64 widened = cast<i64>(c);
+  f64 converted = cast<f64>(c);
+  i32 fromFloat = cast<i32>(j);
+  u8 fromChr = cast<u8>(k);
+  i32 nextCode = cast<i32>(k) + 1;     // 1 gets the type i32 from the other operand
+  bool compared = cast<i64>(c) < cast<i64>(g);   // signed and unsigned only after a cast
+}
+
+fn literalsAndChr(chr letter) {
+  u8 code = 'a';                       // a character literal gets the type u8
+  bool isA = letter == 'a';            // chr values may be compared with ==
+  bool isNotB = letter != 'b';
 }
 
 fn overflowWrapsAround() {

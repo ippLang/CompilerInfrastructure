@@ -1,4 +1,4 @@
-// Feature: expressions and operator precedence (spec 7)
+// Feature: expressions and operator precedence (spec 4.1, 4.3, 7)
 // stage: M5
 
 fn arithmetic(i32 a, i32 b) {
@@ -7,7 +7,7 @@ fn arithmetic(i32 a, i32 b) {
   i32 r3 = a - b - 1;             // (a - b) - 1
   i32 r4 = -a + 10 % 3;
   i32 r5 = a / b * 2;
-  f64 r6 = (f64) a / 2.0;
+  f64 r6 = cast<f64>(a) / 2.0;
 }
 
 fn comparisons(i32 a, i32 b) {

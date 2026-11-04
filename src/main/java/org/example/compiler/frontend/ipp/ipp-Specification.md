@@ -152,7 +152,9 @@ to an owned array (section 8).
 | string literal, regular string literal, text block | 2.7     |
 | escape sequence                                    | 2.8     |
 | directive name                                     | 2.10    |
-| signed integer, unsigned integer, floating point   | 3       |
+| integer type, signed integer type, unsigned integer type, floating-point type | 3 |
+| implicit conversion, cast                          | 4.1     |
+| branch (of the conditional operator)               | 4.4     |
 | label                                              | 6.1     |
 | pointer                                            | 9       |
 | field, method, constructor                         | 10.1    |
@@ -744,40 +746,290 @@ A directive name is one token. These are the directive names:
 
 ## 3. Data Types
 
-| Type                   | Meaning                          | Size         |
-|------------------------|----------------------------------|--------------|
-| `i8` `i16` `i32` `i64` | signed integer                   | 1/2/4/8 byte |
-| `u8` `u16` `u32` `u64` | unsigned integer                 | 1/2/4/8 byte |
-| `f32` `f64`            | floating point (IEEE 754)        | 4/8 byte     |
-| `chr`                  | one UTF-16 code unit             | 2 byte       |
-| `bool`                 | `true` / `false`                 | 1 byte       |
-| `str`                  | UTF-16 text, immutable           | –            |
-| `T[]`                  | fixed-length array (section 8)   | –            |
-| `@T`                   | pointer to `T` (section 9)       | –            |
-| `@fn R (P…)`           | function pointer (section 13)    | –            |
-| class name             | object of a class (section 10)   | –            |
+| Type                      | Meaning                                                                             | Size             |
+|---------------------------|-------------------------------------------------------------------------------------|------------------|
+| `i8`, `i16`, `i32`, `i64` | signed integer types                                                                | 1, 2, 4, 8 bytes |
+| `u8`, `u16`, `u32`, `u64` | unsigned integer types                                                              | 1, 2, 4, 8 bytes |
+| `f32`, `f64`              | floating-point types (IEEE 754)                                                     | 4, 8 bytes       |
+| `chr`                     | one UTF-16 code unit                                                                | 2 bytes          |
+| `bool`                    | `true` or `false`                                                                   | 1 byte           |
+| `str`                     | UTF-16 text, immutable                                                              | –                |
+| `T[]`                     | fixed-length array (section 8)                                                      | –                |
+| `@T`                      | pointer to `T` (section 9)                                                          | –                |
+| `@fn R (P…)`              | function pointer (section 13)                                                       | –                |
+| class name                | object reference to an object of the class (section 10)                             | –                |
+| interface name            | object reference to an object whose class implements the interface (section 10.5)   | –                |
+
+In the table, `T` is a placeholder for a type, `R` for the return type and `P…` for the parameter types of a
+function pointer. A row with two or four types gives their sizes in the order of the types.
+
+- **Integer types.** `i8`, `i16`, `i32` and `i64` are the **signed integer types**; `u8`, `u16`, `u32` and `u64`
+  are the **unsigned integer types**. Together they are the **integer types**. An integer type holds exactly the
+  whole numbers of its range:
+
+  | Type  | Range (both ends included)                         |
+  |-------|----------------------------------------------------|
+  | `i8`  | −128 to 127                                        |
+  | `i16` | −32768 to 32767                                    |
+  | `i32` | −2147483648 to 2147483647                          |
+  | `i64` | −9223372036854775808 to 9223372036854775807        |
+  | `u8`  | 0 to 255                                           |
+  | `u16` | 0 to 65535                                         |
+  | `u32` | 0 to 4294967295                                    |
+  | `u64` | 0 to 18446744073709551615                          |
+
+  With N as the number of bits of the type (8 times its size in bytes), a signed integer type holds −2^(N−1) to
+  2^(N−1) − 1 and an unsigned integer type 0 to 2^N − 1, both ends included.
+- **Floating-point types.** `f32` and `f64` are the **floating-point types**. `f32` is the format binary32 and
+  `f64` the format binary64 of IEEE 754.
+- `chr` is neither an integer type nor a floating-point type. The value of a `chr` is the number of its UTF-16
+  code unit, from 0 to 65535 (both included).
+- `bool` has exactly the two values `true` and `false`. It is neither an integer type nor a floating-point type.
+
+```
+i8 a = -128;                          // the smallest value of i8
+u64 b = 18_446_744_073_709_551_615;   // the largest value of u64
+f32 c = 1.5f;
+chr d = 'A';                          // the code unit with the number 65
+bool e = true;
+
+u8 f = 256;                           // error: 256 lies outside the range of u8 (section 4.2)
+i16 g = 32_768;                       // error: 32768 lies outside the range of i16 (section 4.2)
+```
 
 ## 4. Type Rules
 
 ### 4.1 Conversions
-- **No implicit conversions.** Both sides of `+`, `==`, `=` etc. have the same type.
-  Conversion by cast: `(i64) x`.
-- The only exception: an object of a class can be used where one of its superclasses or
-  interfaces is expected (upcast, section 10.3).
-- **Never mix signed and unsigned:** `i32 + u32` is an error.
+
+i++ has no **implicit conversions**: a value never gets another type by itself. Only a cast converts a value
+into a value of another type. Where this section requires the same type, the exceptions listed under
+*Exceptions* below are the only cases in which a value may stand whose type differs.
+
+**Casts.** A **cast** is written `cast<T>(x)`, where `T` is a placeholder for a type and `x` for an expression.
+
+- After the keyword `cast` (section 2.3) follow `<`, exactly one type, `>`, `(`, exactly one expression and `)`.
+  Any other form after `cast` is an error.
+- The result of `cast<T>(x)` has the type `T`.
+- A cast is allowed when `x` has an integer type or a floating-point type and `T` is another integer type or
+  floating-point type. When `T` can hold the value of `x` exactly, the result is that value.
+- The form `(T) x` does not exist. In an expression, `(` and `)` always enclose an expression: `(a) - b` is the
+  subtraction of `b` from `a`, where `a` and `b` are placeholders for names of variables. `(i64) a` is an error,
+  because `i64` is a keyword and not an expression.
+
+Which other casts are allowed, and which value the result of a cast has when `T` cannot hold the value of `x`
+exactly (for example a cast from `i32` to `u8` of the value 300, or from `f64` to `i32` of the value 2.5), is not
+fixed yet.
+
+**Places with an expected type.** In each place of this table, the value must have the expected type; otherwise
+it is an error, except in the cases under *Exceptions*. `x` and `y` are placeholders for expressions.
+
+| Place                                                                           | Value              | Expected type                    |
+|---------------------------------------------------------------------------------|--------------------|----------------------------------|
+| declaration of a variable, constant or field with a starting value              | the starting value | the declared type                |
+| element of `{…}` (section 8)                                                    | the element        | the element type of the array    |
+| `x = y`                                                                         | `y`                | the type of `x`                  |
+| `x += y`, `x -= y`, `x *= y`, `x /= y`, `x &= y`, `x \|= y`, `x ^= y`           | `y`                | the type of `x`                  |
+| argument of a call for a parameter that is not a reference parameter (13.1)     | the argument       | the type of the parameter        |
+| `return y;`                                                                     | `y`                | the return type of the function  |
+
+**Operands of the same type.** The two operands `x` and `y` of each operator in this table must have the same
+type; otherwise it is an error, except in the cases under *Exceptions*.
+
+| Operators                                                       |
+|-----------------------------------------------------------------|
+| `x + y`, `x - y`, `x * y`, `x / y`, `x % y`                     |
+| `x == y`, `x != y`, `x < y`, `x <= y`, `x > y`, `x >= y`        |
+| `x && y`, `x \|\| y`                                            |
+| `x & y`, `x \| y`, `x ^ y`                                      |
+
+**Exceptions.** A value whose type differs from the expected type, or an operand whose type differs from the type
+of the other operand, is allowed only in these cases:
+
+1. **Literals:** an integer literal or a character literal gets the type of its place as section 4.2 says.
+2. **`null`:** `null` may stand in a place of the first table whose expected type is a pointer type, a function
+   pointer type or a type whose values are object references (section 0.2: a class, an interface, `str` or an
+   array type written without a length). `null` may also be one operand of `==` or `!=` when the other operand
+   has such a type.
+3. **Upcast** (section 10.3): in a place of the first table, a value whose type is a class may stand where the
+   expected type is one of its superclasses or one of its interfaces.
+4. **Pointer arithmetic** (section 9.2): `p + n`, `p - n`, `p += n` and `p -= n` with a pointer `p` and an
+   operand `n` of any integer type, where `p` and `n` are placeholders for expressions.
+
+Whether the two operands of `==` and `!=` may have two different class types or interface types, for example
+the type of a class and the type of its superclass, is not fixed yet.
+
+**Clarification:** Signed and unsigned integer types are never mixed: `i32 + u32` is an error, because `i32` and
+`u32` are two different types. The same holds for `i64` and `u8`, although every value of `u8` lies in the range
+of `i64`. A cast makes the types the same: `cast<i64>(x) + cast<i64>(y)`, where `x` and `y` are placeholders for
+an expression of type `i32` and one of type `u32`.
+
+**Clarification:** The upcast of exception 3 applies only to the places of the first table. It does not make the
+two operands of an operator in the second table the same type.
+
+```
+i32 a = 5;
+i64 b = cast<i64>(a);          // the value 5 as an i64
+f64 c = cast<f64>(a);          // the value 5.0
+i32 d = (a) - 1;               // ( and ) enclose the expression a: a subtraction
+i64 e = b + cast<i64>(a);      // both operands have the type i64
+@i32 p = null;                 // null where a pointer type is expected
+Shape s = new Circle();        // upcast: a Circle where a Shape is expected (section 10.3)
+u32 u = 7;
+
+i64 f = a;                     // error: the starting value has the type i32, not i64
+f64 g = a;                     // error: i32 is not f64
+i64 h = b + a;                 // error: i64 and i32 are different types
+bool k = a < u;                // error: i32 and u32 are different types
+i64 m = (i64) a;               // error: the form (T) x does not exist
+i64 n = cast<i64> a;           // error: the expression of a cast stands between ( and )
+```
+
+In this example, `Shape` and `Circle` are placeholders for a class and a subclass of it.
 
 ### 4.2 Literals
-- An integer or `chr` literal may be used for any integer type its value fits into
-  (`u8 b = 'a';` is allowed, `u8 b = 300;` is an error).
-- Without context: integer = `i32`, floating point = `f64`.
-- As in C, the range check of `-literal` uses the value of the whole expression:
-  `i8 a = -128;` is allowed, `i8 c = -129;` and `u32 d = -1;` are errors.
+
+- An integer literal (2.4) or a character literal (2.6) gets the integer type `T` of its place when it stands
+  - as the value in a place of the first table of section 4.1 whose expected type `T` is an integer type
+    (`u8 b = 200;`, `return 0;` in a function with the return type `i64`), or
+  - as one operand of an operator of the second table of section 4.1 whose other operand is not a literal and has
+    the integer type `T` (`x + 1`, where `x` is a placeholder for an expression of type `i64`).
+
+  Its value must lie in the range of `T` (section 3); otherwise it is an error.
+- When unary `-` stands directly before an integer literal, the two count together as one integer literal with
+  the negative value, for the rules of this section. Whitespace and comments between `-` and the literal change nothing
+  (section 2.1). `i8 a = -128;` is allowed; `i8 c = -129;` and `u32 d = -1;` are errors.
+- An integer literal that gets no type by the first item has the type `i32`; its value must lie in the range of
+  `i32`; otherwise it is an error. A character literal that gets no type by the first item has the type `chr`.
+- An integer literal never has a floating-point type or the type `chr`. A floating-point literal always has the
+  type that section 2.5 gives it (`f64`, or `f32` with the suffix `f`).
+
+**Clarification:** There are still no negative literals (section 2.4). In `-128`, `-` is the unary operator and
+`128` the literal; the second item only says that the range check uses the value −128.
+
+Not fixed yet is which type an integer literal or a character literal has, and how its range is checked, when it
+is an operand of an operator whose other operand is also a literal (`i64 x = 1 + 2;`, `u8 y = 200 + 100;`), when
+it stands between `(` and `)` (`i8 z = -(128);`), when it is the expression `x` of a cast `cast<T>(x)` (4.1), and
+when it is a branch of the conditional operator in a case that section 4.4 lists as not fixed yet.
+
+```
+u8 a = 200;                    // the literal 200 gets the type u8
+u8 b = 'a';                    // the character literal 'a' (value 97) gets the type u8
+i8 c = -128;                   // - and 128 count as one literal with the value -128
+i64 d = 5_000_000_000;
+i64 e = d + 1;                 // 1 gets the type i64 from the other operand
+f32 f = 2.5f;
+
+u8 g = 300;                    // error: 300 lies outside the range of u8
+i8 h = -129;                   // error: -129 lies outside the range of i8
+u32 k = -1;                    // error: -1 lies outside the range of u32
+i32 m = 2_147_483_648;         // error: 2147483648 lies outside the range of i32
+chr n = 65;                    // error: an integer literal never has the type chr
+f64 p = 1;                     // error: an integer literal never has a floating-point type
+f32 q = 2.5;                   // error: 2.5 has the type f64 (section 2.5)
+```
 
 ### 4.3 Other Rules
-- Unary `-` only for signed integers and floating-point numbers.
-- Overflow wraps around: `u8` 255 + 1 = 0, `i8` 127 + 1 = −128.
-- Conditions of `if`, `while`, `for` are `bool`. `&&`, `||`, `!` take and return `bool`.
-- `%` only for integers. `chr` and `bool` cannot be used in arithmetic, only compared.
+
+- **Arithmetic.** The operands of `+`, `-`, `*`, `/` and of unary `-` must have an integer type or a
+  floating-point type; otherwise it is an error. The only exception is the pointer arithmetic of section 9.2. The
+  operands of `%` must have an integer type; otherwise it is an error. `chr`, `bool` and `str` therefore cannot be
+  used in arithmetic.
+- **Unary `-`.** Its operand must have a signed integer type or a floating-point type; otherwise it is an error:
+  `-y` with `y` of type `u32` is an error.
+- **Overflow of integer types.** The following operations on an integer type wrap around:
+  - the binary operators `+`, `-` and `*`, also in `+=`, `-=` and `*=`,
+  - unary `-`,
+  - `++` and `--`.
+
+  When the mathematical result of such an operation lies outside the range of the type, the result is the value
+  in the range of the type that differs from the mathematical result by a multiple of 2^N, where N is the number
+  of bits of the type (section 3). Examples: `u8` 255 + 1 is 0; `i8` 127 + 1 is −128; unary `-` on the `i8` value
+  −128 is −128.
+- **Division of integer types.** For `/` and `%` on an integer type:
+  - `/` and `%` with the divisor 0 are undefined behaviour;
+  - on a signed integer type, the smallest value of the type divided by −1 (`/`) and the smallest value of the
+    type `%` −1 are undefined behaviour; for `i32` the smallest value is −2147483648.
+
+  Which result `/` and `%` give when the division does not come out even (for example 7 / 2, −7 / 2 and −7 % 2)
+  is not fixed yet.
+- **Division of floating-point types.** `/` on `f32` and on `f64` is the division of IEEE 754 in the format of
+  the type (section 3), rounded with roundTiesToEven. A division by zero on these types is neither an error nor
+  undefined behaviour nor a runtime error. As IEEE 754 defines, a non-zero number divided by zero gives an
+  infinity, and 0 divided by 0 gives NaN: `1.0 / 0.0` is +∞ and `0.0 / 0.0` is NaN.
+
+  Which results the other operations on `f32` and `f64` give (`+`, `-`, `*`, unary `-` and the comparisons) is
+  not fixed yet.
+- **`bool`.** The condition of `if` and `while` and the condition of a `for` head (when it is not empty) must have
+  the type `bool`; otherwise it is an error. The operands of `&&`, `||` and `!` must have the type `bool`;
+  otherwise it is an error. The result of `&&`, `||` and `!` has the type `bool`.
+- **Comparisons.** The result of each comparison operator (the operators in the second row of the second table
+  of section 4.1) has the type `bool`. Two values of type
+  `chr` and two values of type `bool` may be compared with `==` and `!=`. The operands of `<`, `<=`, `>` and `>=`
+  must have an integer type, a floating-point type, a pointer type (section 9.2), the type `chr` or the type
+  `bool`; otherwise it is an error. Whether `<`, `<=`, `>` and `>=` may compare two values of type `chr` or two
+  values of type `bool` is not fixed yet.
+
+```
+u8 v = 255;
+v++;                           // v is now 0
+i8 w = 127;
+w++;                           // w is now -128
+f64 inf = 1.0 / 0.0;           // +∞, no error
+chr letter = 'a';
+bool same = letter == 'b';     // false: chr values may be compared with ==
+i32 zero = 0;
+i32 q = 7 / zero;              // undefined behaviour
+i32 min = -2_147_483_648;
+i32 r = min / -1;              // undefined behaviour
+
+u32 y = 1;
+u32 z = -y;                    // error: unary - on an unsigned integer type
+f64 s = 5.0 % 2.0;             // error: % only for integer types
+chr c = 'a';
+chr d = c + c;                 // error: chr cannot be used in arithmetic
+bool t = true + false;         // error: bool cannot be used in arithmetic
+bool u = zero && true;         // error: && needs operands of type bool
+if (zero) { }                  // error: the condition has the type i32, not bool
+```
+
+### 4.4 Types of the Conditional Operator
+
+In `c ? a : b`, `c`, `a` and `b` are placeholders for expressions; `a` and `b` are the two **branches**. Section 7
+describes how the conditional operator is evaluated.
+
+- `c` must have the type `bool`; otherwise it is an error.
+- When `a` and `b` have the same type, `c ? a : b` has this type.
+- When one branch is `null` and the other branch has a type whose values are object references (section 0.2: a
+  class, an interface, `str` or an array type written without a length), `c ? a : b` has the type of the other
+  branch.
+- In the following cases, the type of `c ? a : b`, and whether it is an error, is not fixed yet:
+  - one branch has the type of a class, and the other branch the type of one of its superclasses or of one of
+    its interfaces;
+  - the two branches have two other different types, each of which is the type of a class or of an interface
+    (for example two classes of which neither is a superclass of the other);
+  - one branch is an integer literal or a character literal, and the other branch is such a literal as well or
+    has an integer type (for example `c ? 1 : x`, where `x` is a placeholder for an expression of type `i64`);
+  - one branch is `null`, and the other branch has a pointer type or a function pointer type;
+  - both branches are `null`.
+- In every other case in which `a` and `b` have different types, it is an error. Examples: one branch of type
+  `i32` and one of type `i64`; `null` and a branch of type `i32`.
+
+Like every other value, `c ? a : b` must have the expected type of its place (section 4.1): with `a` and `b` of
+type `i32`, `i64 x = c ? a : b;` is an error, because `c ? a : b` has the type `i32`.
+
+```
+fn pick(bool ok, i32 a, i32 b, i64 big, u32 u, str s) {
+  i32 m = ok ? a : b;          // both branches have the type i32
+  str t = ok ? s : null;       // null and a str: the type is str
+  i64 n = ok ? big : big;
+
+  i32 p = a ? a : b;           // error: the condition has the type i32, not bool
+  i64 q = ok ? a : big;        // error: i32 and i64 are different types
+  i32 r = ok ? a : u;          // error: i32 and u32 are different types
+  i32 v = ok ? a : null;       // error: null and i32
+  i64 w = ok ? a : b;          // error: the expression has the type i32, not i64
+}
+```
 
 ## 5. Declarations
 

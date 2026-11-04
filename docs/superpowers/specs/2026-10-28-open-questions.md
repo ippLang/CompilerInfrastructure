@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 04.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74 und F84 sind beantwortet** (28.10. bis 04.11.2026). F72, F74 und F84 sind offen.
+Stand: 04.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84 und F85 bis F92 sind beantwortet** (28.10. bis 04.11.2026). F72, F74, F84 und F85 bis F92 sind offen.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -22,7 +22,7 @@ Stand: 04.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74 un
 > Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
 > Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei
 > der Prüfung der Antworten (Gruppe F), F62–F66 bei der Freigabe der Vorschläge aus Entwurf 4.1 und F67 und F68 aus einer
-> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat, und F84 bei der Prüfung dieser Änderungen (Gruppe L). F49–F55 stehen am Ende ihrer Gruppe.
+> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat, F84 bei der Prüfung dieser Änderungen (Gruppe L) und F85 bis F92 beim Schreiben von Spec 3 und 4 in Aufgabe M0.5 (Gruppe M). F49–F55 stehen am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
 > ein Platzhalter für den Tag der Antwort). Ein Buchstabe nennt die gewählte Option. Weicht der Besitzer von den
@@ -1465,3 +1465,185 @@ Beispiel für Leerraum ist. Beispiel: eine Zeile aus einem Tab, gefolgt von `#if
   steht, und zu F82 Teil 2; Einrückung mit Tabs ist verbreitet)**
 - B: Vor dem Namen einer Direktive dürfen nur Leerzeichen (U+0020) und Kommentare stehen. Ein Tab davor ist ein
   Fehler.
+
+---
+
+## M – Nachfragen beim Schreiben von Spec 3 und 4
+
+**Klarstellung:** Der Buchstabe M benennt hier nur die Gruppe. Er hat nichts mit den Etappen M0 bis M12 des Entwurfs
+(Abschnitt 5) zu tun. F85 bis F92 sind in Aufgabe M0.5 entstanden, als die Antworten F5 B, F48 C und F83 Teil 2 A
+in Spec 3 und 4 geschrieben wurden. Spec 4 enthält zu jeder dieser Fragen einen Satz "… is not fixed yet", aber
+keine Entscheidung.
+
+**F85 – Was `cast<T>(x)` umwandelt.** (Spec 4.1; F48 C; entstanden in Aufgabe M0.5) F48 C legt nur die Schreibweise
+fest. Die alte Spec 4.1 sagte nur "Conversion by cast: `(i64) x`", direkt nach der Regel, dass beide Seiten eines
+Operators denselben Typ haben. Spec 4.1 sagt deshalb jetzt nur: Ein Cast ist erlaubt, wenn `x` einen Ganzzahl- oder
+Gleitkommatyp hat und `T` ein **anderer** Ganzzahl- oder Gleitkommatyp ist; kann `T` den Wert von `x` genau
+darstellen, ist das Ergebnis dieser Wert. Das gilt in allen Optionen unten. `x` ist in den Beispielen eine
+Variable, kein Literal (Literale im Cast: F88 Teil 2).
+- Teil 1 – Welche Casts sind außerdem erlaubt?
+  - A: ein Cast in denselben Typ (`cast<i32>(x)` mit `i32 x`, ohne Wirkung) und Casts zwischen `chr` und jedem
+    Ganzzahltyp, in beide Richtungen. Der Wert eines `chr` ist dabei die Nummer seiner UTF-16-Einheit (Spec 3);
+    passt sie nicht in den Zieltyp bzw. ein Ganzzahlwert nicht in `chr` (0 bis 65535, beide eingeschlossen), gilt
+    Teil 2. Nicht erlaubt sind Casts von und nach `bool`, zwischen `chr` und den Gleitkommatypen, von und nach
+    `str`, Arrays und Zeigern. Casts zwischen Klassen regelt Spec 10.7 (Downcast), `cast<@fn …>(&f)` regelt F11 A
+    (`f` ist ein Platzhalter für den Namen einer Funktion). **(Empfehlung; deckt die vorhandenen Tests ab:
+    `valid/types_and_casts.ipp` benutzt `cast<u8>(k)` und `cast<i32>(k)` mit `chr k`)**
+  - B: wie A, zusätzlich zwischen `bool` und jedem Ganzzahltyp: `true` wird 1, `false` wird 0; eine Ganzzahl
+    ungleich 0 wird `true`, 0 wird `false`.
+  - C: wie A, aber ein Cast in denselben Typ ist ein Fehler. Achtung: F11 A benutzt `cast<@fn …>(&square)`, um
+    eine Überladung zu wählen; bei C bräuchte dieser Fall eine Ausnahme.
+- Teil 2 – Ganzzahl in Ganzzahl, wenn der Zieltyp den Wert nicht darstellen kann (`i32 x = 300;` und
+  `cast<u8>(x)`; `i32 y = 200;` und `cast<i8>(y)`; `i32 z = -1;` und `cast<u32>(z)`):
+  - A: Umlauf wie bei einem Überlauf (Spec 4.3): Das Ergebnis ist der Wert im Bereich des Zieltyps, der sich vom
+    Ausgangswert um ein Vielfaches von 2^N unterscheidet (N ist die Bitzahl des Zieltyps). `cast<u8>(x)` ist 44,
+    `cast<i8>(y)` ist −56, `cast<u32>(z)` ist 4294967295. **(Empfehlung; wie C, C++ und Java, kein zusätzlicher
+    Befehl)**
+  - B: undefiniertes Verhalten.
+  - C: Laufzeitfehler (Exit-Code 70). Das wäre ein neuer Fall in der Liste von Spec 0.2, *runtime error*.
+- Teil 3 – Ganzzahl in Gleitkomma und `f64` in `f32`, wenn der Zieltyp den Wert nicht genau darstellen kann
+  (`i32 a = 16_777_217;` und `cast<f32>(a)`; `f64 b = 0.1;` und `cast<f32>(b)`; `f64 c = 1e300;` und
+  `cast<f32>(c)`):
+  - A: wie bei Literalen (Spec 2.5) mit roundTiesToEven auf den Zieltyp gerundet; ein Wert, der dabei zu unendlich
+    wird, ergibt +∞ bzw. −∞ (anders als beim Literal kein Fehler). `cast<f32>(a)` ist 16777216, `cast<f32>(c)` ist
+    +∞. NaN bleibt NaN. **(Empfehlung; so rechnet IEEE 754, und so rechnen die Befehle `cvtsi2ss` und `cvtsd2ss`
+    auf x86-64)**
+  - B: zur Null hin gerundet; zu große Werte ergeben den größten endlichen Wert des Zieltyps.
+- Teil 4 – Gleitkomma in Ganzzahl, Nachkommastellen (`f64 d = 2.7;` und `cast<i32>(d)`; `f64 e = -2.7;` und
+  `cast<i32>(e)`):
+  - A: abgeschnitten (zur Null hin): `cast<i32>(d)` ist 2, `cast<i32>(e)` ist −2. **(Empfehlung; wie C, C++ und
+    Java, Befehl `cvttsd2si`)**
+  - B: zur nächsten Ganzzahl gerundet, bei genau .5 zur geraden: 3 und −3.
+- Teil 5 – Gleitkomma in Ganzzahl, wenn der Wert nach Teil 4 außerhalb des Bereichs des Zieltyps liegt, oder +∞,
+  −∞ oder NaN ist (`f64 g = 1e10;` und `cast<i32>(g)`; `f64 h = 0.0 / 0.0;` und `cast<i32>(h)`):
+  - A: gesättigt wie in Java: zu große Werte und +∞ ergeben den größten Wert des Zieltyps, zu kleine Werte und −∞
+    den kleinsten, NaN ergibt 0. `cast<i32>(g)` ist 2147483647. **(Empfehlung; alles festgelegt, kostet auf
+    x86-64 einige Befehle mehr als ein einzelnes `cvttsd2si`)**
+  - B: undefiniertes Verhalten (wie C und C++).
+  - C: Laufzeitfehler (Exit-Code 70). Das wäre ein neuer Fall in der Liste von Spec 0.2, *runtime error*.
+
+**F86 – Ergebnis der Ganzzahl-Division und der Gleitkomma-Rechnung.** (Spec 3, 4.3; F5; entstanden in Aufgabe M0.5)
+F5 B legt für Ganzzahlen nur die Division durch 0 und Minimum / −1 fest; F5 und Entwurf 4.1, Zeile *Division*,
+legen IEEE 754 nur für die Gleitkomma-Division fest. Spec 3 nennt `f32` und `f64` die Formate binary32 und
+binary64 von IEEE 754, sagt aber nicht, wie die übrigen Rechenarten rechnen.
+- Teil 1 – Welches Ergebnis haben `/` und `%` auf Ganzzahltypen, wenn die Division nicht aufgeht (`7 / 2`, `-7 / 2`,
+  `-7 % 2`, `7 % -2`)?
+  - A: `/` rundet zur Null hin, `%` hat das Vorzeichen des linken Operanden, und `(a / b) * b + a % b` ist `a`
+    (`a` und `b` sind Platzhalter): `7 / 2` ist 3, `-7 / 2` ist −3, `-7 % 2` ist −1, `7 % -2` ist 1.
+    **(Empfehlung; wie C99, C++ und Java, so rechnet `idiv` auf x86-64)**
+  - B: `/` rundet ab, `%` hat das Vorzeichen des rechten Operanden (wie Python): `7 / 2` ist 3, `-7 / 2` ist −4,
+    `-7 % 2` ist 1, `7 % -2` ist −1.
+- Teil 2 – Welches Ergebnis haben `+`, `-`, `*`, unäres `-` und die Vergleiche auf `f32` und `f64`?
+  - A: IEEE 754 wie bei `/` (Spec 4.3): Jede Operation ist die Operation von IEEE 754 im Format ihres Typs, für
+    sich mit roundTiesToEven gerundet, ohne Traps. Der Compiler fasst `a * b + c` nicht zu einer Operation mit nur
+    einer Rundung zusammen und rechnet `f32` nicht genauer als `f32`. Ein zu großes Ergebnis ist +∞ bzw. −∞ (kein
+    Umlauf wie bei Ganzzahlen). Unäres `-` dreht nur das Vorzeichen (`-0.0` ist die negative Null). Vergleiche nach
+    IEEE 754: NaN ist zu keinem Wert gleich, auch nicht zu sich selbst (mit `f64 n = 0.0 / 0.0;` ist `n == n`
+    `false` und `n != n` `true`; `<`, `<=`, `>`, `>=` mit NaN ergeben `false`), und `0.0 == -0.0` ist `true`.
+    **(Empfehlung; Ergebnisse hängen nicht von Optimierung oder Rechner ab)**
+  - B: wie A, aber der Compiler darf `a * b + c` mit nur einer Rundung berechnen (FMA). Ergebnisse können dann je
+    nach `-O1` oder `-O2` in der letzten Stelle abweichen.
+
+**F87 – Vergleiche bei `chr`, `bool` und Klassen.** (Spec 4.1, 4.3; entstanden in Aufgabe M0.5) Die alte Spec 4.3
+sagte "`chr` and `bool` cannot be used in arithmetic, only compared", ohne zu sagen, welche Vergleiche gemeint
+sind. Die alte Spec 4.1 erlaubte den Upcast, "where one of its superclasses or interfaces is expected", und sagte
+nicht, ob das für einen Operanden von `==` gilt.
+- Teil 1 – Dürfen `<`, `<=`, `>`, `>=` zwei Werte vom Typ `chr` bzw. zwei Werte vom Typ `bool` vergleichen? (`==`
+  und `!=` dürfen es in allen Optionen, so steht es jetzt in Spec 4.3.)
+  - A: bei `chr` ja, nach der Nummer der UTF-16-Einheit (mit `chr a = 'a';` ist `a < 'b'` `true`); bei `bool`
+    nein, `t < f` ist ein Fehler (`t` und `f` sind Variablen vom Typ `bool`). **(Empfehlung)**
+  - B: bei beiden ja; bei `bool` gilt `false < true`.
+  - C: bei beiden nein.
+- Teil 2 – Dürfen die Operanden von `==` und `!=` verschiedene Klassen- oder Interface-Typen haben? Beispiele mit
+  `class Circle extends Shape implements Drawable`, `class Square extends Shape` und `Circle c`, `Shape s`,
+  `Drawable d`, `Square q`: `c == s` (Unterklasse und Oberklasse), `c == d` (Klasse und Interface, das sie
+  umsetzt), `c == q` (zwei Geschwister).
+  - A: erlaubt, wenn ein Operand per Upcast (Spec 4.1, 10.3) in den Typ des anderen passt: `c == s` und `c == d`
+    sind erlaubt, `c == q` ist ein Fehler (die beiden können nur als `null` gleich sein). Das passt zu Spec 10.7:
+    Ein `instanceof`, der nie wahr sein kann, ist ein Fehler. **(Empfehlung)**
+  - B: nur bei gleichem Typ; alle drei Beispiele sind Fehler. Man legt vorher eine Variable vom Typ der Oberklasse
+    an (`Shape t = c;`, dann `t == s`).
+
+**F88 – Typ eines Literals in einem zusammengesetzten Ausdruck.** (Spec 4.2; entstanden in Aufgabe M0.5) Die alte
+Spec 4.2 sagte "Without context: integer = `i32`", ohne zu sagen, was ein Kontext ist, und "the range check of
+`-literal` uses the value of the whole expression". Spec 4.2 legt jetzt nur fest: Ein Ganzzahl- oder
+Zeichen-Literal bekommt den Ganzzahltyp seiner Stelle (Startwert, rechte Seite von `=`, Argument, `return`, Element
+von `{…}`) oder den Ganzzahltyp des anderen Operanden, wenn dieser kein Literal ist; `-` direkt vor einem
+Ganzzahl-Literal zählt mit ihm als ein Literal mit negativem Wert; sonst hat es den Typ `i32` bzw. `chr`.
+- Teil 1 – Literale, deren anderer Operand auch ein Literal ist, und Literale in Klammern: `i64 x = 1 + 2;`,
+  `u8 y = 200 + 100;`, `i32 z = 2_000_000_000 + 2_000_000_000;`, `i8 v = -(128);`, `i64 w = (5);`. In allen
+  Optionen ist `i32 r = 1 + 2 * 3;` gültig mit dem Wert 7 (so steht es in `valid/expressions.ipp`).
+  - A: Ein Ausdruck, der nur aus Ganzzahl-Literalen, Klammern und den Operatoren `+`, `-`, `*`, `/`, `%` und unärem
+    `-` besteht, wird beim Kompilieren mit dem genauen Wert ohne Überlauf berechnet und zählt dann wie ein einziges
+    Literal mit diesem Wert (Spec 4.2): `i64 x = 1 + 2;`, `i8 v = -(128);` und `i64 w = (5);` sind gültig,
+    `u8 y = 200 + 100;` und `i32 z = 2_000_000_000 + 2_000_000_000;` sind Fehler (300 bzw. 4000000000 liegen
+    außerhalb des Bereichs). `/` und `%` rechnen dabei wie nach F86 Teil 1; eine Division durch 0 in einem solchen
+    Ausdruck ist ein Fehler. Das verallgemeinert die Regel für `-` vor einem Literal. **(Empfehlung)**
+  - B: Ein solches Literal hat den Typ `i32`, gerechnet wird in `i32` mit Umlauf (Spec 4.3): `i64 x = 1 + 2;` und
+    `u8 y = 200 + 100;` sind Fehler (`i32` statt `i64` bzw. `u8`); `i32 z = 2_000_000_000 + 2_000_000_000;` ist
+    gültig mit dem Wert −294967296. Klammern ändern am Typ eines einzelnen Literals nichts: `i64 w = (5);` ist
+    gültig, `i8 v = -(128);` ein Fehler (128 liegt außerhalb von `i8`).
+  - C: Die Stelle gibt ihren Typ durch Operatoren und Klammern an alle Literale weiter; jedes Literal muss in den
+    Typ passen, gerechnet wird im Typ der Stelle mit Umlauf: `i64 x = 1 + 2;` ist gültig, `u8 y = 200 + 100;` ist
+    gültig mit dem Wert 44, `i8 v = -(128);` ist ein Fehler.
+- Teil 2 – Literal als Ausdruck eines Casts: `cast<u8>(300)`, `cast<i64>(3_000_000_000)`.
+  - A: Der Cast gibt keinen Typ an das Literal weiter. Es hat den Typ `i32` (bei Teil 1 A gilt das für den Wert des
+    ganzen Literal-Ausdrucks). `cast<u8>(300)` wandelt das `i32` 300 um (Wert nach F85 Teil 2);
+    `cast<i64>(3_000_000_000)` ist ein Fehler, man schreibt `i64 big = 3_000_000_000;`. **(Empfehlung; ein Cast
+    wandelt immer einen Wert um, der schon einen Typ hat)**
+  - B: Das Literal bekommt den Typ `T` des Casts: `cast<u8>(300)` ist ein Fehler, `cast<i64>(3_000_000_000)` ist
+    gültig.
+
+**F89 – Typ von `c ? a : b` bei Unterklasse und Oberklasse.** (Spec 4.4; F83 Teil 2 A; entstanden in Aufgabe M0.5)
+F83 Teil 2 A sagt: Beide Zweige haben denselben Typ, "mit denselben Ausnahmen wie bei `=`: Upcast auf eine
+gemeinsame Oberklasse oder ein Interface des Zieltyps und `null` bei Verweisen". Bei `=` gibt die linke Seite den
+Zieltyp vor; beim Bedingungsoperator steht nicht fest, ob sein Typ aus den Zweigen oder aus seiner Stelle kommt.
+Beispiel mit `class Circle extends Shape implements Drawable`, `Circle circle`, `Shape shape`, `bool ok`: Welchen
+Typ hat `ok ? circle : shape`, und wo ist der Ausdruck erlaubt?
+- A: Er hat den Typ des Zweigs, in dessen Typ der andere Zweig per Upcast passt, hier `Shape`; bei einer Klasse
+  und einem Interface, das sie umsetzt, den Typ des Interfaces. Das gilt an jeder Stelle, auch ohne erwarteten
+  Typ: `(ok ? circle : shape).area()` ist erlaubt, `Shape s = ok ? circle : shape;` ebenso;
+  `Circle k = ok ? circle : shape;` ist ein Fehler. **(Empfehlung; der Typ des Ausdrucks hängt dann nur vom
+  Ausdruck ab, wie überall sonst in Spec 4)**
+- B: Der Typ kommt von der Stelle: An einer Stelle der ersten Tabelle von Spec 4.1 wird jeder Zweig wie der Wert
+  bei `=` gegen den erwarteten Typ geprüft; `Shape s = ok ? circle : shape;` ist erlaubt, ebenso
+  `Drawable d = ok ? circle : shape;`, wenn auch `Shape` das Interface `Drawable` umsetzt. An jeder anderen Stelle
+  ist ein solcher Ausdruck ein Fehler, z.B. `(ok ? circle : shape).area()`.
+
+**F90 – `c ? a : b` mit zwei Geschwisterklassen.** (Spec 4.4; F83 Teil 2 A; entstanden in Aufgabe M0.5) Hängt mit
+F89 zusammen. Beispiel mit `class Circle extends Shape`, `class Square extends Shape`, `Circle circle`,
+`Square square`, `bool ok`: Ist `ok ? circle : square` ein Fehler? Dieselbe Frage gilt für zwei verschiedene
+Interfaces.
+- A: immer ein Fehler, auch in `Shape s = ok ? circle : square;`. Man schreibt `Shape c1 = circle;` und dann
+  `ok ? c1 : square` (dafür gilt F89).
+- B: erlaubt an einer Stelle der ersten Tabelle von Spec 4.1, wenn jeder Zweig per Upcast in den erwarteten Typ
+  passt: `Shape s = ok ? circle : square;` ist erlaubt. Ohne erwarteten Typ (z.B. `(ok ? circle :
+  square).area()`) ist es ein Fehler. **(Empfehlung; so liest sich F83 Teil 2 A, "Upcast auf eine gemeinsame
+  Oberklasse … des Zieltyps"; verträgt sich mit F89 A)**
+- C: immer erlaubt, wenn die beiden Klassen eine nächste gemeinsame Oberklasse haben; der Ausdruck hat deren Typ
+  (hier `Shape`), auch ohne erwarteten Typ. Zwei Klassen ohne gemeinsame Oberklasse und zwei Interfaces sind ein
+  Fehler.
+
+**F91 – `c ? a : b` mit einem Literal als Zweig.** (Spec 4.2, 4.4; F83 Teil 2 A; entstanden in Aufgabe M0.5) Hängt
+mit F88 zusammen. Beispiele mit `i64 x` und `bool ok`: `ok ? 1 : x`, `i64 y = ok ? 1 : 2;`,
+`u8 z = ok ? 200 : 300;`. In allen Optionen ist `i32 d = ok ? 1 : 2;` gültig (so steht es in Spec 2.9), und
+`f64 w = ok ? 1 : 2.5;` ist ein Fehler (ein Ganzzahl-Literal hat nie einen Gleitkommatyp, Spec 4.2).
+- A: Ein Literal-Zweig bekommt seinen Typ wie ein Operand nach Spec 4.2: Ist der andere Zweig kein Literal, den
+  Typ des anderen Zweigs (`ok ? 1 : x` hat den Typ `i64`); sind beide Zweige Literale, den Typ der Stelle des
+  ganzen Ausdrucks, an einer Stelle ohne erwarteten Ganzzahltyp `i32` (`i64 y = ok ? 1 : 2;` ist gültig,
+  `u8 z = ok ? 200 : 300;` ein Fehler, weil 300 außerhalb von `u8` liegt). **(Empfehlung)**
+- B: Ein Literal-Zweig hat immer den Typ `i32` bzw. `chr`: `ok ? 1 : x` ist ein Fehler (`i32` und `i64`), ebenso
+  `i64 y = ok ? 1 : 2;` (der Ausdruck hat den Typ `i32`). Man schreibt `i64 one = 1;` und dann `ok ? one : x`.
+
+**F92 – `c ? a : b` mit `null` neben einem Zeiger, und zwei Zweige `null`.** (Spec 4.4; F83 Teil 2 A; Spec 9.3;
+entstanden in Aufgabe M0.5) F83 Teil 2 A nennt "dieselben Ausnahmen wie bei `=`" und zählt dann "`null` bei
+Verweisen" auf; bei `=` passt `null` auch zu Zeigern und Funktionszeigern (Spec 9.3, Spec 0.2). Spec 4.4 legt nur
+fest: `null` und ein Zweig mit Verweistyp ergeben den Typ dieses Zweigs.
+- Teil 1 – `ok ? null : p` mit `@i32 p` und `ok ? null : f` mit `@fn i32 (i32) f`:
+  - A: wie bei Verweisen: Der Ausdruck hat den Typ des anderen Zweigs (`@i32` bzw. `@fn i32 (i32)`).
+    **(Empfehlung; dieselbe Ausnahme wie bei `=`)**
+  - B: ein Fehler; `null` ist als Zweig nur neben einem Verweis erlaubt.
+- Teil 2 – Beide Zweige sind `null`: `ok ? null : null`.
+  - A: erlaubt an einer Stelle der ersten Tabelle von Spec 4.1, deren erwarteter Typ ein Zeiger-, Funktionszeiger-
+    oder Verweistyp ist (`Shape s = ok ? null : null;`); an jeder anderen Stelle ein Fehler. **(Empfehlung)**
+  - B: immer ein Fehler (man schreibt `null`).

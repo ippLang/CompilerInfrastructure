@@ -1,4 +1,4 @@
-// No implicit conversions between types (spec 4).
+// No implicit conversions between types; the types of literals (spec 4.1, 4.2).
 // stage: M12
 fn widening() {
   i32 a = 5;
@@ -29,4 +29,6 @@ fn literalOfWrongType() {
   f32 f = 2.5;
 // expect-error
   i32 fromFloat = 2.0;
+// expect-error
+  chr fromInteger = 65;
 }

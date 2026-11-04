@@ -33,7 +33,7 @@ const i32 LIMIT = 5;
 fn i64 factorial(i32 n) {
   i64 result = 1;
   for (i32 i = 2; i &lt;= n; i++) {
-    result = result * (i64) i;    // no implicit conversion: cast i32 to i64
+    result = result * cast&lt;i64&gt;(i);  // no implicit conversion: cast i32 to i64
   }
   return result;
 }
@@ -53,7 +53,7 @@ fn i64 main() {
   <ol class="toc">
     <li><a href="basics.html"><span class="n">1</span><span><strong>Source files and tokens</strong><small>Files, line breaks, comments, identifiers, keywords, operators</small></span></a></li>
     <li><a href="literals.html"><span class="n">2</span><span><strong>Literals</strong><small>Integers, floating-point numbers, characters, strings, text blocks, escapes</small></span></a></li>
-    <li><a href="types.html"><span class="n">3</span><span><strong>Types and type rules</strong><small>The built-in types, casts, signed versus unsigned, overflow</small></span></a></li>
+    <li><a href="types.html"><span class="n">3</span><span><strong>Types and type rules</strong><small>The built-in types, casts, signed versus unsigned, literals, overflow, division, the conditional operator</small></span></a></li>
     <li><a href="variables.html"><span class="n">4</span><span><strong>Variables, constants and functions</strong><small>Declarations, scope, const, return types, reference parameters, lambdas, function pointers</small></span></a></li>
     <li><a href="statements.html"><span class="n">5</span><span><strong>Statements and expressions</strong><small>Assignments, if, loops, labels and goto, operator precedence, short-circuit</small></span></a></li>
     <li><a href="arrays.html"><span class="n">6</span><span><strong>Arrays</strong><small>Array literals, indexing, length, u8 strings as byte arrays</small></span></a></li>
@@ -75,7 +75,7 @@ fn i64 main() {
         <tr><td>Function</td><td><code>fn i32 square(i32 x) { return x * x; }</code></td></tr>
         <tr><td>Entry point</td><td><code>fn i64 main(i64 argc, @u8[] argv) { … }</code></td></tr>
         <tr><td>Pointer</td><td><code>@i32 p = &amp;counter;  @p = 5;</code></td></tr>
-        <tr><td>Cast</td><td><code>i64 big = (i64) counter;</code></td></tr>
+        <tr><td>Cast</td><td><code>i64 big = cast&lt;i64&gt;(counter);</code></td></tr>
         <tr><td>Condition</td><td><code>if (x &gt; 0) { … } else { … }</code></td></tr>
         <tr><td>Loop</td><td><code>for (i32 i = 0; i &lt; 10; i++) { … }</code></td></tr>
         <tr><td>Label and jump</td><td><code>retry: … goto retry;</code></td></tr>

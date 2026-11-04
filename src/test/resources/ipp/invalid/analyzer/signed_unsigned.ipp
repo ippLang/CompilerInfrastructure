@@ -1,4 +1,4 @@
-// Signed and unsigned types are never mixed (spec 4).
+// Signed and unsigned types are never mixed (spec 4.1).
 // stage: M4
 fn compare() {
   i32 x = -1;
@@ -11,7 +11,7 @@ fn add() {
   i32 x = 1;
   u32 y = 1;
 // expect-error
-  i64 sum = (i64) (x + y);
+  i64 sum = cast<i64>(x + y);
 }
 
 fn assign() {

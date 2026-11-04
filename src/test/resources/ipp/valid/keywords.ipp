@@ -1,4 +1,5 @@
-// Feature: the keywords delete, ref, cast, primitive_type and primitive_num, each used in its place (spec 2.3)
+// Feature: the keywords `delete`, `ref`, `cast`, `primitive_type` and `primitive_num`, each used in its place
+// (spec 2.3)
 // stage: M9
 
 class Box {

@@ -1,4 +1,5 @@
-// Feature: text blocks (spec 2.7)
+// Feature: text blocks (spec 2.7): `"` and `""` inside, escape sequences, `\"""` does not end the block, the
+// closing `"""` on its own line or directly after the last character
 // stage: M5
 
 fn textBlocks() {
@@ -10,9 +11,11 @@ fn textBlocks() {
   str withEscapes = """
       Tab:\there
       Escaped quotes: \"""
-      Line continuation: one \
-      line
       """;
+
+  str sameLine = """
+      first
+      second""";
 
   str empty = """
       """;

@@ -14,7 +14,7 @@ fn chars() {
   chr nul = '\0';
   chr backslash = '\\';
   chr euro = '€';
-  chr euroEscaped = '€';   // an escape sequence is one UTF-16 code unit
+  chr euroEscaped = '\u20AC';   // an escape sequence is one UTF-16 code unit
   chr highSurrogate = '\uD83D'; // a single surrogate is allowed in a chr (spec 2.8)
   u8 asByte = 'a';              // a chr literal adapts to an integer type it fits into
   i32 asInt = 'a';

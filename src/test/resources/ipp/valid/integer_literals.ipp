@@ -1,5 +1,6 @@
-// Feature: integer literals (spec 2.4): the four forms, a leading 0, and the separator `_` (anywhere between two
-// digits in hexadecimal, binary and octal literals; at group boundaries of three digits in decimal literals).
+// Feature: integer literals (spec 2.4): the four forms, hexadecimal digits in both cases, a leading 0, and the
+// separator `_` (anywhere between two digits in hexadecimal, binary and octal literals; at group boundaries of
+// three digits in decimal literals); `_1000` is an identifier (spec 2.2).
 // stage: M4
 
 fn integers() {
@@ -20,5 +21,7 @@ fn integers() {
   i32 hexAnyPosition = 0xF_FFF;     // hexadecimal: _ between any two digits
   i32 binaryAnyPosition = 0b1_0_1;
   i32 octalAnyPosition = 0o7_77;
+  i32 hexLowerCase = 0xff;
+  i32 hexLastDigitF = 0x1f;         // 31 – here f is a hexadecimal digit, not the suffix f
   i32 _1000 = 1;                    // _1000 begins with _, so it is an identifier (spec 2.2), not a literal
 }

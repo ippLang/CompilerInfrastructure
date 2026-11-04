@@ -169,8 +169,8 @@ to an owned array (section 8).
 
 - "Section 13.1" means section 13.1 of this specification.
 - `…` (**one** character, U+2026) stands for any fitting content, in examples and in the text: `u8"…"` is any
-  UTF-8 literal, and in `fn f() { … }` the `…` is any function body. Three dots `...` are always i++ code,
-  never a placeholder.
+  regular string literal with the prefix `u8` (2.7), and in `fn f() { … }` the `…` is any function body. Three
+  dots `...` are always i++ code, never a placeholder.
 - In i++ code, `<` and `>` are always code. A name in angle brackets, such as `<path>`, is a placeholder only
   in prose.
 - When a name in an example is a placeholder, the text says so directly after the example, for example:
@@ -205,8 +205,10 @@ stands after 9.4, even if its topic would fit better before it.
 
 ## 1. Source Files
 
-- Each module (0.2) is one file with the extension `.ipp`. The file is encoded in UTF-8. What happens with a file
-  that is not valid UTF-8, and whether a byte order mark may stand at the start of the file, is not fixed yet.
+- Each module (0.2) is one file with the extension `.ipp`. The file must be valid UTF-8; otherwise it is an error.
+- If the file begins with the bytes EF BB BF (the byte order mark, the character U+FEFF in UTF-8), these three
+  bytes are skipped: they do not belong to the text of the module. Anywhere else, U+FEFF outside a comment and a
+  literal is an error (section 2).
 - A **line break** in a source file is one of these three character sequences:
   - U+000A (line feed),
   - U+000D directly followed by U+000A (carriage return and line feed); this pair is one line break, not two,
@@ -227,8 +229,9 @@ str s = """
     """;
 ```
 
-Counterexample: a U+2028 (line separator) between two declarations is not a line break and not whitespace (2.1);
-outside a comment and a literal it is an error (section 2).
+Counterexamples: a file that contains the byte FF (never valid in UTF-8) is an error. A U+2028 (line separator)
+between two declarations is not a line break and not whitespace (2.1); outside a comment and a literal it is an
+error (section 2). The same holds for a U+FEFF that is not at the start of the file.
 
 ## 2. Lexical Structure
 
@@ -240,8 +243,24 @@ The text of a module is a sequence of tokens, whitespace and comments (2.1). A *
 - an operator or punctuation token (2.9),
 - a directive name, such as `#define` (2.10).
 
+**Longest match.** The text is read from its start to its end. Where `//` stands outside a literal, a comment
+begins (2.1). At every other position that is not whitespace, the longest token that begins at this position is
+formed; the next token begins directly after it. This holds for every kind of token: `classic` is one identifier
+and not the keyword `class` followed by `ic`, and `1000` is one integer literal.
+
+```
+a+++b                           // the tokens a, ++, +, b
+&&&b                            // the tokens &&, &, b
+x-->0                           // the tokens x, --, >, 0
+....                            // the tokens ... and .
+a>>=b                           // the tokens a, >, >=, b: there is no token >> or >>= (2.9)
+
+i32 c = a+++b;                  // error: this is a, ++, +, b, not a, +, ++, b; ++ cannot stand in an expression (section 6)
+```
+
 A character that stands outside every comment and every literal and that is neither whitespace nor part of a token
-is an error. For example, `?`, `` ` ``, `\` and `€` are not part of any token.
+is an error. For example, `?`, `` ` `` and `€` are not part of any token. `\` is not part of any token either; outside
+a literal it is an error, except a `\` that continues a directive line (section 16).
 
 ```
 i32 a = 1 + 2;                  // the tokens i32, a, =, 1, +, 2 and ;
@@ -280,10 +299,15 @@ c + = 2;                       // error: + and = are two tokens, so this is not 
 
 - An **identifier** begins with a letter or `_`. Any number of letters, digits and `_` may follow.
 - A **letter** is a character of the Unicode general category L (Lu, Ll, Lt, Lm or Lo), for example `a`, `Z`,
-  `ä`, `ß` or `é`. The characters `0` to `9` (both included) are digits. Which other characters count as digits in an
-  identifier, and whether two identifiers are compared after a Unicode normalization, is not fixed yet.
+  `ä`, `ß` or `é`. Combining characters (Unicode general category M), such as U+0308, are not letters.
+- The digits in an identifier are exactly the characters `0` to `9` (both included). Other Unicode digits, such as
+  U+0663 (Arabic-Indic digit three), are not digits.
+- Two identifiers are the same identifier exactly when they consist of the same characters in the same order. The
+  compiler does not apply a Unicode normalization: `größe` written with `ö` (U+00F6) and `größe` written with `o`
+  followed by U+0308 are different texts, and the second one is an error, because U+0308 is not a letter.
 - A keyword (2.3) is never an identifier: where the program needs an identifier, a keyword is an error. A word
-  that contains a keyword only as a part, such as `classic`, `deleted` or `unsafe_casting`, is an identifier.
+  that contains a keyword only as a part, such as `classic`, `deleted` or `unsafe_casting`, is an identifier
+  (longest match, section 2).
 
 ```
 i32 counter = 0;
@@ -329,25 +353,34 @@ i32 primitive_num = 4;         // error: primitive_num is a keyword
 
 ### 2.4 Integer Literals
 
-| Form        | Prefix | Digits                                        | Example  | Value |
-|-------------|--------|-----------------------------------------------|----------|-------|
-| decimal     | none   | `0` to `9`                                    | `1234`   | 1234  |
-| hexadecimal | `0x`   | `0` to `9`, and `A` to `F` for 10 to 15       | `0xFF`   | 255   |
-| binary      | `0b`   | `0`, `1`                                      | `0b1010` | 10    |
-| octal       | `0o`   | `0` to `7`                                    | `0o17`   | 15    |
+| Form        | Prefix | Digits                                                  | Example  | Value |
+|-------------|--------|---------------------------------------------------------|----------|-------|
+| decimal     | none   | `0` to `9`                                              | `1234`   | 1234  |
+| hexadecimal | `0x`   | `0` to `9`, `a` to `f` and `A` to `F` for the values 10 to 15 (`a` and `A` are 10, `f` and `F` are 15) | `0xFF`   | 255   |
+| binary      | `0b`   | `0`, `1`                                                | `0b1010` | 10    |
+| octal       | `0o`   | `0` to `7`                                              | `0o17`   | 15    |
 
 The ranges of digits in this table include both ends.
 
-- Which letter case the hexadecimal digits `A` to `F` and the prefixes may also have (`0xff`, `0XFF`) is not fixed
-  yet.
+- The prefixes are written in lower case only. `0XFF`, `0B1` and `0O7` are errors.
+- A prefix must be followed by at least one digit of its form; otherwise it is an error: `0x` and `0b` alone are
+  errors.
 - A leading `0` has no special meaning: `017` is the decimal literal 17.
 - There are no negative literals: in `-128` the `-` is an operator (section 4.2).
+
+**End of a number literal.** An integer literal or floating-point literal (2.5) ends before the first character
+that cannot belong to it. If this character is a letter (2.2), a digit or `.`, that is an error. Examples of this
+error: `2fast`, `0b12` (`2` is not a binary digit), `0o78`, `0xFFg`, `3.x`, `1.5.3`, `1fx`, `0b1f` (the suffix `f`
+belongs only to decimal literals, 2.5) and `1E5` (the exponent is written with a lower case `e`, 2.5).
+
+**Clarification:** `0x1f` is the hexadecimal literal 31: there, `f` is a hexadecimal digit, not the suffix `f`.
 
 **The separator `_`.** `_` may stand in an integer literal as a separator. It does not change the value: `1_000`
 is 1000.
 
 - In every integer literal, `_` stands only directly between two digits; otherwise it is an error. Therefore `_`
-  cannot stand directly after the prefix (`0x_FF`), at the end (`100_`) or next to another `_` (`1__000`).
+  cannot stand directly after the prefix (`0x_FF`), at the end (`100_`) or next to another `_` (`1__000`,
+  `0xF__F`).
 - In a hexadecimal, binary or octal literal, this is the only rule for `_`: `0xF_FFF` and `0b1_0_1` are allowed.
 - In a decimal integer literal, the rule for decimal literals below applies as well.
 
@@ -356,8 +389,8 @@ is 1000.
 **Decimal literals.** A **decimal literal** is an integer literal without a prefix, or a floating-point literal
 (2.5). Its digits form up to three **digit parts**:
 
-- the digits before the point; in a literal without a point, the digits before the exponent or before the suffix
-  `f`, or all digits if there is neither,
+- the digits before the point (there are none in a literal that begins with the point); in a literal without a
+  point, the digits before the exponent or before the suffix `f`, or all digits if there is neither,
 - the digits after the point,
 - the digits of the exponent (2.5), without the sign before them.
 
@@ -378,58 +411,78 @@ i32 x2 = 1_000_000;
 i32 x3 = 1000_000;             // not every group boundary needs a _
 i32 x4 = 1_000000;             // 6 digits to the right of _
 i32 x5 = 0xF_FFF;              // hexadecimal: _ between any two digits
-f64 x6 = 0.000_1;              // 3 digits to the left of _, up to the point
-f64 x7 = 1_000.000_1;
-f32 x8 = 1_000f;               // the suffix f is not a digit
-f64 x9 = 1e0_100;              // exponent: 3 digits to the right of _
+i32 x6 = 0xff;                 // hexadecimal digits in lower case
+f64 x7 = 0.000_1;              // 3 digits to the left of _, up to the point
+f64 x8 = 1_000.000_1;
+f32 x9 = 1_000f;               // the suffix f is not a digit
+f64 x10 = 1e0_100;             // exponent: 3 digits to the right of _
 
 i32 y1 = 10_0;                 // error: 1 digit to the right of _
 i32 y2 = 1_0000;               // error: 4 digits to the right of _
 i32 y3 = 100_;                 // error: _ at the end
 i32 y4 = 0x_FF;                // error: _ directly after the prefix
-f64 y5 = 0._1;                 // error: _ directly after the point
-f64 y6 = 1_000_.5;             // error: _ directly before the point
-f64 y7 = 0.00_01;              // error: 2 digits to the left of _, up to the point
-f64 y8 = 1e1_00;               // error: 2 digits to the right of _ in the exponent
+i32 y5 = 1__000;               // error: _ next to another _
+f64 y6 = 0._1;                 // error: _ directly after the point
+f64 y7 = 1_000_.5;             // error: _ directly before the point
+f64 y8 = 0.00_01;              // error: 2 digits to the left of _, up to the point
+f64 y9 = 1e1_00;               // error: 2 digits to the right of _ in the exponent
+i32 y10 = 0XFF;                // error: the prefix is written in lower case
+i32 y11 = 2fast;               // error: a letter directly after an integer literal
 ```
 
 ### 2.5 Floating-Point Literals
 
-A literal that consists of the following parts, in this order, is a floating-point literal:
+A floating-point literal has one of these two forms:
 
-1. digits (the part before the point),
-2. optionally the point `.`, followed by zero or more digits (the part after the point),
-3. optionally an exponent: the letter `e`, optionally `-`, and one or more digits,
-4. optionally the suffix `f`.
+- **Form 1:** digits (the part before the point), then optionally the point `.` followed by zero or more digits
+  (the part after the point), then optionally an exponent, then optionally the suffix `f`. It has at least one of
+  the point, the exponent and the suffix `f`; digits alone are an integer literal (2.4).
+- **Form 2:** the point `.` followed by one or more digits (the part after the point), then optionally an
+  exponent, then optionally the suffix `f`.
 
-It has at least one of the parts 2, 3 and 4; digits alone are an integer literal (2.4). A floating-point literal
-is always written in decimal: there are no hexadecimal, binary or octal floating-point literals. Whether a
-floating-point literal may also begin with the point (`.5`), whether the exponent may have the sign `+`
-(`1e+5`), and whether `E` and `F` may stand for `e` and `f` (`1E5`, `1F`), is not fixed yet.
+The **exponent** is the letter `e`, optionally followed by `+` or `-`, followed by one or more digits. An `e`
+without digits after it (and after its sign) is an error: `1e` and `1e+` are errors. A floating-point literal is
+always written in decimal: there are no hexadecimal, binary or octal floating-point literals. The letters `e` and
+`f` are written in lower case only: `1E5` and `1F` are errors (2.4, *End of a number literal*).
 
-| Form            | Examples                        | Type  |
-|-----------------|---------------------------------|-------|
-| with point      | `3.14`, `3.`                    | `f64` |
-| with exponent   | `1.5e10`, `2e-3`, `3.e5`        | `f64` |
-| with suffix `f` | `3.14f`, `1f`, `3.f`, `1.5e3f`  | `f32` |
+| Form            | Examples                                  | Type  |
+|-----------------|-------------------------------------------|-------|
+| with point      | `3.14`, `3.`, `.5`                        | `f64` |
+| with exponent   | `1.5e10`, `2e-3`, `1e+5`, `3.e5`, `.5e3`  | `f64` |
+| with suffix `f` | `3.14f`, `1f`, `3.f`, `1.5e3f`, `.5f`     | `f32` |
 
 - With the suffix `f` the type is `f32`, without it `f64`.
-- The value is the decimal number that parts 1 and 2 form, multiplied by 10 to the power of the exponent. Without
-  digits after the point, the part after the point is 0: `3.` is 3.0.
+- The exact value of the literal is the decimal number that the part before the point and the part after the point
+  form, multiplied by 10 to the power of the exponent. A missing part counts as 0: `3.` is 3.0 and `.5` is 0.5.
+  `1e+5` is the same as `1e5`.
+- The value of the literal is the exact value rounded to the nearest value of its type (`f64` or `f32`). If two
+  values of the type are equally near, it is rounded to the one whose lowest bit of the significand is 0. This is
+  "round to nearest, ties to even" of IEEE 754.
+- A literal whose value would be infinite after this rounding is an error: `1e999` and `1e39f` are errors. A
+  literal that is too small for its type is rounded in the same way and can become 0: `1e-999` is 0.0.
 - The point may be directly followed by `e` or by `f`: `3.e5` is the same as `3.0e5`, and `3.f` is the `f32`
   literal 3.0.
 - `_` follows the rules for decimal literals (2.4).
 
+**Clarification:** A literal of form 2 begins with the point only when a digit follows the point directly. `.`
+followed by anything else is the token `.` (2.9): in `a.b` the `.` is the token `.`, and `....` is the tokens `...`
+and `.`.
+
 ```
 f64 a = 3.14;
 f64 b = 3.;                    // 3.0
-f64 c = 1.5e10;                // 1.5 times 10 to the power of 10
-f64 d = 2e-3;                  // 0.002
-f64 g = 3.e5;                  // the same as 3.0e5
-f32 h = 3.f;                   // the f32 literal 3.0
-f32 k = 1f;                    // the f32 literal 1.0
+f64 c = .5;                    // 0.5
+f64 d = 1.5e10;                // 1.5 times 10 to the power of 10
+f64 g = 2e-3;                  // 0.002
+f64 h = 1e+5;                  // the same as 1e5
+f64 k = 3.e5;                  // the same as 3.0e5
+f32 m = 3.f;                   // the f32 literal 3.0
+f32 n = 1f;                    // the f32 literal 1.0
+f64 p = 1e-999;                // too small for f64: the value is 0.0
 
-f64 m = 3._;                   // error: _ directly after the point
+f64 q = 3._;                   // error: _ directly after the point
+f64 r = 1e999;                 // error: infinite after rounding
+f64 s = 1E5;                   // error: the exponent is written with a lower case e
 ```
 
 ### 2.6 Character Literals
@@ -440,8 +493,8 @@ f64 m = 3._;                   // error: _ directly after the point
   otherwise it is an error. Most emoji, for example, lie above U+FFFF.
 - An empty character literal `''`, two or more characters or escape sequences between the quotes, and a character
   literal without its closing `'` are errors.
+- A character literal must not contain a line break; otherwise it is an error.
 - A `'` inside a character literal is written as the escape sequence `\'`. A `"` may stand without `\`.
-- Whether a character literal may contain a line break is not fixed yet.
 
 ```
 chr a = 'A';
@@ -454,6 +507,7 @@ chr f = '\'';
 chr g = '';                    // error: no character
 chr h = 'ab';                  // error: two characters
 chr i = '😀';                  // error: above U+FFFF, it needs two UTF-16 code units
+chr j = ''';                   // error: ' must be written as \'
 ```
 
 ### 2.7 String Literals
@@ -466,11 +520,13 @@ chr i = '😀';                  // error: above U+FFFF, it needs two UTF-16 cod
 | `u8"""` … `"""` | `u8[]` | text block, the characters as UTF-8 bytes                   |
 
 The first two forms are **regular string literals**, the last two are **text blocks**. All four are string
-literals. In all four, each escape sequence (2.8) stands for the character it describes.
+literals. In this section and in section 2.8, `"…"` and `u8"…"` stand only for regular string literals, not for
+text blocks. In all four forms, each escape sequence (2.8) stands for the character it describes.
 
 - `u8` and the `"` after it stand directly next to each other. `u8 "…"`, with whitespace in between, is the
   keyword `u8` followed by a regular string literal of type `str`.
-- A `"` inside a regular string literal is written as the escape sequence `\"`.
+- A `"` inside a regular string literal is written as the escape sequence `\"`. A `"` without `\` ends the
+  literal.
 
 **Regular string literals.**
 
@@ -485,9 +541,11 @@ str a = "Hello";
 str b = "Hello \
          World";               // the value is "Hello World"
 u8[] c = u8"äb";               // the 3 bytes C3 A4 62
+str q = "She said \"hi\".";    // She said "hi".
 
 str d = "Hello
 World";                        // error: a line break without \ in a regular string literal
+str e = "She said "hi".";      // error: the second " ends the literal; then hi and "." follow
 ```
 
 **Text blocks.**
@@ -497,19 +555,43 @@ World";                        // error: a line break without \ in a regular str
 - The text block ends at the next `"""` that does not belong to an escape sequence. A single `"` and two `""` in a
   row belong to the value. `\"""` is the escape sequence `\"` followed by `""` and does not end the text block. A
   text block that is not closed before the end of the file is an error.
-- The value is formed from the lines between the opening and the closing `"""`. The indentation that these lines
-  have in common is removed. Not fixed yet are: which lines count for the common indentation, how a tab counts,
-  whether the line break after the opening `"""` and the line break before the closing `"""` belong to the value,
-  and whether spaces and tabs at the end of a line are kept.
+- A text block must not contain a line continuation (`\` directly followed by a line break); otherwise it is an
+  error.
+- The value of a text block is formed in these steps, in this order:
+  1. The **content** consists of the characters after the line break that ends the line of the opening `"""`, up
+     to the closing `"""` (the closing `"""` does not belong to it). The content is divided into **lines** at its
+     line breaks. The last line is the text between the last line break and the closing `"""`; it can be empty.
+  2. The common indentation is the smallest number of spaces and tabs at the start of the following lines: every
+     line that contains a character other than space and tab, and also the last line if it consists only of
+     spaces and tabs. A space and a tab count as one character each.
+  3. From every line, as many characters as the common indentation are removed at its start. A line that consists
+     only of spaces and tabs becomes empty.
+  4. Spaces and tabs at the end of every line are removed.
+  5. The lines are joined, with one U+000A between two lines. If the closing `"""` stands on a line of its own
+     (only spaces and tabs before it), the last line is empty after step 4, and the value therefore ends with
+     U+000A. Otherwise the value ends with the last line, without U+000A after it.
+  6. Only now each escape sequence (2.8) is replaced by the character it stands for. For a text block that begins
+     with `u8"""`, the result is then encoded as UTF-8 bytes.
 
 ```
 str poem = """
     Roses are "red",
-    violets are ""blue"".
+      violets are ""blue"".
     """;
+// the value of poem is: Roses are "red",U+000A  violets are ""blue"".U+000A
+
+str joined = """
+    first
+    second""";                 // the value is: firstU+000Asecond, without a line break at the end
 
 str bad = """text""";          // error: text after the opening """ on the same line
+str worse = """
+    one \
+    two
+    """;                       // error: the line continuation after one is inside a text block
 ```
+
+In the comments of this example, U+000A stands for the single character line feed.
 
 ### 2.8 Escape Sequences
 
@@ -521,20 +603,20 @@ Escape sequences may stand in character literals, regular string literals and te
 | `\0`                              | the null character (U+0000)                                                 |
 | `\\`, `\"`, `\'`                  | `\`, `"`, `'`                                                               |
 | `\uXXXX`                          | the UTF-16 code unit with the hexadecimal number `XXXX`                     |
-| `\` directly followed by a line break | line continuation (2.7) in a regular string literal                     |
+| `\` directly followed by a line break | line continuation (2.7), only in a regular string literal               |
 
-In `\uXXXX`, `XXXX` is a placeholder for exactly 4 hexadecimal digits (2.4).
+In `\uXXXX`, `XXXX` is a placeholder for exactly 4 hexadecimal digits (2.4); upper and lower case are both allowed:
+`\u00E4` and `\u00e4` are the same.
 
 - A `\` in a literal must be followed by one of the forms in the table; otherwise it is an error. `\q`, `\x41`,
   `\u12` and `\uZZZZ` are errors.
-- A line continuation in a character literal is an error. Whether a line continuation may stand in a text block is
-  not fixed yet.
-- In a `u8` string literal (`u8"…"` or a text block that begins with `u8"""`), each character becomes its UTF-8
-  bytes, also a character written as an escape sequence: `u8"\u00E4"` is the 2 bytes C3 A4. A `\uXXXX` with a
-  high surrogate (`\uD800` to `\uDBFF`, both included) directly followed by a `\uXXXX` with a low surrogate
-  (`\uDC00` to `\uDFFF`, both included) stands for one character above U+FFFF and becomes 4 bytes. A `\uXXXX` with
-  a surrogate (`\uD800` to `\uDFFF`) that is not part of such a pair is an error in a `u8` string literal, because
-  UTF-8 cannot encode it.
+- A line continuation in a character literal or in a text block is an error.
+- In a `u8` string literal (a regular string literal `u8"…"` or a text block that begins with `u8"""`), each
+  character becomes its UTF-8 bytes, also a character written as an escape sequence: `u8"\u00E4"` is the 2 bytes
+  C3 A4. A `\uXXXX` with a high surrogate (`\uD800` to `\uDBFF`, both included) directly followed by a `\uXXXX`
+  with a low surrogate (`\uDC00` to `\uDFFF`, both included) stands for one character above U+FFFF and becomes 4
+  bytes. A `\uXXXX` with a surrogate (`\uD800` to `\uDFFF`) that is not part of such a pair is an error in a `u8`
+  string literal, because UTF-8 cannot encode it.
 - In a `str` string literal and in a character literal, a surrogate that is not part of a pair is allowed:
   `"\uD83D"` is a `str` with one UTF-16 code unit.
 
@@ -566,8 +648,8 @@ are two different tokens.
 | variable type lists (0.2)   | `...`                                                                  |
 | index in an array pattern   | `$`                                                                    |
 
-- `&` stands in two rows: it is one token with two uses, the bitwise and of two operands and the address of a
-  single operand.
+- `&` stands in two rows: it is one token with several uses: the bitwise and of two operands, the address of a
+  single operand, and, in a type, the mark of a reference parameter (`&i32`, section 13.1).
 - `~` also stands before the name of a destructor: `~Counter()`.
 - The groups only help reading; what each token does is described in the section about its use.
 

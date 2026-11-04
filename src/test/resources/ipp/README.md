@@ -219,13 +219,13 @@ Example that passes: the error is on the marked line.
 
 ```
 // expect-error
-  i32 e = 1 ^ 2;
+  i32 e = 1 ? 2 : 3;
 ```
 
 Example that fails: the error is on a line without a marker.
 
 ```
-  i32 e = 1 ^ 2;     // error: the lexer reports an error here, but the line has no marker
+  i32 e = 1 ? 2 : 3; // error: the lexer reports an error here, but the line has no marker
 ```
 
 ## Where an error is reported

@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F77, F78 und F79 sind beantwortet** (28.10. bis 02.11.2026). F72, F74, F77, F78 und F79 sind offen.
+Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72 und F74 sind beantwortet** (28.10. bis 02.11.2026). F72 und F74 sind offen.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -22,7 +22,7 @@ Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F
 > Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
 > Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei
 > der Prüfung der Antworten (Gruppe F), F62–F66 bei der Freigabe der Vorschläge aus Entwurf 4.1 und F67 und F68 aus einer
-> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 (Gruppe J). F49–F55 stehen am Ende ihrer Gruppe.
+> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J). F49–F55 stehen am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
 > ein Platzhalter für den Tag der Antwort). Ein Buchstabe nennt die gewählte Option. Weicht der Besitzer von den
@@ -1292,11 +1292,15 @@ und `_`.
   - B: Nein, nur `-` (`2e-3`).
 - Teil 5 – Groß- und Kleinschreibung in Zahl-Literalen und in `\uXXXX` (`XXXX` ist ein Platzhalter für die vier
   Hex-Ziffern).
-  - A: Hex-Ziffern in beiden Schreibweisen (`0xff`, `0xFF`, `0xaBcD`, `ä`); die Präfixe `0x`, `0b`, `0o`, das
+  - A: Hex-Ziffern in beiden Schreibweisen (`0xff`, `0xFF`, `0xaBcD`, `\u00e4`); die Präfixe `0x`, `0b`, `0o`, das
     `e` des Exponenten und das Suffix `f` nur klein. `0XFF`, `1E5` und `1F` sind dann keine Literale (ein Fehler
     bzw. nach Teil 2 B mehrere Tokens). **(Empfehlung; `valid/integer_literals.ipp` benutzt schon `0xaBcD`)**
   - B: überall beide Schreibweisen (`0XFF`, `1E5`, `1F` sind gültig).
   - C: Hex-Ziffern nur groß (`A` bis `F`), alles andere nur klein.
+
+**Antwort (02.11.2026):** Teil 1: A. Teil 2: A. Teil 3: B. Teil 4: A. Teil 5: A.
+**Bedeutung von Teil 3:** `.5` ist das `f64`-Literal 0,5. Ein Gleitkomma-Literal beginnt nur dann mit dem Punkt, wenn
+direkt eine Ziffer folgt; das Beispiel aus Teil 1 A bleibt richtig: `....` ist `...` und `.`.
 
 **F78 – Kodierung der Quelldatei und Zeichen in Bezeichnern.** (Spec 1, 2.2; entstanden in Aufgabe M0.3) Spec 1
 sagt "encoding UTF-8", Spec 2.2 sagte "letter (Unicode)" und "digits".
@@ -1317,6 +1321,8 @@ sagt "encoding UTF-8", Spec 2.2 sagte "letter (Unicode)" und "digits".
     Fehler. **(Empfehlung)**
   - B: Der Compiler bringt Bezeichner vor dem Vergleich in die Normalform NFC; die zerlegte Schreibweise ist dann
     derselbe Bezeichner.
+
+**Antwort (02.11.2026):** Teil 1: A. Teil 2: A. Teil 3: A. Teil 4: A.
 
 **F79 – Zeilenumbrüche in Literalen und Wert eines Textblocks.** (Spec 2.6, 2.7, 2.8; entstanden in Aufgabe M0.3)
 Spec 2.7 sagte bisher nur: "The common indentation of all lines is removed (as in Java)". Nach Entwurf 3.2, Regel 3
@@ -1346,3 +1352,28 @@ Verfahren meint. Die Spec enthält jetzt nur den sicheren Teil: Die gemeinsame E
 - Teil 3 – Darf ein Zeichen-Literal einen Zeilenumbruch enthalten (`'`, Zeilenumbruch, `'`)?
   - A: Nein, das ist ein Fehler, wie in einem regulären String-Literal. **(Empfehlung)**
   - B: Ja, der Wert ist U+000A.
+
+**Antwort (02.11.2026):** Teil 1: A. Teil 2: B. Teil 3: A.
+**Bedeutung von Teil 2:** Eine Zeilenfortsetzung (`\` direkt vor einem Zeilenumbruch) in einem Textblock ist ein
+Fehler. `valid/text_blocks.ipp` wird angepasst.
+
+**F80 – Zwei `_` nebeneinander in einem Zahl-Literal.** (Spec 2.4; F51; entstanden bei der Prüfung von Aufgabe
+M0.3) Spec 2.4 sagte vor Aufgabe M0.3 "`_` may be used as a separator between digits"; die Bedeutung von F51 sagt
+"zwischen zwei Ziffern". Die Prüfung von M0.3 hat gemeldet, dass damit nicht sicher entschieden ist, ob `1__000` und
+`0xF__F` Fehler sind, zumal F51 Teil 1 C den Programmierer in Hex-, Binär- und Oktal-Literalen frei entscheiden
+lässt, wo er `_` setzt.
+- A: In jedem Zahl-Literal ein Fehler: `_` steht nur direkt zwischen zwei Ziffern (`1__000`, `0xF__F`).
+  **(Empfehlung)**
+- B: In Hex-, Binär- und Oktal-Literalen erlaubt, in Dezimalzahlen ein Fehler.
+
+**Antwort (02.11.2026):** A.
+
+**F81 – Wert von Gleitkomma-Literalen.** (Spec 2.5; entstanden bei der Prüfung von Aufgabe M0.3) Spec 2.5 sagt
+nicht, wie ein Literal, das sich nicht genau darstellen lässt (z.B. `0.1`), zu einem Wert vom Typ `f64` bzw. `f32`
+wird, und was für `1e999` oder `1e-999` gilt.
+- A: Der Wert wird auf den nächsten darstellbaren Wert des Typs gerundet (IEEE 754, round to nearest). Ein Literal,
+  das nach dem Runden unendlich wäre (`1e999`, bei `f32` `1e39f`), ist ein Fehler. Ein zu kleines Literal wird 0.
+  **(Empfehlung)**
+- B: wie A, aber ein zu großes Literal ergibt den Wert unendlich (kein Fehler).
+
+**Antwort (02.11.2026):** A.

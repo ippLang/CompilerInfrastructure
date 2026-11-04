@@ -1,5 +1,6 @@
-// Feature: floating-point literals (spec 2.5): point, exponent, suffix `f`, a point directly followed by `e` or `f`
-// (`3.e5`, `3.f`), and the separator `_` in groups of three digits (spec 2.4, decimal literals).
+// Feature: floating-point literals (spec 2.5): point, exponent with and without sign, suffix `f`, a point directly
+// followed by `e` or `f` (`3.e5`, `3.f`), a literal that begins with the point (`.5`), rounding (the largest
+// values, a value that becomes 0), and the separator `_` in groups of three digits (spec 2.4, decimal literals).
 // stage: M4
 
 fn floats() {
@@ -20,4 +21,13 @@ fn floats() {
   f32 groupedSuffix = 1_000f;  // the suffix f is not a digit
   f64 exponentGroup = 1e0_100; // exponent: 3 digits to the right of _
   f64 negativeExponentGroup = 2e-0_010;
+  f64 beginsWithPoint = .5;    // 0.5
+  f32 beginsWithPointSingle = .5f;
+  f64 beginsWithPointExponent = .5e3;
+  f64 beginsWithPointGroup = .000_1;
+  f64 plusExponent = 1e+5;     // the same as 1e5
+  f32 plusExponentSingle = 2.5e+3f;
+  f64 largestF64 = 1.7976931348623157e308;
+  f32 largestF32 = 3.4028235e38f;
+  f64 becomesZero = 1e-999;    // too small for f64: rounded to 0.0
 }

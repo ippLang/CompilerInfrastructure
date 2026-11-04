@@ -37,14 +37,15 @@
 
   <h2>Source files</h2>
   <ul>
-    <li>Every module is one file that ends in <code>.ipp</code> and is encoded in UTF-8.</li>
+    <li>Every module is one file that ends in <code>.ipp</code> and is encoded in UTF-8. A file that is not valid UTF-8 is an error. A byte order mark (the bytes EF BB BF) at the very start of the file is skipped; anywhere else outside comments and literals it is an error.</li>
     <li>A line break may be written as <code>\n</code> (Linux, macOS), <code>\r\n</code> (Windows) or <code>\r</code>. All three mean the same, and <code>\r\n</code> counts as one line break. Other characters, such as the Unicode line separator U+2028, are not line breaks.</li>
     <li>When a line break belongs to the value of a text block, it is always the character <code>\n</code> (U+000A), no matter how it was written in the file. A program behaves the same on every operating system.</li>
   </ul>
 
   <h2>Whitespace and comments</h2>
-  <p>Whitespace means exactly three things: spaces, tabs and line breaks. Whitespace separates tokens and has no other meaning outside literals, so you can format your code however you like. Other space characters, such as the no-break space U+00A0, are not whitespace: outside a comment or a literal they are an error.</p>
+  <p>Whitespace means exactly three things: spaces, tabs and line breaks. Outside literals, whitespace separates tokens; in addition, a line break ends a comment and a preprocessor directive (<a href="preprocessor.html">chapter 11</a>). Apart from that you can format your code however you like. Other space characters, such as the no-break space U+00A0, are not whitespace: outside a comment or a literal they are an error.</p>
   <p>Because whitespace separates tokens, <code>+ =</code> is the token <code>+</code> followed by the token <code>=</code>, not the operator <code>+=</code>.</p>
+  <p>Without whitespace, the compiler always takes the longest token that fits: <code>a+++b</code> is <code>a</code>, <code>++</code>, <code>+</code>, <code>b</code>, and <code>&amp;&amp;&amp;b</code> is <code>&amp;&amp;</code>, <code>&amp;</code>, <code>b</code>. The same holds for names and numbers: <code>classic</code> is one name, not the keyword <code>class</code> followed by <code>ic</code>.</p>
   <p>A comment starts with <code>//</code> and runs to the end of the line. Inside a string, <code>//</code> is just text. There are no block comments: <code>/*</code> is the token <code>/</code> followed by the token <code>*</code>.</p>
   <pre><code class="ipp">// This whole line is a comment.
 i32 counter = 0;    // A comment can also follow code.
@@ -53,14 +54,14 @@ str s = "// not a comment";
 
 counter + = 2;      // error: + and = are two tokens, this is not +=
 /* note */          // error: there are no block comments</code></pre>
-  <p>Any character outside comments and literals that is neither whitespace nor part of a token is an error, for example <code>?</code>, <code>`</code>, <code>\</code> or <code>€</code>.</p>
+  <p>Any character outside comments and literals that is neither whitespace nor part of a token is an error, for example <code>?</code>, <code>`</code> or <code>€</code>. A <code>\</code> is only allowed inside a literal and at the very end of a preprocessor directive line, where it continues the directive on the next line (<a href="preprocessor.html">chapter 11</a>).</p>
 
   <h2>Identifiers</h2>
   <p>Identifiers are the names you choose for variables, functions and classes.</p>
   <ul>
     <li>They start with a letter or <code>_</code>.</li>
-    <li>After that, letters, digits and <code>_</code> may follow.</li>
-    <li>A letter is any Unicode letter (a character of the Unicode general category L), so <code>größe</code> is a valid name.</li>
+    <li>After that, letters, the digits <code>0</code> to <code>9</code> and <code>_</code> may follow. Other Unicode digits are not allowed.</li>
+    <li>A letter is any Unicode letter (a character of the Unicode general category L), so <code>größe</code> is a valid name. Combining marks are not letters: <code>größe</code> must be typed with the single character <code>ö</code>, not with <code>o</code> and a combining diaeresis. The compiler compares names character by character, without any Unicode normalization.</li>
     <li>Keywords cannot be used as names. A name that only contains a keyword, such as <code>classic</code> or <code>deleted</code>, is fine.</li>
   </ul>
   <div class="tbl">
@@ -127,7 +128,18 @@ counter + = 2;      // error: + and = are two tokens, this is not +=
   <p><code>...</code> (three full stops) is one token. The single character <code>…</code> is not a token.</p>
 
   <h2>Preprocessor directives</h2>
-  <p>Lines that start with <code>#</code> are instructions for the preprocessor. The <code>#</code> must be followed directly by one of these names: <code>#define</code>, <code>#undef</code>, <code>#ifdef</code>, <code>#ifndef</code>, <code>#else</code>, <code>#endif</code>, <code>#switch-start</code>, <code>#case</code>, <code>#default</code>, <code>#switch-end</code>, <code>#error</code>. The names are case-sensitive.</p>
+  <p>Lines that start with <code>#</code> are instructions for the preprocessor. The <code>#</code> must be followed directly by one of these names, which are case-sensitive:</p>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Group</th><th>Directive names</th></tr></thead>
+      <tbody>
+        <tr><td>Definitions</td><td><code>#define</code> <code>#undef</code></td></tr>
+        <tr><td>Conditions</td><td><code>#ifdef</code> <code>#ifndef</code> <code>#else</code> <code>#endif</code></td></tr>
+        <tr><td>Switch</td><td><code>#switch-start</code> <code>#case</code> <code>#default</code> <code>#switch-end</code></td></tr>
+        <tr><td>Error</td><td><code>#error</code></td></tr>
+      </tbody>
+    </table>
+  </div>
   <pre><code class="ipp">#define LOGGING
 
 # define A        // error: space between # and the name

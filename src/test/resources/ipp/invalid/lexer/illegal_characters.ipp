@@ -5,7 +5,7 @@
 // stage: M4
 fn f() {
 // expect-error
-  i32 d = 1 ? 2 : 3;
+  i32 d = 1 € 2;
 // expect-error
   i32 j = `1`;
 // expect-error

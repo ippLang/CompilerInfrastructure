@@ -43,18 +43,34 @@
   </ul>
 
   <h2>Whitespace and comments</h2>
-  <p>Whitespace means exactly three things: spaces, tabs and line breaks. Outside literals, whitespace separates tokens; in addition, a line break ends a comment and a preprocessor directive (<a href="preprocessor.html">chapter 11</a>). Apart from that you can format your code however you like. Other space characters, such as the no-break space U+00A0, are not whitespace: outside a comment or a literal they are an error.</p>
+  <p>Whitespace means exactly three things: spaces, tabs and line breaks. Outside literals, whitespace separates tokens; in addition, a line break ends a line comment and a preprocessor directive (<a href="preprocessor.html">chapter 11</a>). Apart from that you can format your code however you like. Other space characters, such as the no-break space U+00A0, are not whitespace: outside a comment or a literal they are an error.</p>
   <p>Because whitespace separates tokens, <code>+ =</code> is the token <code>+</code> followed by the token <code>=</code>, not the operator <code>+=</code>.</p>
   <p>Without whitespace, the compiler always takes the longest token that fits: <code>a+++b</code> is <code>a</code>, <code>++</code>, <code>+</code>, <code>b</code>, and <code>&amp;&amp;&amp;b</code> is <code>&amp;&amp;</code>, <code>&amp;</code>, <code>b</code>. The same holds for names and numbers: <code>classic</code> is one name, not the keyword <code>class</code> followed by <code>ic</code>.</p>
-  <p>A comment starts with <code>//</code> and runs to the end of the line. Inside a string, <code>//</code> is just text. There are no block comments: <code>/*</code> is the token <code>/</code> followed by the token <code>*</code>.</p>
+  <p>There are two kinds of comments. A <em>line comment</em> starts with <code>//</code> and runs to the end of the line. A <em>block comment</em> starts with <code>/*</code> and ends with the first <code>*/</code> after it; it may span several lines. Everything inside a comment is ignored, so <code>//</code> inside a block comment and <code>/*</code> inside a line comment mean nothing. Inside a string or character literal, <code>//</code> and <code>/*</code> are just text.</p>
+  <p>Like whitespace, a comment separates tokens: <code>i32 /* note */ x</code> is the same as <code>i32 x</code>. A block comment that is never closed is an error.</p>
   <pre><code class="ipp">// This whole line is a comment.
 i32 counter = 0;    // A comment can also follow code.
 i32   other   =   1 ;   // Extra spaces change nothing.
+/* note */
+/* A block comment
+   can span several lines. */
+i32 /* even between tokens */ third = 3;
 str s = "// not a comment";
+str t = "/* not a comment either */";
 
 counter + = 2;      // error: + and = are two tokens, this is not +=
-/* note */          // error: there are no block comments</code></pre>
-  <p>Any character outside comments and literals that is neither whitespace nor part of a token is an error, for example <code>?</code>, <code>`</code> or <code>€</code>. A <code>\</code> is only allowed inside a comment, inside a literal and at the very end of a preprocessor directive line, where it continues the directive on the next line (<a href="preprocessor.html">chapter 11</a>).</p>
+i32 x = 1 /* a /* b */ + 2 */;   // error: the comment ends at the first */, so + 2 */ is code</code></pre>
+  <div class="box">
+    <p class="label">Block comments do not nest</p>
+    <p>A block comment ends at the first <code>*/</code>, even if another <code>/*</code> stands inside it. In <code>/* a /* b */ c */</code>, the comment is <code>/* a /* b */</code>; <code>c */</code> is ordinary code.</p>
+  </div>
+  <div class="box">
+    <p class="label">Block comments and directives</p>
+    <p>A line break inside a block comment is still a line break, so it ends a preprocessor directive (<a href="preprocessor.html">chapter 11</a>). After the two lines below, <code>X</code> is <code>1</code>, and <code>+ 2</code> is ordinary code on the second line, which is an error:</p>
+    <pre><code class="ipp">#define X 1 /* this comment
+   */ + 2           // error: + 2 is not part of the definition of X</code></pre>
+  </div>
+  <p>Any character outside comments and literals that is neither whitespace nor part of a token is an error, for example <code>`</code> or <code>€</code>. A <code>\</code> is only allowed inside a comment, inside a literal and at the very end of a preprocessor directive line, where it continues the directive on the next line (<a href="preprocessor.html">chapter 11</a>).</p>
 
   <h2>Identifiers</h2>
   <p>Identifiers are the names you choose for variables, functions and classes.</p>
@@ -115,12 +131,13 @@ counter + = 2;      // error: + and = are two tokens, this is not +=
         <tr><td>Assignment</td><td><code>=</code> <code>+=</code> <code>-=</code> <code>*=</code> <code>/=</code> <code>&amp;=</code> <code>|=</code> <code>^=</code> <code>&lt;&lt;=</code> <code>&lt;&lt;&lt;=</code></td></tr>
         <tr><td>Pointers</td><td><code>@</code> <code>&amp;</code> <code>-&gt;</code></td></tr>
         <tr><td>Punctuation</td><td><code>(</code> <code>)</code> <code>{</code> <code>}</code> <code>[</code> <code>]</code> <code>,</code> <code>;</code> <code>.</code> <code>:</code></td></tr>
+        <tr><td>Conditional operator</td><td><code>?</code></td></tr>
         <tr><td>Variable type lists</td><td><code>...</code></td></tr>
         <tr><td>Index in an array pattern</td><td><code>$</code></td></tr>
       </tbody>
     </table>
   </div>
-  <p>Each entry is one token: <code>&lt;&lt;</code> and <code>&lt;&lt;=</code> are two different tokens. <code>&amp;</code> appears twice because it has two uses, the bitwise and and the address operator. <code>~</code> also stands in front of the name of a destructor, as in <code>~Counter()</code>.</p>
+  <p>Each entry is one token: <code>&lt;&lt;</code> and <code>&lt;&lt;=</code> are two different tokens. <code>&amp;</code> appears twice because it has two uses, the bitwise and and the address operator. <code>~</code> also stands in front of the name of a destructor, as in <code>~Counter()</code>. <code>?</code> is the token of the conditional operator <code>c ? a : b</code>.</p>
   <div class="box">
     <p class="label">Shifting right</p>
     <p>There is no token <code>&gt;&gt;</code>. The text <code>&gt;&gt;</code> is two tokens <code>&gt;</code>, and <code>&gt;&gt;=</code> is the tokens <code>&gt;</code> and <code>&gt;=</code>. The same holds for <code>&gt;&gt;&gt;</code> and <code>&gt;&gt;&gt;=</code>. When these tokens together form a shift or a rotation is explained with the expressions in <a href="statements.html">chapter 5</a>.</p>

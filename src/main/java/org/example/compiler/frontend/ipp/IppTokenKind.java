@@ -82,6 +82,8 @@ public enum IppTokenKind implements TokenKind {
   LESS_LESS_LESS_EQUAL(null),
   /** {@code $} – Index in einem Muster: {@code new i32[40] {$0 - $39 = $}}. */
   DOLLAR(null),
+  /** {@code ?} – Bedingungsoperator zusammen mit {@code :}: {@code ok ? 1 : 2} (Spec 2.9, F83). */
+  QUESTION(null),
   // Für ">>", ">>=", ">>>" und ">>>=" gibt es keine Token-Art: Der Lexer liefert GREATER und GREATER_EQUAL
   // einzeln, der Parser setzt sie zusammen (Spec 2.9).
 

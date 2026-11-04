@@ -106,7 +106,7 @@ public class IppLexerTokenTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"?", "`", "\\", "€", "price€", "…"})
+  @ValueSource(strings = {"`", "\\", "€", "price€", "…"})
   public void illegalCharacterIsAnError(String code) {
     assertLexError(code);
   }
@@ -126,7 +126,8 @@ public class IppLexerTokenTest {
       "[ -> LEFT_BRACKET", "] -> RIGHT_BRACKET", "', ' -> COMMA", "; -> SEMICOLON", ". -> DOT", ": -> COLON",
       "| -> PIPE", "^ -> CARET", "~ -> TILDE", "<< -> LESS_LESS", "<<< -> LESS_LESS_LESS",
       "&= -> AMPERSAND_EQUAL", "|= -> PIPE_EQUAL", "^= -> CARET_EQUAL",
-      "<<= -> LESS_LESS_EQUAL", "<<<= -> LESS_LESS_LESS_EQUAL", "... -> ELLIPSIS", "$ -> DOLLAR"
+      "<<= -> LESS_LESS_EQUAL", "<<<= -> LESS_LESS_LESS_EQUAL", "... -> ELLIPSIS", "$ -> DOLLAR",
+      "? -> QUESTION"
   })
   public void operator(String code, IppTokenKind kind) {
     assertSingleToken(code.strip(), kind);
@@ -204,7 +205,59 @@ public class IppLexerTokenTest {
   public void slashAloneIsDivision() {
     assertKinds("a / b", IDENT, SLASH, IDENT, EOF);
     assertKinds("a /= b", IDENT, SLASH_EQUAL, IDENT, EOF);
-    assertKinds("/* note */", SLASH, STAR, IDENT, STAR, SLASH, EOF);   // there are no block comments
+  }
+
+  @Test
+  public void conditionalOperatorTokens() {
+    assertKinds("ok ? 1 : 2", IDENT, QUESTION, INT_LITERAL, COLON, INT_LITERAL, EOF);
+    assertKinds("a?b:c", IDENT, QUESTION, IDENT, COLON, IDENT, EOF);
+  }
+
+  /** A block comment yields no token; it separates tokens like whitespace (spec 2.1). */
+  @Test
+  public void blockCommentIsSkipped() {
+    assertKinds("/* note */", EOF);
+    assertKinds("/**/", EOF);
+    assertKinds("i32 /* a */ x;", I32, IDENT, SEMICOLON, EOF);
+    assertKinds("i32/**/x", I32, IDENT, EOF);   // not the identifier i32x
+    assertKinds("+/* c */=", PLUS, EQUAL, EOF);   // not the token +=
+    assertKinds("a /* line 1\nline 2 */ b", IDENT, IDENT, EOF);
+    assertKinds("/* // */ a", IDENT, EOF);   // // has no meaning in a block comment
+    assertKinds("// /* \na", IDENT, EOF);   // /* has no meaning in a line comment
+    assertKinds("/*/ still a comment */ a", IDENT, EOF);
+  }
+
+  /** Block comments do not nest: the comment ends at the first {@code *}{@code /} (spec 2.1, clarification). */
+  @Test
+  public void blockCommentsDoNotNest() {
+    assertKinds("/* a /* b */ c */", IDENT, STAR, SLASH, EOF);
+  }
+
+  @Test
+  public void blockCommentInLiteralIsText() {
+    assertKinds("\"/* no comment */\"", STRING_LITERAL, EOF);
+  }
+
+  /** A line break inside a block comment is a line break: the next token is on the next line (spec 2.1). */
+  @Test
+  public void lineBreakInBlockCommentCounts() {
+    List<Token> tokens = lex("a /* x\ny */ b");
+    assertPosition(tokens.get(1), 2, 6);   // b
+    assertNoErrors();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"/* never closed", "a /* never\nclosed", "/*/", "/* a */ /* b"})
+  public void unterminatedBlockCommentIsAnError(String code) {
+    assertLexError(code);
+  }
+
+  /** The error of an unterminated block comment is reported on the line of its {@code /*} (test README). */
+  @Test
+  public void unterminatedBlockCommentIsReportedOnItsFirstLine() {
+    lex("a\n/* never\nclosed\n");
+    assertTrue(diagnostics.hasErrors(), "expected an error");
+    assertEquals(2, diagnostics.diagnostics().get(0).span().line(), "line of the error");
   }
 
   @Test

@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72 und F74 sind beantwortet** (28.10. bis 02.11.2026). F72 und F74 sind offen.
+Stand: 04.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72 und F74 sind beantwortet** (28.10. bis 04.11.2026). F72 und F74 sind offen.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -22,7 +22,7 @@ Stand: 02.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72 und F74
 > Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
 > Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei
 > der Prüfung der Antworten (Gruppe F), F62–F66 bei der Freigabe der Vorschläge aus Entwurf 4.1 und F67 und F68 aus einer
-> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J). F49–F55 stehen am Ende ihrer Gruppe.
+> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat (Gruppe L). F49–F55 stehen am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
 > ein Platzhalter für den Tag der Antwort). Ein Buchstabe nennt die gewählte Option. Weicht der Besitzer von den
@@ -1379,3 +1379,63 @@ wird, und was für `1e999` oder `1e-999` gilt.
 - B: wie A, aber ein zu großes Literal ergibt den Wert unendlich (kein Fehler).
 
 **Antwort (02.11.2026):** A.
+
+## L – Änderungen des Besitzers beim Lesen des Leitfadens
+
+**Klarstellung:** Der Buchstabe K ist schon für die Gruppe *K – Bestätigungen zum Ablauf* (K1–K4) vergeben. Diese
+Gruppe heißt deshalb L. Ihre Fragen sind entstanden, als der Besitzer am 04.11.2026 den Leitfaden gelesen und
+dabei zwei Änderungen der Sprache verlangt hat. Die Fragen halten fest, was diese Änderungen im Einzelnen
+bedeuten.
+
+**F82 – Block-Kommentare `/*` … `*/`.** (Spec 2, 2.1, 16.1; entstanden beim Lesen des Leitfadens) Befund des
+Besitzers zu `basics.html`, das bisher sagte, es gebe keine Block-Kommentare: „Es muss /* note*/ möglich sein“.
+Ein Block-Kommentar beginnt mit `/*` und endet mit `*/`.
+- Teil 1 – Verschachtelung und Abgrenzung.
+  - A: keine Verschachtelung, wie in Java. Ein Block-Kommentar endet am ersten `*/` nach seinem `/*`: In
+    `/* a /* b */ c */` endet der Kommentar nach `b`, `c */` ist gewöhnlicher Code (die Tokens `c`, `*`, `/`). Ein
+    `/*`, zu dem bis zum Ende der Datei kein `*/` folgt, ist ein Fehler auf der Zeile des `/*`. In einem
+    Zeichen-Literal, einem String-Literal und einem Textblock ist `/*` gewöhnlicher Text. `//` in einem
+    Block-Kommentar und `/*` in einem Zeilen-Kommentar haben keine Bedeutung. **(Empfehlung)**
+  - B: verschachtelbar: Jedes `/*` in einem Block-Kommentar braucht ein eigenes `*/`;
+    `/* a /* b */ c */` ist ein einziger Kommentar.
+- Teil 2 – Block-Kommentare über mehrere Zeilen und Direktiven. Nach Spec 16.1 endet eine Direktive am Ende
+  ihrer Zeile. Was gilt für eine Direktive, in der ein Block-Kommentar beginnt, der erst auf einer späteren Zeile
+  endet, z.B. `#define X 1 /* a`, Zeilenumbruch, ` b */ + 2`?
+  - A: Ein Zeilenumbruch in einem Block-Kommentar zählt als Zeilenumbruch. Die Direktive endet am ersten
+    Zeilenumbruch, auch wenn er im Kommentar steht: `X` ist `1`, `+ 2` ist gewöhnlicher Code auf der nächsten
+    Zeile. **(Empfehlung)**
+  - B: Ein Block-Kommentar in einer Direktive darf nicht über mehrere Zeilen gehen; sonst ist es ein Fehler.
+  - C: Die Direktive geht hinter dem Kommentar weiter: `X` ist `1 + 2`.
+
+**Antwort (04.11.2026):** Teil 1: A. Teil 2: „Kommentare sind kein Code. Es ist so als wären sie nicht da. Ob sie
+jetzt über mehrere Zeilen gehen sollte egal sein. Ich sehe auch keinen Grund warum sie Direktiven beeinflussen
+sollten.“
+
+**Bedeutung von Teil 2** (vom Besitzer auf Rückfrage bestätigt): Ein Block-Kommentar zählt, als wäre er nicht da,
+wie Leerraum zwischen Tokens. Er darf über mehrere Zeilen gehen. Jeder Zeilenumbruch in ihm zählt trotzdem als
+Zeilenumbruch und beendet deshalb auch eine Direktive: `#define X 1 /* a`, Zeilenumbruch, ` b */ + 2` definiert
+`X` als `1`, und `+ 2` ist gewöhnlicher Code auf der nächsten Zeile (das ist Option A).
+
+**F83 – Bedingungsoperator `c ? a : b`.** (Spec 2, 2.9, 4, 7; entstanden beim Lesen des Leitfadens) Befund des
+Besitzers zu `basics.html`, das `?` als Zeichen nannte, das kein Token ist: „Es sollte "?" als Ternärer Operator
+ergänzt werden. Selbe regeln wie in Java.“ `?` wird ein neues Token. `c`, `a` und `b` sind hier Platzhalter für
+Ausdrücke.
+- Teil 1 – Rangfolge und Auswertung.
+  - A: wie in Java. `?:` hat die niedrigste Rangfolge aller Operatoren in einem Ausdruck, unter `&&` und `||`. Er
+    ist rechtsassoziativ: `a ? b : c ? d : e` ist `a ? b : (c ? d : e)`. Nach der Klammer-Pflicht (Entwurf 4)
+    braucht er keine Klammern, z.B. `x > 0 && y > 0 ? 1 : 2`. Ausgewertet wird zuerst die Bedingung, danach
+    nur der gewählte Zweig. **(Empfehlung)**
+  - B: wie A, aber nach der Klammer-Pflicht muss ein `?:` geklammert werden, wenn er Operand eines anderen
+    Operators ist oder einen zweistelligen Operator als Bedingung hat.
+- Teil 2 – Typen.
+  - A: Die Bedingung hat den Typ `bool`. Beide Zweige haben denselben Typ, mit denselben Ausnahmen wie bei der
+    Zuweisung `=` (Upcast auf eine Oberklasse oder ein Interface, `null` für einen Verweis). Zweige verschiedener
+    Zahltypen, z.B. `i32` und `i64`, sind ein Fehler. **(Empfehlung)**
+  - B: wie in Java, mit Angleichung der Zahltypen: Ein Zweig vom Typ `i32` und einer vom Typ `i64` ergeben einen
+    Wert vom Typ `i64`.
+
+**Antwort (04.11.2026):** Teil 1: A. Teil 2: A.
+
+**Bedeutung:** Das neue Token `?` heißt `QUESTION` und kommt in Entwurf 4, Tabelle *Neue Tokens für Operatoren*,
+und in Spec 2.9. Spec 2.9 sagt nur, dass `?` der Bedingungsoperator ist, und verweist auf Spec 7. Rangfolge und
+Auswertung (Teil 1) schreibt Aufgabe M0.6 in Spec 7, die Typen (Teil 2) Aufgabe M0.5 in Spec 4.

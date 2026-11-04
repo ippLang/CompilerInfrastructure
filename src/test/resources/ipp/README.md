@@ -211,6 +211,17 @@ A comment line marks the **next** line:
 - `// expect-error`: at least one error is reported on the next line.
 - `// expect-warning`: at least one warning is reported on the next line.
 
+A line is a marker when, after removing the spaces and tabs at its start and end, it starts with
+`// expect-error` or `// expect-warning`. The test reads the lines as text. A marker line therefore also counts
+when it stands inside a block comment (spec 2.1). This is the only way to mark the line on which a block comment
+ends, because the line before it belongs to the comment:
+
+```
+#define X 1 /* the line break in this comment ends the directive
+// expect-error
+   */ + 2
+```
+
 The test compares the set of lines: every marked line needs a diagnostic, and no other line may have one.
 Several errors on the same line count as one. Warnings are only compared in files that contain an
 `// expect-warning` marker.
@@ -219,13 +230,13 @@ Example that passes: the error is on the marked line.
 
 ```
 // expect-error
-  i32 e = 1 ? 2 : 3;
+  i32 e = 1 € 2;
 ```
 
 Example that fails: the error is on a line without a marker.
 
 ```
-  i32 e = 1 ? 2 : 3; // error: the lexer reports an error here, but the line has no marker
+  i32 e = 1 € 2;     // error: the lexer reports an error here, but the line has no marker
 ```
 
 ## Where an error is reported
@@ -233,6 +244,8 @@ Example that fails: the error is on a line without a marker.
 Each item names a case and the line on which the diagnostic of that case is reported:
 
 - an unterminated string, text block or character literal: on the line of the opening quote
+- an unterminated block comment (a `/*` without a `*/` before the end of the file, spec 2.1): on the line of the
+  `/*`
 - a `goto` that breaks a rule: on the line of the `goto`
 - a missing `return`: on the line of the `fn` of the function
 - a duplicate declaration: on the line of the second declaration

@@ -144,7 +144,7 @@ to an owned array (section 8).
 |----------------------------------------------------|---------|
 | line break                                         | 1       |
 | token, literal                                     | 2       |
-| whitespace, comment                                | 2.1     |
+| whitespace, comment, line comment, block comment   | 2.1     |
 | identifier, letter                                 | 2.2     |
 | keyword                                            | 2.3     |
 | decimal literal, digit part                        | 2.4     |
@@ -243,10 +243,10 @@ The text of a module is a sequence of tokens, whitespace and comments (2.1). A *
 - an operator or punctuation token (2.9),
 - a directive name, such as `#define` (2.10).
 
-**Longest match.** The text is read from its start to its end. Where `//` stands outside a literal, a comment
-begins (2.1). At every other position that is not whitespace, the longest token that begins at this position is
-formed; the next token begins directly after it. This holds for every kind of token: `classic` is one identifier
-and not the keyword `class` followed by `ic`, and `1000` is one integer literal.
+**Longest match.** The text is read from its start to its end. Where `//` or `/*` stands outside a literal and
+outside a comment, a comment begins (2.1). At every other position that is not whitespace, the longest token that
+begins at this position is formed; the next token begins directly after it. This holds for every kind of token:
+`classic` is one identifier and not the keyword `class` followed by `ic`, and `1000` is one integer literal.
 
 ```
 a+++b                           // the tokens a, ++, +, b
@@ -259,14 +259,14 @@ i32 c = a+++b;                  // error: this is a, ++, +, b, not a, +, ++, b; 
 ```
 
 A character that stands outside every comment and every literal and that is neither whitespace nor part of a token
-is an error. For example, `?`, `` ` `` and `€` are not part of any token. `\` is not part of any token either; outside
+is an error. For example, `` ` `` and `€` are not part of any token. `\` is not part of any token either; outside
 a comment and a literal it is an error, except a `\` that continues a directive line (section 16).
 
 ```
 i32 a = 1 + 2;                  // the tokens i32, a, =, 1, +, 2 and ;
-str s = "? and €";              // inside a literal, ? and € belong to the value
+str s = "` and €";              // inside a literal, ` and € belong to the value
 
-i32 b = 1 ? 2 : 3;              // error: ? is not part of any token
+i32 b = 1 ` 2;                  // error: ` is not part of any token
 ```
 
 ### 2.1 Whitespace and Comments
@@ -275,25 +275,54 @@ i32 b = 1 ? 2 : 3;              // error: ? is not part of any token
   characters, such as the no-break space (U+00A0), are not whitespace.
 - Any number of whitespace characters and comments may stand between two tokens, before the first token and after
   the last token. Outside literals they have no meaning, except:
-  - They separate tokens: `+ =` is the token `+` followed by the token `=`, not the token `+=`.
-  - A line break ends a comment. Section 16.1 says where a directive ends.
-- A **comment** begins with `//` and ends at the end of its line. The line break that ends it does not belong to
-  the comment. Every character of a comment is ignored, also a character that is an error outside a comment.
-- `//` inside a character literal, a string literal or a text block does not begin a comment.
+  - They separate tokens: `+ =` is the token `+` followed by the token `=`, not the token `+=`. A comment
+    separates tokens in the same way: `+/* c */=` is the token `+` followed by the token `=`.
+  - A line break ends a line comment. Section 16.1 says where a directive ends.
+- A **comment** is a line comment or a block comment:
+  - A **line comment** begins with `//` and ends at the end of its line. The line break that ends it does not
+    belong to the comment.
+  - A **block comment** begins with `/*` and ends with the first `*/` after this `/*`; the `*/` belongs to the
+    comment. A block comment may contain line breaks. A block comment that is not closed by `*/` before the end
+    of the file is an error.
+- Every character of a comment is ignored, also a character that is an error outside a comment. `/*` inside a
+  line comment and `//` and `/*` inside a block comment therefore have no meaning.
+- `//` and `/*` inside a character literal, a string literal or a text block do not begin a comment.
+- A line break inside a block comment is a line break (section 1) like every other line break. A directive
+  that ends at the end of its line (section 16.1) therefore also ends at a line break inside a block comment.
 
-**Clarification:** There are no block comments. `/*` is the token `/` followed by the token `*`.
+**Clarification:** Block comments do not nest. `/* a /* b */ c */` is the block comment `/* a /* b */`, followed
+by the tokens `c`, `*` and `/`. In `/*/`, the `*` belongs to the `/*` and not to a `*/`, so `/*/` does not close
+the block comment it begins; `/**/` is a complete block comment.
+
+**Clarification:** A block comment that begins in a directive and contains a line break does not continue the
+directive on the next line. In `#define X 1 /* a`, followed by a line break and ` b */ + 2`, the directive ends at
+the line break inside the comment: `X` is defined as `1`, and `+ 2` is ordinary code on the next line. A block
+comment that ends before the directive name on the line of the directive name does not hinder the directive, also
+when it begins on an earlier line: `/* c */ #define Y 2` is a directive, and so is `#define Z 3` in `/* a`,
+followed by a line break and `b */ #define Z 3`.
 
 ```
-// a comment on a line of its own
+// a line comment on a line of its own
+/* a block comment
+   over several lines */
 i32   a   =   1 ;              // extra whitespace between tokens changes nothing
 i32 b =
     2;                         // a declaration may span several lines
+i32 /* between tokens */ c = 3;
+i32 d = 4;                     /* € and ` are ignored in a comment, and so are // and /* */
 str s = "// no comment";       // inside a string literal, // does not begin a comment
-i32 c = 3;                     // ? and ` are ignored in a comment
+str t = "/* no comment */";    // inside a string literal, /* does not begin a comment
+#define ONE 1 /* the line break in this comment ends the directive,
+                 so ONE is defined as 1 */ i32 e = ONE + 2;
 
 c + = 2;                       // error: + and = are two tokens, so this is not the statement c += 2;
-/* note */                     // error: there are no block comments
+i32 f = 1 /* a /* b */ + 2 */; // error: the comment ends at the first */, so the tokens + 2 * / follow
+#define TWO 2 /* the line break in this comment ends the directive
+   */ + 2                      // error: + 2 does not belong to the definition of TWO and is not a statement
 ```
+
+Counterexample: a file whose last line is `i32 g = 5; /* not closed` is an error, because the block comment is not
+closed by `*/` before the end of the file.
 
 ### 2.2 Identifiers
 
@@ -652,12 +681,15 @@ are two different tokens.
 | assignment                  | `=`, `+=`, `-=`, `*=`, `/=`, `&=`, `\|=`, `^=`, `<<=`, `<<<=`          |
 | pointers                    | `@`, `&`, `->`                                                         |
 | punctuation                 | `(`, `)`, `{`, `}`, `[`, `]`, `,`, `;`, `.`, `:`                       |
+| conditional operator        | `?`                                                                    |
 | variable type lists (0.2)   | `...`                                                                  |
 | index in an array pattern   | `$`                                                                    |
 
 - `&` stands in two rows: it is one token with several uses: the bitwise and of two operands, the address of a
   single operand, and, in a type, the mark of a reference parameter (`&i32`, section 13.1).
 - `~` also stands before the name of a destructor: `~Counter()`.
+- `?` is the token of the conditional operator `c ? a : b`, where `c`, `a` and `b` are placeholders for
+  expressions; the `:` in it is the punctuation token `:`. Section 7 describes the conditional operator.
 - The groups only help reading; what each token does is described in the section about its use.
 
 **Clarification:** `>>`, `>>=`, `>>>` and `>>>=` are not tokens. `>>` is the two tokens `>`, `>`. `>>=` is the
@@ -673,8 +705,9 @@ u32 c = a | b;                 // the token |
 c <<<= 1;                      // the single token <<<=
 c >>= 1;                       // the tokens >, >= and the operator >>= (section 7)
 i32[4] counted = {$0 - $3 = $};   // the tokens {, $, 0, -, $, 3, =, $ and }
+i32 d = ok ? 1 : 2;            // the tokens ? and : of the conditional operator (section 7)
 
-i32 d = c ? 1 : 2;             // error: ? is not part of any token
+i32 e = c ` 1;                 // error: ` is not a token
 ```
 
 ### 2.10 Preprocessor Directives

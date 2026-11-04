@@ -284,11 +284,13 @@ i32 b = 1 ` 2;                  // error: ` is not part of any token
   - A **block comment** begins with `/*` and ends with the first `*/` after this `/*`; the `*/` belongs to the
     comment. A block comment may contain line breaks. A block comment that is not closed by `*/` before the end
     of the file is an error.
-- Every character of a comment is ignored, also a character that is an error outside a comment. `/*` inside a
-  line comment and `//` and `/*` inside a block comment therefore have no meaning.
+- Every character of a comment is ignored, also a character that is an error outside a comment; only a line
+  break inside a block comment keeps its meaning (the last item of this list). `/*` inside a line comment and `//`
+  and `/*` inside a block comment therefore have no meaning.
 - `//` and `/*` inside a character literal, a string literal or a text block do not begin a comment.
-- A line break inside a block comment is a line break (section 1) like every other line break. A directive
-  that ends at the end of its line (section 16.1) therefore also ends at a line break inside a block comment.
+- A line break inside a block comment is a line break (section 1) like every other line break. Where section
+  16.1 says that a directive ends at the end of its line, a line break inside a block comment is such an end of
+  line.
 
 **Clarification:** Block comments do not nest. `/* a /* b */ c */` is the block comment `/* a /* b */`, followed
 by the tokens `c`, `*` and `/`. In `/*/`, the `*` belongs to the `/*` and not to a `*/`, so `/*/` does not close
@@ -296,10 +298,11 @@ the block comment it begins; `/**/` is a complete block comment.
 
 **Clarification:** A block comment that begins in a directive and contains a line break does not continue the
 directive on the next line. In `#define X 1 /* a`, followed by a line break and ` b */ + 2`, the directive ends at
-the line break inside the comment: `X` is defined as `1`, and `+ 2` is ordinary code on the next line. A block
-comment that ends before the directive name on the line of the directive name does not hinder the directive, also
-when it begins on an earlier line: `/* c */ #define Y 2` is a directive, and so is `#define Z 3` in `/* a`,
-followed by a line break and `b */ #define Z 3`.
+the line break inside the comment: `X` is defined as `1`, and `+ 2` is ordinary code on the next line. When a
+block comment ends before the directive name on the line of the directive name, the directive name is still the
+first token on its line (section 16.1), so the line is a directive, also when the comment begins on an earlier
+line: `/* c */ #define Y 2` is a directive, and so is `#define Z 3` in `/* a`, followed by a line break and
+`b */ #define Z 3`.
 
 ```
 // a line comment on a line of its own
@@ -1315,8 +1318,8 @@ u64 ticks = KernelServices.GetTickCount64();
 ## 16. Preprocessor
 
 ### 16.1 Directives
-- A directive is the first token on its line (spaces before it are allowed) and ends at
-  the end of that line.
+- A directive is the first token on its line (spaces before it are allowed; so are
+  comments, section 2.1) and ends at the end of that line.
 - The preprocessor works on tokens, not on text: nothing is replaced inside strings or
   inside longer names.
 

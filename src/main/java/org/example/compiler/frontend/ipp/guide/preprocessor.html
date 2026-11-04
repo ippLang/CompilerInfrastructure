@@ -38,7 +38,7 @@
   <h2>What the preprocessor does</h2>
   <p>The preprocessor runs between reading the tokens and understanding the program. It follows the lines that start with <code>#</code>: it drops code that does not belong to this build and replaces names defined with <code>#define</code>. The rest of the compiler never sees these lines.</p>
   <ul>
-    <li>A directive is the first thing on its line (spaces before it are fine) and ends at the end of the line.</li>
+    <li>A directive is the first token on its line: spaces and comments may stand before it on that line (<a href="basics.html">chapter 1</a>), and it ends at the end of the line. A line break inside a block comment also ends it.</li>
     <li>The <code>#</code> is directly followed by the name: <code>#define</code>, not <code># define</code>.</li>
     <li>It works on tokens, not on text: nothing is ever replaced inside a string or inside a longer name.</li>
   </ul>

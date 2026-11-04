@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 04.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72 und F74 sind beantwortet** (28.10. bis 04.11.2026). F72 und F74 sind offen.
+Stand: 04.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74 und F84 sind beantwortet** (28.10. bis 04.11.2026). F72, F74 und F84 sind offen.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -22,7 +22,7 @@ Stand: 04.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72 und F74
 > Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
 > Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei
 > der Prüfung der Antworten (Gruppe F), F62–F66 bei der Freigabe der Vorschläge aus Entwurf 4.1 und F67 und F68 aus einer
-> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat (Gruppe L). F49–F55 stehen am Ende ihrer Gruppe.
+> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat, und F84 bei der Prüfung dieser Änderungen (Gruppe L). F49–F55 stehen am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
 > ein Platzhalter für den Tag der Antwort). Ein Buchstabe nennt die gewählte Option. Weicht der Besitzer von den
@@ -1383,59 +1383,85 @@ wird, und was für `1e999` oder `1e-999` gilt.
 ## L – Änderungen des Besitzers beim Lesen des Leitfadens
 
 **Klarstellung:** Der Buchstabe K ist schon für die Gruppe *K – Bestätigungen zum Ablauf* (K1–K4) vergeben. Diese
-Gruppe heißt deshalb L. Ihre Fragen sind entstanden, als der Besitzer am 04.11.2026 den Leitfaden gelesen und
-dabei zwei Änderungen der Sprache verlangt hat. Die Fragen halten fest, was diese Änderungen im Einzelnen
-bedeuten.
+Gruppe heißt deshalb L. F82 und F83 sind entstanden, als der Besitzer am 04.11.2026 den Leitfaden gelesen und dabei
+zwei Änderungen der Sprache verlangt hat; F84 bei der Prüfung dieser Änderungen. Die Optionstexte von F82 und F83
+sind die, die dem Besitzer vorgelegt wurden, in der Schreibweise dieses Dokuments.
 
 **F82 – Block-Kommentare `/*` … `*/`.** (Spec 2, 2.1, 16.1; entstanden beim Lesen des Leitfadens) Befund des
 Besitzers zu `basics.html`, das bisher sagte, es gebe keine Block-Kommentare: „Es muss /* note*/ möglich sein“.
 Ein Block-Kommentar beginnt mit `/*` und endet mit `*/`.
-- Teil 1 – Verschachtelung und Abgrenzung.
-  - A: keine Verschachtelung, wie in Java. Ein Block-Kommentar endet am ersten `*/` nach seinem `/*`: In
-    `/* a /* b */ c */` endet der Kommentar nach `b`, `c */` ist gewöhnlicher Code (die Tokens `c`, `*`, `/`). Ein
-    `/*`, zu dem bis zum Ende der Datei kein `*/` folgt, ist ein Fehler auf der Zeile des `/*`. In einem
-    Zeichen-Literal, einem String-Literal und einem Textblock ist `/*` gewöhnlicher Text. `//` in einem
-    Block-Kommentar und `/*` in einem Zeilen-Kommentar haben keine Bedeutung. **(Empfehlung)**
-  - B: verschachtelbar: Jedes `/*` in einem Block-Kommentar braucht ein eigenes `*/`;
-    `/* a /* b */ c */` ist ein einziger Kommentar.
-- Teil 2 – Block-Kommentare über mehrere Zeilen und Direktiven. Nach Spec 16.1 endet eine Direktive am Ende
-  ihrer Zeile. Was gilt für eine Direktive, in der ein Block-Kommentar beginnt, der erst auf einer späteren Zeile
-  endet, z.B. `#define X 1 /* a`, Zeilenumbruch, ` b */ + 2`?
-  - A: Ein Zeilenumbruch in einem Block-Kommentar zählt als Zeilenumbruch. Die Direktive endet am ersten
-    Zeilenumbruch, auch wenn er im Kommentar steht: `X` ist `1`, `+ 2` ist gewöhnlicher Code auf der nächsten
-    Zeile. **(Empfehlung)**
-  - B: Ein Block-Kommentar in einer Direktive darf nicht über mehrere Zeilen gehen; sonst ist es ein Fehler.
-  - C: Die Direktive geht hinter dem Kommentar weiter: `X` ist `1 + 2`.
+- Teil 1 – Dürfen Block-Kommentare verschachtelt werden?
+  - A: Nein, wie in Java. In `/* a /* b */ c */` endet der Kommentar beim ersten `*/`, danach ist `c */`
+    gewöhnlicher Code (meist ein Fehler). Ein nicht geschlossenes `/*` ist ein Fehler auf der Zeile des `/*`. In
+    Strings ist `/*` nur Text. **(Empfehlung)**
+  - B: Ja, verschachtelt. Jedes `/*` braucht sein eigenes `*/`; so kann man Code, der Kommentare enthält,
+    auskommentieren.
+- Teil 2 – Was gilt für einen Block-Kommentar in einer Direktivenzeile (`#define X 1 /* Grund */`)?
+  - A: erlaubt, nur einzeilig. Er zählt wie Leerraum. Geht er über das Zeilenende hinaus, ist das ein Fehler, weil
+    die Direktive am Zeilenende endet. **(Empfehlung)**
+  - B: erlaubt, auch mehrzeilig. Ein Block-Kommentar darf die Direktive über mehrere Zeilen verlängern.
+  - C: dort nicht erlaubt. In einer Direktivenzeile ist ein Block-Kommentar ein Fehler.
 
-**Antwort (04.11.2026):** Teil 1: A. Teil 2: „Kommentare sind kein Code. Es ist so als wären sie nicht da. Ob sie
-jetzt über mehrere Zeilen gehen sollte egal sein. Ich sehe auch keinen Grund warum sie Direktiven beeinflussen
-sollten.“
+**Antwort (04.11.2026):** Teil 1: A. Teil 2: keine der Optionen, eigene Antwort: „Kommentare sind kein Code. Es ist
+so als wären sie nicht da. Ob sie jetzt über mehrere Zeilen gehen sollte egal sein. Ich sehe auch keinen Grund warum
+sie Direktiven beeinflussen sollten.“
 
-**Bedeutung von Teil 2** (vom Besitzer auf Rückfrage bestätigt): Ein Block-Kommentar zählt, als wäre er nicht da,
-wie Leerraum zwischen Tokens. Er darf über mehrere Zeilen gehen. Jeder Zeilenumbruch in ihm zählt trotzdem als
-Zeilenumbruch und beendet deshalb auch eine Direktive: `#define X 1 /* a`, Zeilenumbruch, ` b */ + 2` definiert
-`X` als `1`, und `+ 2` ist gewöhnlicher Code auf der nächsten Zeile (das ist Option A).
+**Rückfrage zu Teil 2 (04.11.2026):** „F82 Teil 2, so verstanden: Ein Block-Kommentar wird entfernt, als wäre er
+nicht da, bevor der Präprozessor Direktiven erkennt. Geht er über mehrere Zeilen, gilt der Code nach `*/` noch als
+Teil derselben Zeile. Beispiel: `#define X 1 /* Grund` (neue Zeile) `noch Grund */ + 2` definiert `X` als `1 + 2`.
+Stimmt das?“
+- Ja, so. Kommentare sind nicht da; ein mehrzeiliger Kommentar verbindet die Zeilen davor und danach.
+  **(Empfehlung)**
+- Nein, das Zeilenende zählt. Der Kommentar verschwindet, aber jeder Zeilenumbruch in ihm beendet trotzdem die
+  Direktive: `X` ist `1`, und `+ 2` steht auf einer eigenen Zeile (gewöhnlicher Code).
+
+Antwort auf die Rückfrage: „Nein: Zeilenende zählt“.
+
+**Bedeutung von Teil 2** (Antwort und Rückfrage zusammen): Ein Block-Kommentar zählt, als wäre er nicht da, wie
+Leerraum zwischen Tokens. Er darf über mehrere Zeilen gehen, auch in einer Direktive. Jeder Zeilenumbruch in ihm
+zählt trotzdem als Zeilenumbruch und beendet deshalb auch eine Direktive: `#define X 1 /* a`, Zeilenumbruch,
+` b */ + 2` definiert `X` als `1`, und `+ 2` ist gewöhnlicher Code auf der nächsten Zeile.
+
+Folgerung aus Teil 1 A (wie in Java; vom Bauenden aufgeschrieben, nicht einzeln vom Besitzer bestätigt): Ein
+Block-Kommentar endet am ersten `*/` nach seinem `/*`; in `/*/` gehört der `*` zum `/*`, `/*/` schließt den Kommentar
+also nicht, `/**/` ist ein vollständiger Kommentar. Wie in Strings ist `/*` auch in Zeichen-Literalen und Textblöcken
+nur Text. `//` in einem Block-Kommentar und `/*` in einem Zeilen-Kommentar haben keine Bedeutung, weil der Inhalt
+eines Kommentars überlesen wird (Spec 2.1).
 
 **F83 – Bedingungsoperator `c ? a : b`.** (Spec 2, 2.9, 4, 7; entstanden beim Lesen des Leitfadens) Befund des
 Besitzers zu `basics.html`, das `?` als Zeichen nannte, das kein Token ist: „Es sollte "?" als Ternärer Operator
 ergänzt werden. Selbe regeln wie in Java.“ `?` wird ein neues Token. `c`, `a` und `b` sind hier Platzhalter für
 Ausdrücke.
-- Teil 1 – Rangfolge und Auswertung.
-  - A: wie in Java. `?:` hat die niedrigste Rangfolge aller Operatoren in einem Ausdruck, unter `&&` und `||`. Er
-    ist rechtsassoziativ: `a ? b : c ? d : e` ist `a ? b : (c ? d : e)`. Nach der Klammer-Pflicht (Entwurf 4)
-    braucht er keine Klammern, z.B. `x > 0 && y > 0 ? 1 : 2`. Ausgewertet wird zuerst die Bedingung, danach
-    nur der gewählte Zweig. **(Empfehlung)**
-  - B: wie A, aber nach der Klammer-Pflicht muss ein `?:` geklammert werden, wenn er Operand eines anderen
-    Operators ist oder einen zweistelligen Operator als Bedingung hat.
-- Teil 2 – Typen.
-  - A: Die Bedingung hat den Typ `bool`. Beide Zweige haben denselben Typ, mit denselben Ausnahmen wie bei der
-    Zuweisung `=` (Upcast auf eine Oberklasse oder ein Interface, `null` für einen Verweis). Zweige verschiedener
-    Zahltypen, z.B. `i32` und `i64`, sind ein Fehler. **(Empfehlung)**
-  - B: wie in Java, mit Angleichung der Zahltypen: Ein Zweig vom Typ `i32` und einer vom Typ `i64` ergeben einen
-    Wert vom Typ `i64`.
+- Teil 1 – Der Bedingungsoperator und die Klammer-Pflicht (Entwurf 4: Mischungen ohne Rangfolge müssen geklammert
+  werden). Was gilt bei `x > 0 && y > 0 ? a : b` und `a ? b : c ? d : e`?
+  - A: wie in Java. Der Bedingungsoperator hat die niedrigste Rangstufe (unter `&&` und `||`) und ist
+    rechtsassoziativ: Beide Beispiele sind ohne Klammern gültig, das zweite bedeutet `a ? b : (c ? d : e)`. Nur der
+    gewählte Zweig wird ausgewertet. **(Empfehlung)**
+  - B: Bedingung frei, Verschachtelung klammern. Wie A, aber ein Bedingungsoperator direkt in einem anderen muss
+    geklammert werden: `a ? b : (c ? d : e)`.
+- Teil 2 – Welche Typen müssen die beiden Zweige von `c ? a : b` haben? (i++ hat keine impliziten Umwandlungen,
+  Spec 4.1.)
+  - A: gleicher Typ. Die Bedingung hat den Typ `bool`; `a` und `b` haben denselben Typ, mit denselben Ausnahmen wie
+    bei `=`: Upcast auf eine gemeinsame Oberklasse oder ein Interface des Zieltyps und `null` bei Verweisen. Eine
+    Mischung wie ein Zweig vom Typ `i32` und einer vom Typ `i64` ist ein Fehler. **(Empfehlung)**
+  - B: wie in Java, mit Anpassung der Zahltypen: Ein Zweig vom Typ `i32` und einer vom Typ `i64` ergeben einen Wert
+    vom Typ `i64`, entsprechend für die anderen Zahltypen. Das widerspricht „keine impliziten Umwandlungen“ aus
+    Spec 4.1.
 
 **Antwort (04.11.2026):** Teil 1: A. Teil 2: A.
 
 **Bedeutung:** Das neue Token `?` heißt `QUESTION` und kommt in Entwurf 4, Tabelle *Neue Tokens für Operatoren*,
-und in Spec 2.9. Spec 2.9 sagt nur, dass `?` der Bedingungsoperator ist, und verweist auf Spec 7. Rangfolge und
-Auswertung (Teil 1) schreibt Aufgabe M0.6 in Spec 7, die Typen (Teil 2) Aufgabe M0.5 in Spec 4.
+und in Spec 2.9. Spec 2.9 sagt nur, dass `?` das Token des Bedingungsoperators ist, und verweist auf Spec 7.
+Rangfolge und Auswertung (Teil 1) schreibt Aufgabe M0.6 in Spec 7, die Typen (Teil 2) Aufgabe M0.5 in Spec 4.
+
+**F84 – Tabs vor einer Direktive.** (Spec 2.1, 16.1; entstanden bei der Prüfung von F82) Spec 16.1 sagt: "A
+directive is the first token on its line (spaces before it are allowed)". Spec 2.1 erlaubt vor jedem Token beliebig
+viel Leerraum und Kommentare; Leerraum ist Leerzeichen, Tab und Zeilenumbruch. Nach F82 Teil 2 dürfen Kommentare vor
+dem Namen einer Direktive stehen. Offen ist, ob "spaces" in Spec 16.1 nur Leerzeichen (U+0020) meint oder nur ein
+Beispiel für Leerraum ist. Beispiel: eine Zeile aus einem Tab, gefolgt von `#ifdef LOGGING`.
+- A: Vor dem Namen einer Direktive darf auf ihrer Zeile jeder Leerraum außer einem Zeilenumbruch stehen, also
+  Leerzeichen und Tabs, dazu Kommentare (Spec 2.1). Die Zeile mit Tab ist eine Direktive. Spec 16.1 sagt dann
+  "whitespace and comments" statt "spaces". **(Empfehlung: passt zu Spec 2.1, nach der Leerraum vor jedem Token
+  steht, und zu F82 Teil 2; Einrückung mit Tabs ist verbreitet)**
+- B: Vor dem Namen einer Direktive dürfen nur Leerzeichen (U+0020) und Kommentare stehen. Ein Tab davor ist ein
+  Fehler.

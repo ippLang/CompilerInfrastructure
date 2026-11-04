@@ -46,8 +46,9 @@ example:
 M0
 ```
 
-Spaces and line breaks around the stage in this file are ignored. A test that needs the current stage fails if
-the file is missing or does not hold a stage.
+Whitespace around the stage in this file (everything that Java's `String.strip()` removes, for example spaces
+and line breaks) is ignored. A test that needs the current stage fails if the file is missing or does not hold a
+stage.
 
 ### The stage of a `.ipp` file
 
@@ -56,9 +57,10 @@ stage. The stage of a file is the latest stage of all language features the file
 in the design (section 5).
 
 - The *header comment* is every line from the start of the file up to, but not including, the first line that
-  is neither empty nor (after removing the spaces at its start and end) a line starting with `//`.
-- The header comment contains exactly one line that starts with `// stage: ` (after removing the spaces at its
-  start and end). Exactly one space follows the colon. The rest of that line is the stage.
+  is neither empty nor (after removing the whitespace at its start and end, as Java's `String.strip()` does) a
+  line starting with `//`.
+- The header comment contains exactly one line that starts with `// stage: ` (after removing the whitespace at its
+  start and end, as Java's `String.strip()` does). Exactly one space follows the colon. The rest of that line is the stage.
 - If the line is missing, appears twice, or its rest is not a stage, the test of the file fails. It is not
   skipped.
 
@@ -211,8 +213,8 @@ A comment line marks the **next** line:
 - `// expect-error`: at least one error is reported on the next line.
 - `// expect-warning`: at least one warning is reported on the next line.
 
-A line is a marker when, after removing the spaces and tabs at its start and end, it starts with
-`// expect-error` or `// expect-warning`. The test reads the lines as text. A marker line therefore also counts
+A line is a marker when, after removing the whitespace at its start and end (as Java's `String.strip()` does),
+it starts with `// expect-error` or `// expect-warning`. The test reads the lines as text. A marker line therefore also counts
 when it stands inside a block comment (spec 2.1). This is the only way to mark the line on which a block comment
 ends, because the line before it belongs to the comment:
 

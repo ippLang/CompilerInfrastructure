@@ -112,7 +112,7 @@
  *       mit Escape-Sequenzen {@code '\n'}, {@code '\t'}, {@code '\''}, {@code '\\'}, {@code '\0'}.
  *   <li><b>Operatoren:</b> {@code + - * / % = += -= *= /= ++ -- == != < <= > >= && || !}, dazu {@code ( ) {
  *       } , ;}. Längste Übereinstimmung zuerst: {@code ++} vor {@code +=} vor {@code +}.
- *   <li><b>Kommentare:</b> {@code //} bis zum Zeilenende.
+ *   <li><b>Kommentare:</b> {@code //} bis zum Zeilenende, {@code /*} bis zum ersten {@code *}{@code /} (Spec 2.1).
  * </ul>
  *
  * <h2>Grammatik (für den Parser)</h2>

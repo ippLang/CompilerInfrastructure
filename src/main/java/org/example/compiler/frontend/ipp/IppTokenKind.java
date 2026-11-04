@@ -20,7 +20,7 @@ public enum IppTokenKind implements TokenKind {
   RIGHT_BRACKET(null),
   /** {@code .} – Member-Zugriff wie {@code x.length} oder {@code this.k()}. */
   DOT(null),
-  /** {@code :} – hinter einem Label, z.B. {@code retry:}. */
+  /** {@code :} – hinter einem Label, z.B. {@code retry:}, und im Bedingungsoperator {@code ok ? 1 : 2}. */
   COLON(null),
   /**
    * String are in UTF-16.

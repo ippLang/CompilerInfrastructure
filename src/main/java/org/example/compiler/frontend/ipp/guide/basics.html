@@ -70,7 +70,7 @@ i32 x = 1 /* a /* b */ + 2 */;   // error: the comment ends at the first */, so 
     <pre><code class="ipp">#define X 1 /* this comment
    */ + 2           // error: + 2 is not part of the definition of X</code></pre>
   </div>
-  <p>Any character outside comments and literals that is neither whitespace nor part of a token is an error, for example <code>`</code> or <code>€</code>. A <code>\</code> is only allowed inside a comment, inside a literal and at the very end of a preprocessor directive line, where it continues the directive on the next line (<a href="preprocessor.html">chapter 11</a>).</p>
+  <p>Any character outside comments and literals that is neither whitespace nor part of a token is an error, for example <code>`</code> or <code>€</code>. A <code>\</code> is only allowed inside a comment, inside a literal and at the very end of a preprocessor directive line, where it continues the directive on the next line (<a href="preprocessor.html">chapter 11</a>). A <code>\</code> inside a comment is just part of the comment.</p>
 
   <h2>Identifiers</h2>
   <p>Identifiers are the names you choose for variables, functions and classes.</p>

@@ -10,7 +10,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
+import org.example.compiler.common.Diagnostic.Severity;
 import org.example.compiler.common.FileSource;
 import org.example.compiler.common.ListDiagnosticReporter;
 import org.example.compiler.frontend.Token;
@@ -257,7 +260,10 @@ public class IppLexerTokenTest {
   public void unterminatedBlockCommentIsReportedOnItsFirstLine() {
     lex("a\n/* never\nclosed\n");
     assertTrue(diagnostics.hasErrors(), "expected an error");
-    assertEquals(2, diagnostics.diagnostics().get(0).span().line(), "line of the error");
+    Set<Integer> errorLines = diagnostics.diagnostics(Severity.ERROR).stream()
+        .map(d -> d.span().line())
+        .collect(Collectors.toSet());
+    assertEquals(Set.of(2), errorLines, "lines of all errors");
   }
 
   @Test

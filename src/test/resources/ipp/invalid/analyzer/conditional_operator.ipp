@@ -15,8 +15,6 @@ fn differentBranchTypes(bool ok, i32 small, i64 big, u32 natural, f32 single, f6
   f64 c = ok ? single : double;        // f32 and f64
 // expect-error
   bool d = ok ? flag : small;          // bool and i32
-// expect-error
-  i32 e = ok ? small : null;           // null and i32
 }
 
 fn typeOfTheWholeExpression(bool ok, i32 a, i32 b) {

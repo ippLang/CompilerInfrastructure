@@ -39,6 +39,10 @@ below the list):
   same.
 - *is unspecified*: the behaviour is one of several permitted possibilities, and this specification does not fix
   which one. A program cannot rely on any one of them.
+- *is not fixed yet*: an open question of this specification. This specification does not yet say what holds in
+  the case named, not even which possibilities are permitted, so a program cannot rely on any behaviour in that
+  case. Such a sentence is replaced by a rule once the question is decided. It is not the same as *is
+  unspecified*.
 
 Descriptive sentences in the present tense, such as "Overflow wraps around", also fix behaviour. The words
 *usually*, *normally* and *should* are not used in rules.
@@ -710,10 +714,13 @@ u32 c = a | b;                 // the token |
 c <<<= 1;                      // the single token <<<=
 c >>= 1;                       // the tokens >, >= and the operator >>= (section 7)
 i32[4] counted = {$0 - $3 = $};   // the tokens {, $, 0, -, $, 3, =, $ and }
-i32 d = ok ? 1 : 2;            // the tokens ? and : of the conditional operator (section 7)
+u32 d = ok ? a : b;            // the tokens ? and : of the conditional operator (section 7)
 
 i32 e = c ` 1;                 // error: ` is not a token
 ```
+
+In this example, `a` and `b` are placeholders for variables of type `u32`, and `ok` for a variable of type
+`bool`.
 
 ### 2.10 Preprocessor Directives
 
@@ -757,8 +764,8 @@ A directive name is one token. These are the directive names:
 | `T[]`                     | fixed-length array (section 8)                                                      | –                |
 | `@T`                      | pointer to `T` (section 9)                                                          | –                |
 | `@fn R (P…)`              | function pointer (section 13)                                                       | –                |
-| class name                | object reference to an object of the class (section 10)                             | –                |
-| interface name            | object reference to an object whose class implements the interface (section 10.5)   | –                |
+| class name                | object reference to an object of the class or of one of its subclasses (section 10.3), or `null` | – |
+| interface name            | object reference to an object whose class implements the interface (section 10.5), or `null` | – |
 
 In the table, `T` is a placeholder for a type, `R` for the return type and `P…` for the parameter types of a
 function pointer. A row with two or four types gives their sizes in the order of the types.
@@ -812,13 +819,19 @@ into a value of another type. Where this section requires the same type, the exc
 - The result of `cast<T>(x)` has the type `T`.
 - A cast is allowed when `x` has an integer type or a floating-point type and `T` is another integer type or
   floating-point type. When `T` can hold the value of `x` exactly, the result is that value.
-- The form `(T) x` does not exist. In an expression, `(` and `)` always enclose an expression: `(a) - b` is the
-  subtraction of `b` from `a`, where `a` and `b` are placeholders for names of variables. `(i64) a` is an error,
-  because `i64` is a keyword and not an expression.
+- A cast whose `x` has the type of a class or of an interface and whose `T` is the type of a subclass of that
+  class or of a class that implements that interface is a **downcast**; section 10.7 says when it is allowed.
+- A cast whose `T` is a function pointer type gives its expression the target type `T`; section 13.3 says how
+  this selects one of several functions of the same name (`cast<@fn i32 (i32)>(&square)`, where `square` is a
+  placeholder for the name of a function).
+- The form `(T) x` does not exist. In an expression, a `(` that begins an operand always begins a parenthesized
+  expression: `(a) - b` is the subtraction of `b` from `a`, where `a` and `b` are placeholders for names of
+  variables. `(i64) a` is an error, because `i64` is a keyword and not an expression.
 
-Which other casts are allowed, and which value the result of a cast has when `T` cannot hold the value of `x`
-exactly (for example a cast from `i32` to `u8` of the value 300, or from `f64` to `i32` of the value 2.5), is not
-fixed yet.
+Which further casts are allowed (for example a cast into the type that `x` already has, a cast from or into
+`chr` or `bool`, or a cast from a class into one of its superclasses), and which value the result of a cast
+between integer types and floating-point types has when `T` cannot hold the value of `x` exactly (for example a
+cast from `i32` to `u8` of the value 300, or from `f64` to `i32` of the value 2.5), is not fixed yet.
 
 **Places with an expected type.** In each place of this table, the value must have the expected type; otherwise
 it is an error, except in the cases under *Exceptions*. `x` and `y` are placeholders for expressions.
@@ -863,9 +876,6 @@ the type of a class and the type of its superclass, is not fixed yet.
 of `i64`. A cast makes the types the same: `cast<i64>(x) + cast<i64>(y)`, where `x` and `y` are placeholders for
 an expression of type `i32` and one of type `u32`.
 
-**Clarification:** The upcast of exception 3 applies only to the places of the first table. It does not make the
-two operands of an operator in the second table the same type.
-
 ```
 i32 a = 5;
 i64 b = cast<i64>(a);          // the value 5 as an i64
@@ -896,20 +906,30 @@ In this example, `Shape` and `Circle` are placeholders for a class and a subclas
 
   Its value must lie in the range of `T` (section 3); otherwise it is an error.
 - When unary `-` stands directly before an integer literal, the two count together as one integer literal with
-  the negative value, for the rules of this section. Whitespace and comments between `-` and the literal change nothing
-  (section 2.1). `i8 a = -128;` is allowed; `i8 c = -129;` and `u32 d = -1;` are errors.
-- An integer literal that gets no type by the first item has the type `i32`; its value must lie in the range of
-  `i32`; otherwise it is an error. A character literal that gets no type by the first item has the type `chr`.
+  the negative value, for the rules of this section. Whitespace and comments between `-` and the literal change
+  nothing (section 2.1). `i8 a = -128;` is allowed; `i8 c = -129;` and `u32 d = -1;` are errors.
+- An integer literal that gets no type by the first item, and that is not in one of the cases listed as not
+  fixed yet below, has the type `i32`; its value must lie in the range of `i32`; otherwise it is an error. A
+  character literal that gets no type by the first item, and that is not in one of these cases, has the type
+  `chr`.
 - An integer literal never has a floating-point type or the type `chr`. A floating-point literal always has the
   type that section 2.5 gives it (`f64`, or `f32` with the suffix `f`).
 
 **Clarification:** There are still no negative literals (section 2.4). In `-128`, `-` is the unary operator and
-`128` the literal; the second item only says that the range check uses the value −128.
+`128` the literal; the second item only says that `-` and the literal are treated as one literal with the value
+−128 for the rules of this section, that is, for its type and for its range check.
 
-Not fixed yet is which type an integer literal or a character literal has, and how its range is checked, when it
-is an operand of an operator whose other operand is also a literal (`i64 x = 1 + 2;`, `u8 y = 200 + 100;`), when
-it stands between `(` and `)` (`i8 z = -(128);`), when it is the expression `x` of a cast `cast<T>(x)` (4.1), and
-when it is a branch of the conditional operator in a case that section 4.4 lists as not fixed yet.
+Not fixed yet is which type an integer literal or a character literal has, and how its range is checked, in
+these cases:
+
+- it is an operand of an operator of the second table of section 4.1 whose other operand is also a literal
+  (`i64 x = 1 + 2;`, `u8 y = 200 + 100;`);
+- it stands between `(` and `)` (`i8 z = -(128);`);
+- it is the expression `x` of a cast `cast<T>(x)` (4.1);
+- it is the left operand of `<<`, `>>`, `<<<` or `>>>`, or the operand of `~` (`i64 m = 1 << n;` and
+  `u8 k = ~0;`, where `n` is a placeholder for a variable of type `i32`);
+- it is the width of a shift or rotation or an index, and its value lies outside the range of `i32`;
+- it is a branch of the conditional operator in a case that section 4.4 lists as not fixed yet.
 
 ```
 u8 a = 200;                    // the literal 200 gets the type u8
@@ -947,18 +967,25 @@ f32 q = 2.5;                   // error: 2.5 has the type f64 (section 2.5)
   −128 is −128.
 - **Division of integer types.** For `/` and `%` on an integer type:
   - `/` and `%` with the divisor 0 are undefined behaviour;
-  - on a signed integer type, the smallest value of the type divided by −1 (`/`) and the smallest value of the
-    type `%` −1 are undefined behaviour; for `i32` the smallest value is −2147483648.
+  - on a signed integer type, `x / y` and `x % y` are undefined behaviour when the value of `x` is the smallest
+    value of the type and the value of `y` is −1, where `x` and `y` are placeholders for expressions; for `i32`
+    the smallest value is −2147483648.
 
-  Which result `/` and `%` give when the division does not come out even (for example 7 / 2, −7 / 2 and −7 % 2)
-  is not fixed yet.
-- **Division of floating-point types.** `/` on `f32` and on `f64` is the division of IEEE 754 in the format of
-  the type (section 3), rounded with roundTiesToEven. A division by zero on these types is neither an error nor
-  undefined behaviour nor a runtime error. As IEEE 754 defines, a non-zero number divided by zero gives an
-  infinity, and 0 divided by 0 gives NaN: `1.0 / 0.0` is +∞ and `0.0 / 0.0` is NaN.
+  Which result `/` and `%` give when the division does not come out even (for example for the `i32` values 7 and
+  2, −7 and 2, or 7 and −2) is not fixed yet.
+- **Floating-point types.** On `f32` and on `f64`, the operations follow IEEE 754 in the format of the type
+  (section 3):
+  - `+`, `-`, `*` and `/` give the result of the operation of IEEE 754, rounded with roundTiesToEven;
+  - unary `-` reverses the sign;
+  - the comparisons compare as IEEE 754 defines: NaN is not equal to any value, also not to itself.
 
-  Which results the other operations on `f32` and `f64` give (`+`, `-`, `*`, unary `-` and the comparisons) is
-  not fixed yet.
+  A division by zero on these types is neither an error nor undefined behaviour nor a runtime error; its result
+  is the one IEEE 754 defines, for example `1.0 / 0.0` is +∞ and `0.0 / 0.0` is NaN. An operation whose result is
+  too large for the type gives +∞ or −∞; it does not wrap around.
+
+  Whether the compiler may compute several operations with a single rounding or with more precision than the
+  type (for example `a * b + c`, where `a`, `b` and `c` are placeholders for expressions of type `f64`, with one
+  rounding instead of two) is not fixed yet.
 - **`bool`.** The condition of `if` and `while` and the condition of a `for` head (when it is not empty) must have
   the type `bool`; otherwise it is an error. The operands of `&&`, `||` and `!` must have the type `bool`;
   otherwise it is an error. The result of `&&`, `||` and `!` has the type `bool`.
@@ -1014,8 +1041,9 @@ describes how the conditional operator is evaluated.
 - In every other case in which `a` and `b` have different types, it is an error. Examples: one branch of type
   `i32` and one of type `i64`; `null` and a branch of type `i32`.
 
-Like every other value, `c ? a : b` must have the expected type of its place (section 4.1): with `a` and `b` of
-type `i32`, `i64 x = c ? a : b;` is an error, because `c ? a : b` has the type `i32`.
+Like every other value, `c ? a : b` must have the expected type of its place (section 4.1); otherwise it is an
+error, except in the cases under *Exceptions* in section 4.1. With `a` and `b` of type `i32`, `i64 x = c ? a : b;`
+is an error, because `c ? a : b` has the type `i32`.
 
 ```
 fn pick(bool ok, i32 a, i32 b, i64 big, u32 u, str s) {

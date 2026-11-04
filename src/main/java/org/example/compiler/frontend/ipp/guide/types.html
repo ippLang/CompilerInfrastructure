@@ -55,8 +55,8 @@
         <tr><td><code>str</code></td><td>text in UTF-16, immutable</td><td>–</td><td></td></tr>
         <tr><td><code>T[]</code></td><td>array of <code>T</code> with fixed length (<a href="arrays.html">chapter 6</a>)</td><td>–</td><td></td></tr>
         <tr><td><code>@T</code></td><td>pointer to a <code>T</code> (<a href="pointers.html">chapter 7</a>)</td><td>–</td><td></td></tr>
-        <tr><td>class name</td><td>an object reference to an object of that class (<a href="classes.html">chapter 8</a>)</td><td>–</td><td></td></tr>
-        <tr><td>interface name</td><td>an object reference to an object whose class implements the interface (<a href="classes.html">chapter 8</a>)</td><td>–</td><td></td></tr>
+        <tr><td>class name</td><td>an object reference to an object of that class or of a subclass (<a href="classes.html">chapter 8</a>), or <code>null</code></td><td>–</td><td></td></tr>
+        <tr><td>interface name</td><td>an object reference to an object whose class implements the interface (<a href="classes.html">chapter 8</a>), or <code>null</code></td><td>–</td><td></td></tr>
       </tbody>
     </table>
   </div>
@@ -78,7 +78,7 @@ i64 g = c + cast&lt;i64&gt;(a);   // ok: both operands are i64</code></pre>
     <p class="label">There is no (T) x</p>
     <p>Other languages write a cast as the type in parentheses. In i++, parentheses in an expression always just group an expression, so <code>(a) - 1</code> is a subtraction, and <code>(i64) a</code> is an error.</p>
   </div>
-  <p>A cast from any integer or floating-point type into another integer or floating-point type is allowed. When the target type can hold the value exactly, the value stays the same. What a cast gives when the target type cannot hold the value (for example the <code>i32</code> value 300 cast to <code>u8</code>, or 2.5 cast to <code>i32</code>), and which other casts exist, is not decided yet.</p>
+  <p>A cast from any integer or floating-point type into another integer or floating-point type is allowed. When the target type can hold the value exactly, the value stays the same. What a cast gives when the target type cannot hold the value (for example the <code>i32</code> value 300 cast to <code>u8</code>, or 2.5 cast to <code>i32</code>) is not decided yet. Two more kinds of cast are settled: a <em>downcast</em> from a class or interface to a subclass (<a href="classes.html">chapter 8</a> says when the compiler accepts it), and a cast to a function pointer type, which picks one of several functions with the same name. Which further casts exist (for example from or to <code>chr</code> or <code>bool</code>) is not decided yet.</p>
   <p>Some values may stand where another type is expected, without a cast:</p>
   <ul>
     <li>literals, as described below;</li>
@@ -98,7 +98,7 @@ bool fixed = cast&lt;i64&gt;(x) &lt; cast&lt;i64&gt;(y); // ok: both i64</code><
   </div>
 
   <h2>Literals adapt</h2>
-  <p>One exception keeps everyday code short: an integer literal or a character literal takes the integer type that its place expects, as long as its value fits. A literal also takes the integer type of the other operand of an operator, if that operand is not a literal itself.</p>
+  <p>One exception keeps everyday code short: an integer literal or a character literal takes the integer type that its place expects, as long as its value fits. A literal also takes the integer type of the other operand of an arithmetic operator, a comparison or one of <code>&amp;</code>, <code>|</code> and <code>^</code>, if that operand is not a literal itself.</p>
   <pre><code class="ipp">u8  small = 200;     // ok: 200 fits into u8
 u8  large = 300;     // error: 300 does not fit into u8
 u8  code = 'a';      // ok: 'a' is 97, which fits
@@ -111,7 +111,7 @@ chr c = 65;          // error: an integer literal never becomes a chr
 f64 d = 1;           // error: an integer literal never becomes a floating-point number
 f32 e = 2.5;         // error: 2.5 is an f64; write 2.5f</code></pre>
   <p>Without such a place, an integer literal has the type <code>i32</code> and a character literal the type <code>chr</code>. A floating-point literal never adapts: it is an <code>f64</code>, or an <code>f32</code> with the suffix <code>f</code>.</p>
-  <p>Not decided yet: which type two literals get when they meet in one operator, as in <code>i64 x = 1 + 2;</code>, a literal in parentheses, as in <code>-(128)</code>, and a literal inside a cast.</p>
+  <p>Not decided yet: which type two literals get when they meet in one operator, as in <code>i64 x = 1 + 2;</code>, a literal in parentheses, as in <code>-(128)</code>, a literal inside a cast, and a literal that is shifted or inverted, as in <code>i64 m = 1 &lt;&lt; n;</code> or <code>u8 k = ~0;</code>.</p>
 
   <h3>Negative literals</h3>
   <p>There are no negative literals: in <code>-128</code> the minus is an operator applied to the literal <code>128</code>. But for the range check, a minus directly before an integer literal counts together with it as one literal with the negative value. So the smallest value of every signed type can be written directly, even though the number without the minus would not fit:</p>
@@ -122,11 +122,11 @@ u32 d = -1;                       // error: unsigned types have no negative valu
 
   <h2>Arithmetic</h2>
   <ul>
-    <li><code>+</code>, <code>-</code>, <code>*</code> and <code>/</code> work on the integer and floating-point types (and on pointers, <a href="pointers.html">chapter 7</a>). <code>%</code> (remainder) only works on integer types. <code>chr</code>, <code>bool</code> and <code>str</code> cannot be used for arithmetic.</li>
+    <li><code>+</code>, <code>-</code>, <code>*</code> and <code>/</code> work on the integer and floating-point types; <code>+</code> and <code>-</code> also work on pointers (<a href="pointers.html">chapter 7</a>). <code>%</code> (remainder) only works on integer types. <code>chr</code>, <code>bool</code> and <code>str</code> cannot be used for arithmetic.</li>
     <li>The unary minus (<code>-x</code>) only works on signed integer types and floating-point types. <code>-y</code> with <code>y</code> of type <code>u32</code> is an error.</li>
     <li>Integer overflow wraps around: a <code>u8</code> holding 255, plus 1, gives 0. An <code>i8</code> holding 127, plus 1, gives −128.</li>
     <li>Integer division by zero is undefined behaviour, and so is the smallest value of a signed type divided by −1 (for <code>i32</code>: −2,147,483,648 / −1). The same holds for <code>%</code>. How <code>/</code> and <code>%</code> round when the division does not come out even is not decided yet.</li>
-    <li>Floating-point division follows IEEE 754: dividing by zero is fine and gives an infinity, or NaN for 0.0 / 0.0. The exact results of the other floating-point operations are not decided yet.</li>
+    <li>Floating-point arithmetic follows IEEE 754: every operation is rounded to the nearest value of its type, a result that is too large becomes an infinity, and dividing by zero is fine and gives an infinity, or NaN for 0.0 / 0.0. NaN is not equal to anything, not even to itself. Whether the compiler may compute <code>a * b + c</code> with a single rounding is not decided yet.</li>
   </ul>
   <pre><code class="ipp">u8 v = 255;
 v++;                  // v is now 0
@@ -154,7 +154,7 @@ str t = ok ? s : null;   // ok: null next to a str gives a str
 i32 n = a ? a : b;       // error: the condition is an i32, not a bool
 i64 p = ok ? a : big;    // error: i32 and i64 are different types
 i64 q = ok ? a : b;      // error: the whole expression is an i32, not an i64</code></pre>
-  <p>Not decided yet: what happens when the branches are objects of a class and of its superclass, objects of two sibling classes, a literal next to a variable (<code>ok ? 1 : big</code>), or <code>null</code> next to a pointer.</p>
+  <p>Not decided yet: what happens when the branches are objects of a class and of its superclass, objects of two sibling classes, a literal next to a variable (<code>ok ? 1 : big</code>), two literals (<code>ok ? 1 : 2</code>), <code>null</code> next to a pointer, or <code>null</code> in both branches.</p>
 
   <nav class="pager" aria-label="Chapter navigation">
     <a href="literals.html"><span>Previous</span><strong>2 · Literals</strong></a>

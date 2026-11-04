@@ -72,3 +72,10 @@ fn arithmetic(f32 single, u8 byte) {
 // expect-error
   bool product = true * false;
 }
+
+fn resultsAreBool(i32 a, i32 b, bool flag) {
+// expect-error
+  i32 compared = a < b;
+// expect-error
+  i32 both = flag && flag;
+}

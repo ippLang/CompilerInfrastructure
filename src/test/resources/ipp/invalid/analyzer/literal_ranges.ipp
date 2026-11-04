@@ -1,4 +1,4 @@
-// A literal only adapts to a type its value fits into (spec 4).
+// A literal only adapts to a type its value fits into (spec 3, 4.2).
 // stage: M12
 fn ranges() {
 // expect-error

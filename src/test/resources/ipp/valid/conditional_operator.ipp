@@ -1,4 +1,4 @@
-// Feature: types of the conditional operator c ? a : b (spec 4.4)
+// Feature: the token ? and the types of the conditional operator c ? a : b (spec 2.9, 4.4)
 // stage: M4
 
 fn pick(bool ok, i32 a, i32 b, i64 big, i64 other, f64 x, f64 y, bool p, bool q) {

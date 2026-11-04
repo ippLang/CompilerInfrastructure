@@ -85,8 +85,8 @@ f64 h = 1_000_.5;       // error: _ directly before the point</code></pre>
   </div>
   <p><code>1.5e10</code> means 1.5 × 10<sup>10</sup>. Without a suffix a floating-point literal has the type <code>f64</code>; the suffix <code>f</code> makes it an <code>f32</code>.</p>
   <p>A point without digits after it is fine: <code>3.</code> is 3.0. The point may also be followed directly by <code>e</code> or <code>f</code>: <code>3.e5</code> is the same as <code>3.0e5</code>, and <code>3.f</code> is the <code>f32</code> value 3.0. A literal may also begin with the point when a digit follows it: <code>.5</code> is 0.5. The exponent may carry a sign: <code>1e+5</code> is the same as <code>1e5</code>. The letters <code>e</code> and <code>f</code> are always lower case: <code>1E5</code> and <code>1F</code> are errors. Floating-point literals are always decimal; there is no hexadecimal, binary or octal form.</p>
-  <p>Most decimal numbers, such as 0.1, have no exact binary form. The compiler rounds each literal to the nearest value of its type (IEEE 754, round to nearest, ties to even). A literal that would become infinite is an error; a literal that is too small becomes 0:</p>
-  <pre><code class="ipp">f64 tiny = 1e-999;        // too small for f64: 0.0
+  <p>Most decimal numbers, such as 0.1, have no exact binary form. The compiler rounds each literal to the nearest value of its type with the rounding roundTiesToEven of IEEE 754. As in IEEE 754, a value that is too large rounds to infinity, and such a literal is an error. A literal that is too small is not an error: it rounds to the nearest representable value, which can be a tiny subnormal value or 0:</p>
+  <pre><code class="ipp">f64 tiny = 1e-999;        // too small for f64: rounded to 0.0
 f64 huge = 1e999;         // error: too large for f64
 f32 alsoHuge = 1e39f;     // error: too large for f32</code></pre>
 
@@ -151,7 +151,7 @@ str bad = """text""";     // error: text after the opening """ on the same line<
     <li>It finds the smallest indentation (spaces and tabs, each counting as one character) of all lines that contain something other than spaces and tabs, and of the last line if it is blank. In <code>poem</code> that is 4.</li>
     <li>It removes that many characters from the start of every line. Blank lines become empty.</li>
     <li>It removes spaces and tabs at the end of every line.</li>
-    <li>It joins the lines with <code>\n</code>. Because the closing <code>"""</code> of <code>poem</code> stands on its own line, the value ends with a line break.</li>
+    <li>It joins the lines with <code>\n</code> between two neighbouring lines. Because the closing <code>"""</code> of <code>poem</code> stands on its own line, the last line is empty, so the value ends with a line break. A text block whose only line is the line of the closing <code>"""</code> is empty.</li>
     <li>Only then are escape sequences replaced.</li>
   </ol>
   <p>The value of <code>poem</code> is therefore:</p>

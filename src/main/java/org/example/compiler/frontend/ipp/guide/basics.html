@@ -54,7 +54,7 @@ str s = "// not a comment";
 
 counter + = 2;      // error: + and = are two tokens, this is not +=
 /* note */          // error: there are no block comments</code></pre>
-  <p>Any character outside comments and literals that is neither whitespace nor part of a token is an error, for example <code>?</code>, <code>`</code> or <code>€</code>. A <code>\</code> is only allowed inside a literal and at the very end of a preprocessor directive line, where it continues the directive on the next line (<a href="preprocessor.html">chapter 11</a>).</p>
+  <p>Any character outside comments and literals that is neither whitespace nor part of a token is an error, for example <code>?</code>, <code>`</code> or <code>€</code>. A <code>\</code> is only allowed inside a comment, inside a literal and at the very end of a preprocessor directive line, where it continues the directive on the next line (<a href="preprocessor.html">chapter 11</a>).</p>
 
   <h2>Identifiers</h2>
   <p>Identifiers are the names you choose for variables, functions and classes.</p>

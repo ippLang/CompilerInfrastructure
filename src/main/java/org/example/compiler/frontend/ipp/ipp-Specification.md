@@ -260,7 +260,7 @@ i32 c = a+++b;                  // error: this is a, ++, +, b, not a, +, ++, b; 
 
 A character that stands outside every comment and every literal and that is neither whitespace nor part of a token
 is an error. For example, `?`, `` ` `` and `€` are not part of any token. `\` is not part of any token either; outside
-a literal it is an error, except a `\` that continues a directive line (section 16).
+a comment and a literal it is an error, except a `\` that continues a directive line (section 16).
 
 ```
 i32 a = 1 + 2;                  // the tokens i32, a, =, 1, +, 2 and ;
@@ -455,11 +455,14 @@ always written in decimal: there are no hexadecimal, binary or octal floating-po
 - The exact value of the literal is the decimal number that the part before the point and the part after the point
   form, multiplied by 10 to the power of the exponent. A missing part counts as 0: `3.` is 3.0 and `.5` is 0.5.
   `1e+5` is the same as `1e5`.
-- The value of the literal is the exact value rounded to the nearest value of its type (`f64` or `f32`). If two
-  values of the type are equally near, it is rounded to the one whose lowest bit of the significand is 0. This is
-  "round to nearest, ties to even" of IEEE 754.
-- A literal whose value would be infinite after this rounding is an error: `1e999` and `1e39f` are errors. A
-  literal that is too small for its type is rounded in the same way and can become 0: `1e-999` is 0.0.
+- The value of the literal is the exact value rounded to its type (`f64` or `f32`) by the rounding
+  roundTiesToEven of IEEE 754: to the nearest value of the type; if two values of the type are equally near, to the
+  one whose lowest bit of the significand is 0. As in IEEE 754, an exact value whose magnitude is at least the
+  largest finite value of the type plus half a unit in the last place of that largest value rounds to infinity.
+- A literal whose value rounds to infinity is an error: `1e999` and `1e39f` are errors.
+- A literal that is too small for its type is not an error. It is rounded in the same way to the nearest value of
+  the type; that can be a subnormal value or 0: `5e-324` is the smallest positive subnormal `f64` value, and
+  `1e-999` is 0.0.
 - The point may be directly followed by `e` or by `f`: `3.e5` is the same as `3.0e5`, and `3.f` is the `f32`
   literal 3.0.
 - `_` follows the rules for decimal literals (2.4).
@@ -478,7 +481,7 @@ f64 h = 1e+5;                  // the same as 1e5
 f64 k = 3.e5;                  // the same as 3.0e5
 f32 m = 3.f;                   // the f32 literal 3.0
 f32 n = 1f;                    // the f32 literal 1.0
-f64 p = 1e-999;                // too small for f64: the value is 0.0
+f64 p = 1e-999;                // too small for f64: rounded to 0.0, not an error
 
 f64 q = 3._;                   // error: _ directly after the point
 f64 r = 1e999;                 // error: infinite after rounding
@@ -520,8 +523,7 @@ chr j = ''';                   // error: ' must be written as \'
 | `u8"""` … `"""` | `u8[]` | text block, the characters as UTF-8 bytes                   |
 
 The first two forms are **regular string literals**, the last two are **text blocks**. All four are string
-literals. In this section and in section 2.8, `"…"` and `u8"…"` stand only for regular string literals, not for
-text blocks. In all four forms, each escape sequence (2.8) stands for the character it describes.
+literals. In all four forms, each escape sequence (2.8) stands for the character it describes.
 
 - `u8` and the `"` after it stand directly next to each other. `u8 "…"`, with whitespace in between, is the
   keyword `u8` followed by a regular string literal of type `str`.
@@ -567,9 +569,11 @@ str e = "She said "hi".";      // error: the second " ends the literal; then hi 
   3. From every line, as many characters as the common indentation are removed at its start. A line that consists
      only of spaces and tabs becomes empty.
   4. Spaces and tabs at the end of every line are removed.
-  5. The lines are joined, with one U+000A between two lines. If the closing `"""` stands on a line of its own
-     (only spaces and tabs before it), the last line is empty after step 4, and the value therefore ends with
-     U+000A. Otherwise the value ends with the last line, without U+000A after it.
+  5. The lines are joined: one U+000A stands between two neighbouring lines, and no U+000A is added before the
+     first line or after the last line. If the closing `"""` stands on a line of its own (only spaces and tabs
+     before it), the last line is empty after step 4. With two or more lines the value then ends with U+000A;
+     with only this one line the value is empty. Otherwise the value ends with the last character of the last
+     line.
   6. Only now each escape sequence (2.8) is replaced by the character it stands for. For a text block that begins
      with `u8"""`, the result is then encoded as UTF-8 bytes.
 
@@ -579,6 +583,9 @@ str poem = """
       violets are ""blue"".
     """;
 // the value of poem is: Roses are "red",U+000A  violets are ""blue"".U+000A
+
+str nothing = """
+    """;                       // one line, empty after step 4: the value is empty
 
 str joined = """
     first

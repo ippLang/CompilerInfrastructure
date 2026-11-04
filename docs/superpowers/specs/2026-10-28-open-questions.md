@@ -1299,8 +1299,10 @@ und `_`.
   - C: Hex-Ziffern nur groß (`A` bis `F`), alles andere nur klein.
 
 **Antwort (02.11.2026):** Teil 1: A. Teil 2: A. Teil 3: B. Teil 4: A. Teil 5: A.
-**Bedeutung von Teil 3:** `.5` ist das `f64`-Literal 0,5. Ein Gleitkomma-Literal beginnt nur dann mit dem Punkt, wenn
-direkt eine Ziffer folgt; das Beispiel aus Teil 1 A bleibt richtig: `....` ist `...` und `.`.
+Folgerung aus Teil 3 B und Teil 1 A (vom Bauenden, nicht vom Besitzer bestätigt): `.5` ist das `f64`-Literal 0,5. Ein
+Gleitkomma-Literal beginnt nur dann mit dem Punkt, wenn direkt eine Ziffer folgt; das Beispiel aus Teil 1 A bleibt
+richtig: `....` ist `...` und `.`. Wie jedes andere Gleitkomma-Literal kann es Exponent und Suffix haben (`.5e3`,
+`.5f`).
 
 **F78 – Kodierung der Quelldatei und Zeichen in Bezeichnern.** (Spec 1, 2.2; entstanden in Aufgabe M0.3) Spec 1
 sagt "encoding UTF-8", Spec 2.2 sagte "letter (Unicode)" und "digits".
@@ -1354,7 +1356,7 @@ Verfahren meint. Die Spec enthält jetzt nur den sicheren Teil: Die gemeinsame E
   - B: Ja, der Wert ist U+000A.
 
 **Antwort (02.11.2026):** Teil 1: A. Teil 2: B. Teil 3: A.
-**Bedeutung von Teil 2:** Eine Zeilenfortsetzung (`\` direkt vor einem Zeilenumbruch) in einem Textblock ist ein
+Folgerung aus Teil 2 B (vom Bauenden, nicht vom Besitzer bestätigt): Eine Zeilenfortsetzung (`\` direkt vor einem Zeilenumbruch) in einem Textblock ist ein
 Fehler. `valid/text_blocks.ipp` wird angepasst.
 
 **F80 – Zwei `_` nebeneinander in einem Zahl-Literal.** (Spec 2.4; F51; entstanden bei der Prüfung von Aufgabe

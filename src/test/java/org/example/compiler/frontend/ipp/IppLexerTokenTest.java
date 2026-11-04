@@ -51,6 +51,12 @@ public class IppLexerTokenTest {
     assertNoErrors();
   }
 
+  /** The lexer must report at least one error for this code (the tokens it returns do not matter). */
+  private void assertLexError(String code) {
+    lex(code);
+    assertTrue(diagnostics.hasErrors(), () -> "expected an error for " + code);
+  }
+
   private void assertNoErrors() {
     assertFalse(diagnostics.hasErrors(), () -> "unexpected errors: " + diagnostics.diagnostics());
   }
@@ -64,11 +70,12 @@ public class IppLexerTokenTest {
       "fn -> FN", "const -> CONST", "return -> RETURN", "if -> IF", "else -> ELSE",
       "while -> WHILE", "for -> FOR", "break -> BREAK", "continue -> CONTINUE", "goto -> GOTO", "null -> NULL",
       "true -> TRUE", "false -> FALSE",
-      "class -> CLASS", "new -> NEW", "this -> THIS", "with -> WITH", "as -> AS",
+      "class -> CLASS", "new -> NEW", "delete -> DELETE", "this -> THIS", "with -> WITH", "as -> AS",
       "import -> IMPORT", "export -> EXPORT", "protected -> PROTECTED",
       "extends -> EXTENDS", "implements -> IMPLEMENTS", "interface -> INTERFACE", "abstract -> ABSTRACT",
       "final -> FINAL", "override -> OVERRIDE", "super -> SUPER",
       "static -> STATIC", "unsafe_static -> UNSAFE_STATIC", "instanceof -> INSTANCEOF", "unsafe_cast -> UNSAFE_CAST",
+      "cast -> CAST", "ref -> REF", "primitive_type -> PRIMITIVE_TYPE", "primitive_num -> PRIMITIVE_NUM",
       "synchronized -> SYNCHRONIZED", "volatile -> VOLATILE", "lambda -> LAMBDA",
       "DLL_PATH -> DLL_PATH", "import_from -> IMPORT_FROM",
       "i8 -> I8", "i16 -> I16", "i32 -> I32", "i64 -> I64",
@@ -85,7 +92,9 @@ public class IppLexerTokenTest {
       "iffy", "i32value", "u8value", "u8copy", "format", "classic", "newer", "within", "asset", "gotoX", "nullable",
       "important", "exports", "protect", "superb", "finally", "overrides", "abstraction", "extend",
       "statics", "unsafe", "unsafe_casting", "unsafe_", "unsafe_statics", "unsafestatic",
-      "synchronize", "volatility", "lambdas", "dll_path", "DLL_PATHS", "DLL", "import_fromX", "importfrom"
+      "synchronize", "volatility", "lambdas", "dll_path", "DLL_PATHS", "DLL", "import_fromX", "importfrom",
+      "deleted", "refs", "casting", "primitive", "primitive_types", "primitive_number", "Delete", "Ref", "Cast",
+      "_1000"
   })
   public void identifier(String code) {
     assertSingleToken(code, IDENT);
@@ -93,7 +102,13 @@ public class IppLexerTokenTest {
 
   @Test
   public void identifierCannotStartWithDigit() {
-    assertKinds("2fast", INT_LITERAL, IDENT, EOF);
+    assertLexError("2fast");   // a letter directly after a number literal is an error (spec 2.4)
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"?", "`", "\\", "€", "price€", "…"})
+  public void illegalCharacterIsAnError(String code) {
+    assertLexError(code);
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -108,7 +123,10 @@ public class IppLexerTokenTest {
       "== -> EQUAL_EQUAL", "!= -> NOT_EQUAL", "< -> LESS", "<= -> LESS_EQUAL", "> -> GREATER", ">= -> GREATER_EQUAL",
       "&& -> AND_AND", "|| -> OR_OR", "! -> NOT", "@ -> AT", "& -> AMPERSAND", "-> -> ARROW",
       "( -> LEFT_PAREN", ") -> RIGHT_PAREN", "{ -> LEFT_BRACE", "} -> RIGHT_BRACE",
-      "[ -> LEFT_BRACKET", "] -> RIGHT_BRACKET", "', ' -> COMMA", "; -> SEMICOLON", ". -> DOT", ": -> COLON"
+      "[ -> LEFT_BRACKET", "] -> RIGHT_BRACKET", "', ' -> COMMA", "; -> SEMICOLON", ". -> DOT", ": -> COLON",
+      "| -> PIPE", "^ -> CARET", "~ -> TILDE", "<< -> LESS_LESS", "<<< -> LESS_LESS_LESS",
+      "&= -> AMPERSAND_EQUAL", "|= -> PIPE_EQUAL", "^= -> CARET_EQUAL",
+      "<<= -> LESS_LESS_EQUAL", "<<<= -> LESS_LESS_LESS_EQUAL", "... -> ELLIPSIS", "$ -> DOLLAR"
   })
   public void operator(String code, IppTokenKind kind) {
     assertSingleToken(code.strip(), kind);
@@ -123,6 +141,46 @@ public class IppLexerTokenTest {
     assertKinds("!a", NOT, IDENT, EOF);
     assertKinds("a-=-b", IDENT, MINUS_EQUAL, MINUS, IDENT, EOF);
     assertKinds("a&&!b", IDENT, AND_AND, NOT, IDENT, EOF);
+    assertKinds("&&&b", AND_AND, AMPERSAND, IDENT, EOF);
+    assertKinds("a<<=b", IDENT, LESS_LESS_EQUAL, IDENT, EOF);
+    assertKinds("a<<<=b", IDENT, LESS_LESS_LESS_EQUAL, IDENT, EOF);
+    assertKinds("a<<<<b", IDENT, LESS_LESS_LESS, LESS, IDENT, EOF);
+    assertKinds("....", ELLIPSIS, DOT, EOF);
+  }
+
+  /** There is no token for {@code >>}, {@code >>=}, {@code >>>} and {@code >>>=}; the parser joins them (spec 2.9). */
+  @Test
+  public void rightShiftIsSeveralTokens() {
+    assertKinds("a >> b", IDENT, GREATER, GREATER, IDENT, EOF);
+    assertKinds("a >>= b", IDENT, GREATER, GREATER_EQUAL, IDENT, EOF);
+    assertKinds("a >>> b", IDENT, GREATER, GREATER, GREATER, IDENT, EOF);
+    assertKinds("a >>>= b", IDENT, GREATER, GREATER, GREATER_EQUAL, IDENT, EOF);
+    assertKinds("a>>=b", IDENT, GREATER, GREATER_EQUAL, IDENT, EOF);
+  }
+
+  @Test
+  public void leftShiftAndRotation() {
+    assertKinds("a <<<= b", IDENT, LESS_LESS_LESS_EQUAL, IDENT, EOF);
+    assertKinds("a << b", IDENT, LESS_LESS, IDENT, EOF);
+    assertKinds("a <<< b", IDENT, LESS_LESS_LESS, IDENT, EOF);
+  }
+
+  @Test
+  public void bitOperations() {
+    assertKinds("a | b ^ ~c", IDENT, PIPE, IDENT, CARET, TILDE, IDENT, EOF);
+    assertKinds("a &= b", IDENT, AMPERSAND_EQUAL, IDENT, EOF);
+    assertKinds("a |= b", IDENT, PIPE_EQUAL, IDENT, EOF);
+    assertKinds("a ^= b", IDENT, CARET_EQUAL, IDENT, EOF);
+    assertKinds("~Counter()", TILDE, IDENT, LEFT_PAREN, RIGHT_PAREN, EOF);
+  }
+
+  @Test
+  public void variableTypeListAndPattern() {
+    assertKinds("<A...>", LESS, IDENT, ELLIPSIS, GREATER, EOF);
+    assertKinds("work(args...)", IDENT, LEFT_PAREN, IDENT, ELLIPSIS, RIGHT_PAREN, EOF);
+    assertKinds("$0 - $39", DOLLAR, INT_LITERAL, MINUS, DOLLAR, INT_LITERAL, EOF);
+    assertKinds("{$0 - $39 = $}",
+        LEFT_BRACE, DOLLAR, INT_LITERAL, MINUS, DOLLAR, INT_LITERAL, EQUAL, DOLLAR, RIGHT_BRACE, EOF);
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -132,6 +190,7 @@ public class IppLexerTokenTest {
   @Test
   public void whitespaceSeparatesTokens() {
     assertKinds("i32\tx\n=\n1 ;", I32, IDENT, EQUAL, INT_LITERAL, SEMICOLON, EOF);
+    assertKinds("c + = 2;", IDENT, PLUS, EQUAL, INT_LITERAL, SEMICOLON, EOF);   // not the token +=
   }
 
   @Test
@@ -145,6 +204,7 @@ public class IppLexerTokenTest {
   public void slashAloneIsDivision() {
     assertKinds("a / b", IDENT, SLASH, IDENT, EOF);
     assertKinds("a /= b", IDENT, SLASH_EQUAL, IDENT, EOF);
+    assertKinds("/* note */", SLASH, STAR, IDENT, STAR, SLASH, EOF);   // there are no block comments
   }
 
   @Test
@@ -184,23 +244,36 @@ public class IppLexerTokenTest {
 
   @ParameterizedTest
   @ValueSource(strings = {
-      "0", "1234", "0xFF", "0xaBcD", "0b1010", "0o17", "1_000_000", "0xFF_FF", "0b1111_0000", "017",
-      "18446744073709551615"
+      "0", "1234", "0xFF", "0xaBcD", "0xff", "0x1f", "0b1010", "0o17", "1_000_000", "0xFF_FF", "0b1111_0000", "017",
+      "18446744073709551615", "1000_000", "1_000000", "0xF_FFF", "0b1_0_1", "0o7_77"
   })
   public void integerLiteral(String code) {
     assertSingleToken(code, INT_LITERAL);
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"3.14", "3.", "0.5", "1.5e10", "2e-3", "1e5", "1_000.5"})
+  @ValueSource(strings = {"3.14", "3.", "0.5", ".5", "1.5e10", "2e-3", "1e5", "1e+5", "3.e5", ".5e3", "1_000.5",
+      "0.000_1", "1_000.000_1", "0.000000_1", "1e0_100", "2e-0_010"})
   public void doubleLiteral(String code) {
     assertSingleToken(code, DOUBLE_LITERAL);
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"3.14f", "1f", "3.f", "1.5e3f"})
+  @ValueSource(strings = {"3.14f", "1f", "3.f", "1.5e3f", ".5f", "1_000f"})
   public void floatLiteral(String code) {
     assertSingleToken(code, FLOAT_LITERAL);
+  }
+
+  /** Longest match (spec 2): the literal ends at the first character that cannot belong to it. */
+  @ParameterizedTest
+  @ValueSource(strings = {
+      "2fast", "0b12", "0o78", "0xFFg", "3.x", "1.5.3", "1fx", "0b1f",   // a letter, digit or . right after a literal
+      "1E5", "1F", "0XFF", "0B1", "0O7",                                  // prefixes, e and f are lower case only
+      "0x", "0b", "0o", "1e", "1e+",                                      // incomplete literal
+      "1__000", "0xF__F", "100_", "0x_FF", "10_0", "1_0000", "0._1", "3._", "1_000_.5", "0.00_01", "1e1_00"
+  })
+  public void invalidNumberLiteral(String code) {
+    assertLexError(code);
   }
 
   @Test
@@ -276,7 +349,19 @@ public class IppLexerTokenTest {
 
   @Test
   public void cast() {
-    assertKinds("(i64) x", LEFT_PAREN, I64, RIGHT_PAREN, IDENT, EOF);
+    assertKinds("cast<i64>(x)", CAST, LESS, I64, GREATER, LEFT_PAREN, IDENT, RIGHT_PAREN, EOF);
+  }
+
+  @Test
+  public void deleteAndReference() {
+    assertKinds("delete box;", DELETE, IDENT, SEMICOLON, EOF);
+    assertKinds("swap(ref x, ref y)", IDENT, LEFT_PAREN, REF, IDENT, COMMA, REF, IDENT, RIGHT_PAREN, EOF);
+  }
+
+  @Test
+  public void typeParameterKinds() {
+    assertKinds("<primitive_type C, primitive_num D>",
+        LESS, PRIMITIVE_TYPE, IDENT, COMMA, PRIMITIVE_NUM, IDENT, GREATER, EOF);
   }
 
   @Test
@@ -451,7 +536,7 @@ public class IppLexerTokenTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"#", "# define", "#foo", "#definex", "#Define", "#switch"})
+  @ValueSource(strings = {"#", "# define", "#foo", "#definex", "#Define", "#switch", "#if", "#if X"})
   public void unknownDirectiveIsAnError(String code) {
     lex(code);
     assertTrue(diagnostics.hasErrors(), () -> "expected an error for " + code);

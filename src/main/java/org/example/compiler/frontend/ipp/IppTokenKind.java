@@ -58,6 +58,32 @@ public enum IppTokenKind implements TokenKind {
   AMPERSAND(null),
   /** {@code ->} – Member über einen Zeiger: {@code p->x} ist dasselbe wie {@code (@p).x}. */
   ARROW(null),
+  /** {@code |} – Bit-Oder: {@code a | b}. Nicht verwechseln mit {@code ||}. */
+  PIPE(null),
+  /** {@code ^} – Exklusiv-Oder: {@code a ^ b}. */
+  CARET(null),
+  /** {@code ~} – Bit-Nicht {@code ~a}; außerdem vor dem Namen eines Destruktors: {@code ~Counter()}. */
+  TILDE(null),
+  /** {@code <<} – Shift nach links: {@code a << 2}. */
+  LESS_LESS(null),
+  /** {@code &=} – {@code a &= b}. */
+  AMPERSAND_EQUAL(null),
+  /** {@code |=} – {@code a |= b}. */
+  PIPE_EQUAL(null),
+  /** {@code ^=} – {@code a ^= b}. */
+  CARET_EQUAL(null),
+  /** {@code <<=} – {@code a <<= 2}. */
+  LESS_LESS_EQUAL(null),
+  /** {@code ...} – drei Punkte als ein Token, für variable Typlisten: {@code <A...>}, {@code work(args...)}. */
+  ELLIPSIS(null),
+  /** {@code <<<} – Rotation nach links: {@code a <<< 3}. */
+  LESS_LESS_LESS(null),
+  /** {@code <<<=} – {@code a <<<= 3}. */
+  LESS_LESS_LESS_EQUAL(null),
+  /** {@code $} – Index in einem Muster: {@code new i32[40] {$0 - $39 = $}}. */
+  DOLLAR(null),
+  // Für ">>", ">>=", ">>>" und ">>>=" gibt es keine Token-Art: Der Lexer liefert GREATER und GREATER_EQUAL
+  // einzeln, der Parser setzt sie zusammen (Spec 2.9).
 
   IDENT(null), //identifier
   INT_LITERAL(null),
@@ -87,6 +113,8 @@ public enum IppTokenKind implements TokenKind {
 
   CLASS("class"),
   NEW("new"),
+  /** Gibt ein Objekt, ein Heap-Array oder einen {@code str} frei: {@code delete x;} */
+  DELETE("delete"),
   THIS("this"),
   WITH("with"),
   AS("as"),
@@ -111,6 +139,14 @@ public enum IppTokenKind implements TokenKind {
   INSTANCEOF("instanceof"),
   /** Ungeprüfter Downcast: {@code unsafe_cast<Circle>(s)}. */
   UNSAFE_CAST("unsafe_cast"),
+  /** Cast: {@code cast<i64>(x)}. */
+  CAST("cast"),
+  /** Kennzeichnet beim Aufruf ein Argument für einen Referenzparameter: {@code swap(ref a, ref b)}. */
+  REF("ref"),
+  /** Art eines Typparameters: {@code <primitive_type C>}. */
+  PRIMITIVE_TYPE("primitive_type"),
+  /** Art eines Typparameters: {@code <primitive_num D>}. */
+  PRIMITIVE_NUM("primitive_num"),
 
   /** Bindet ein anderes Modul ein: {@code import std.text;} */
   IMPORT("import"),

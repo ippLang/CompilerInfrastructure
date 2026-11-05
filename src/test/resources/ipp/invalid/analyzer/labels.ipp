@@ -1,4 +1,4 @@
-// Label rules (spec 6.x).
+// Label rules (spec 6.1, 6.2).
 // stage: M5
 fn undefinedLabel() {
 // expect-error

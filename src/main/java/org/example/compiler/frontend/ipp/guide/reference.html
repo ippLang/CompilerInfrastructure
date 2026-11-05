@@ -92,9 +92,13 @@
         <tr><td><code>==</code> <code>!=</code></td><td>equal, not equal</td><td>values of the same type</td></tr>
         <tr><td><code>&lt;</code> <code>&lt;=</code> <code>&gt;</code> <code>&gt;=</code></td><td>compare</td><td>values of the same type</td></tr>
         <tr><td><code>&amp;&amp;</code> <code>||</code> <code>!</code></td><td>and, or, not (short-circuit)</td><td><code>bool</code></td></tr>
-        <tr><td><code>=</code> <code>+=</code> <code>-=</code> <code>*=</code> <code>/=</code></td><td>assignment (statement only)</td><td>variables</td></tr>
-        <tr><td><code>++</code> <code>--</code></td><td>increase, decrease by 1 (statement only)</td><td>integer variables</td></tr>
-        <tr><td><code>(T) x</code></td><td>cast to type <code>T</code>; for a downcast only where the compiler can prove it</td><td>numbers, <code>chr</code>, classes</td></tr>
+        <tr><td><code>&amp;</code> <code>|</code> <code>^</code> <code>~</code></td><td>bitwise and, or, exclusive or, not (<a href="statements.html">chapter 5</a>)</td><td>integers</td></tr>
+        <tr><td><code>&lt;&lt;</code> <code>&gt;&gt;</code></td><td>shift left, right; the width is never masked</td><td>integers</td></tr>
+        <tr><td><code>&lt;&lt;&lt;</code> <code>&gt;&gt;&gt;</code></td><td>rotate left, right</td><td>integers</td></tr>
+        <tr><td><code>c ? a : b</code></td><td>conditional operator: <code>a</code> if <code>c</code> is true, otherwise <code>b</code></td><td><code>bool</code> condition, branches of the same type</td></tr>
+        <tr><td><code>=</code> <code>+=</code> <code>-=</code> <code>*=</code> <code>/=</code> <code>&amp;=</code> <code>|=</code> <code>^=</code> <code>&lt;&lt;=</code> <code>&gt;&gt;=</code> <code>&lt;&lt;&lt;=</code> <code>&gt;&gt;&gt;=</code></td><td>assignment (statement only)</td><td>variables</td></tr>
+        <tr><td><code>++</code> <code>--</code></td><td>increase, decrease by 1 (statement only)</td><td>integer variables, pointers</td></tr>
+        <tr><td><code>cast&lt;T&gt;(x)</code></td><td>cast to type <code>T</code> (<a href="types.html">chapter 3</a>)</td><td>numbers</td></tr>
         <tr><td><code>x instanceof T</code></td><td>is the object <code>x</code> a <code>T</code>?</td><td>objects</td></tr>
         <tr><td><code>unsafe_cast&lt;T&gt;(x)</code></td><td>unchecked downcast; undefined behaviour if wrong</td><td>objects</td></tr>
         <tr><td><code>a[i]</code></td><td>array element</td><td>arrays</td></tr>
@@ -105,13 +109,13 @@
         <tr><td><code>@p</code></td><td>value <code>p</code> points to, readable and assignable</td><td>pointers</td></tr>
         <tr><td><code>@T</code> (in a type)</td><td>pointer to <code>T</code>; <code>[]</code> binds stronger</td><td>types</td></tr>
         <tr><td><code>p + n</code> <code>p - n</code> <code>p - q</code> <code>p[i]</code></td><td>pointer arithmetic and indexing, as in C</td><td>pointers, integer offsets</td></tr>
-        <tr><td><code>&amp;T</code> (in a parameter)</td><td>reference to the caller's variable (<a href="variables.html#references">chapter 4</a>)</td><td>parameters</td></tr>
+        <tr><td><code>&amp;T</code> (in a parameter)</td><td>reference parameter: another name for the caller's variable (<a href="variables.html#reference-parameters">chapter 4</a>)</td><td>parameters</td></tr>
         <tr><td><code>@fn R (P…)</code> (in a type)</td><td>function pointer (<a href="variables.html#function-pointers">chapter 4</a>)</td><td>types</td></tr>
         <tr><td><code>f(x)</code></td><td>call through a function pointer</td><td>function pointers</td></tr>
       </tbody>
     </table>
   </div>
-  <p>The order in which operators are applied is listed in <a href="statements.html">chapter 5</a>.</p>
+  <p>The order in which operators are applied, and where parentheses are required, is listed in <a href="statements.html#precedence">chapter 5</a>.</p>
 
   <h2>Built-in functions <span class="badge">Draft</span></h2>
   <div class="tbl">

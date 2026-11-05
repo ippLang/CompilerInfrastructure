@@ -1,4 +1,4 @@
-// Function rules (spec 5.2).
+// Function rules (spec 5.2): return with and without a value, the end of the body, calls without a value.
 // stage: M5
 // expect-error
 fn i32 missingReturn(i32 x) {
@@ -35,4 +35,24 @@ fn wrongArguments() {
 fn voidUsedAsValue() {
 // expect-error
   i32 x = valueInVoidFunction();
+}
+
+fn nothing() {
+}
+
+fn i32 returnWithoutValue(bool ok) {
+  if (ok) {
+// expect-error
+    return;
+  }
+  return 1;
+}
+
+fn voidAsOperandArgumentOrBranch(bool ok) {
+// expect-error
+  i32 y = 1 + nothing();
+// expect-error
+  i32 z = square(nothing());
+// expect-error
+  bool b = ok ? nothing() : nothing();
 }

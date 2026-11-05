@@ -95,15 +95,15 @@ swap(&amp;x, &amp;y);        // now x is 2 and y is 1</code></pre>
   <pre><code class="ipp">i32 x = 1;
 i32 y = 2;
 @i32[] pointers = { &amp;x, &amp;y };
-i32 first = @pointers[0];       // index first, then dereference: @(pointers[0])
-@pointers[1] = 5;               // y is now 5</code></pre>
-  <p>In expressions the same order applies: <code>@pointers[0]</code> first picks element 0, then follows it.</p>
+i32 first = @(pointers[0]);     // element 0, then follow it
+@(pointers[1]) = 5;             // y is now 5</code></pre>
+  <p>In expressions, <code>@</code> and <code>&amp;</code> only take a single name or something in parentheses: <code>@pointers[0]</code> is an error, so the parentheses say which comes first.</p>
 
   <h3>Pointer to an array</h3>
   <pre><code class="ipp">i32[] numbers = { 1, 2, 3 };
 @(i32[]) toArray = &amp;numbers;
 i32 second = (@toArray)[1];     // dereference first, then index – parentheses needed
-@i32 element = &amp;numbers[2];     // a pointer to a single element
+@i32 element = &amp;(numbers[2]);   // a pointer to a single element
 @element = 30;                  // numbers is now { 1, 2, 30 }</code></pre>
 
   <h2>Rules</h2>
@@ -111,19 +111,20 @@ i32 second = (@toArray)[1];     // dereference first, then index – parentheses
     <li><code>&amp;</code> needs something that has an address: a variable, a parameter, a field or an array element. <code>&amp;5</code> and <code>&amp;(a + b)</code> are errors.</li>
     <li><code>@</code> only works on pointers. <code>@x</code> with an <code>i32 x</code> is an error.</li>
     <li>Pointer types follow the type rules of <a href="types.html">chapter 3</a>: a <code>@i64</code> is not a <code>@i32</code>, and a pointer is not the value it points to.</li>
-    <li><code>@</code> and <code>&amp;</code> only stand in front of a value. <code>x @ 2</code> and <code>x &amp; 2</code> are errors; i++ has no bitwise and.</li>
+    <li><code>@</code> only stands in front of a value: <code>x @ 2</code> is an error. Between two values, <code>&amp;</code> is the bitwise and (<a href="statements.html">chapter 5</a>): <code>x &amp; 2</code>.</li>
+    <li>The operand of <code>@</code> and <code>&amp;</code> is a single name or an expression in parentheses. Anything after it with <code>.</code>, <code>-&gt;</code>, <code>[ ]</code> or a call is an error: write <code>(@p).x</code> or <code>@(p.x)</code>, <code>&amp;(a[i])</code>, <code>&amp;(o.f)</code>. Several <code>@</code> in a row are fine: <code>@@pp = 9;</code>.</li>
   </ul>
 
   <h2>Pointer arithmetic and indexing</h2>
   <p>As in C, a pointer into an array can be moved and indexed. Adding <code>n</code> moves the pointer by <code>n</code> <em>elements</em>, not by <code>n</code> bytes.</p>
   <pre><code class="ipp">i32[] numbers = { 10, 20, 30, 40 };
-@i32 p = &amp;numbers[0];
+@i32 p = &amp;(numbers[0]);
 i32 a = @(p + 1);        // 20
 i32 b = p[3];            // 40 – p[i] is the same as @(p + i)
 p[1] = 21;               // numbers is now { 10, 21, 30, 40 }
 p++;                     // p points to numbers[1]
 p += 2;                  // p points to numbers[3]
-i64 distance = p - &amp;numbers[0];   // 3 elements</code></pre>
+i64 distance = p - &amp;(numbers[0]);   // 3 elements</code></pre>
   <div class="tbl">
     <table>
       <thead><tr><th>Expression</th><th>Result</th></tr></thead>
@@ -208,7 +209,7 @@ p-&gt;increment();      // methods work the same way</code></pre>
 }
 
 i32 v = n-&gt;next-&gt;next-&gt;value;              // reads left to right
-i32 same = (@(@(@n).next).next).value;     // the same without -&gt;</code></pre>
+i32 same = (@((@((@n).next)).next)).value;   // the same without -&gt;</code></pre>
   <p>Walking through a linked list:</p>
   <pre><code class="ipp">fn i32 sum(@Node start) {
   i32 total = 0;

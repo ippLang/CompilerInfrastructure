@@ -48,15 +48,15 @@ fn nullForNonPointer() {
 
 fn addTwoPointers() {
   i32[] numbers = { 1, 2 };
-  @i32 p = &numbers[0];
-  @i32 q = &numbers[1];
+  @i32 p = &(numbers[0]);
+  @i32 q = &(numbers[1]);
 // expect-error
   @i32 sum = p + q;
 }
 
 fn multiplyPointer() {
   i32[] numbers = { 1, 2 };
-  @i32 p = &numbers[0];
+  @i32 p = &(numbers[0]);
 // expect-error
   @i32 r = p * 2;
 }
@@ -72,7 +72,7 @@ fn differenceOfDifferentPointerTypes() {
 
 fn floatOffset() {
   i32[] numbers = { 1, 2 };
-  @i32 p = &numbers[0];
+  @i32 p = &(numbers[0]);
 // expect-error
   @i32 r = p + 1.5;
 }

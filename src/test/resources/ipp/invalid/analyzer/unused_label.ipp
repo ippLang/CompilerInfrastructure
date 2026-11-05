@@ -1,4 +1,4 @@
-// A label that is never used is a warning, not an error (spec 6.x).
+// A label that is never used is a warning, not an error (spec 6.1).
 // stage: M5
 fn f() {
 // expect-warning

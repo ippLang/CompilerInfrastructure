@@ -16,6 +16,8 @@ fn reassignLocal() {
   MAX++;
 // expect-error
   MAX += 1;
+// expect-error
+  MAX--;
 }
 
 fn reassignGlobal() {

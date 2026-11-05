@@ -40,6 +40,7 @@
   <pre><code class="ipp">i32 counter = 0;
 f64 value;           // declared without a starting value
 str name = "Ada";</code></pre>
+  <p>Which value a local variable without a starting value has before something is assigned to it is not decided yet. Assign a value before you read it.</p>
 
   <h3>Scope</h3>
   <p>A variable exists from its declaration to the end of the block <code>{ … }</code> it was declared in. Declaring the same name twice in one block is an error.</p>
@@ -51,7 +52,11 @@ str name = "Ada";</code></pre>
   }
   // b is no longer visible here
 }</code></pre>
-  <p>The variable of a <code>for</code> head belongs to the loop: <code>for (i32 i = 0; …)</code> makes <code>i</code> visible only inside that loop.</p>
+  <p>The variable of a <code>for</code> head belongs to the loop: <code>for (i32 i = 0; …)</code> makes <code>i</code> visible only inside that loop, so the next loop may declare its own <code>i</code>.</p>
+  <div class="box">
+    <p class="label">Not decided yet</p>
+    <p>Whether a variable may reuse a name that is still visible – the name of a variable of an outer block, of a parameter, of a global constant or of a function – and whether a variable may use its own name in its starting value, as in <code>i32 x = x + 1;</code>. Until this is decided, give every variable a name of its own.</p>
+  </div>
 
   <h2>Constants</h2>
   <p>A constant gets its value once and can never be changed. It must get a value right away.</p>
@@ -59,11 +64,11 @@ str name = "Ada";</code></pre>
 const i32 DOUBLE_MAX = MAX * 2;    // ok: computed from another constant
 
 const i32 MISSING;                  // error: needs a value</code></pre>
-  <p>Changing a constant afterwards is an error, whether with <code>=</code>, <code>+=</code> or <code>++</code>.</p>
+  <p>Changing a constant afterwards is an error, whether with <code>=</code>, with a compound assignment such as <code>+=</code>, or with <code>++</code> or <code>--</code>.</p>
 
   <h3>Global constants</h3>
   <p>A constant written outside of all functions and classes is global. Every function in the file can use it, including functions written above it.</p>
-  <p>Its value must already be known when the program is compiled. Allowed are literals, other constants, operators and casts. Function calls are not allowed, because they only run when the program runs.</p>
+  <p>Its value must already be known when the program is compiled. Allowed are literals, other global constants, operators and casts. Function calls, <code>new</code> and lambdas are not allowed, because they only run when the program runs.</p>
   <pre><code class="ipp">const f64 PI = 3.14159;
 const f64 TAU = PI * 2.0;          // ok
 const i32 START = compute();       // error: function call in a global constant</code></pre>
@@ -94,10 +99,38 @@ fn i64 add(i64 a, i64 b) {           // two parameters
   // error: when x is 0, nothing is returned
 }</code></pre>
   </div>
-  <p>A function without a return type may use <code>return;</code> (without a value) to stop early.</p>
+  <p>A function without a return type may use <code>return;</code> (without a value) to stop early; <code>return 1;</code> is an error there. In a function with a return type, every <code>return</code> needs a value. A call of a function without a return type gives no value, so it cannot stand where a value is needed: <code>i32 v = sayHello();</code> is an error.</p>
+  <p>Not decided yet: which paths count when a loop can never end by its condition, for example <code>while (true) { … }</code> without <code>break</code>. Until then, put a <code>return</code> after such a loop.</p>
 
-  <h3 id="references">Reference parameters</h3>
-  <p>A parameter normally receives a copy: changing it inside the function changes nothing outside. A parameter written <code>&amp;T</code> is a <em>reference</em> instead – another name for the caller's variable, like <code>T&amp;</code> in C++:</p>
+  <h3>Parameters are copies</h3>
+  <p>A parameter receives a copy of its argument: assigning a new value to it inside the function changes nothing outside. When the argument is an object reference – an object, an array or a <code>str</code> – the copy is a copy of the object reference, so both point to the same object.</p>
+
+  <h2 id="overloading">Overloading</h2>
+  <p>Several functions may share a name when their parameters differ in number or in type. The same holds for the methods and for the constructors of a class. Two functions with the same parameter types are an error, even when their return types differ.</p>
+  <pre><code class="ipp">fn show(i32 x) { … }
+fn show(i64 x) { … }
+fn show(i32 x, i32 y) { … }
+
+fn i32 twice(i32 x) { … }
+fn i64 twice(i32 x) { … }          // error: same parameter types as the twice above</code></pre>
+  <p>A call picks the function like this:</p>
+  <ol>
+    <li>The <em>candidates</em> are the functions to which every argument fits: same type, an upcast (a <code>Circle</code> where a <code>Shape</code> is expected), or an integer or character literal whose value fits the parameter's integer type. No candidate is an error; exactly one is the one called.</li>
+    <li>If several fit, the one that fits without any upcast wins, counting integer literals as <code>i32</code>.</li>
+    <li>Otherwise the one whose parameter types are the same as, or subclasses of, those of every other candidate wins.</li>
+    <li>If none wins, the call is an error.</li>
+  </ol>
+  <p>A generic function never wins against a non-generic one with the same parameter types. When a call had several candidates and the winner does not match every argument exactly – a literal never matches exactly – the compiler gives a warning:</p>
+  <pre><code class="ipp">show(a);              // a is an i32: only show(i32 x) fits
+show(5);              // warning: 5 fits i32 and i64; show(i32 x) wins, but 5 is a literal
+
+fn pick(i8 x) { … }
+fn pick(i16 x) { … }
+pick(5);              // error: 5 fits i8 and i16, and neither wins</code></pre>
+  <p>Not decided yet: whether <code>null</code> fits as an argument when several functions share the name, and whether a class counts like a subclass of an interface it implements in step 3.</p>
+
+  <h3 id="reference-parameters">Reference parameters</h3>
+  <p>A parameter normally receives a copy: changing it inside the function changes nothing outside. A parameter written <code>&amp;T</code> is a <em>reference parameter</em> instead – another name for the caller's variable, like <code>T&amp;</code> in C++:</p>
   <pre><code class="ipp">fn swap(&amp;i32 a, &amp;i32 b) {
   i32 tmp = a;
   a = b;               // changes the caller's variable
@@ -108,7 +141,7 @@ i32 x = 1;
 i32 y = 2;
 swap(x, y);            // now x is 2 and y is 1 – no &amp; at the call</code></pre>
   <ul>
-    <li>Inside the function a reference is used like a normal variable, without <code>@</code>.</li>
+    <li>Inside the function a reference parameter is used like a normal variable, without <code>@</code>.</li>
     <li>The argument must be something with an address – a variable, a parameter, a field or an array element – of exactly the parameter's type. <code>swap(1, 2)</code> and <code>swap(x + 1, y)</code> are errors.</li>
     <li>Pointers (<a href="pointers.html">chapter 7</a>) can do the same, but you have to write <code>&amp;x</code> at the call and <code>@a</code> inside.</li>
   </ul>
@@ -147,6 +180,15 @@ i32 d = applyTwice(lambda i32 (i32 v) { return v * 10; }, 2); // 200</code></pre
     <li>A function pointer can be <code>null</code>; the null warnings of <a href="pointers.html">chapter 7</a> apply. There is no arithmetic on function pointers.</li>
     <li>The type is never written <code>lambda …</code>: a function pointer may just as well hold a named function.</li>
   </ul>
+  <p>If several functions share the name, <code>&amp;twice</code> needs a <em>target type</em> that tells which one is meant. There is one in a declaration with a starting value, on the right side of <code>=</code>, after <code>return</code>, as the argument of a function that is not overloaded (and whose parameter type contains no type parameter), inside <code>cast&lt;@fn …&gt;(…)</code>, and next to <code>==</code> or <code>!=</code> when the other side has a type of its own:</p>
+  <pre><code class="ipp">fn i32 twice(i32 x) { return x * 2; }
+fn i64 twice(i64 x) { return x * 2; }
+
+@fn i32 (i32) a = &amp;twice;                          // twice(i32 x)
+@fn i64 (i64) b = cast&lt;@fn i64 (i64)&gt;(&amp;twice);     // twice(i64 x)
+bool same = a == &amp;twice;                           // twice(i32 x), from the type of a
+bool wrong = &amp;twice == &amp;twice;                      // error: no target type</code></pre>
+  <p>Not decided yet: whether the argument of a method or a constructor that is not overloaded gives a target type.</p>
   <p>Function pointers are how threads are started (<a href="threads.html">chapter 10</a>).</p>
 
   <h2 id="main">The main function</h2>
@@ -179,8 +221,24 @@ fn i64 main(i64 argc, @u8[] argv) {
     <li><code>argv[1]</code> to <code>argv[argc - 1]</code> are the arguments. Each points to the first byte of a sequence of bytes that ends with a <code>0</code> byte.</li>
     <li><code>argv[argc]</code> is <code>null</code>, so <code>argv.length</code> is <code>argc + 1</code>.</li>
     <li>On Linux and macOS the bytes arrive exactly as the operating system delivers them, usually UTF-8. Nothing is converted or checked.</li>
-    <li>On Windows the operating system delivers UTF-16; it is converted to UTF-8 before <code>main</code> starts. Nothing is lost in this conversion.</li>
+    <li>On Windows the operating system delivers the whole command line as one UTF-16 text. Before <code>main</code> starts, the program splits it into arguments and converts each one to UTF-8. A single surrogate, which has no UTF-8 form, becomes U+FFFD.</li>
   </ul>
+  <p>On Windows, the command line is split by the same rules as in the Microsoft C runtime:</p>
+  <ul>
+    <li>Spaces and tabs separate arguments, except inside quotes. A <code>"</code> starts or ends a quoted part and is removed; inside a quoted part, <code>""</code> gives one <code>"</code>.</li>
+    <li>Backslashes only matter directly before a <code>"</code>: 2n backslashes give n backslashes and the <code>"</code> starts or ends a quoted part; 2n + 1 backslashes give n backslashes and a literal <code>"</code>. So <code>\"</code> gives one <code>"</code>.</li>
+    <li>The program name <code>argv[0]</code> ends at the first space or tab outside quotes; quotes are removed there, backslashes stay as they are.</li>
+  </ul>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Command line</th><th>Arguments</th></tr></thead>
+      <tbody>
+        <tr><td><code>prog.exe one "two three"</code></td><td><code>prog.exe</code>, <code>one</code>, <code>two three</code></td></tr>
+        <tr><td><code>prog.exe four\"five "six""seven"</code></td><td><code>prog.exe</code>, <code>four"five</code>, <code>six"seven</code></td></tr>
+        <tr><td><code>prog.exe \\"eight nine"</code></td><td><code>prog.exe</code>, <code>\eight nine</code></td></tr>
+      </tbody>
+    </table>
+  </div>
   <p>How to read the arguments byte by byte is shown in <a href="pointers.html">chapter 7</a>. To work with an argument as text, decode the UTF-8 bytes yourself.</p>
 
   <nav class="pager" aria-label="Chapter navigation">

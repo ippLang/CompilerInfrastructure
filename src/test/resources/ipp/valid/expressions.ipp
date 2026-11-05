@@ -1,4 +1,4 @@
-// Feature: expressions and operator precedence (spec 4.1, 4.3, 7)
+// Feature: expressions and operator precedence (spec 4.1, 4.3, 7.1, 7.3)
 // stage: M5
 
 fn arithmetic(i32 a, i32 b) {
@@ -23,12 +23,11 @@ fn logic(i32 a, i32 b, bool flag) {
   bool both = a < b && b <= 10;
   bool either = a > b || a >= 0;
   bool negated = !flag;
-  bool mixed = !(a < b) || flag && a == 0;   // && binds stronger than ||
+  bool mixed = !(a < b) || (flag && a == 0); // && and || need parentheses when mixed
 }
 
-fn shortCircuit(i32 i) {
-  i32[] numbers = { 1, 2, 3 };
-  if (i < numbers.length && numbers[i] > 0) {
-    print("positive");                       // numbers[i] is only read when i is valid
+fn shortCircuit(@i32 p) {
+  if (p != null && @p > 0) {
+    print("positive");                       // @p is only read when p is not null
   }
 }

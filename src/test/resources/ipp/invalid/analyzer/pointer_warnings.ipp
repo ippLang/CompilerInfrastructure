@@ -45,7 +45,7 @@ fn arithmeticOnSingleVariable() {
 
 fn indexOutsideKnownArray() {
   i32[] numbers = { 1, 2, 3 };
-  @i32 p = &numbers[0];
+  @i32 p = &(numbers[0]);
 // expect-warning
   i32 a = p[5];
 // expect-warning

@@ -159,7 +159,13 @@ to an owned array (section 8).
 | integer type, signed integer type, unsigned integer type, floating-point type | 3 |
 | implicit conversion, cast                          | 4.1     |
 | branch (of the conditional operator)               | 4.4     |
+| local variable, local constant                     | 5.1     |
+| overloaded, candidate                              | 5.4     |
+| block                                              | 6       |
 | label                                              | 6.1     |
+| level (of an operator), outermost operator         | 7.1     |
+| postfix part                                       | 7.2     |
+| width (of a shift or rotation)                     | 7.5     |
 | pointer                                            | 9       |
 | field, method, constructor                         | 10.1    |
 | upcast                                             | 10.3    |
@@ -167,7 +173,7 @@ to an owned array (section 8).
 | downcast                                           | 10.7    |
 | `with` block, context object                       | 11      |
 | lambda                                             | 13.2    |
-| function pointer                                   | 13.3    |
+| function pointer, target type                      | 13.3    |
 | directive                                          | 16.1    |
 | target information                                 | 16.2    |
 
@@ -698,11 +704,12 @@ are two different tokens.
   single operand, and, in a type, the mark of a reference parameter (`&i32`, section 13.1).
 - `~` also stands before the name of a destructor: `~Counter()`.
 - `?` is the token of the conditional operator `c ? a : b`, where `c`, `a` and `b` are placeholders for
-  expressions; the `:` in it is the punctuation token `:`. Section 7 describes the conditional operator.
+  expressions; the `:` in it is the punctuation token `:`. Section 7.1 says how the conditional operator groups,
+  section 7.3 how it is evaluated, and section 4.4 which type it has.
 - The groups only help reading; what each token does is described in the section about its use.
 
 **Clarification:** `>>`, `>>=`, `>>>` and `>>>=` are not tokens. `>>` is the two tokens `>`, `>`. `>>=` is the
-two tokens `>`, `>=`. `>>>` is the three tokens `>`, `>`, `>`. `>>>=` is the three tokens `>`, `>`, `>=`. Section 7
+two tokens `>`, `>=`. `>>>` is the three tokens `>`, `>`, `>`. `>>>=` is the three tokens `>`, `>`, `>=`. Section 7.5
 says when these tokens together form the operators `>>`, `>>=`, `>>>` and `>>>=`.
 
 **Clarification:** `...` is one token made of three full stops (U+002E). The single character `…` (U+2026) is
@@ -712,9 +719,9 @@ error.
 ```
 u32 c = a | b;                 // the token |
 c <<<= 1;                      // the single token <<<=
-c >>= 1;                       // the tokens >, >= and the operator >>= (section 7)
+c >>= 1;                       // the tokens >, >= and the operator >>= (section 7.5)
 i32[4] counted = {$0 - $3 = $};   // the tokens {, $, 0, -, $, 3, =, $ and }
-u32 d = ok ? a : b;            // the tokens ? and : of the conditional operator (section 7)
+u32 d = ok ? a : b;            // the tokens ? and : of the conditional operator (section 7.1)
 
 i32 e = c ` 1;                 // error: ` is not a token
 ```
@@ -1023,7 +1030,7 @@ if (zero) { }                  // error: the condition has the type i32, not boo
 
 ### 4.4 Types of the Conditional Operator
 
-In `c ? a : b`, `c`, `a` and `b` are placeholders for expressions; `a` and `b` are the two **branches**. Section 7
+In `c ? a : b`, `c`, `a` and `b` are placeholders for expressions; `a` and `b` are the two **branches**. Section 7.3
 describes how the conditional operator is evaluated.
 
 - `c` must have the type `bool`; otherwise it is an error.
@@ -1064,95 +1071,751 @@ fn pick(bool ok, i32 a, i32 b, i64 big, u32 u, str s) {
 ## 5. Declarations
 
 ### 5.1 Variables and Constants
-```
-i32 counter = 0;
-f64 value;                      // without initial value
-const i32 MAX = 100;            // must be initialized, immutable afterwards
-```
-- Local variables are valid from their declaration to the end of their block. The same
-  name twice in one block is an error. The variable of a `for` head belongs to the loop.
-- Global `const` (outside of functions and classes) need a value known at compile
-  time: literals, other constants, operators, casts. They are visible in the whole file,
-  also above their declaration.
-- Local `const` may use any value; they only promise that the value does not change.
+
+A **local variable** is a variable that is declared in the body of a function, a method, a constructor or a lambda,
+or in the first part of a `for` head (section 6). A **local constant** is a constant that is declared there. A
+constant that is declared at the top level is a global constant (section 0.2).
+
+- The declaration of a variable consists of its type, its name, optionally `=` followed by its starting value, and
+  `;`: `i32 counter = 0;` and `f64 value;`.
+- The declaration of a constant begins with `const`. It must have a starting value; otherwise it is an error.
+- A constant must not be the left side of an assignment or of a compound assignment, and it must not be the operand
+  of `++` or `--` (section 6); otherwise it is an error.
+- Which value a local variable that is declared without a starting value has before a value is assigned to it is
+  not fixed yet.
+- **Scope.** A local variable or local constant is valid from its declaration to the end of the block in which it
+  is declared (section 6). A local variable that is declared in the first part of a `for` head is valid in the rest
+  of the head and in the body of the loop, and nowhere else. Using the name of a local variable or local constant
+  where it is not valid is an error. Whether the name may be used in its own starting value, as in
+  `i32 x = x + 1;`, is not fixed yet.
+- Two local variables or local constants with the same name that are declared directly in the same block are an
+  error. Not fixed yet is whether a local variable or local constant may have
+  - the name of a local variable, local constant or parameter that is valid at its declaration and is not declared
+    directly in the same block, for example a name declared in an outer block or the name of a parameter;
+  - the name of a global constant or of a function of its module.
+- **Global constants.** The starting value of a global constant must consist only of literals, global constants,
+  casts, parentheses and operators that are applied to these; otherwise it is an error. Its value is computed at
+  compile time. A call, `new` and a lambda are therefore errors in it. A global constant is valid in the whole
+  module, also above its declaration.
+- **Local constants.** The starting value of a local constant may be any expression of its type, also one that uses
+  parameters or calls. A local constant only guarantees that its value does not change after its declaration.
 - At the top level of a file only imports, functions, classes, interfaces, global
   constants and `DLL_PATH` declarations (section 15) may stand.
 - Local variables and fields can be `synchronized` and/or `volatile` (section 14).
 
+```
+const i32 MAX = 100;
+const i32 DOUBLE_MAX = MAX * 2;    // computed at compile time from another global constant
+const i32 EARLY = LATER + 1;       // LATER is valid above its declaration
+const i32 LATER = 5;
+
+fn variables(i32 param) {
+  i32 counter = 0;
+  f64 value;                       // a local variable without a starting value
+  value = 1.5;
+  const i32 LOCAL = param * 2;     // a local constant may use a parameter
+  if (counter < LOCAL) {
+    i32 inner = 1;                 // inner is valid up to the end of this block
+    counter = counter + inner;
+  }
+  for (i32 i = 0; i < 3; i++) {
+    counter = counter + i;
+  }
+  for (i32 i = 0; i < 3; i++) {    // the i of the first loop is no longer valid here
+    counter = counter - i;
+  }
+}
+
+const i32 START = compute();       // error: a call in the starting value of a global constant
+
+fn mistakes() {
+  const i32 NONE;                  // error: a constant needs a starting value
+  const i32 LIMIT = 1;
+  LIMIT = 2;                       // error: a value cannot be assigned to a constant
+  LIMIT++;                         // error: a constant cannot be the operand of ++
+  i32 a = 1;
+  i32 a = 2;                       // error: a second a directly in the same block
+  if (a > 0) {
+    i32 inner = 1;
+  }
+  inner = 2;                       // error: inner is valid only in its block
+}
+```
+
+In this example, `compute` is a placeholder for a function with the return type `i32`.
+
 ### 5.2 Functions
+
 ```
-fn functionName() { … }                 // no return value
-fn i64 factorial(i32 n) { … }           // return type between fn and name
+fn functionName() { … }                 // no return type: the function returns no value
+fn i64 factorial(i32 n) { … }           // the return type stands between fn and the name
 ```
-- Functions with a return type need a `return` with a value on every path.
-- Functions without a return type may use `return;` to stop early.
-- Parameters are copies. A parameter written `&T` is a reference to the caller's variable
-  (section 13.1).
+
+- A function is declared with `fn`, followed optionally by its return type, then by its name, by its parameters
+  between `(` and `)` and by its body, which is a block (section 6). Each parameter consists of its type and its
+  name. Two parameters are separated by `,`.
+- **Functions with a return type.** Each `return` in such a function must have a value (`return y;`, where `y` is a
+  placeholder for an expression; section 4.1 gives its type); otherwise it is an error. The end of the body must
+  not be reachable: every path through the body must end with a `return`; otherwise it is an error. The only
+  exception is `main` (5.3). Which paths count when the condition of a loop can never have the value `false`, for
+  example in `while (true) { … }` without `break`, is not fixed yet.
+- **Functions without a return type.** `return;` ends such a function early. Reaching the end of its body ends it
+  as well. A `return` with a value is an error in it.
+- A call of a function without a return type gives no value. Such a call is an error in every place in which a
+  value is needed, for example as a starting value, as an operand, as an argument or as a branch of the
+  conditional operator.
+- **Parameters.** A parameter that is not a reference parameter gets a copy of the value of its argument when the
+  function is called. Assigning a new value to such a parameter changes only the copy, not the argument. A
+  reference parameter (`&T`, where `T` is a placeholder for a type) stands for a variable of the caller; section 13.1
+  says which arguments it takes.
+- Several functions may have the same name when their parameters differ (section 5.4).
+
+**Clarification:** When the value of an argument is an object reference (section 0.2), the parameter gets a copy of
+the object reference, not a copy of the object, array or `str` to which it points. The argument and the parameter
+then point to the same object, array or `str`.
+
+```
+fn i32 sign(i32 x) {
+  if (x > 0) {
+    return 1;
+  }
+  return 0;
+}
+
+fn report(bool quiet) {
+  if (quiet) {
+    return;                        // ends the function early
+  }
+  print("report");
+}
+
+fn increase(i32 n) {
+  n = n + 1;                       // changes only the copy in n, not the argument
+}
+
+fn i32 positive(i32 x) {           // error: when x is 0 or less, the end of the body is reached
+  if (x > 0) {
+    return 1;
+  }
+}
+
+fn nothing() {
+  return 1;                        // error: a function without a return type returns no value
+}
+
+fn useNothing() {
+  i32 v = nothing();               // error: a call of nothing gives no value
+}
+```
 
 ### 5.3 The main Function
-Every program starts in `main`. Exactly two forms are allowed:
+
+Every program starts in the function `main`. Exactly two forms of `main` are allowed:
+
 ```
 fn i64 main() { … }
 fn i64 main(i64 argc, @u8[] argv) { … }
 ```
-- A program has exactly one `main`. A module without `main` is allowed.
-- Any other signature is an error.
-- The return value is the exit code of the program, as in C++. On Linux and macOS only
-  the lowest 8 bits reach the caller, on Windows the lowest 32 bits.
-- Reaching the end of `main` is the same as `return 0;`. All other functions with a
-  return type need a `return`.
-- The arguments follow C: `argc` counts the arguments including the program name,
-  `argv[0]` is the program name (may be empty), `argv[1]` … `argv[argc - 1]` point to
-  byte sequences ending with a `0` byte, `argv[argc]` is `null`, so `argv.length` is
+
+- A program must have exactly one function `main`; otherwise it is an error. A module without `main` is allowed.
+- A function `main` in any other form, for example with another return type, without a return type or with other
+  parameters, is an error.
+- The value that `main` returns is the exit code of the program (section 0.2). On Windows the caller of the program
+  receives the lowest 32 bits of this value, on Linux and macOS the lowest 8 bits.
+- Reaching the end of the body of `main` is the same as `return 0;`. `main` is the only function with a return type
+  whose end may be reachable (5.2).
+- **Arguments.** `argc` is the number of arguments, including the name of the program. `argv[0]` is the name of the
+  program; it may be empty. `argv[1]` to `argv[argc - 1]` (both included) each point to the first byte of one
+  argument, a sequence of bytes that ends with a byte of the value 0. `argv[argc]` is `null`, so `argv.length` is
   `argc + 1`.
-- On Linux and macOS the bytes arrive unchanged as delivered by the operating system.
-  On Windows the UTF-16 arguments are converted to UTF-8 before `main` starts.
+- On Linux and macOS, the program receives the bytes of the arguments unchanged, as the operating system delivers
+  them.
+- On Windows, the program receives its command line as one text in UTF-16. Before `main` starts, the program splits
+  this text into arguments by the following rules and converts each argument to UTF-8:
+  1. Outside a quoted part, spaces and tabs separate arguments. Several of them in a row separate like one, and they
+     belong to no argument.
+  2. A `"` begins or ends a quoted part; it does not belong to the argument. Inside a quoted part, spaces and tabs
+     belong to the argument, and `""` gives one `"` in the argument, after which the quoted part continues.
+  3. 2n backslashes directly before a `"` give n backslashes in the argument, where n is a placeholder for a number
+     from 1 upwards. The `"` then begins or ends a quoted part as rule 2 says.
+  4. 2n + 1 backslashes directly before a `"` give n backslashes and one `"` in the argument, where n is a
+     placeholder for a number from 0 upwards. This `"` neither begins nor ends a quoted part: `\"` gives one `"`.
+  5. Backslashes that are not directly followed by a `"` stay unchanged.
+  6. `argv[0]` reaches from the start of the command line to the first space or tab outside a quoted part. Rules 2
+     to 5 do not apply to it. Instead, each `"` in it begins or ends a quoted part and is removed, and backslashes
+     always stay unchanged in it.
+  7. A single surrogate (a UTF-16 code unit from D800 to DFFF, both included, that is not part of a surrogate pair)
+     becomes the character U+FFFD in the UTF-8 of the argument.
+
+  These are the rules by which the Microsoft C runtime splits a command line.
+
+```
+fn i64 main() {
+  return 3;                        // the exit code of the program is 3
+}
+```
+
+On Windows, the command line `prog.exe one "two three" four\"five "six""seven" \\"eight nine"` gives `argc` = 6 and
+these arguments:
+
+| Argument  | Bytes (as text)  | Rule  |
+|-----------|------------------|-------|
+| `argv[0]` | `prog.exe`       | 6     |
+| `argv[1]` | `one`            | 1     |
+| `argv[2]` | `two three`      | 2     |
+| `argv[3]` | `four"five`      | 4     |
+| `argv[4]` | `six"seven`      | 2     |
+| `argv[5]` | `\eight nine`    | 3     |
+
+Counterexamples: each of the following lines is the `main` of a separate program, and each is an error.
+
+```
+fn main() { }                                       // error: main has no return type
+fn i32 main() { return 0; }                         // error: the return type is i32, not i64
+fn i64 main(i32 argc, @u8[] argv) { return 0; }     // error: argc has the type i32, not i64
+```
+
+### 5.4 Overloading
+
+Several functions of a module may have the same name when their parameters differ. Such functions are
+**overloaded**. The same holds for the methods of a class, together with the methods that it inherits, and for the
+constructors of a class (section 10). A call of a method or of a constructor selects one of them by the same rules
+as a call of a function; in this section, the word *function* therefore also means a method or a constructor.
+
+- The parameters of two functions differ when the functions have a different number of parameters, or when at one
+  position at least the two parameters have different types. A reference parameter `&T` and a parameter of the type
+  `T` have different types (`T` is a placeholder for a type).
+- Two functions with the same name and the same parameter types at every position are an error, also when their
+  return types differ. A method that overrides an inherited method (section 10.3) does not count as such a second
+  function.
+
+**Selecting the function of a call.** When only one function has the name of a call, the call calls it; each
+argument must then have the type of its parameter, with the exceptions of section 4.1. When several functions have
+the name of a call, the call selects one of them in these steps:
+
+1. The **candidates** are the functions with as many parameters as the call has arguments, to whose parameters
+   every argument fits. An argument fits a parameter that is not a reference parameter when
+   - its type is the type of the parameter,
+   - it may stand there by an upcast (section 4.1, exception 3), or
+   - it is an integer literal or a character literal (section 4.2) and the type of the parameter is an integer type
+     whose range contains the value of the literal.
+
+   An argument fits a reference parameter as section 13.1 says. Whether `null` fits a parameter whose type is a
+   pointer type, a function pointer type or a type whose values are object references is not fixed yet.
+2. When there is no candidate, the call is an error. When there is exactly one candidate, it is selected.
+3. When a generic function is a candidate and its parameter types, after its type arguments are inserted, are the
+   same as the parameter types of a candidate that is not generic, the generic function is no longer a candidate.
+4. A candidate that fits every argument without an upcast, while each integer literal among the arguments has the
+   type `i32` and each character literal the type `chr` (section 4.2), is selected.
+5. When step 4 selects no candidate, a candidate is selected when, compared with every other candidate, each of its
+   parameter types is the same as the parameter type of the other candidate at the same position, or is a subclass
+   of the class that this other parameter type names (section 10.3). Whether a class that implements an interface
+   counts here like a subclass of that interface is not fixed yet.
+6. When steps 4 and 5 select no candidate, the call is an error.
+
+**Warning.** When a call has more than one candidate (step 1) and the selected function does not match every
+argument exactly, the call gives a warning. An argument matches exactly when it is not a literal and its type is the
+type of its parameter.
+
+```
+fn show(i32 x) { … }
+fn show(i64 x) { … }
+fn show(i32 x, i32 y) { … }
+fn draw(Shape s) { … }
+fn draw(Circle c) { … }
+fn place(Shape s, i64 n) { … }
+fn place(Circle c, i64 n) { … }
+
+fn calls(i32 a, i64 b, Circle circle) {
+  show(a);                         // show(i32 x), the only candidate: a does not fit i64
+  show(b);                         // show(i64 x), the only candidate
+  show(a, a);                      // show(i32 x, i32 y), the only candidate with two parameters
+  draw(circle);                    // draw(Circle c), by step 4; no warning
+  show(5);                         // warning: show(i32 x), by step 4, but 5 is a literal
+  place(circle, 5);                // warning: place(Circle c, i64 n), by step 5
+}
+
+fn pick(i8 x) { … }
+fn pick(i16 x) { … }
+fn i32 twice(i32 x) { … }
+fn i64 twice(i32 x) { … }          // error: the same parameter types as the twice before
+fn put(Shape s, Circle c) { … }
+fn put(Circle c, Shape s) { … }
+
+fn wrongCalls(u64 big, Circle circle) {
+  pick(5);                         // error: 5 fits i8 and i16, and neither step 4 nor step 5 selects one
+  show(big);                       // error: no candidate; u64 is neither i32 nor i64
+  put(circle, circle);             // error: step 5 selects neither put
+}
+```
+
+In this example, `Shape` and `Circle` are placeholders for a class and a subclass of it. Section 13.3 says how
+`&f` selects one of several functions with the name `f` (`f` is a placeholder for a function name).
 
 ## 6. Statements
 
+A **block** is `{`, any number of statements and `}`. The body of a function, of a method, of a constructor and of
+a lambda is a block, and so is each body of `if`, `else`, `while` and `for`. The statements are:
+
+- the declaration of a local variable or local constant (section 5.1);
+- an assignment `x = y;` and a compound assignment such as `x += y;` (below), where `x` and `y` are placeholders for
+  expressions;
+- `x++;` and `x--;` (below);
+- a call followed by `;`, such as `f(1);` or `o.m();`, where `f` is a placeholder for the name of a function, `o`
+  for an object and `m` for one of its methods;
+- `if`, `while` and `for` (below);
+- `return` (section 5.2), `break` and `continue` (below and section 6.2), `goto` and the label (section 6.1);
+- the `with` block (section 11) and the `synchronized` block (section 14.3).
+
+Whether an expression other than a call may stand as a statement, for example `a + b;` or `new Counter();` (`a`,
+`b` and `Counter` are placeholders), and whether a block or a single `;` may stand as a statement of its own, is not
+fixed yet.
+
+**Assignments.** `x = y;` gives `x` the value of `y`; section 4.1 says which type `y` must have. A compound
+assignment gives `x` the value of an operation on `x` and `y`:
+
+| Statement     | Gives `x` the value of | Statement      | Gives `x` the value of |
+|---------------|------------------------|----------------|------------------------|
+| `x += y;`     | `x + y`                | `x \|= y;`     | `x \| y`               |
+| `x -= y;`     | `x - y`                | `x ^= y;`      | `x ^ y`                |
+| `x *= y;`     | `x * y`                | `x <<= y;`     | `x << y`               |
+| `x /= y;`     | `x / y`                | `x >>= y;`     | `x >> y`               |
+| `x &= y;`     | `x & y`                | `x <<<= y;`    | `x <<< y`              |
+|               |                        | `x >>>= y;`    | `x >>> y`              |
+
+Section 4.1 gives the type of `y` for the compound assignments in its first table, section 7.5 for the shift and
+rotation forms, and section 9.2 for pointer arithmetic.
+
+**Increment and decrement.** `x++;` adds 1 to `x`, and `x--;` subtracts 1 from `x`. `x` may have an integer type
+(on which `++` and `--` wrap around, section 4.3) or a pointer type (section 9.2). Whether `x` may have a
+floating-point type is not fixed yet. Any other type of `x` is an error.
+
+**Statements, not expressions.** An assignment, a compound assignment, `x++` and `x--` are statements. An expression
+must not contain one of them; otherwise it is an error.
+
+**if.** `if (c) { … }` executes its block when the condition `c` has the value `true` (section 4.3 says that `c` has
+the type `bool`). An `else { … }` directly after the block of an `if` is executed when `c` has the value `false`.
+`else if (d) { … }` is the same as `else { if (d) { … } }` and may itself be followed by `else`. In this paragraph,
+`c` and `d` are placeholders for expressions.
+
+**while.** `while (c) { … }` evaluates the condition `c` before each iteration. When its value is `true`, the block
+is executed and the next iteration follows; when it is `false`, the loop ends.
+
+**for.** In `for (s; c; t) { … }`, `s`, `c` and `t` are placeholders for the three parts of the head:
+
+1. `s` is executed once, before the first iteration.
+2. Before each iteration, the condition `c` is evaluated. When its value is `false`, the loop ends; otherwise the
+   block is executed. An empty condition counts as `true`.
+3. After each iteration, also after a `continue` (below), `t` is executed; then step 2 follows.
+
+Each of the three parts may be empty. The first part may be the declaration of a local variable, an assignment, a
+compound assignment, `x++` or `x--`, in each case without its `;`. The third part may be an assignment, a compound
+assignment, `x++` or `x--`, without its `;`. Whether a call may stand in the first or in the third part, and whether
+a part may hold several of these, is not fixed yet.
+
+**Parentheses and braces.** The condition of `if` and of `while` and the head of `for` must stand between `(` and
+`)`, and the body of `if`, `else`, `while` and `for` must be a block; otherwise it is an error. The only exception is
+`else if` (above).
+
+**break and continue.** `break;` ends the innermost `while` or `for` loop that encloses it. `continue;` ends the
+current iteration of the innermost loop that encloses it; the loop goes on as if the end of its block had been
+reached. A `break;` or `continue;` that no loop encloses is an error. With a label, `break` and `continue` refer to
+another loop (section 6.2).
+
 ```
-x = 5;   x += 2;   x++;   x--;   call();
-if (condition) { … } else if (…) { … } else { … }
-while (condition) { … }
-for (i32 i = 0; i < 10; i++) { … }
-return value;   return;   break;   continue;
-label:   goto label;   break label;   continue label;
-with object(…) { … }            // section 11
+fn statements(i32 limit) {
+  i32 x = 0;
+  x = 5;
+  x += 2;                          // x is now 7
+  x <<= 1;                         // x is now 14
+  x++;                             // x is now 15
+  if (x > limit) {
+    x = limit;
+  } else if (x < 0) {
+    x = 0;
+  } else {
+    x--;
+  }
+  while (x > 0) {
+    x = x / 2;
+  }
+  for (i32 i = 0; i < 10; i++) {
+    if (i % 2 == 0) {
+      continue;                    // goes on with i++
+    }
+    if (i > 7) {
+      break;                       // ends the loop
+    }
+  }
+  for (;;) {                       // the empty condition counts as true
+    break;
+  }
+}
+
+fn mistakes(i32 a, i32 b, i32 c, bool flag) {
+  a = b++ + c;                     // error: ++ inside an expression
+  if (a = 5) { }                   // error: an assignment is not an expression
+  i32 y = (a += 1);                // error: a compound assignment is not an expression
+  if (a > 0) a = 0;                // error: the body of if must be a block
+  while a > 0 { }                  // error: the condition must stand between ( and )
+  flag++;                          // error: ++ on the type bool
+  break;                           // error: no loop encloses this break
+}
 ```
-- `=`, `+=`, `++` etc. are only allowed as standalone statements, not inside expressions.
-- The braces of `if`, `while` and `for` are always required.
-- Each of the three parts of a `for` head may be empty.
 
 ### 6.1 Labels and goto
-- A label is a name followed by `:`. It stands in front of a statement or at the end of
-  a block.
-- A label is visible in the whole function, before and after its position. Each label
-  name appears only once per function. Labels do not conflict with variable names.
-- A label that is never used produces a warning.
-- `goto label;` continues at the label. A `goto` to a label that does not exist is an error.
-- A `goto` must not skip a variable or constant declaration and land where that variable
-  is still valid. As a consequence it cannot jump into a `for` body.
-- A `goto` may jump out of a `with` block, but not into one.
-- A `goto` cannot leave its function.
+
+- A **label** is a name followed by `:`. It stands in front of a statement or at the end of a block, directly before
+  its `}`.
+- A label is valid in the whole function in which it stands, before and after its position. Two labels with the
+  same name in one function are an error. Labels have names of their own: a label may have the name of a variable
+  or constant without a conflict.
+- A label that no `goto`, `break` or `continue` names gives a warning.
+- `goto name;`, where `name` is a placeholder for the name of a label, continues the program at that label: with the
+  statement after the label, or at the end of the block when the label stands at its end. A `goto` to a name for
+  which there is no label in its own function is an error. A `goto` therefore cannot leave its function.
+- When a label lies in the scope (section 5.1) of a local variable or local constant and the `goto` that names it
+  does not, the `goto` is an error: a `goto` must not skip a declaration and land where the declared name is valid.
+  A `goto` therefore cannot jump into the body of a `for` loop whose head declares a variable.
+- A `goto` may jump out of a `with` block (section 11) and out of a `synchronized` block (section 14.3). A `goto`
+  that jumps into a `with` block or into a `synchronized` block is an error.
+
+```
+fn retry(bool ok) {
+  i32 attempts = 0;
+again:
+  attempts++;
+  if (attempts < 3) {
+    goto again;                    // backwards
+  }
+  if (ok) {
+    goto done;                     // forwards, out of the block of the if
+  }
+  attempts = 0;
+done:
+}
+
+fn wrongJumps() {
+  goto skip;                       // error: it skips the declaration of x and lands where x is valid
+  i32 x = 1;
+skip:
+  x++;
+  goto nowhere;                    // error: there is no label nowhere in this function
+}
+```
 
 ### 6.2 Labeled break and continue
-- `break label;` and `continue label;` refer to the loop directly behind `label:`.
-- That loop must enclose the `break` or `continue`.
 
-## 7. Expressions – Precedence (highest first)
+- `break name;` and `continue name;`, where `name` is a placeholder for the name of a label, refer to the loop that
+  stands directly after the label `name:`. `break name;` ends that loop, together with every loop inside it.
+  `continue name;` ends the current iteration of that loop, together with every loop inside it; that loop goes on as
+  if the end of its block had been reached.
+- The label must stand directly in front of a `while` or `for` loop, and that loop must enclose the `break` or the
+  `continue`; otherwise it is an error.
 
-| Level | Operators                                                                   |
-|-------|-----------------------------------------------------------------------------|
-| 1     | call `f()`, index `a[i]`, member `x.y`, `p->x`, `new`, `unsafe_cast<T>(x)`, `lambda` |
-| 2     | unary `-` `!`, cast `(T) x`, dereference `@p`, address `&x`                 |
-| 3     | `*` `/` `%`                                                                 |
-| 4     | `+` `-`                                                                     |
-| 5     | `<` `<=` `>` `>=` `instanceof`                                              |
-| 6     | `==` `!=`                                                                   |
-| 7     | `&&`                                                                        |
-| 8     | `\|\|`                                                                      |
+```
+fn search(i32 target) {
+outer:
+  for (i32 i = 0; i < 10; i++) {
+    for (i32 j = 0; j < 10; j++) {
+      if (j > i) {
+        continue outer;            // the next iteration of the outer loop
+      }
+      if (i * j == target) {
+        break outer;               // ends both loops
+      }
+    }
+  }
+}
 
-`&&` and `||` only evaluate the right-hand side if necessary (short-circuit).
+fn wrongLabels(bool flag) {
+check:
+  if (flag) {
+    break check;                   // error: check does not stand in front of a loop
+  }
+first:
+  for (i32 i = 0; i < 3; i++) { }
+  for (i32 j = 0; j < 3; j++) {
+    continue first;                // error: the loop after first does not enclose this continue
+  }
+}
+```
+
+## 7. Expressions
+
+This section says how operators group with their operands (7.1), what may stand as the operand of the prefix
+operators `&` and `@` (7.2), how operands are evaluated (7.3), and what the bit operators (7.4) and the shift and
+rotation operators (7.5) compute. Section 4 gives the types of the operands of the other operators.
+
+### 7.1 Precedence and Parentheses
+
+Each operator in the following table has a **level**. An operator with a smaller level binds more strongly than an
+operator with a greater level: it gets its operands first.
+
+| Level | Operators                                                                                                    | Several in a row                         |
+|-------|--------------------------------------------------------------------------------------------------------------|------------------------------------------|
+| 1     | call `f(…)`, index `a[i]`, member `x.y`, member through a pointer `p->y`, `new`, `cast<T>(x)`, `unsafe_cast<T>(x)`, `lambda` | from left to right                       |
+| 2     | the prefix operators unary `-`, `!`, `~`, `@` (dereference) and `&` (address)                                | from right to left                       |
+| 3     | `*`, `/`, `%`                                                                                                | from left to right                       |
+| 4     | `+`, `-`                                                                                                     | from left to right                       |
+| 5     | `<`, `<=`, `>`, `>=`, `==`, `!=`, `instanceof`                                                               | not allowed                              |
+| 6     | `&&`, `\|\|`                                                                                                 | only the same operator, left to right    |
+| 7     | the conditional operator `c ? a : b`                                                                         | from right to left                       |
+
+In the table, `f`, `a`, `i`, `x`, `y`, `p`, `T`, `c` and `b` are placeholders. The **outermost operator** of an
+expression is the operator that is applied last, without counting operators inside parentheses: in `a + b * c` it is
+`+`, in `(a + b) * c` it is `*`, and `(a + b)` has none.
+
+- **Levels.** `a + b * c` is `a + (b * c)`; `-a * b` is `(-a) * b`; `a < b + 1` is `a < (b + 1)`;
+  `a < b && c < d` is `(a < b) && (c < d)`; `!a && b` is `(!a) && b`; `-a[i]` is `-(a[i])`.
+- **Several in a row.** Several operators of the level 1, 3 or 4 in a row group from left to right: `a.b[i]` is
+  `(a.b)[i]`, `a - b - c` is `(a - b) - c`, and `a * b / c % d` is `((a * b) / c) % d`. A prefix operator applies to
+  the expression after it, together with the postfix parts of that expression (level 1): `!!a` is `!(!a)`, and
+  `-a.b` is `-(a.b)`.
+- **Level 5.** An operand of a comparison operator (level 5) must not have a comparison operator as its outermost
+  operator; otherwise it is an error. `a < b < c`, `a == b == c` and `a < b == c < d` are errors;
+  `(a < b) == (c < d)` is allowed.
+- **Level 6.** `a && b && c` is `(a && b) && c`, and `a || b || c` is `(a || b) || c`. An operand of `&&` must not
+  have `||` as its outermost operator, and an operand of `||` must not have `&&` as its outermost operator; otherwise
+  it is an error. `a && b || c` is an error; `(a && b) || c` and `a && (b || c)` are allowed.
+- **Level 7.** The conditional operator has the greatest level. Its condition may therefore be an expression with
+  operators of the levels 1 to 6 without parentheses: `x > 0 && y > 0 ? a : b` is `(x > 0 && y > 0) ? a : b`. It
+  groups from right to left: `p ? a : q ? b : d` is `p ? a : (q ? b : d)`. Between `?` and `:` stands a complete
+  expression, which may itself be a conditional operator: `p ? q ? a : b : d` is `p ? (q ? a : b) : d`. As the
+  condition of another conditional operator, a conditional operator needs parentheses: `(p ? q : r) ? a : b`.
+  Section 7.3 says which branch is evaluated.
+- **Operators without a level.** The binary operators `&` (bitwise and), `|`, `^`, `<<`, `>>`, `<<<` and `>>>` have
+  no level. The operators of the levels 1 and 2 bind more strongly than they do: `-x << 2` is `(-x) << 2`, `~a & b`
+  is `(~a) & b`, and `cast<u8>(x) & m` is `(cast<u8>(x)) & m`. Beyond that:
+  - When an operand of an operator without a level has a binary operator as its outermost operator, that operator
+    must be the same operator and the operand must be the left one; otherwise it is an error. The same operator in
+    a row therefore groups from left to right: `a & b & c` is `(a & b) & c`, `a << b << c` is `(a << b) << c`, and
+    `a <<< b <<< c` is `(a <<< b) <<< c`.
+  - An operand of a binary operator of the levels 3 to 6 must not have an operator without a level as its outermost
+    operator; otherwise it is an error.
+
+  `a + b << 2`, `a << b + 2`, `x & 0xFF == 0`, `a & b | c`, `a << b >> c`, `a <<< b >>> c` and `a <<< b << c` are
+  errors. `(a + b) << 2`, `(x & 0xFF) == 0` and `(a & b) | c` are allowed.
+- Whether an operator without a level may stand without parentheses as the condition or as a branch of a
+  conditional operator, for example in `a & b ? c : d` or in `p ? a | b : d`, is not fixed yet.
+
+**Clarification:** `(` and `)` around an expression only group it; they never form a cast (section 4.1). Parentheses
+around a whole expression or around an operand are always allowed, also where they are not needed: `(a * b) + c` is
+the same as `a * b + c`.
+
+```
+fn groups(i32 a, i32 b, i32 c, u32 m, u32 n, bool p, bool q, i32 x, i32 y) {
+  i32 r1 = a + b * c;              // a + (b * c)
+  i32 r2 = a - b - c;              // (a - b) - c
+  bool r3 = a < b && b < c;        // (a < b) && (b < c)
+  bool r4 = (a < b) == (b < c);    // two comparisons need parentheses
+  bool r5 = (p && q) || p;         // && and || need parentheses when mixed
+  u32 r6 = (m & n) | m;            // & and | need parentheses when mixed
+  u32 r7 = m << 2 << 1;            // (m << 2) << 1
+  u32 r8 = ~m & n;                 // (~m) & n
+  i32 r9 = a > 0 && b > 0 ? x : y; // (a > 0 && b > 0) ? x : y
+  i32 r10 = p ? x : q ? y : a;     // p ? x : (q ? y : a)
+
+  bool e1 = a < b < c;             // error: a comparison as an operand of a comparison
+  bool e2 = p && q || p;           // error: && and || mixed without parentheses
+  u32 e3 = m & n | m;              // error: & and | mixed without parentheses
+  u32 e4 = m + n << 2;             // error: + and << mixed without parentheses
+  bool e5 = m & n == m;            // error: & and == mixed without parentheses
+}
+```
+
+### 7.2 Operands of the Prefix Operators & and @
+
+By the levels of section 7.1, a postfix part directly after the operand of a prefix operator belongs to the operand.
+A **postfix part** is `.` with a name, `->` with a name, an index `[…]` or the argument list `(…)` of a call. In
+`@p.x`, for example, the operand of `@` is `p.x`.
+
+- The operand of the prefix operator `&` (address, section 9.1) and of the prefix operator `@` (dereference,
+  section 9.1) must be either a single name without a qualification, such as `x`, or an expression in parentheses
+  `( … )`; otherwise it is an error. A name or an expression in parentheses with a postfix part after it is neither:
+  `@p.x`, `@p->x`, `@a[i]`, `@f()`, `@(p).x`, `&a[i]`, `&(a)[i]` and `&o.f` are errors.
+- A qualified name is not a single name: `&m.f` and `&K.s`, where `m` is a placeholder for an imported module, `f`
+  for a function of it, `K` for a class and `s` for one of its `static` fields, are errors. One writes `&(m.f)` and
+  `&(K.s)`.
+- **Exception:** several `@` may stand directly one after the other, as in `@@pp`. The rule then holds for the
+  operand of the last `@`: `@@pp` is allowed, `@@pp.x` is an error. A chain that mixes `&` and `@` is an error:
+  `&@p` and `@&x` are errors.
+
+**Clarification:** This rule does not apply to the binary operator `&` (bitwise and, section 7.4): `x & 0xFF` is
+allowed. It does not apply in types either: `@@i32`, `@i32[]`, `@fn i32 (i32)` and `&i32` are types (sections 9.1,
+13.1 and 13.3).
+
+**Clarification:** `@p++;` is `(@p)++;`, because `++` stands only in a statement of its own (section 6).
+
+```
+i32 a = (@p).x;                    // the field x of the object to which p points
+i32 b = @(o.ptr);                  // the value to which the field ptr points
+i32 c = (@q)[1];                   // q points to an array; element 1 of that array
+i32 d = @(r[1]);                   // the value to which element 1 of r points
+@i32 e = &(numbers[2]);            // the address of an element
+@i32 g = &(o.count);               // the address of a field
+@@pp = 9;                          // several @ in a row
+@p2++;                             // (@p2)++
+
+i32 h = @p.x;                      // error: the operand of @ is p.x
+i32 k = @r[1];                     // error: the operand of @ is r[1]
+i32 m = @(p).x;                    // error: .x follows the parentheses
+@i32 n = &numbers[2];              // error: the operand of & is numbers[2]
+@i32 s = &o.count;                 // error: the operand of & is o.count
+@i32 t = &@p2;                     // error: & and @ mixed in one chain
+```
+
+In this example, `p` is a placeholder for a pointer to an object with the field `i32 x`, `o` for an object with the
+fields `@i32 ptr` and `i32 count`, `q` for a pointer to an array of `i32`, `r` for an array of pointers to `i32`,
+`numbers` for an array of `i32`, `pp` for a pointer to a pointer to `i32`, and `p2` for a pointer to `i32`.
+
+### 7.3 Evaluation
+
+- `x && y`, where `x` and `y` are placeholders for expressions: `x` is evaluated first. When its value is `false`,
+  the result is `false` and `y` is not evaluated; otherwise the result is the value of `y`.
+- `x || y`: `x` is evaluated first. When its value is `true`, the result is `true` and `y` is not evaluated;
+  otherwise the result is the value of `y`.
+- `c ? a : b`, where `c`, `a` and `b` are placeholders for expressions: `c` is evaluated first. When its value is
+  `true`, `a` is evaluated and its value is the result; otherwise `b` is evaluated and its value is the result. The
+  other branch is not evaluated. Section 4.4 gives the type of the result.
+- Not fixed yet is in which order the operands of the other operators and the arguments of a call are evaluated,
+  in which order the left side and the right side of an assignment are evaluated, and whether the left side `x` of
+  a compound assignment such as `x += y` is evaluated once or twice (for example `a[next()] += 1`, where `a` is a
+  placeholder for an array and `next` for a function).
+
+```
+fn bool says(str text, bool value) {
+  print(text);
+  return value;
+}
+
+fn evaluation() {
+  bool r = says("a", false) && says("b", true);                  // output: a
+  bool s = says("c", true) || says("d", true);                   // output: c
+  bool t = says("e", true) ? says("f", true) : says("g", true);  // output: e, then f
+}
+```
+
+### 7.4 Bit Operators
+
+- The operands of the binary operators `&`, `|` and `^` and the operand of the prefix operator `~` must have an
+  integer type; otherwise it is an error. The two operands of `&`, `|` and `^` have the same type (section 4.1).
+  The result has the type of the operands.
+- The bit operators work on the bit pattern of their operands. The bit pattern of a value of an integer type has N
+  bits, where N is the number of bits of the type (section 3). For an unsigned integer type it is the binary
+  representation of the value. For a signed integer type it is the binary representation of the value when the
+  value is 0 or greater, and the binary representation of the value plus 2^N when the value is negative (two's
+  complement).
+- `x & y` has a 1 at each position at which both bit patterns have a 1. `x | y` has a 1 at each position at which
+  at least one of them has a 1. `x ^ y` has a 1 at each position at which exactly one of them has a 1. `~x` has a 1
+  at each position at which `x` has a 0. All other positions are 0. The result is the value of the type whose bit
+  pattern this is. In this item, `x` and `y` are placeholders for expressions.
+
+```
+u8 a = 0b1100;
+u8 b = 0b1010;
+u8 c = a & b;                      // 0b1000, the value 8
+u8 d = a | b;                      // 0b1110, the value 14
+u8 e = a ^ b;                      // 0b0110, the value 6
+u8 f = ~a;                         // 0b1111_0011, the value 243
+i8 g = -1;
+i8 h = ~g;                         // the bit pattern of -1 is 0b1111_1111, so h is 0
+i32 v = 5;
+i32 w = v & cast<i32>(a);          // both operands have the type i32
+
+f64 x = 1.0;
+f64 y = x & x;                     // error: & needs operands of an integer type
+bool t = true;
+bool u = t | t;                    // error: | needs operands of an integer type, also for bool
+i32 z = v & a;                     // error: i32 and u8 are different types (section 4.1)
+```
+
+### 7.5 Shift and Rotation Operators
+
+`x << n` and `x >> n` shift, `x <<< n` and `x >>> n` rotate. In this section, `x` is a placeholder for the left
+operand, `n` for the right operand, the **width**, and N for the number of bits of the type of `x` (section 3).
+
+- `x` must have an integer type, and `n` must have an integer type; otherwise it is an error. The two types may
+  differ: `n` may have any integer type, whatever the type of `x` is. The result has the type of `x`.
+- The operators work on the bit pattern of `x` (section 7.4). The width of `<<` and `>>` is never reduced modulo N
+  or masked.
+- **`x << n`** moves every bit of `x` by `n` positions to the left. Bits that pass the leftmost position are lost,
+  and the positions on the right are filled with 0. When `n` is N or greater, the result is 0.
+- **`x >> n`** moves every bit of `x` by `n` positions to the right. Bits that pass the rightmost position are lost.
+  On an unsigned integer type, the positions on the left are filled with 0. On a signed integer type, they are
+  filled with the leftmost bit of `x` (the sign bit). When `n` is N or greater, the result is 0 on an unsigned
+  integer type; on a signed integer type every bit of the result is the sign bit, so the result is 0 when `x` is 0
+  or greater and −1 when `x` is negative.
+- **Negative width.** When `n` is negative, `x << n` is the same as `x >> m`, and `x >> n` is the same as `x << m`,
+  where m is the mathematical absolute value of `n`, without overflow (for the `i8` value −128, m is 128). When m is
+  N or greater, the two items above hold for the new direction.
+- **`x <<< n`** rotates the bits of `x` to the left: a bit that passes the leftmost position comes back at the
+  rightmost position. **`x >>> n`** rotates to the right. Both work on every integer type, also on a signed one.
+  The width is taken modulo N first: the number of positions is the value from 0 to N − 1 (both included) that
+  differs from `n` by a multiple of N, also when `n` is negative.
+- The compound assignments `x <<= n;`, `x >>= n;`, `x <<<= n;` and `x >>>= n;` (section 6) follow the same rules.
+
+**Clarification:** `>>>` is a rotation. It is not, as in Java, a shift to the right that fills with 0.
+
+**Forming `>>`, `>>=`, `>>>` and `>>>=`.** There are no tokens `>>`, `>>=`, `>>>` and `>>>=` (section 2.9). These
+operators are formed from the tokens `>` and `>=`:
+
+- `>>` from the tokens `>`, `>`; `>>=` from `>`, `>=`; `>>>` from `>`, `>`, `>`; and `>>>=` from `>`, `>`, `>=`.
+- The tokens form the operator only when both of these hold:
+  1. They stand directly one after the other, with no character between them (no whitespace and no comment). Either
+     none of them comes from the replacement of a macro (section 16.4), or all of them come from the same
+     replacement of one macro and stand directly one after the other in the `#define` line of that macro.
+  2. At their position, after a complete operand, a binary operator or an assignment operator is expected.
+- Inside a type parameter list or a type argument list that was opened with `<`, the tokens never form an operator,
+  also when the list stands in an expression. Each `>` there closes a list.
+- When three tokens fulfil the conditions for `>>>` or `>>>=`, they form `>>>` or `>>>=`, never `>>` followed by `>`
+  or `>=`.
+
+**Clarification:** `x >>= 2;` is a statement, and its tokens `>`, `>=` still form the operator `>>=`. `a > > b`, with
+a space between the two `>`, is not a shift but an error.
+
+```
+u8 a = 1;
+u8 b = a << 3;                     // 8
+u8 c = a << 9;                     // 0: the width 9 is at least 8, the number of bits of u8
+i8 d = -4;
+i8 e = d >> 1;                     // -2: the sign bit fills the left position
+i8 f = d >> 9;                     // -1: every bit is the sign bit
+i64 w = -2;
+u8 g = b << w;                     // the same as b >> 2: 2
+u8 h = 0b1000_0001;
+u8 k = h <<< 1;                    // 0b0000_0011, the value 3
+u8 m = h <<< 9;                    // the same as h <<< 1, because 9 - 8 = 1
+u8 n = h >>> -1;                   // the same as h >>> 7 and as h <<< 1
+i8 q = -128;
+i8 r = q <<< 1;                    // the bit pattern 0b1000_0000 becomes 0b0000_0001: 1
+u32 s = 1;
+s <<= w;                           // the width may have another integer type than s
+u32 t = s >> 2;                    // the tokens >, > form the operator >>
+t >>= 1;                           // the tokens >, >= form the operator >>=
+t >>>= 3;                          // the tokens >, >, >= form the operator >>>=
+
+f64 x = 1.0;
+f64 y = x << 1;                    // error: the left operand must have an integer type
+u8 z = a << 1.5;                   // error: the width must have an integer type
+i64 big = a << 1;                  // error: the result has the type u8 of a, not i64
+bool v = t > > 2;                  // error: a space between the two >
+bool u = t >/**/> 2;               // error: a comment between the two >
+```
+
+Macros (section 16.4): when both tokens `>` come from the same replacement of a macro and stand together in its
+`#define` line, they form `>>`. When one `>` comes from a macro and the other from the text after its use, they do
+not.
+
+```
+#define SHR >>
+#define G >
+
+u32 a = b SHR 2;                   // the shift b >> 2
+bool c = b G> 2;                   // error: one > comes from G, the other one does not
+```
+
+In this example, `b` is a placeholder for a variable of type `u32`.
 
 ## 8. Arrays
 
@@ -1178,11 +1841,27 @@ u8[] text = u8"äb";             // 3 elements: C3 A4 62
 | `p->x`     | the same as `(@p).x`                                    | `p->x`      |
 
 - `&` needs something with an address: a variable, a parameter, a field or an array
-  element. `&5` and `&(a + b)` are errors.
-- `@` only works on pointers. `@` and `&` are only prefix operators; there is no bitwise
-  and.
+  element. `&5` and `&(a + b)` are errors. `&f` with the name of a function gives a function pointer (section 13.3).
+- The operand of `@` must have a pointer type; otherwise it is an error.
+- Section 7.2 says which operands `&` and `@` take without parentheses: `(@p).x` and `&(a[i])`, not `@p.x` and
+  `&a[i]`.
+- `@` is only a prefix operator: `x @ 2` is an error. `&` is a prefix operator (the address) and also a binary
+  operator, the bitwise and (section 7.4): `x & 2` is the bitwise and of `x` and `2`.
 - Pointer types follow the type rules: a `@i64` is not a `@i32`.
 - `.` on a pointer and `->` on an object are errors.
+
+```
+i32 x = 5;
+@i32 p = &x;                       // p points to x
+@p = 7;                            // x is now 7
+@@i32 pp = &p;
+@@pp = 9;                          // x is now 9
+i32 y = x & 2;                     // the bitwise and, not an address
+
+@i32 q = &5;                       // error: 5 has no address
+i32 z = @x;                        // error: x is not a pointer
+i32 w = x @ 2;                     // error: @ is only a prefix operator
+```
 
 ### 9.2 Arithmetic
 As in C:
@@ -1515,10 +2194,47 @@ i32 a = f(3);                   // 9
 f = g;                          // same type
 ```
 - The type is `@fn`, the return type (if any) and the parameter types without names, with
-  `&` for references.
+  `&` before the type of each reference parameter.
 - A function pointer is created with `&name` from a named function, or by a lambda. A
   function name without `&` is not a value.
-- Return type, number and types of the parameters, and reference or copy must match exactly.
+- The return type, the number and the types of the parameters, and for each parameter whether it is a
+  reference parameter, must be the same in the type of a function pointer and in the function or lambda to which it
+  points; otherwise it is an error.
+- **Overloaded functions.** When several functions have the name `f` (section 5.4, `f` is a placeholder for a
+  function name), `&f` needs a **target type**: a function pointer type that selects one of them. `&f` then
+  selects the function whose return type, whose number and types of parameters and, for each parameter, whether it
+  is a reference parameter are those of the target type. When no function with the name `f` has these, it is an
+  error. `&f` has a target type only in these places:
+  - as the starting value of a variable or constant: the declared type;
+  - as the right side `y` of an assignment `x = y;`: the type of `x` (`x` and `y` are placeholders);
+  - in `return y;`: the return type of the function;
+  - as an argument of a call of a function that is not overloaded, for a parameter whose type contains no type
+    parameter (section 0.2): the type of that parameter;
+  - as the expression of a cast `cast<T>(&f)` whose `T` is a function pointer type (section 4.1): the type `T`;
+  - as an operand of `==` or `!=` whose other operand has a type of its own, that is, the other operand is neither
+    `null` nor `&g` where several functions have the name `g` (`g` is a placeholder for a function name): the type
+    of the other operand.
+
+  In every other place, `&f` with several functions named `f` is an error. When only one function has the name
+  `f`, `&f` has the type of that function. Whether the fourth item also holds for an argument of a method or of a
+  constructor that is not overloaded is not fixed yet.
+
+```
+fn i32 twice(i32 x) { return x * 2; }
+fn i64 twice(i64 x) { return x * 2; }
+fn i32 apply(@fn i32 (i32) g, i32 v) { return g(v); }
+fn run(@fn i32 (i32) g) { … }
+fn run(@fn i64 (i64) g) { … }
+
+@fn i32 (i32) a = &twice;                          // the declared type selects twice(i32 x)
+@fn i64 (i64) b = cast<@fn i64 (i64)>(&twice);     // the cast selects twice(i64 x)
+i32 c = apply(&twice, 3);                          // apply is not overloaded: twice(i32 x)
+bool d = a == &twice;                              // the type of a selects twice(i32 x)
+
+@fn f64 (f64) e = &twice;                          // error: no twice has the type @fn f64 (f64)
+run(&twice);                                       // error: run is overloaded, so &twice has no target type
+bool h = &twice == &twice;                         // error: neither operand has a type of its own
+```
 - The function is called directly through the pointer: `f(3)`.
 - `null` fits every function pointer type; the null warnings of 9.4 apply. There is no
   arithmetic on function pointers.

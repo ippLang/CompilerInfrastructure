@@ -1,4 +1,4 @@
-// Feature: pointers to objects, (@p).x and p->x (spec 9.5)
+// Feature: pointers to objects, (@p).x and p->x (spec 7.2, 9.1)
 // stage: M6
 
 class Counter {
@@ -38,7 +38,7 @@ fn chainsReadLeftToRight() {
 
   @Node n = &first;
   i32 v = n->next->next->value;    // 3
-  i32 same = (@(@(@n).next).next).value;
+  i32 same = (@((@((@n).next)).next)).value;
 }
 
 fn walkTheList(@Node start) {
@@ -59,6 +59,7 @@ fn arrowAfterIndex() {
 
 fn countDown() {
   i32 x = 3;
-  while (x-- > 0) {                // "--" and ">" – not an arrow
+  while (x > 0) {
+    x--;                           // "--" stands only as a statement (spec 6)
   }
 }

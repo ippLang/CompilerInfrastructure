@@ -1,4 +1,4 @@
-// Feature: labels, goto, labeled break and continue (spec 6.x)
+// Feature: labels, goto, labeled break and continue (spec 6.1, 6.2)
 // stage: M5
 
 fn backwardJump() {
@@ -57,11 +57,11 @@ loop:
   }
 }
 
-fn labeledBreakAndContinue(i32[] a, i32[] b) {
+fn labeledBreakAndContinue(i32[] a, i32[] b, i32 n) {
   bool found = false;
 outer:
-  for (i32 i = 0; i < a.length; i++) {
-    for (i32 j = 0; j < b.length; j++) {
+  for (i32 i = 0; i < n; i++) {
+    for (i32 j = 0; j < n; j++) {
       if (b[j] < 0) {
         continue outer;
       }

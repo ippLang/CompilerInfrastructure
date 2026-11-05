@@ -112,7 +112,7 @@ public enum IppTokenKind implements TokenKind {
   GOTO("goto"),
   /**
    * Schiebt eine Anweisung oder einen Block auf, bis der umgebende Block verlassen wird:
-   * {@code { i32[] p = new i32[4]; defer delete p; … }} (Spec 2.3, F102).
+   * {@code { i32[] p = new i32[4]; defer delete p; … }} (Spec 2.3, 6.3; F102).
    */
   DEFER("defer"),
   /** Der Nullzeiger; passt zu jedem Zeigertyp. */

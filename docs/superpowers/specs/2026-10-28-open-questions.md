@@ -22,7 +22,7 @@ Stand: 05.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F
 > Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
 > Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei
 > der Prüfung der Antworten (Gruppe F), F62–F66 bei der Freigabe der Vorschläge aus Entwurf 4.1 und F67 und F68 aus einer
-> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat, F84 bei der Prüfung dieser Änderungen (Gruppe L), F85 bis F92 beim Schreiben von Spec 3 und 4 in Aufgabe M0.5 (Gruppe M) und F93 bis F101 beim Schreiben von Spec 5, 6, 7, 9.1 und 13.3 in Aufgabe M0.6 und bei ihrer Prüfung (Gruppe N) und F102 aus einem neuen Sprachmittel, das der Besitzer verlangt hat (Gruppe O). F49–F55 stehen am Ende ihrer Gruppe.
+> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat, F84 bei der Prüfung dieser Änderungen (Gruppe L), F85 bis F92 beim Schreiben von Spec 3 und 4 in Aufgabe M0.5 (Gruppe M), F93 bis F101 beim Schreiben von Spec 5, 6, 7, 9.1 und 13.3 in Aufgabe M0.6 und bei ihrer Prüfung (Gruppe N) und F102 aus einem neuen Sprachmittel, das der Besitzer verlangt hat (Gruppe O). F49–F55 stehen am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
 > ein Platzhalter für den Tag der Antwort). Ein Buchstabe nennt die gewählte Option. Weicht der Besitzer von den
@@ -1956,8 +1956,10 @@ herausführen darf, legt sie nicht fest.
 
 **Zeitpunkt** (vom Bauenden festgelegt; der Besitzer hat ihn mit „wenn der Zeitpunkt geeignet ist“ offengelassen):
 `defer` kommt in Etappe M0 in die Spec. Ein Nachtrag nach Aufgabe M0.6 trägt nur das Schlüsselwort ein: Entwurf 4
-(Tabelle *Neue Schlüsselwörter* und Zeile `defer`), Spec 2.3, die Liste der Anweisungen in Spec 6 mit einem Verweis
-auf Spec 6.3, `IppTokenKind.DEFER` und den Lexer-Test. Die Bedeutung schreibt Aufgabe M0.7 (*Speicher*) zusammen mit
+(Tabelle *Neue Schlüsselwörter* und Zeile `defer`), Entwurf 5 (Zeile M5), Spec 2.3, die Liste der Anweisungen in
+Spec 6 mit einem Verweis auf Spec 6.3, den Arbeitsplan (Zeile M0.7 und Teil 2.4), den Leitfaden (`basics.html` mit
+einem Verweis auf Spec 6.3, die Hervorhebung in `guide.js`), `IppTokenKind.DEFER`, den Lexer-Test und die Testdateien
+`invalid/parser/keywords_as_identifiers.ipp` und `valid/identifiers.ipp` (`defer` nur als Schlüsselwort). Die Bedeutung schreibt Aufgabe M0.7 (*Speicher*) zusammen mit
 `delete`: in einem neuen Unterabschnitt Spec 6.3 und in Spec 8. Der Compiler baut `defer` in Etappe M5 zusammen mit
 `new` und `delete` (Entwurf 5). Was die Antworten nicht festlegen, legt Aufgabe M0.7 als neue Fragen vor und entscheidet
 es nicht (Arbeitsplan, Zeile M0.7).

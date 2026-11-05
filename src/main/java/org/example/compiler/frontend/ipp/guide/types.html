@@ -55,8 +55,8 @@
         <tr><td><code>str</code></td><td>text in UTF-16, immutable</td><td>–</td><td></td></tr>
         <tr><td><code>T[]</code></td><td>array of <code>T</code> with fixed length (<a href="arrays.html">chapter 6</a>)</td><td>–</td><td></td></tr>
         <tr><td><code>@T</code></td><td>pointer to a <code>T</code> (<a href="pointers.html">chapter 7</a>)</td><td>–</td><td></td></tr>
-        <tr><td>class name</td><td>an object reference to an object of that class or of a subclass (<a href="classes.html">chapter 8</a>), or <code>null</code></td><td>–</td><td></td></tr>
-        <tr><td>interface name</td><td>an object reference to an object whose class implements the interface (<a href="classes.html">chapter 8</a>), or <code>null</code></td><td>–</td><td></td></tr>
+        <tr><td>class name</td><td>an object reference to an object of that class or of a subclass (<a href="classes.html">chapter 8</a>)</td><td>–</td><td></td></tr>
+        <tr><td>interface name</td><td>an object reference to an object whose class implements the interface (<a href="classes.html">chapter 8</a>)</td><td>–</td><td></td></tr>
       </tbody>
     </table>
   </div>
@@ -78,7 +78,7 @@ i64 g = c + cast&lt;i64&gt;(a);   // ok: both operands are i64</code></pre>
     <p class="label">There is no (T) x</p>
     <p>Other languages write a cast as the type in parentheses. In i++, parentheses in an expression always just group an expression, so <code>(a) - 1</code> is a subtraction, and <code>(i64) a</code> is an error.</p>
   </div>
-  <p>A cast from any integer or floating-point type into another integer or floating-point type is allowed. When the target type can hold the value exactly, the value stays the same. What a cast gives when the target type cannot hold the value (for example the <code>i32</code> value 300 cast to <code>u8</code>, or 2.5 cast to <code>i32</code>) is not decided yet. Two more kinds of cast are settled: a <em>downcast</em> from a class or interface to a subclass (<a href="classes.html">chapter 8</a> says when the compiler accepts it), and a cast to a function pointer type, which picks one of several functions with the same name. Which further casts exist (for example from or to <code>chr</code> or <code>bool</code>) is not decided yet.</p>
+  <p>A cast from any integer or floating-point type into another integer or floating-point type is allowed. When the target type can hold the value exactly, the value stays the same. What a cast gives when the target type cannot hold the value (for example the <code>i32</code> value 300 cast to <code>u8</code>, or 2.5 cast to <code>i32</code>) is not decided yet. Two more kinds of cast are settled: a <em>downcast</em> from a class to a subclass, or from an interface to a class that implements it (<a href="classes.html">chapter 8</a> says when the compiler accepts it), and a cast of <code>&amp;f</code>, the address of a function <code>f</code>, to a function pointer type, which picks one of several functions with the name <code>f</code>. Which further casts exist (for example from or to <code>chr</code> or <code>bool</code>, or between two function pointer types) is not decided yet.</p>
   <p>Some values may stand where another type is expected, without a cast:</p>
   <ul>
     <li>literals, as described below;</li>
@@ -111,7 +111,7 @@ chr c = 65;          // error: an integer literal never becomes a chr
 f64 d = 1;           // error: an integer literal never becomes a floating-point number
 f32 e = 2.5;         // error: 2.5 is an f64; write 2.5f</code></pre>
   <p>Without such a place, an integer literal has the type <code>i32</code> and a character literal the type <code>chr</code>. A floating-point literal never adapts: it is an <code>f64</code>, or an <code>f32</code> with the suffix <code>f</code>.</p>
-  <p>Not decided yet: which type two literals get when they meet in one operator, as in <code>i64 x = 1 + 2;</code>, a literal in parentheses, as in <code>-(128)</code>, a literal inside a cast, and a literal that is shifted or inverted, as in <code>i64 m = 1 &lt;&lt; n;</code> or <code>u8 k = ~0;</code>.</p>
+  <p>Not decided yet: which type two literals get when they meet in one operator, as in <code>i64 x = 1 + 2;</code>, a literal in parentheses, as in <code>-(128)</code>, a literal inside a cast, and a literal that is shifted or inverted, as in <code>i64 m = 1 &lt;&lt; n;</code> or <code>u8 k = ~0;</code>, and a shift width or index that does not fit into <code>i32</code>.</p>
 
   <h3>Negative literals</h3>
   <p>There are no negative literals: in <code>-128</code> the minus is an operator applied to the literal <code>128</code>. But for the range check, a minus directly before an integer literal counts together with it as one literal with the negative value. So the smallest value of every signed type can be written directly, even though the number without the minus would not fit:</p>

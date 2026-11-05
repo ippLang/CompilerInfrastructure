@@ -764,8 +764,8 @@ A directive name is one token. These are the directive names:
 | `T[]`                     | fixed-length array (section 8)                                                      | –                |
 | `@T`                      | pointer to `T` (section 9)                                                          | –                |
 | `@fn R (P…)`              | function pointer (section 13)                                                       | –                |
-| class name                | object reference to an object of the class or of one of its subclasses (section 10.3), or `null` | – |
-| interface name            | object reference to an object whose class implements the interface (section 10.5), or `null` | – |
+| class name                | object reference to an object of the class or of one of its subclasses (section 10.3) | – |
+| interface name            | object reference to an object whose class implements the interface (section 10.5) | – |
 
 In the table, `T` is a placeholder for a type, `R` for the return type and `P…` for the parameter types of a
 function pointer. A row with two or four types gives their sizes in the order of the types.
@@ -821,15 +821,16 @@ into a value of another type. Where this section requires the same type, the exc
   floating-point type. When `T` can hold the value of `x` exactly, the result is that value.
 - A cast whose `x` has the type of a class or of an interface and whose `T` is the type of a subclass of that
   class or of a class that implements that interface is a **downcast**; section 10.7 says when it is allowed.
-- A cast whose `T` is a function pointer type gives its expression the target type `T`; section 13.3 says how
-  this selects one of several functions of the same name (`cast<@fn i32 (i32)>(&square)`, where `square` is a
-  placeholder for the name of a function).
+- A cast whose `T` is a function pointer type and whose `x` is `&f`, where `f` is a placeholder for the name of a
+  function, gives `&f` the target type `T`; section 13.3 says how this selects one of several functions with the
+  name `f` (`cast<@fn i32 (i32)>(&square)`, where `square` is a placeholder for the name of a function).
 - The form `(T) x` does not exist. In an expression, a `(` that begins an operand always begins a parenthesized
   expression: `(a) - b` is the subtraction of `b` from `a`, where `a` and `b` are placeholders for names of
   variables. `(i64) a` is an error, because `i64` is a keyword and not an expression.
 
 Which further casts are allowed (for example a cast into the type that `x` already has, a cast from or into
-`chr` or `bool`, or a cast from a class into one of its superclasses), and which value the result of a cast
+`chr` or `bool`, a cast from a class into one of its superclasses, or a cast of any other expression than `&f`
+into a function pointer type), and which value the result of a cast
 between integer types and floating-point types has when `T` cannot hold the value of `x` exactly (for example a
 cast from `i32` to `u8` of the value 300, or from `f64` to `i32` of the value 2.5), is not fixed yet.
 
@@ -980,8 +981,9 @@ f32 q = 2.5;                   // error: 2.5 has the type f64 (section 2.5)
   - the comparisons compare as IEEE 754 defines: NaN is not equal to any value, also not to itself.
 
   A division by zero on these types is neither an error nor undefined behaviour nor a runtime error; its result
-  is the one IEEE 754 defines, for example `1.0 / 0.0` is +∞ and `0.0 / 0.0` is NaN. An operation whose result is
-  too large for the type gives +∞ or −∞; it does not wrap around.
+  is the one IEEE 754 defines, for example `1.0 / 0.0` is +∞ and `0.0 / 0.0` is NaN. Each of the operations
+  `+`, `-`, `*` and `/` gives +∞ or −∞ when its result is too large for the type; it does not wrap around. Casts
+  are described in section 4.1.
 
   Whether the compiler may compute several operations with a single rounding or with more precision than the
   type (for example `a * b + c`, where `a`, `b` and `c` are placeholders for expressions of type `f64`, with one

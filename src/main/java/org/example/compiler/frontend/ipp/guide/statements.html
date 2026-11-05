@@ -41,7 +41,7 @@ x += 2;      // gives x the value of x + 2
 x++;         // adds 1 to x
 x--;         // subtracts 1 from x</code></pre>
   <p>Besides <code>+=</code> there are the compound assignments <code>-=</code>, <code>*=</code>, <code>/=</code>, <code>&amp;=</code>, <code>|=</code>, <code>^=</code>, <code>&lt;&lt;=</code>, <code>&gt;&gt;=</code>, <code>&lt;&lt;&lt;=</code> and <code>&gt;&gt;&gt;=</code>. Each gives <code>x</code> the value of the operation on <code>x</code> and the right side. <code>++</code> and <code>--</code> work on integer variables and on pointers; on <code>bool</code>, for example, they are an error. Whether they work on <code>f32</code> and <code>f64</code> is not decided yet.</p>
-  <p>All of these are statements of their own. They cannot be used inside an expression.</p>
+  <p>All of these are statements of their own. They cannot be used inside an expression. A constant can never be changed this way, and <code>@p = 7;</code> writes to the value a pointer points to. Which other expressions may stand on the left – for example a call such as <code>f() = 1;</code> – is not decided yet.</p>
   <div class="box mistake">
     <p class="label">Not allowed</p>
     <pre><code class="ipp">a = b++ + c;          // error: ++ inside an expression
@@ -189,7 +189,7 @@ for (i32 i = 0; i &lt; 10; i++) {
       <thead><tr><th>Written</th><th>Allowed?</th><th>Write instead</th></tr></thead>
       <tbody>
         <tr><td><code>a &lt; b &amp;&amp; c &lt; d</code></td><td class="ok">yes</td><td></td></tr>
-        <tr><td><code>a &lt; b &lt; c</code>, <code>a == b == c</code></td><td class="no">no – two comparisons</td><td><code>(a &lt; b) == (b &lt; c)</code></td></tr>
+        <tr><td><code>a &lt; b &lt; c</code>, <code>a == b == c</code></td><td class="no">no – two comparisons</td><td><code>(a &lt; b) == (b &lt; c)</code>, <code>(a == b) == c</code></td></tr>
         <tr><td><code>a &amp;&amp; b || c</code></td><td class="no">no – <code>&amp;&amp;</code> and <code>||</code> mixed</td><td><code>(a &amp;&amp; b) || c</code></td></tr>
         <tr><td><code>a &amp;&amp; b &amp;&amp; c</code>, <code>a || b || c</code></td><td class="ok">yes</td><td></td></tr>
         <tr><td><code>m &amp; n &amp; k</code>, <code>m &lt;&lt; 1 &lt;&lt; 2</code></td><td class="ok">yes – the same operator, left to right</td><td></td></tr>
@@ -207,7 +207,7 @@ for (i32 i = 0; i &lt; 10; i++) {
   <p><code>ok ? a : b</code> evaluates the condition <code>ok</code> first. If it is true, the result is <code>a</code>, otherwise <code>b</code>. Only the chosen branch is evaluated. The types are explained in <a href="types.html">chapter 3</a>.</p>
   <pre><code class="ipp">i32 sign = x &gt; 0 ? one : minusOne;
 i32 size = small ? s : medium ? m : l;     // small ? s : (medium ? m : l)</code></pre>
-  <p>Several conditional operators in a row group from right to left, so a chain like the second line reads as "if … else if … else". As the <em>condition</em> of another conditional operator, a conditional operator needs parentheses.</p>
+  <p>Several conditional operators in a row group from right to left, so a chain like the second line reads as "if … else if … else". A conditional operator is the <em>condition</em> of another one only in parentheses: <code>(p ? q : r) ? a : b</code>.</p>
 
   <h2>Bit operators</h2>
   <p><code>&amp;</code> (and), <code>|</code> (or), <code>^</code> (exclusive or) and <code>~</code> (not) work bit by bit, only on integer types. Both operands have the same type, and so does the result. A signed type is seen as its two's complement bit pattern.</p>

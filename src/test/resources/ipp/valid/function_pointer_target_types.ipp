@@ -1,4 +1,5 @@
-// Feature: &f with several functions named f selects one of them by its target type (spec 13.3): starting value,
+// Feature: &f with several functions named f selects one of them by its target type (spec 13.3): starting value
+// of a variable, a constant or a field,
 // assignment, return, argument of a function that is not overloaded, cast, operand of == and !=; &f with only one
 // function named f has the type of that function; a reference parameter &T and a parameter of type T make two
 // functions with otherwise equal parameters overloads (spec 5.4)
@@ -20,6 +21,10 @@ fn targets() {
   bool d = a == &twice;            // the type of a
   bool e = &twice != b;            // the type of b
   const @fn i32 (i32) f = &twice;
+}
+
+class Holder {
+  @fn i32 (i32) h = &twice;        // the starting value of a field: the declared type
 }
 
 fn i32 square(i32 x) { return x * x; }

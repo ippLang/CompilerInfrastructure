@@ -159,9 +159,9 @@ to an owned array (section 8).
 | integer type, signed integer type, unsigned integer type, floating-point type | 3 |
 | implicit conversion, cast                          | 4.1     |
 | branch (of the conditional operator)               | 4.4     |
-| local variable, local constant                     | 5.1     |
+| local variable, local constant, scope              | 5.1     |
 | overloaded, candidate                              | 5.4     |
-| block                                              | 6       |
+| block, compound assignment                         | 6       |
 | label                                              | 6.1     |
 | level (of an operator), outermost operator         | 7.1     |
 | postfix part                                       | 7.2     |
@@ -1081,22 +1081,28 @@ constant that is declared at the top level is a global constant (section 0.2).
 - The declaration of a constant begins with `const`. It must have a starting value; otherwise it is an error.
 - A constant must not be the left side of an assignment or of a compound assignment, and it must not be the operand
   of `++` or `--` (section 6); otherwise it is an error.
-- Which value a local variable that is declared without a starting value has before a value is assigned to it is
-  not fixed yet.
-- **Scope.** A local variable or local constant is valid from its declaration to the end of the block in which it
-  is declared (section 6). A local variable that is declared in the first part of a `for` head is valid in the rest
-  of the head and in the body of the loop, and nowhere else. Using the name of a local variable or local constant
-  where it is not valid is an error. Whether the name may be used in its own starting value, as in
-  `i32 x = x + 1;`, is not fixed yet.
+- **Without a starting value.** A local variable that is declared without a starting value and whose type is a
+  pointer type (section 9.3) or a type whose values are object references (section 0.2: a class, an interface, `str`
+  or an array type written without a length) has the value `null` until a value is assigned to it. Which value a
+  local variable that is declared without a starting value has before a value is assigned to it is not fixed yet
+  when its type is an integer type, a floating-point type, `chr`, `bool` or a function pointer type. A declaration
+  of an owned array (section 8) is not meant here.
+- **Scope.** The **scope** of a local variable or local constant reaches from its declaration to the end of the
+  block in which it is declared (section 6). The scope of a local variable that is declared in the first part of a
+  `for` head is the rest of the head and the body of the loop. Outside its scope, a name does not refer to the local
+  variable or local constant; a name that refers to no declaration at that place is an error. Whether the name may
+  be used in its own starting value, as in `i32 x = x + 1;`, is not fixed yet.
 - Two local variables or local constants with the same name that are declared directly in the same block are an
-  error. Not fixed yet is whether a local variable or local constant may have
-  - the name of a local variable, local constant or parameter that is valid at its declaration and is not declared
-    directly in the same block, for example a name declared in an outer block or the name of a parameter;
+  error. Not fixed yet is whether a local variable, a local constant or a parameter may have
+  - the name of a local variable, local constant or parameter whose scope contains its declaration and that is not
+    declared directly in the same block, for example a name declared in an outer block or the name of a parameter;
   - the name of a global constant or of a function of its module.
 - **Global constants.** The starting value of a global constant must consist only of literals, global constants,
   casts, parentheses and operators that are applied to these; otherwise it is an error. Its value is computed at
   compile time. A call, `new` and a lambda are therefore errors in it. A global constant is valid in the whole
-  module, also above its declaration.
+  module, also above its declaration. Whether global constants whose starting values use each other in a cycle, as
+  `const i32 A = B + 1;` and `const i32 B = A;`, are an error, and on which line the error is reported, is not fixed
+  yet.
 - **Local constants.** The starting value of a local constant may be any expression of its type, also one that uses
   parameters or calls. A local constant only guarantees that its value does not change after its declaration.
 - At the top level of a file only imports, functions, classes, interfaces, global
@@ -1113,6 +1119,7 @@ fn variables(i32 param) {
   i32 counter = 0;
   f64 value;                       // a local variable without a starting value
   value = 1.5;
+  str name;                        // null until a value is assigned to it
   const i32 LOCAL = param * 2;     // a local constant may use a parameter
   if (counter < LOCAL) {
     i32 inner = 1;                 // inner is valid up to the end of this block
@@ -1290,21 +1297,25 @@ as a call of a function; in this section, the word *function* therefore also mea
   function.
 
 **Selecting the function of a call.** When only one function has the name of a call, the call calls it; each
-argument must then have the type of its parameter, with the exceptions of section 4.1. When several functions have
+argument must then have the type of its parameter, with the exceptions of section 4.1; otherwise it is an error.
+When several functions have
 the name of a call, the call selects one of them in these steps:
 
 1. The **candidates** are the functions with as many parameters as the call has arguments, to whose parameters
    every argument fits. An argument fits a parameter that is not a reference parameter when
    - its type is the type of the parameter,
    - it may stand there by an upcast (section 4.1, exception 3), or
-   - it is an integer literal or a character literal (section 4.2) and the type of the parameter is an integer type
-     whose range contains the value of the literal.
+   - it is an integer literal or a character literal (also an integer literal with a unary `-` directly before it,
+     which counts with it as one literal, section 4.2) and the type of the parameter is an integer type whose range
+     contains the value of the literal.
 
    An argument fits a reference parameter as section 13.1 says. Whether `null` fits a parameter whose type is a
    pointer type, a function pointer type or a type whose values are object references is not fixed yet.
 2. When there is no candidate, the call is an error. When there is exactly one candidate, it is selected.
 3. When a generic function is a candidate and its parameter types, after its type arguments are inserted, are the
    same as the parameter types of a candidate that is not generic, the generic function is no longer a candidate.
+   Whether a generic candidate also loses against a candidate that is not generic in other cases in which both fit
+   equally well, for example when each of them needs an upcast for one argument, is not fixed yet.
 4. A candidate that fits every argument without an upcast, while each integer literal among the arguments has the
    type `i32` and each character literal the type `chr` (section 4.2), is selected.
 5. When step 4 selects no candidate, a candidate is selected when, compared with every other candidate, each of its
@@ -1358,7 +1369,7 @@ A **block** is `{`, any number of statements and `}`. The body of a function, of
 a lambda is a block, and so is each body of `if`, `else`, `while` and `for`. The statements are:
 
 - the declaration of a local variable or local constant (section 5.1);
-- an assignment `x = y;` and a compound assignment such as `x += y;` (below), where `x` and `y` are placeholders for
+- an assignment `x = y;` and a **compound assignment** such as `x += y;` (below), where `x` and `y` are placeholders for
   expressions;
 - `x++;` and `x--;` (below);
 - a call followed by `;`, such as `f(1);` or `o.m();`, where `f` is a placeholder for the name of a function, `o`
@@ -1385,6 +1396,10 @@ assignment gives `x` the value of an operation on `x` and `y`:
 
 Section 4.1 gives the type of `y` for the compound assignments in its first table, section 7.5 for the shift and
 rotation forms, and section 9.2 for pointer arithmetic.
+
+**Left side.** Which expressions may stand as `x` on the left side of an assignment or of a compound assignment and
+as the operand of `x++` and `x--` is not fixed yet, apart from two rules: a constant must not stand there (section
+5.1), and `@p` may stand there (section 9.1), where `p` is a placeholder for an expression of a pointer type.
 
 **Increment and decrement.** `x++;` adds 1 to `x`, and `x--;` subtracts 1 from `x`. `x` may have an integer type
 (on which `++` and `--` wrap around, section 4.3) or a pointer type (section 9.2). Whether `x` may have a
@@ -1572,20 +1587,29 @@ expression is the operator that is applied last, without counting operators insi
   `(a.b)[i]`, `a - b - c` is `(a - b) - c`, and `a * b / c % d` is `((a * b) / c) % d`. A prefix operator applies to
   the expression after it, together with the postfix parts of that expression (level 1): `!!a` is `!(!a)`, and
   `-a.b` is `-(a.b)`.
-- **Level 5.** An operand of a comparison operator (level 5) must not have a comparison operator as its outermost
-  operator; otherwise it is an error. `a < b < c`, `a == b == c` and `a < b == c < d` are errors;
+- **Level 5.** An operand of an operator of level 5 must not have an operator of level 5 as its outermost operator;
+  otherwise it is an error. `a < b < c`, `a == b == c` and `a < b == c < d` are errors;
   `(a < b) == (c < d)` is allowed.
 - **Level 6.** `a && b && c` is `(a && b) && c`, and `a || b || c` is `(a || b) || c`. An operand of `&&` must not
   have `||` as its outermost operator, and an operand of `||` must not have `&&` as its outermost operator; otherwise
   it is an error. `a && b || c` is an error; `(a && b) || c` and `a && (b || c)` are allowed.
 - **Level 7.** The conditional operator has the greatest level. Its condition may therefore be an expression with
   operators of the levels 1 to 6 without parentheses: `x > 0 && y > 0 ? a : b` is `(x > 0 && y > 0) ? a : b`. It
-  groups from right to left: `p ? a : q ? b : d` is `p ? a : (q ? b : d)`. Between `?` and `:` stands a complete
-  expression, which may itself be a conditional operator: `p ? q ? a : b : d` is `p ? (q ? a : b) : d`. As the
-  condition of another conditional operator, a conditional operator needs parentheses: `(p ? q : r) ? a : b`.
-  Section 7.3 says which branch is evaluated.
-- **Operators without a level.** The binary operators `&` (bitwise and), `|`, `^`, `<<`, `>>`, `<<<` and `>>>` have
-  no level. The operators of the levels 1 and 2 bind more strongly than they do: `-x << 2` is `(-x) << 2`, `~a & b`
+  groups from right to left: `p ? a : q ? b : d` is `p ? a : (q ? b : d)`. Between `?` and `:` stands an expression
+  with operators of the levels 1 to 7, which may itself be a conditional operator: `p ? q ? a : b : d` is
+  `p ? (q ? a : b) : d`. A conditional operator is the condition of another one only when it stands in parentheses:
+  `(p ? q : r) ? a : b`, whereas `p ? q : r ? a : b` is `p ? q : (r ? a : b)`. For an operator without a level in
+  the condition or in a branch, see the last item of this list. Section 7.3 says which branch is evaluated.
+- **Operators without a level.** These binary operators have no level:
+  - `&` (bitwise and, section 7.4),
+  - `|` (section 7.4),
+  - `^` (section 7.4),
+  - `<<` (section 7.5),
+  - `>>` (section 7.5),
+  - `<<<` (section 7.5),
+  - `>>>` (section 7.5).
+
+  The operators of the levels 1 and 2 bind more strongly than they do: `-x << 2` is `(-x) << 2`, `~a & b`
   is `(~a) & b`, and `cast<u8>(x) & m` is `(cast<u8>(x)) & m`. Beyond that:
   - When an operand of an operator without a level has a binary operator as its outermost operator, that operator
     must be the same operator and the operand must be the left one; otherwise it is an error. The same operator in
@@ -1762,9 +1786,11 @@ operators are formed from the tokens `>` and `>=`:
 
 - `>>` from the tokens `>`, `>`; `>>=` from `>`, `>=`; `>>>` from `>`, `>`, `>`; and `>>>=` from `>`, `>`, `>=`.
 - The tokens form the operator only when both of these hold:
-  1. They stand directly one after the other, with no character between them (no whitespace and no comment). Either
-     none of them comes from the replacement of a macro (section 16.4), or all of them come from the same
-     replacement of one macro and stand directly one after the other in the `#define` line of that macro.
+  1. They stand directly one after the other, with no character between them (no whitespace and no comment), and
+     all of them in the same place: either all of them in the text of the module, or all of them in the `#define`
+     line of one macro (section 16.4), from the same replacement of that macro. A token in an argument of a macro
+     with parameters stands in the text of the module, at the use of the macro: in `ID(t >> 2)`, where `ID` is a
+     placeholder for a macro with one parameter, the two `>` form `>>`.
   2. At their position, after a complete operand, a binary operator or an assignment operator is expected.
 - Inside a type parameter list or a type argument list that was opened with `<`, the tokens never form an operator,
   also when the list stands in an expression. Each `>` there closes a list.
@@ -1840,8 +1866,10 @@ u8[] text = u8"äb";             // 3 elements: C3 A4 62
 | `@p`       | the value `p` points to, readable and assignable        | `*p`        |
 | `p->x`     | the same as `(@p).x`                                    | `p->x`      |
 
-- `&` needs something with an address: a variable, a parameter, a field or an array
-  element. `&5` and `&(a + b)` are errors. `&f` with the name of a function gives a function pointer (section 13.3).
+- The operand of `&` must be a variable, a parameter, a field, an array element or the name of a function;
+  otherwise it is an error: `&5` and `&(a + b)` are errors. `&f` with the name of a function gives a function
+  pointer (section 13.3). Whether the operand may also be a constant or a dereference such as `@p` (in `&(@p)`) is
+  not fixed yet.
 - The operand of `@` must have a pointer type; otherwise it is an error.
 - Section 7.2 says which operands `&` and `@` take without parentheses: `(@p).x` and `&(a[i])`, not `@p.x` and
   `&a[i]`.
@@ -2205,7 +2233,7 @@ f = g;                          // same type
   selects the function whose return type, whose number and types of parameters and, for each parameter, whether it
   is a reference parameter are those of the target type. When no function with the name `f` has these, it is an
   error. `&f` has a target type only in these places:
-  - as the starting value of a variable or constant: the declared type;
+  - as the starting value in the declaration of a variable, a constant or a field: the declared type;
   - as the right side `y` of an assignment `x = y;`: the type of `x` (`x` and `y` are placeholders);
   - in `return y;`: the return type of the function;
   - as an argument of a call of a function that is not overloaded, for a parameter whose type contains no type
@@ -2217,7 +2245,7 @@ f = g;                          // same type
 
   In every other place, `&f` with several functions named `f` is an error. When only one function has the name
   `f`, `&f` has the type of that function. Whether the fourth item also holds for an argument of a method or of a
-  constructor that is not overloaded is not fixed yet.
+  constructor that is not overloaded, and for an argument of a call through a function pointer, is not fixed yet.
 
 ```
 fn i32 twice(i32 x) { return x * 2; }

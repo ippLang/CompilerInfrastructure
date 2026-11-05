@@ -40,7 +40,7 @@
   <pre><code class="ipp">i32 counter = 0;
 f64 value;           // declared without a starting value
 str name = "Ada";</code></pre>
-  <p>Which value a local variable without a starting value has before something is assigned to it is not decided yet. Assign a value before you read it.</p>
+  <p>A local variable without a starting value whose type is a pointer, a class, an interface, <code>str</code> or an array type without a length is <code>null</code> until something is assigned to it. For the number types, <code>chr</code>, <code>bool</code> and function pointers, the value before the first assignment is not decided yet. Assign a value before you read it.</p>
 
   <h3>Scope</h3>
   <p>A variable exists from its declaration to the end of the block <code>{ … }</code> it was declared in. Declaring the same name twice in one block is an error.</p>
@@ -68,7 +68,7 @@ const i32 MISSING;                  // error: needs a value</code></pre>
 
   <h3>Global constants</h3>
   <p>A constant written outside of all functions and classes is global. Every function in the file can use it, including functions written above it.</p>
-  <p>Its value must already be known when the program is compiled. Allowed are literals, other global constants, operators and casts. Function calls, <code>new</code> and lambdas are not allowed, because they only run when the program runs.</p>
+  <p>Its value must already be known when the program is compiled. Allowed are literals, other global constants, operators and casts. Function calls, <code>new</code> and lambdas are not allowed, because they only run when the program runs. Not decided yet: whether global constants that use each other in a cycle, such as <code>const i32 A = B + 1;</code> and <code>const i32 B = A;</code>, are an error.</p>
   <pre><code class="ipp">const f64 PI = 3.14159;
 const f64 TAU = PI * 2.0;          // ok
 const i32 START = compute();       // error: function call in a global constant</code></pre>
@@ -103,7 +103,7 @@ fn i64 add(i64 a, i64 b) {           // two parameters
   <p>Not decided yet: which paths count when a loop can never end by its condition, for example <code>while (true) { … }</code> without <code>break</code>. Until then, put a <code>return</code> after such a loop.</p>
 
   <h3>Parameters are copies</h3>
-  <p>A parameter receives a copy of its argument: assigning a new value to it inside the function changes nothing outside. When the argument is an object reference – an object, an array or a <code>str</code> – the copy is a copy of the object reference, so both point to the same object.</p>
+  <p>A parameter receives a copy of its argument: assigning a new value to it inside the function changes nothing outside. When the argument is an object reference to an object, an array or a <code>str</code>, the parameter gets a copy of the object reference, so both point to the same object, array or <code>str</code>.</p>
 
   <h2 id="overloading">Overloading</h2>
   <p>Several functions may share a name when their parameters differ in number or in type. The same holds for the methods and for the constructors of a class. Two functions with the same parameter types are an error, even when their return types differ.</p>
@@ -116,18 +116,18 @@ fn i64 twice(i32 x) { … }          // error: same parameter types as the twice
   <p>A call picks the function like this:</p>
   <ol>
     <li>The <em>candidates</em> are the functions to which every argument fits: same type, an upcast (a <code>Circle</code> where a <code>Shape</code> is expected), or an integer or character literal whose value fits the parameter's integer type. No candidate is an error; exactly one is the one called.</li>
-    <li>If several fit, the one that fits without any upcast wins, counting integer literals as <code>i32</code>.</li>
+    <li>If several fit, the one that fits without any upcast wins, counting integer literals as <code>i32</code> and character literals as <code>chr</code>.</li>
     <li>Otherwise the one whose parameter types are the same as, or subclasses of, those of every other candidate wins.</li>
     <li>If none wins, the call is an error.</li>
   </ol>
-  <p>A generic function never wins against a non-generic one with the same parameter types. When a call had several candidates and the winner does not match every argument exactly – a literal never matches exactly – the compiler gives a warning:</p>
+  <p>A generic function never wins against a non-generic one that has the same parameter types once the type arguments are inserted; whether it also loses in other cases where both fit equally well is not decided yet. When a call had several candidates and the winner does not match every argument exactly – a literal never matches exactly – the compiler gives a warning:</p>
   <pre><code class="ipp">show(a);              // a is an i32: only show(i32 x) fits
 show(5);              // warning: 5 fits i32 and i64; show(i32 x) wins, but 5 is a literal
 
 fn pick(i8 x) { … }
 fn pick(i16 x) { … }
 pick(5);              // error: 5 fits i8 and i16, and neither wins</code></pre>
-  <p>Not decided yet: whether <code>null</code> fits as an argument when several functions share the name, and whether a class counts like a subclass of an interface it implements in step 3.</p>
+  <p>Not decided yet: whether <code>null</code> fits as an argument when several functions share the name, and whether a class counts like a subclass of an interface it implements when the subclass rule (the third point above) is applied.</p>
 
   <h3 id="reference-parameters">Reference parameters</h3>
   <p>A parameter normally receives a copy: changing it inside the function changes nothing outside. A parameter written <code>&amp;T</code> is a <em>reference parameter</em> instead – another name for the caller's variable, like <code>T&amp;</code> in C++:</p>
@@ -188,7 +188,7 @@ fn i64 twice(i64 x) { return x * 2; }
 @fn i64 (i64) b = cast&lt;@fn i64 (i64)&gt;(&amp;twice);     // twice(i64 x)
 bool same = a == &amp;twice;                           // twice(i32 x), from the type of a
 bool wrong = &amp;twice == &amp;twice;                      // error: no target type</code></pre>
-  <p>Not decided yet: whether the argument of a method or a constructor that is not overloaded gives a target type.</p>
+  <p>Not decided yet: whether the argument of a method or a constructor that is not overloaded, or of a call through a function pointer, gives a target type.</p>
   <p>Function pointers are how threads are started (<a href="threads.html">chapter 10</a>).</p>
 
   <h2 id="main">The main function</h2>

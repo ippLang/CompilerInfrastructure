@@ -45,6 +45,6 @@ fn calls(Circle circle, Shape shape, i32 a, i64 b) {
   p.put(a);
   p.put(a, a);
   LongPrinter l = new LongPrinter();
-  l.put(a);                        // put(i32 x), step 4
+  l.put(a);                        // put(i32 x), the only candidate: a does not fit i64
   l.put(b);                        // put(i64 x), the only candidate
 }

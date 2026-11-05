@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 05.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89 und F91 bis F99 sind beantwortet** (28.10. bis 04.11.2026). F72, F74, F84, F85 bis F89 und F91 bis F99 sind offen; F90 ist mit F89 zusammengelegt.
+Stand: 05.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89 und F91 bis F101 sind beantwortet** (28.10. bis 04.11.2026). F72, F74, F84, F85 bis F89 und F91 bis F101 sind offen; F90 ist mit F89 zusammengelegt.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -22,7 +22,7 @@ Stand: 05.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F
 > Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
 > Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei
 > der Prüfung der Antworten (Gruppe F), F62–F66 bei der Freigabe der Vorschläge aus Entwurf 4.1 und F67 und F68 aus einer
-> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat, F84 bei der Prüfung dieser Änderungen (Gruppe L), F85 bis F92 beim Schreiben von Spec 3 und 4 in Aufgabe M0.5 (Gruppe M) und F93 bis F99 beim Schreiben von Spec 5, 6, 7, 9.1 und 13.3 in Aufgabe M0.6 (Gruppe N). F49–F55 stehen am Ende ihrer Gruppe.
+> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat, F84 bei der Prüfung dieser Änderungen (Gruppe L), F85 bis F92 beim Schreiben von Spec 3 und 4 in Aufgabe M0.5 (Gruppe M) und F93 bis F101 beim Schreiben von Spec 5, 6, 7, 9.1 und 13.3 in Aufgabe M0.6 und bei ihrer Prüfung (Gruppe N). F49–F55 stehen am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
 > ein Platzhalter für den Tag der Antwort). Ein Buchstabe nennt die gewählte Option. Weicht der Besitzer von den
@@ -1690,32 +1690,34 @@ fest: `null` und ein Zweig mit Verweistyp ergeben den Typ dieses Zweigs.
 ## N – Nachfragen beim Schreiben von Spec 5, 6, 7, 9.1 und 13.3
 
 **Klarstellung:** F93 bis F99 sind in Aufgabe M0.6 entstanden, als Spec 5, 6, 7, 9.1 und 13.3 nach Entwurf 3.2
-überarbeitet und die Antworten F1, F2, K2, F3, F10, F11, F37, F43, F49, F50 und F83 Teil 1 eingetragen wurden. Die
-Spec enthält zu jeder dieser Fragen einen Satz "… is not fixed yet" (erklärt in Spec 0.1), aber keine Entscheidung.
-F99 verlangt die Zeile M0.6 des Arbeitsplans ausdrücklich.
+überarbeitet und die Antworten F1, F2, K2, F3, F10, F11, F37, F43, F49, F50 und F83 Teil 1 eingetragen wurden; F100,
+F101, F96 Teil 4 und F98 Teil 5 kamen bei der Prüfung der Aufgabe hinzu, F93 Teil 2 ist dabei nach F94 Teil 3
+gewandert. Die Spec enthält zu jeder dieser Fragen einen Satz "… is not fixed yet" (erklärt in Spec 0.1), aber keine
+Entscheidung; nur F98 Teil 5 bittet um die Bestätigung einer Regel, die schon in der Spec steht. F99 verlangt die
+Zeile M0.6 des Arbeitsplans ausdrücklich.
 
 **F93 – Lokale Variable ohne Startwert.** (Spec 5.1; entstanden in Aufgabe M0.6) Spec 5.1 erlaubt eine lokale Variable
-ohne Startwert (`f64 value;`), sagt aber nicht, welchen Wert sie hat, bevor ihr etwas zugewiesen wird. Spec 9.3 sagt
-nur für Zeiger "A pointer declared without a value is `null`", Entwurf 4, Zeile *Array-Verweise*, nennt eine Variable
-vom Typ einer Klasse "anfangs `null`". Für Zahlen, `chr` und `bool` steht nichts da. Die alte Spec 5.1 sagte außerdem
-"Local variables are valid from their declaration", ohne zu sagen, ob der Name schon im eigenen Startwert gilt.
-Felder gehören nicht zu dieser Frage (Spec 10, Aufgabe M0.8).
-- Teil 1 – Was gilt, wenn eine lokale Variable ohne Startwert gelesen wird, bevor ihr ein Wert zugewiesen wurde
-  (`i32 x;` und danach `i32 y = x + 1;`)?
+ohne Startwert (`f64 value;`). Festgelegt ist ihr Wert bis zur ersten Zuweisung nur bei Zeigern (Spec 9.3: "A pointer
+declared without a value is `null`") und bei Typen, deren Werte Verweise sind (Entwurf 4, Zeile *Array-Verweise*:
+"wie eine Variable vom Typ einer Klasse, anfangs `null`"); so steht es jetzt in Spec 5.1. Für die Ganzzahltypen,
+`f32`, `f64`, `chr`, `bool` und die Funktionszeigertypen steht nichts da. Felder und Arrays mit eigenem Speicher
+gehören nicht zu dieser Frage (Spec 10 und 8, Aufgaben M0.8 und M0.7).
+- Teil 1 – Was gilt, wenn eine lokale Variable eines dieser Typen ohne Startwert gelesen wird, bevor ihr ein Wert
+  zugewiesen wurde (`i32 x;` und danach `i32 y = x + 1;`)?
   - A: Sie hat den Nullwert ihres Typs: 0 bei den Ganzzahltypen, +0.0 bei `f32` und `f64`, `false` bei `bool`, die
-    UTF-16-Einheit mit der Nummer 0 bei `chr` und `null` bei Zeigern, Funktionszeigern und Typen, deren Werte
-    Verweise sind. **(Empfehlung; passt zu Spec 9.3, zu Entwurf 4, Zeile *Array-Verweise*, und zu Arrays mit eigenem
-    Speicher, die mit Nullen gefüllt werden)**
+    UTF-16-Einheit mit der Nummer 0 bei `chr` und `null` bei Funktionszeigern. **(Empfehlung; passt zu Zeigern und
+    Verweisen, die `null` sind, und zu Arrays mit eigenem Speicher, die mit Nullen gefüllt werden)**
   - B: Das Lesen ist ein Fehler, wenn der Compiler nicht zeigen kann, dass der Variable auf jedem Pfad vorher ein
-    Wert zugewiesen wurde (wie in Java). Welche Pfade zählen, braucht dann eine eigene Regel (vgl. F95).
-  - C: undefiniertes Verhalten (wie in C).
-- Teil 2 – Darf der Name einer lokalen Variable in ihrem eigenen Startwert stehen (`i32 x = x + 1;`)?
-  - A: nein, das ist ein Fehler: Der Name gilt erst nach dem Ende seiner Deklaration. **(Empfehlung)**
-  - B: ja; der Name hat dort den Wert nach Teil 1.
+    Wert zugewiesen wurde (wie in Java). Welche Pfade zählen, braucht dann eine eigene Regel (vgl. F95). Zeiger und
+    Verweise bleiben bei `null`.
+  - C: undefiniertes Verhalten (wie in C). Zeiger und Verweise bleiben bei `null`.
+- **Teil 2 – verschoben nach F94 Teil 3.** (Die Frage, ob der Name einer lokalen Variable in ihrem eigenen Startwert
+  steht, gehört dazu, wo ein Name gilt.)
 
 **F94 – Gleiche Namen für lokale Variablen und Konstanten.** (Spec 5.1; entstanden in Aufgabe M0.6) Die alte Spec 5.1
-sagte "The same name twice in one block is an error". Offen ist, ob ein innerer Block oder ein `for`-Kopf als
-derselbe Block zählt, was für Parameter gilt und was für Namen der obersten Ebene des eigenen Moduls. F66 regelt nur
+sagte "The same name twice in one block is an error" und "Local variables are valid from their declaration". Offen
+ist, ob ein innerer Block oder ein `for`-Kopf als derselbe Block zählt, was für Parameter gilt, was für Namen der
+obersten Ebene des eigenen Moduls und ob der Name schon im eigenen Startwert gilt. F66 regelt nur
 importierte Namen: Eine lokale Variable mit dem Namen einer einzeln importierten Deklaration verdeckt diese.
 - Teil 1 – Darf eine lokale Variable oder lokale Konstante den Namen einer lokalen Variable, lokalen Konstante oder
   eines Parameters haben, die oder der an ihrer Deklaration gültig ist? Beispiele: `fn f(i32 n) { i32 n = 1; }`;
@@ -1729,6 +1731,12 @@ importierte Namen: Eine lokale Variable mit dem Namen einer einzeln importierten
   - A: ja; sie oder er verdeckt den Namen in ihrem bzw. seinem Gültigkeitsbereich, wie bei importierten Namen (F66).
     **(Empfehlung; dieselbe Regel wie F66)**
   - B: nein, das ist ein Fehler.
+- Teil 3 (früher F93 Teil 2) – Darf der Name einer lokalen Variable in ihrem eigenen Startwert stehen
+  (`i32 x = x + 1;`)?
+  - A: nein, das ist ein Fehler: Der Name gilt erst nach dem Ende seiner Deklaration. **(Empfehlung)**
+  - B: ja; der Name hat dort den Wert, den die Variable ohne Startwert hätte (Spec 5.1, F93).
+  - C: ja, und dort bezeichnet der Name noch die Deklaration, die vorher galt (z.B. eine globale Konstante gleichen
+    Namens, je nach Teil 2); gibt es keine, ist es ein Fehler.
 
 **F95 – Wann das Ende eines Funktionsrumpfs erreichbar ist.** (Spec 5.2; entstanden in Aufgabe M0.6) Spec 5.2 sagt:
 Das Ende des Rumpfs einer Funktion mit Rückgabetyp darf nicht erreichbar sein, jeder Pfad endet mit `return` und
@@ -1764,12 +1772,28 @@ F10 A aus, Spec 13.3 F11 A. Drei Stellen legen F10 A und F11 A nicht eindeutig f
   - A: ja, wie beim Upcast (Spec 4.1, Ausnahme 3): `h(circle, 5)` wählt `h(Circle c, i64 n)`, mit Warnung (`5` ist
     ein Literal). **(Empfehlung; wie in Java)**
   - B: nein, nur Unterklassen einer Klasse; `h(circle, 5)` ist ein Fehler.
-- Teil 3 – Gibt ein Argument einer nicht überladenen **Methode** oder eines nicht überladenen **Konstruktors** `&f`
-  einen Zieltyp? F11 A nennt nur "Argument einer nicht überladenen Funktion mit nicht generischem Parametertyp".
-  Beispiel: `o.apply(&twice)` mit `fn i32 apply(@fn i32 (i32) g)` in der Klasse von `o` und zwei Funktionen `twice`.
-  - A: ja, wie bei Funktionen. **(Empfehlung; Spec 5.4 behandelt Methoden und Konstruktoren beim Überladen wie
-    Funktionen)**
-  - B: nein, nur bei Funktionen; `o.apply(&twice)` ist ein Fehler.
+- Teil 3 – Gibt ein Argument einer nicht überladenen **Methode**, eines nicht überladenen **Konstruktors** oder eines
+  Aufrufs **über einen Funktionszeiger** `&f` einen Zieltyp? F11 A nennt nur "Argument einer nicht überladenen
+  Funktion mit nicht generischem Parametertyp". Beispiele mit zwei Funktionen `twice`: `o.apply(&twice)` mit
+  `fn i32 apply(@fn i32 (i32) g)` in der Klasse von `o`; `fp(&twice)` mit `@fn i32 (@fn i32 (i32)) fp`.
+  - A: ja in allen drei Fällen, wie bei Funktionen; beim Aufruf über einen Funktionszeiger ist der Parametertyp im
+    Typ des Zeigers der Zieltyp. **(Empfehlung; Spec 5.4 behandelt Methoden und Konstruktoren beim Überladen wie
+    Funktionen, und ein Funktionszeiger ist nie überladen)**
+  - B: ja bei Methoden und Konstruktoren, nein beim Aufruf über einen Funktionszeiger.
+  - C: nein, nur bei Funktionen; `o.apply(&twice)` und `fp(&twice)` sind Fehler.
+- Teil 4 – Was heißt in F10 A, Punkt 4 ("Eine nicht generische Überladung gewinnt gegen eine generische, die genauso
+  passt") *genauso passt*? Spec 5.4, Schritt 3 legt nur den Fall fest, in dem beide Lesarten übereinstimmen: Hat die
+  generische Funktion nach dem Einsetzen ihrer Typargumente dieselben Parametertypen wie die nicht generische, fällt
+  sie weg. Beispiel, in dem die Lesarten verschieden ausgehen: `fn <T> f(T a, Shape b)` und `fn f(Shape a, Circle b)`
+  mit dem Aufruf `f(circle, circle)`. Die generische hat mit `T = Circle` die Parametertypen `(Circle, Shape)`, die
+  nicht generische `(Shape, Circle)`; jede braucht für ein Argument einen Upcast. Wie Typargumente aus Argumenten
+  abgeleitet werden (z.B. bei einem Literal), legt erst Spec 19 fest (Aufgabe M0.9).
+  - A: *genauso passt* heißt: dieselben Parametertypen nach dem Einsetzen der Typargumente. In allen anderen Fällen
+    zählt die generische Funktion in Schritt 4 und 5 wie jede andere; `f(circle, circle)` ist ein Fehler (Schritt 5
+    wählt keine). **(Empfehlung; einfach und genau, ändert die übrigen Schritte nicht)**
+  - B: *genauso passt* heißt: im selben Schritt passend. Schritt 4 und danach Schritt 5 laufen zuerst nur mit den nicht
+    generischen Kandidaten; wählt einer dieser Schritte dort einen, gewinnt er, sonst laufen die Schritte mit allen
+    Kandidaten. `f(circle, circle)` wählt `f(Shape a, Circle b)`.
 
 **F97 – Reihenfolge der Auswertung.** (Spec 7.3; entstanden in Aufgabe M0.6) Die Spec legt nur für `&&`, `||` und
 `c ? a : b` fest, was zuerst ausgewertet wird. Offen ist die Reihenfolge bei `f() + g()`, bei den Argumenten von
@@ -1791,9 +1815,10 @@ einem Beispiel und sagte nicht, ob die Liste vollständig ist.
     (wie in Java). **(Empfehlung)**
   - B: nur Aufrufe; auch `new K(…);` ist ein Fehler (man schreibt `K k = new K(…);`).
   - C: jeder Ausdruck; sein Wert wird verworfen (wie in C).
-- Teil 2 – Was darf im ersten und im dritten Teil eines `for`-Kopfs stehen? Spec 6 legt jetzt fest, was die
-  vorhandenen Tests benutzen: im ersten Teil die Deklaration einer lokalen Variable, eine Zuweisung, eine
-  Verbundzuweisung, `x++` oder `x--`; im dritten Teil eine Zuweisung, eine Verbundzuweisung, `x++` oder `x--`.
+- Teil 2 – Was darf im ersten und im dritten Teil eines `for`-Kopfs stehen? Spec 6 schreibt jetzt fest, was die
+  vorhandenen Tests benutzen (das kommt nicht aus einer Antwort; jede Option unten behält es): im ersten Teil die
+  Deklaration einer lokalen Variable, eine Zuweisung, eine Verbundzuweisung, `x++` oder `x--`; im dritten Teil eine
+  Zuweisung, eine Verbundzuweisung, `x++` oder `x--`.
   - A: zusätzlich ein Aufruf, in beiden Teilen; jeder Teil enthält höchstens eine Anweisung. **(Empfehlung; wie in
     Java, aber ohne Listen mit `,`, weil i++ keinen Komma-Operator hat)**
   - B: kein Aufruf; nur das, was Spec 6 jetzt festlegt.
@@ -1809,6 +1834,12 @@ einem Beispiel und sagte nicht, ob die Liste vollständig ist.
   "integer variables".
   - A: nein, das ist ein Fehler; man schreibt `x += 1.0;`. **(Empfehlung; passt zum Leitfaden)**
   - B: ja; `x++` gibt `x` den Wert von `x + 1.0` (Spec 4.3, IEEE 754).
+- Teil 5 – Bitte um Bestätigung: Spec 6 sagt jetzt "An empty condition counts as `true`" für den `for`-Kopf. Die alte
+  Spec 6 erlaubte jeden Teil leer, und `valid/statements.ipp` benutzt `for (;;) { break; }` als Schleife; ausdrücklich
+  beantwortet ist es aber nicht.
+  - A: ja, eine leere Bedingung zählt als `true` (wie in C und Java); `for (;;) { … }` läuft, bis `break`, `return`
+    oder `goto` sie verlässt. **(Empfehlung; so steht es jetzt in Spec 6)**
+  - B: nein, eine leere Bedingung ist ein Fehler; man schreibt `for (; true; )` bzw. `while (true)`.
 
 **F99 – Operator ohne Rangstufe neben dem Bedingungsoperator.** (Spec 7.1; F1 A, F83 Teil 1 A; Zeile M0.6 des
 Arbeitsplans) F1 A sagt: Mischt man `<<`, `>>`, `&`, `|` oder `^` (nach F50 auch `<<<` und `>>>`) mit einem anderen
@@ -1825,3 +1856,34 @@ ein Fehler der Syntax ist.
 - B: ein Fehler; man schreibt `ok ? (a | b) : d` und `ok ? d : (a << 1)`, wie bei den zweistelligen Operatoren.
 - C: als Zweig erlaubt, als Bedingung ein Fehler der Syntax (dort steht in einem gültigen Programm ohnehin ein
   Vergleich in Klammern, z.B. `(a & b) != 0 ? a : d`).
+
+**F100 – Was links von `=` steht und was eine Adresse hat.** (Spec 6, 9.1; entstanden bei der Prüfung von Aufgabe
+M0.6) Spec 6 sagt, dass `x = y;` der linken Seite `x` den Wert von `y` gibt, und `x++;` 1 addiert, aber nicht, welche
+Ausdrücke `x` sein dürfen. Festgelegt ist nur: eine Konstante nicht (Spec 5.1), `@p` ja (Spec 9.1, "readable and
+assignable"); dazu kommen mit Aufgabe M0.7 `s[i]` auf `str` (nein, Entwurf 4.1 Zeile `str`) und ein Array mit eigenem
+Speicher als Ganzes (nein, Entwurf 4, Zeile *Arrays mit eigenem Speicher*). Spec 9.1 sagt für den Operanden von `&`
+"a variable, a parameter, a field or an array element" und nennt Konstanten und `@p` nicht. Beispiele: `f() = 1;`,
+`a + b = 1;`, `(x) = 1;`, `cast<i32>(y) = 1;`, `ok ? a : b = 1;`, `5++;`, `p->x = 1;`, `&(@p)`, `&LIMIT` (`LIMIT` eine
+lokale Konstante).
+- Teil 1 – Was darf links von `=` und einer Verbundzuweisung und als Operand von `++` und `--` stehen?
+  - A: der Name einer lokalen Variable, eines Parameters (auch eines Referenzparameters) oder eines Felds
+    (auch `K.s` für ein `static`-Feld, `K` und `s` sind Platzhalter), ein Feldzugriff `o.f` und `p->f`, ein
+    Array-Element `a[i]` (außer den Ausnahmen aus Entwurf 4 und 4.1), `@p`, jeweils auch in Klammern; jeder andere
+    Ausdruck ist ein Fehler. **(Empfehlung; wie Java und C, ohne Aufrufe und Casts)**
+  - B: wie A, aber ohne Klammern um das Ziel: `(x) = 1;` ist ein Fehler.
+- Teil 2 – Darf der Operand von Präfix-`&` auch eine Konstante oder eine Dereferenz `@p` sein?
+  - A: `&(@p)` ja (es ergibt `p`); eine Konstante nein, weil über den Zeiger sonst der Wert der Konstante geändert
+    werden könnte. **(Empfehlung)**
+  - B: beides ja; Schreiben über einen Zeiger auf eine Konstante ist undefiniertes Verhalten.
+  - C: beides nein.
+
+**F101 – Zyklus zwischen globalen Konstanten.** (Spec 5.1; entstanden bei der Prüfung von Aufgabe M0.6) Spec 5.1: Der
+Startwert einer globalen Konstante besteht aus Literalen, globalen Konstanten, Casts, Klammern und Operatoren, sein Wert
+wird beim Kompilieren berechnet, und eine globale Konstante gilt im ganzen Modul, auch oberhalb ihrer Deklaration.
+Damit lassen sich Zyklen schreiben: `const i32 A = B + 1;` und `const i32 B = A;`, auch `const i32 C = C;`. Für
+`static`-Felder regelt Spec 0.2, *runtime error*, Fall 1 einen Zyklus zur Laufzeit; für globale Konstanten steht
+nichts da.
+- A: ein Fehler, gemeldet auf der Zeile jeder Konstante im Zyklus (wie bei einem Zyklus zwischen `static`-Feldern in
+  `src/test/resources/ipp/README.md`, *Where an error is reported*). **(Empfehlung; der Wert lässt sich nicht
+  berechnen, und jede beteiligte Zeile ist eine mögliche Stelle für die Korrektur)**
+- B: ein Fehler, gemeldet nur auf der Zeile der Konstante, deren Deklaration im Modul als erste im Zyklus steht.

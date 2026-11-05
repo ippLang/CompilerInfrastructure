@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 05.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89 und F91 bis F101 sind beantwortet** (28.10. bis 04.11.2026). F72, F74, F84, F85 bis F89 und F91 bis F101 sind offen; F90 ist mit F89 zusammengelegt.
+Stand: 05.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89 und F91 bis F101 sind beantwortet** (28.10. bis 05.11.2026). F72, F74, F84, F85 bis F89 und F91 bis F101 sind offen; F90 ist mit F89 zusammengelegt.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -22,7 +22,7 @@ Stand: 05.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F
 > Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
 > Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei
 > der Prüfung der Antworten (Gruppe F), F62–F66 bei der Freigabe der Vorschläge aus Entwurf 4.1 und F67 und F68 aus einer
-> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat, F84 bei der Prüfung dieser Änderungen (Gruppe L), F85 bis F92 beim Schreiben von Spec 3 und 4 in Aufgabe M0.5 (Gruppe M) und F93 bis F101 beim Schreiben von Spec 5, 6, 7, 9.1 und 13.3 in Aufgabe M0.6 und bei ihrer Prüfung (Gruppe N). F49–F55 stehen am Ende ihrer Gruppe.
+> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat, F84 bei der Prüfung dieser Änderungen (Gruppe L), F85 bis F92 beim Schreiben von Spec 3 und 4 in Aufgabe M0.5 (Gruppe M) und F93 bis F101 beim Schreiben von Spec 5, 6, 7, 9.1 und 13.3 in Aufgabe M0.6 und bei ihrer Prüfung (Gruppe N) und F102 aus einem neuen Sprachmittel, das der Besitzer verlangt hat (Gruppe O). F49–F55 stehen am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
 > ein Platzhalter für den Tag der Antwort). Ein Buchstabe nennt die gewählte Option. Weicht der Besitzer von den
@@ -1893,3 +1893,71 @@ nichts da.
   `src/test/resources/ipp/README.md`, *Where an error is reported*). **(Empfehlung; der Wert lässt sich nicht
   berechnen, und jede beteiligte Zeile ist eine mögliche Stelle für die Korrektur)**
 - B: ein Fehler, gemeldet nur auf der Zeile der Konstante, deren Deklaration im Modul als erste im Zyklus steht.
+
+---
+
+## O – Neue Sprachmittel des Besitzers
+
+**Klarstellung:** Der Buchstabe O benennt hier nur die Gruppe. F102 ist entstanden, als der Besitzer am 05.11.2026 ein
+neues Sprachmittel verlangt hat. Die Optionstexte sind die, die dem Besitzer vorgelegt wurden; nur die Form (Liste mit
+Buchstaben, Markierung **(Empfehlung)**) folgt diesem Dokument.
+
+**F102 – Aufgeschobene Anweisungen mit `defer`.** (Spec 2.3, 6, 8; entstanden aus einem Wunsch des Besitzers) Wortlaut
+des Besitzers (05.11.2026): „ich will das du das schlüsselwort defer einführst, wenn der Zeitpunkt geeignet ist. Wie in
+Go, swift Odin oder Zig. delete wird dann dort eingesetzt wo der Scope verlassen wird. Das macht die Sprache
+sicherer.“ `defer` wird ein neues Schlüsselwort. Die Frage wurde in drei Teilen gestellt. In den Beispielen sind `p`,
+`x` und `f` Platzhalter für Variablen, `close` und das `f` in `defer f(…);` Platzhalter für Funktionen.
+
+**Klarstellung:** Das vorgelegte Beispiel in Teil 1 schreibt `i32* p` in der Schreibweise von C. In i++ hat
+`new i32[4]` den Typ `i32[]` (Entwurf 4, Zeile *Array-Verweise*); das Beispiel lautet in i++ also
+`{ i32[] p = new i32[4]; defer delete p; … }`. Für die Frage ändert das nichts.
+
+- Teil 1 – Wann läuft eine mit `defer` aufgeschobene Anweisung? Beispiel: `{ i32* p = new i32[4]; defer delete p; … }`
+  - A: Blockende. Wie Zig, Swift, Odin: beim Verlassen des umgebenden `{ … }`-Blocks, egal wie (Ende, `return`,
+    `break`, `continue`). In einer Schleife also in jedem Durchlauf. Mehrere `defer` laufen in umgekehrter
+    Reihenfolge (zuletzt geschrieben zuerst). **(Empfehlung)**
+  - B: Funktionsende. Wie Go: erst beim Verlassen der ganzen Funktion, auch wenn `defer` in einem inneren Block oder
+    einer Schleife steht. Ein `defer` in einer Schleife sammelt sich bis zum Funktionsende an. Ebenfalls umgekehrte
+    Reihenfolge.
+- Teil 2 – Was darf hinter `defer` stehen?
+  - A: Anweisung oder Block. Wie Zig, Swift, Odin: genau eine Anweisung (`defer delete p;`, `defer close(f);`) oder
+    ein Block `defer { … }`. Die Werte werden erst beim Ausführen am Ende gelesen: `defer delete p;` gibt frei, worauf
+    `p` dann zeigt. **(Empfehlung)**
+  - B: Nur Aufruf oder delete. Enger: nur `defer delete x;` oder `defer f(…);`. Kein Block. Werte ebenfalls erst am
+    Ende gelesen.
+  - C: Wie Go. Nur ein Funktionsaufruf; seine Argumente werden schon beim `defer` ausgewertet, der Aufruf selbst erst
+    am Ende.
+- Teil 3 – Darf eine aufgeschobene Anweisung den Block selbst verlassen, z.B. `defer { return 1; }` oder
+  `defer break;`?
+  - A: Nein, Fehler. Wie Zig und Swift: `return`, `break` und `continue`, die aus dem `defer` herausführen, sind ein
+    Fehler beim Übersetzen. Ein `defer` innerhalb des `defer`-Blocks ist erlaubt. Bei einem Laufzeitfehler endet das
+    Programm, ohne dass ausstehende `defer` laufen. **(Empfehlung)**
+  - B: Erlaubt. Sprünge aus einem `defer` sind erlaubt; die Spec muss dann festlegen, was mit den übrigen ausstehenden
+    `defer` passiert.
+
+**Antwort (05.11.2026):** Teil 1: A. Teil 2: A. Teil 3: A.
+
+**Bedeutung von Teil 1:** Eine aufgeschobene Anweisung läuft nicht an der Stelle ihres `defer`, sondern wenn der Block
+`{ … }` verlassen wird, in dem das `defer` steht, egal wie: an seinem Ende, mit `return`, mit `break` oder mit
+`continue`. Steht das `defer` im Block einer Schleife, gilt das für jeden Durchlauf. Mehrere `defer` laufen in
+umgekehrter Reihenfolge: das zuletzt geschriebene zuerst. Die Antwort sagt nicht ausdrücklich, was gilt, wenn ein
+`goto` (Spec 6.1) den Block verlässt, in ihn hineinspringt oder ein `defer` überspringt.
+
+**Bedeutung von Teil 2:** Hinter `defer` steht genau eine Anweisung oder ein Block. Die aufgeschobene Anweisung liest
+die Werte, die sie benutzt, erst, wenn sie läuft, nicht schon beim `defer`: `defer delete p;` gibt frei, worauf `p`
+beim Verlassen des Blocks zeigt. Die Antwort sagt nicht, ob jede Anweisung aus Spec 6 hinter `defer` stehen darf (zum
+Beispiel die Deklaration einer lokalen Variable, ein Label oder `goto`).
+
+**Bedeutung von Teil 3:** `return`, `break` und `continue`, die aus der aufgeschobenen Anweisung oder dem
+aufgeschobenen Block herausführen, sind ein Fehler: `defer { return 1; }` und `defer break;` werden nicht übersetzt.
+Ein `defer` innerhalb eines `defer`-Blocks ist erlaubt. Stoppt ein Laufzeitfehler (Spec 0.2, *runtime error*) das
+Programm, laufen die ausstehenden `defer` nicht. Die Antwort nennt `goto` nicht: Ob ein `goto` aus einem `defer`
+herausführen darf, legt sie nicht fest.
+
+**Zeitpunkt** (vom Bauenden festgelegt; der Besitzer hat ihn mit „wenn der Zeitpunkt geeignet ist“ offengelassen):
+`defer` kommt in Etappe M0 in die Spec. Ein Nachtrag nach Aufgabe M0.6 trägt nur das Schlüsselwort ein: Entwurf 4
+(Tabelle *Neue Schlüsselwörter* und Zeile `defer`), Spec 2.3, die Liste der Anweisungen in Spec 6 mit einem Verweis
+auf Spec 6.3, `IppTokenKind.DEFER` und den Lexer-Test. Die Bedeutung schreibt Aufgabe M0.7 (*Speicher*) zusammen mit
+`delete`: in einem neuen Unterabschnitt Spec 6.3 und in Spec 8. Der Compiler baut `defer` in Etappe M5 zusammen mit
+`new` und `delete` (Entwurf 5). Was die Antworten nicht festlegen, legt Aufgabe M0.7 als neue Fragen vor und entscheidet
+es nicht (Arbeitsplan, Zeile M0.7).

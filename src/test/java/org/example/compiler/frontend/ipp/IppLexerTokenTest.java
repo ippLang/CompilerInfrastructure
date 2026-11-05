@@ -72,7 +72,7 @@ public class IppLexerTokenTest {
   @CsvSource(delimiterString = " -> ", value = {
       "fn -> FN", "const -> CONST", "return -> RETURN", "if -> IF", "else -> ELSE",
       "while -> WHILE", "for -> FOR", "break -> BREAK", "continue -> CONTINUE", "goto -> GOTO", "null -> NULL",
-      "true -> TRUE", "false -> FALSE",
+      "true -> TRUE", "false -> FALSE", "defer -> DEFER",
       "class -> CLASS", "new -> NEW", "delete -> DELETE", "this -> THIS", "with -> WITH", "as -> AS",
       "import -> IMPORT", "export -> EXPORT", "protected -> PROTECTED",
       "extends -> EXTENDS", "implements -> IMPLEMENTS", "interface -> INTERFACE", "abstract -> ABSTRACT",
@@ -97,6 +97,7 @@ public class IppLexerTokenTest {
       "statics", "unsafe", "unsafe_casting", "unsafe_", "unsafe_statics", "unsafestatic",
       "synchronize", "volatility", "lambdas", "dll_path", "DLL_PATHS", "DLL", "import_fromX", "importfrom",
       "deleted", "refs", "casting", "primitive", "primitive_types", "primitive_number", "Delete", "Ref", "Cast",
+      "deferx", "deferred", "Defer", "_defer",
       "_1000"
   })
   public void identifier(String code) {
@@ -415,6 +416,16 @@ public class IppLexerTokenTest {
   public void deleteAndReference() {
     assertKinds("delete box;", DELETE, IDENT, SEMICOLON, EOF);
     assertKinds("swap(ref x, ref y)", IDENT, LEFT_PAREN, REF, IDENT, COMMA, REF, IDENT, RIGHT_PAREN, EOF);
+  }
+
+  /** {@code defer} is one keyword token; a longer word that starts with it is one identifier (spec 2, 2.3). */
+  @Test
+  public void deferKeyword() {
+    assertKinds("defer delete p;", DEFER, DELETE, IDENT, SEMICOLON, EOF);
+    assertKinds("defer { close(f); }", DEFER, LEFT_BRACE, IDENT, LEFT_PAREN, IDENT, RIGHT_PAREN, SEMICOLON,
+        RIGHT_BRACE, EOF);
+    assertKinds("deferx", IDENT, EOF);
+    assertKinds("deferdelete p;", IDENT, IDENT, SEMICOLON, EOF);   // longest match: not defer followed by delete
   }
 
   @Test

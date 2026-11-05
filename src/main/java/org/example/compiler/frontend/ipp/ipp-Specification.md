@@ -373,7 +373,7 @@ restrict where a keyword may stand.
 | Group                 | Keywords                                                                                               |
 |-----------------------|--------------------------------------------------------------------------------------------------------|
 | declarations          | `fn`, `const`                                                                                          |
-| statements            | `return`, `if`, `else`, `while`, `for`, `break`, `continue`, `goto`                                    |
+| statements            | `return`, `if`, `else`, `while`, `for`, `break`, `continue`, `goto`, `defer`                           |
 | values                | `true`, `false`, `null`                                                                                |
 | classes and objects   | `class`, `new`, `delete`, `this`, `with`, `as`, `extends`, `implements`, `interface`, `abstract`, `final`, `override`, `super`, `static`, `unsafe_static` |
 | casts and type tests  | `cast`, `unsafe_cast`, `instanceof`                                                                    |
@@ -393,6 +393,7 @@ i32 deleted = 2;               // contains delete only as a part, so it is an id
 
 i32 ref = 3;                   // error: ref is a keyword
 i32 primitive_num = 4;         // error: primitive_num is a keyword
+i32 defer = 5;                 // error: defer is a keyword
 ```
 
 ### 2.4 Integer Literals
@@ -1380,7 +1381,8 @@ a lambda is a block, and so is each body of `if`, `else`, `while` and `for`. The
   for an object and `m` for one of its methods;
 - `if`, `while` and `for` (below);
 - `return` (section 5.2), `break` and `continue` (below and section 6.2), `goto` and the label (section 6.1);
-- the `with` block (section 11) and the `synchronized` block (section 14.3).
+- the `with` block (section 11) and the `synchronized` block (section 14.3);
+- the `defer` statement (section 6.3).
 
 Whether an expression other than a call may stand as a statement, for example `a + b;` or `new Counter();` (`a`,
 `b` and `Counter` are placeholders), and whether a block or a single `;` may stand as a statement of its own, is not

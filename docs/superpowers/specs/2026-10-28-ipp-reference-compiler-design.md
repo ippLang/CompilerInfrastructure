@@ -290,9 +290,10 @@ Spalte *Offen* in Abschnitt 4.1.
 | `import_from` | auch auf oberster Ebene einer Datei, dann ist es eine Funktion des Moduls. In einer Klasse ist es eine statische Methode. | – |
 | `3.` | bleibt eine gültige Zahl (`f64`). | beantwortet (F4 eigene Antwort, F51) |
 | Block-Kommentare und Bedingungsoperator `c ? a : b` | Block-Kommentare `/*` … `*/` sind erlaubt, nicht verschachtelt; ein Block-Kommentar zählt wie Leerraum zwischen Tokens und darf über mehrere Zeilen gehen, ein Zeilenumbruch in ihm beendet trotzdem eine Direktive wie jeder andere Zeilenumbruch (F82). Neu ist der Bedingungsoperator `c ? a : b` (`c`, `a`, `b` sind Platzhalter) mit dem Token `?`: niedrigste Rangfolge (unter `&&` und `\|\|`), rechtsassoziativ, braucht keine Klammern (eine Ergänzung der Zeile *Klammer-Pflicht*: `x > 0 && y > 0 ? 1 : 2` ist erlaubt); ausgewertet wird nur der gewählte Zweig. Die Bedingung hat den Typ `bool`, beide Zweige haben denselben Typ, mit denselben Ausnahmen wie bei `=` (F83). (Zum Vergleich: wie in Java, aber ohne Angleichung der Zahltypen.) | beantwortet (F82 Teil 1 A, Teil 2 eigene Antwort mit Rückfrage; F83 Teil 1 A, Teil 2 A) |
+| `defer` | Neues Schlüsselwort `defer`. Hinter `defer` steht genau eine Anweisung oder ein Block, die *aufgeschobene Anweisung*. Sie läuft nicht an der Stelle des `defer`, sondern wenn der umgebende Block `{ … }` verlassen wird, egal wie (Ende, `return`, `break`, `continue`), in einer Schleife also in jedem Durchlauf. Mehrere `defer` laufen in umgekehrter Reihenfolge, das zuletzt geschriebene zuerst. Die aufgeschobene Anweisung liest ihre Werte erst, wenn sie läuft: `defer delete p;` gibt frei, worauf `p` dann zeigt. Beispiel: `{ i32[] p = new i32[4]; defer delete p; … }` (`p` ist ein Platzhalter). `return`, `break` und `continue`, die aus einem `defer` herausführen, sind ein Fehler; ein `defer` in einem `defer`-Block ist erlaubt. Bei einem Laufzeitfehler laufen ausstehende `defer` nicht. Gebaut wird `defer` in M5 mit `new` und `delete` (Abschnitt 5). (Zum Vergleich: wie in Zig und Swift.) | beantwortet (F102 Teil 1 A, Teil 2 A, Teil 3 A) |
 
-**Neue Schlüsselwörter.** Jedes Wort ist ein eigenes Token. Die letzten drei Zeilen kommen aus den Antworten auf
-F48 und F52:
+**Neue Schlüsselwörter.** Jedes Wort ist ein eigenes Token. Die Zeilen `cast`, `primitive_type` und `primitive_num`
+kommen aus den Antworten auf F48 und F52, die Zeile `defer` aus der Antwort auf F102:
 
 | Schlüsselwort | Token-Art | Bedeutung |
 |---|---|---|
@@ -301,6 +302,7 @@ F48 und F52:
 | `cast` | `CAST` | Cast: `cast<i64>(x)` (F48) |
 | `primitive_type` | `PRIMITIVE_TYPE` | Art eines Typparameters: `<primitive_type C>` (F52) |
 | `primitive_num` | `PRIMITIVE_NUM` | Art eines Typparameters: `<primitive_num D>` (F52) |
+| `defer` | `DEFER` | schiebt eine Anweisung oder einen Block auf, bis der umgebende Block verlassen wird: `defer delete p;` (F102) |
 
 **Neue Tokens für Operatoren.** Jede Zeile ist genau ein Token. Die Zeichen stehen in Backticks, ohne
 Platzhalter:
@@ -415,7 +417,7 @@ fehlschlägt.
 | **M2** | Präprozessor | alle Präprozessor-Tests grün |
 | **M3** | **Durchstich:** `fn i64 main() { return 42; }` wird zu einer `.exe` mit Exit-Code 42. Jede Stufe existiert in einfachster Form: Parser, AST, Analyzer, IR, Pass-Pipeline mit `mem2reg`, Backend, COFF-Schreiber, Linker, Laufzeit-Einstieg (vorläufig, Abschnitt 6.9), Treiber. | der End-to-End-Test für dieses Programm ist grün |
 | **M4** | Ausdrücke, alle Zahltypen, Casts, Variablen, Konstanten, Kontrollfluss, Labels und `goto`, Funktionen, Überladen | die `.ipp`-Tests mit `// stage: M4` sind in allen Phasen grün, die zugehörigen Programme in `run/` laufen |
-| **M5** | Arrays, `str`, `u8[]`, `print`, `println`, von den Importen nur `import X from <std/…>;` ohne `export` (`X` ist ein Platzhalter für den Namen einer Deklaration) (F65), Pointer, `main(argc, argv)`, `new` und `delete` für Arrays. Jede Testdatei, die `print` oder `println` ohne `import` benutzt, bekommt am Dateianfang für jeden dieser beiden Namen, den sie benutzt, eine eigene Zeile: `import print from <std/io.ipp>;` bzw. `import println from <std/io.ipp>;`. | wie M4, für `// stage: M5` |
+| **M5** | Arrays, `str`, `u8[]`, `print`, `println`, von den Importen nur `import X from <std/…>;` ohne `export` (`X` ist ein Platzhalter für den Namen einer Deklaration) (F65), Pointer, `main(argc, argv)`, `new` und `delete` für Arrays, `defer` (F102). Jede Testdatei, die `print` oder `println` ohne `import` benutzt, bekommt am Dateianfang für jeden dieser beiden Namen, den sie benutzt, eine eigene Zeile: `import print from <std/io.ipp>;` bzw. `import println from <std/io.ipp>;`. | wie M4, für `// stage: M5` |
 | **M6** | Klassen: Felder, Methoden, Konstruktor, Destruktor, Vererbung, virtuelle Aufrufe, Interfaces, `static` und `unsafe_static`, Downcasts, `instanceof`, `with` | wie M4, für `// stage: M6` |
 | **M7** | Module, Pakete, Sichtbarkeit, alle Importe außer dem aus M5 (also auch `import X from "…";`, `export import …`, `import "…";` und `import <std.ipp>;`), Import-Zyklen, Re-Export, Laden von Modulen der Standardbibliothek über jeden Import nach Abschnitt 6.2 | wie M4, für `// stage: M7`, und zusätzlich alle `programs/`-Tests mit Etappe bis M7 grün (Abschnitt 7) |
 | **M8** | Generics inklusive Einschränkungen und variabler Typlisten | wie M7, für `// stage: M8` |

@@ -1,6 +1,6 @@
-// A keyword is never an identifier (spec 2.2, 2.3), also the keywords `delete`, `ref`, `cast`, `primitive_type`
-// and `primitive_num`. A correct declaration follows each error, so that the parser reports errors again (it is silent
-// after a syntax error until it has read a `;` or `}` that it did not skip).
+// A keyword is never an identifier (spec 2.2, 2.3), also the keywords `delete`, `ref`, `cast`, `primitive_type`,
+// `primitive_num` and `defer`. A correct declaration follows each error, so that the parser reports errors again (it is
+// silent after a syntax error until it has read a `;` or `}` that it did not skip).
 // stage: M4
 fn f() {
 // expect-error
@@ -24,4 +24,7 @@ fn f() {
 // expect-error
   i32 DLL_PATH = 7;
   i32 ok7 = 0;
+// expect-error
+  i32 defer = 8;
+  i32 ok8 = 0;
 }

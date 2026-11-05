@@ -19,4 +19,6 @@ fn identifiers() {
   i32 primitive_number = 13;
   i32 Delete = 14;        // keywords are case-sensitive
   i32 dll_path = 15;
+  i32 deferred = 16;      // contains the keyword defer only as a part
+  i32 Defer = 17;
 }

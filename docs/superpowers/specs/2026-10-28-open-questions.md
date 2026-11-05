@@ -1733,7 +1733,8 @@ importierte Namen: Eine lokale Variable mit dem Namen einer einzeln importierten
   - B: nein, das ist ein Fehler.
 - Teil 3 (früher F93 Teil 2) – Darf der Name einer lokalen Variable in ihrem eigenen Startwert stehen
   (`i32 x = x + 1;`)?
-  - A: nein, das ist ein Fehler: Der Name gilt erst nach dem Ende seiner Deklaration. **(Empfehlung)**
+  - A: nein, das ist ein Fehler, auch wenn an dieser Stelle eine andere Deklaration mit diesem Namen gilt (z.B. nach
+    Teil 1 B oder Teil 2 A). **(Empfehlung)**
   - B: ja; der Name hat dort den Wert, den die Variable ohne Startwert hätte (Spec 5.1, F93).
   - C: ja, und dort bezeichnet der Name noch die Deklaration, die vorher galt (z.B. eine globale Konstante gleichen
     Namens, je nach Teil 2); gibt es keine, ist es ein Fehler.
@@ -1754,7 +1755,7 @@ führt zu seinem Label.
   ist gültig.
 
 **F96 – Einzelheiten beim Überladen.** (Spec 5.4, 13.3; F10 A, F11 A; entstanden in Aufgabe M0.6) Spec 5.4 schreibt
-F10 A aus, Spec 13.3 F11 A. Drei Stellen legen F10 A und F11 A nicht eindeutig fest. Beispiele mit
+F10 A aus, Spec 13.3 F11 A. Vier Stellen legen F10 A und F11 A nicht eindeutig fest. Beispiele mit
 `class Circle extends Shape implements Drawable` und `Circle circle`.
 - Teil 1 – Passt `null` als Argument? F10 A zählt als passende Argumente nur gleichen Typ, Upcast und Literal; `null`
   ist nach Spec 2 kein Literal. Beispiele: `fn g(@i32 p)` und `fn g(i32 x)` mit dem Aufruf `g(null)`; `fn f(@i32 p)`
@@ -1786,14 +1787,19 @@ F10 A aus, Spec 13.3 F11 A. Drei Stellen legen F10 A und F11 A nicht eindeutig f
   generische Funktion nach dem Einsetzen ihrer Typargumente dieselben Parametertypen wie die nicht generische, fällt
   sie weg. Beispiel, in dem die Lesarten verschieden ausgehen: `fn <T> f(T a, Shape b)` und `fn f(Shape a, Circle b)`
   mit dem Aufruf `f(circle, circle)`. Die generische hat mit `T = Circle` die Parametertypen `(Circle, Shape)`, die
-  nicht generische `(Shape, Circle)`; jede braucht für ein Argument einen Upcast. Wie Typargumente aus Argumenten
-  abgeleitet werden (z.B. bei einem Literal), legt erst Spec 19 fest (Aufgabe M0.9).
+  nicht generische `(Shape, Circle)`; jede braucht für ein Argument einen Upcast. Ein zweites Beispiel, in dem beide
+  Optionen gleich ausgehen: `fn <T> g(T x)` und `fn g(Shape s)` mit dem Aufruf `g(circle)`; die generische passt mit
+  `T = Circle` ohne Upcast, die nicht generische nur mit einem. Wie Typargumente aus Argumenten abgeleitet werden
+  (z.B. bei einem Literal), legt erst Spec 19 fest (Aufgabe M0.9).
   - A: *genauso passt* heißt: dieselben Parametertypen nach dem Einsetzen der Typargumente. In allen anderen Fällen
-    zählt die generische Funktion in Schritt 4 und 5 wie jede andere; `f(circle, circle)` ist ein Fehler (Schritt 5
-    wählt keine). **(Empfehlung; einfach und genau, ändert die übrigen Schritte nicht)**
-  - B: *genauso passt* heißt: im selben Schritt passend. Schritt 4 und danach Schritt 5 laufen zuerst nur mit den nicht
-    generischen Kandidaten; wählt einer dieser Schritte dort einen, gewinnt er, sonst laufen die Schritte mit allen
-    Kandidaten. `f(circle, circle)` wählt `f(Shape a, Circle b)`.
+    zählt die generische Funktion in Schritt 4 und 5 wie jede andere. `f(circle, circle)` ist ein Fehler (Schritt 5
+    wählt keine); `g(circle)` wählt die generische `g` (Schritt 4). **(Empfehlung; einfach und genau, ändert die
+    übrigen Schritte nicht)**
+  - B: *genauso passt* heißt: im selben Schritt passend. Schritt 4 läuft zuerst nur mit den nicht generischen
+    Kandidaten und, wählt er dort keinen, mit allen Kandidaten; danach läuft Schritt 5 ebenso, zuerst nur mit den nicht
+    generischen, dann mit allen. `f(circle, circle)` wählt `f(Shape a, Circle b)` (Schritt 5 unter den nicht
+    generischen); `g(circle)` wählt die generische `g` (Schritt 4 mit allen Kandidaten, weil er unter den nicht
+    generischen keinen wählt).
 
 **F97 – Reihenfolge der Auswertung.** (Spec 7.3; entstanden in Aufgabe M0.6) Die Spec legt nur für `&&`, `||` und
 `c ? a : b` fest, was zuerst ausgewertet wird. Offen ist die Reihenfolge bei `f() + g()`, bei den Argumenten von

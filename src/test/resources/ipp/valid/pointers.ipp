@@ -1,4 +1,5 @@
-// Feature: pointers (spec 9); the operands of & and @ (spec 7.2)
+// Feature: pointers (spec 9); the operands of & and @ (spec 7.2); a local variable without a starting value of a
+// pointer type or of a type whose values are object references (spec 5.1)
 // stage: M12
 
 fn swap(@i32 a, @i32 b) {
@@ -78,4 +79,9 @@ fn nullPointers() {
   if (p != null) {
     @p = 2;                        // checked before use – no warning
   }
+}
+
+fn withoutStartingValue() {
+  @i32 q;                          // null until a value is assigned (a warning, spec 9.4)
+  str name;                        // null until a value is assigned
 }

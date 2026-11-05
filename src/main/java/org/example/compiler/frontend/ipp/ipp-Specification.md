@@ -1093,10 +1093,12 @@ constant that is declared at the top level is a global constant (section 0.2).
   variable or local constant; a name that refers to no declaration at that place is an error. Whether the name may
   be used in its own starting value, as in `i32 x = x + 1;`, is not fixed yet.
 - Two local variables or local constants with the same name that are declared directly in the same block are an
-  error. Not fixed yet is whether a local variable, a local constant or a parameter may have
-  - the name of a local variable, local constant or parameter whose scope contains its declaration and that is not
-    declared directly in the same block, for example a name declared in an outer block or the name of a parameter;
-  - the name of a global constant or of a function of its module.
+  error. Not fixed yet is
+  - whether a local variable or local constant may have the name of a local variable or local constant whose scope
+    contains its declaration and that is not declared directly in the same block (for example a name declared in an
+    outer block), or the name of a parameter of its function;
+  - whether a local variable, a local constant or a parameter may have the name of a global constant or of a
+    function of its module.
 - **Global constants.** The starting value of a global constant must consist only of literals, global constants,
   casts, parentheses and operators that are applied to these; otherwise it is an error. Its value is computed at
   compile time. A call, `new` and a lambda are therefore errors in it. A global constant is valid in the whole
@@ -1296,6 +1298,9 @@ as a call of a function; in this section, the word *function* therefore also mea
   return types differ. A method that overrides an inherited method (section 10.3) does not count as such a second
   function.
 
+In this section, an integer literal with a unary `-` directly before it counts with it as one integer literal, as
+section 4.2 says; this holds for every step below and for the warning.
+
 **Selecting the function of a call.** When only one function has the name of a call, the call calls it; each
 argument must then have the type of its parameter, with the exceptions of section 4.1; otherwise it is an error.
 When several functions have
@@ -1305,8 +1310,7 @@ the name of a call, the call selects one of them in these steps:
    every argument fits. An argument fits a parameter that is not a reference parameter when
    - its type is the type of the parameter,
    - it may stand there by an upcast (section 4.1, exception 3), or
-   - it is an integer literal or a character literal (also an integer literal with a unary `-` directly before it,
-     which counts with it as one literal, section 4.2) and the type of the parameter is an integer type whose range
+   - it is an integer literal or a character literal and the type of the parameter is an integer type whose range
      contains the value of the literal.
 
    An argument fits a reference parameter as section 13.1 says. Whether `null` fits a parameter whose type is a
@@ -1789,8 +1793,12 @@ operators are formed from the tokens `>` and `>=`:
   1. They stand directly one after the other, with no character between them (no whitespace and no comment), and
      all of them in the same place: either all of them in the text of the module, or all of them in the `#define`
      line of one macro (section 16.4), from the same replacement of that macro. A token in an argument of a macro
-     with parameters stands in the text of the module, at the use of the macro: in `ID(t >> 2)`, where `ID` is a
-     placeholder for a macro with one parameter, the two `>` form `>>`.
+     with parameters stands where it is written, not at the parameter in the `#define` line of that macro: a token
+     written in the text of the module stands there, a token written in the `#define` line of another macro stands
+     in that line, and a token that comes from the replacement of another macro stands in the `#define` line of that
+     other macro. In `ID(t >> 2)`, where `ID` is a placeholder for a macro with one parameter, the two `>` stand in
+     the text of the module and form `>>`. In `ID(t SHR 2)`, where `SHR` is a placeholder for a macro defined as
+     `>>`, the two `>` come from the same replacement of `SHR` and form `>>` as well.
   2. At their position, after a complete operand, a binary operator or an assignment operator is expected.
 - Inside a type parameter list or a type argument list that was opened with `<`, the tokens never form an operator,
   also when the list stands in an expression. Each `>` there closes a list.
@@ -1866,10 +1874,9 @@ u8[] text = u8"äb";             // 3 elements: C3 A4 62
 | `@p`       | the value `p` points to, readable and assignable        | `*p`        |
 | `p->x`     | the same as `(@p).x`                                    | `p->x`      |
 
-- The operand of `&` must be a variable, a parameter, a field, an array element or the name of a function;
-  otherwise it is an error: `&5` and `&(a + b)` are errors. `&f` with the name of a function gives a function
-  pointer (section 13.3). Whether the operand may also be a constant or a dereference such as `@p` (in `&(@p)`) is
-  not fixed yet.
+- The operand of `&` may be a variable, a parameter, a field, an array element or the name of a function. Whether
+  it may also be a constant or a dereference such as `@p` (in `&(@p)`) is not fixed yet. Any other operand is an
+  error: `&5` and `&(a + b)` are errors. `&f` with the name of a function gives a function pointer (section 13.3).
 - The operand of `@` must have a pointer type; otherwise it is an error.
 - Section 7.2 says which operands `&` and `@` take without parentheses: `(@p).x` and `&(a[i])`, not `@p.x` and
   `&a[i]`.

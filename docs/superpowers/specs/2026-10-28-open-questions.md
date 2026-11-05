@@ -1481,17 +1481,17 @@ fest. Die alte Spec 4.1 sagte nur "Conversion by cast: `(i64) x`", direkt nach d
 Operators denselben Typ haben. Spec 4.1 sagt deshalb jetzt nur: Ein Cast ist erlaubt, wenn `x` einen Ganzzahl- oder
 Gleitkommatyp hat und `T` ein **anderer** Ganzzahl- oder Gleitkommatyp ist; kann `T` den Wert von `x` genau
 darstellen, ist das Ergebnis dieser Wert. Geregelt sind außerdem der Downcast (`T` ist eine Unterklasse des Typs von
-`x` bzw. eine Klasse, die dessen Interface umsetzt; F48 C, Spec 10.7) und der Cast in einen Funktionszeigertyp, der
-eine Überladung wählt (F11 A, Spec 13.3). Das gilt in allen Optionen unten. `x` ist in den Beispielen eine Variable,
+`x` bzw. eine Klasse, die dessen Interface umsetzt; F48 C, Spec 10.7) und der Cast `cast<@fn …>(&f)`, der eine
+Überladung von `f` wählt (F11 A, Spec 13.3; `f` ist ein Platzhalter für den Namen einer Funktion). Das gilt in allen Optionen unten. `x` ist in den Beispielen eine Variable,
 kein Literal (Literale im Cast: F88 Teil 2).
 - Teil 1 – Welche Casts sind außerdem erlaubt?
   - A: ein Cast in denselben Typ (`cast<i32>(x)` mit `i32 x`, ohne Wirkung), ein Cast in eine Oberklasse oder ein
     Interface des Typs von `x` (Upcast, ohne Wirkung) und Casts zwischen `chr` und jedem Ganzzahltyp, in beide
     Richtungen. Der Wert eines `chr` ist dabei die Nummer seiner UTF-16-Einheit (Spec 3); passt sie nicht in den
     Zieltyp bzw. ein Ganzzahlwert nicht in `chr` (0 bis 65535, beide eingeschlossen), gilt Teil 2. Nicht erlaubt
-    sind Casts von und nach `bool`, zwischen `chr` und den Gleitkommatypen, von und nach `str`, Arrays und Zeigern,
-    und ein Cast in einen Funktionszeigertyp, dessen Ausdruck nicht `&f` ist (z.B. von `@fn i32 (i32)` nach
-    `@fn i64 (i64)` oder von einem Lambda), außer in denselben Funktionszeigertyp (Regel für den gleichen Typ).
+    sind, außer als Cast in denselben Typ, Casts von und nach `bool`, zwischen `chr` und den Gleitkommatypen, von
+    und nach `str`, Arrays und Zeigern, und ein Cast in einen Funktionszeigertyp, dessen Ausdruck nicht `&f` ist
+    (z.B. von `@fn i32 (i32)` nach `@fn i64 (i64)` oder von einem Lambda).
     **(Empfehlung; deckt die vorhandenen Tests ab: `valid/types_and_casts.ipp` benutzt `cast<u8>(k)` und
     `cast<i32>(k)` mit `chr k`)**
   - B: wie A, zusätzlich zwischen `bool` und jedem Ganzzahltyp: `true` wird 1, `false` wird 0; eine Ganzzahl
@@ -1587,15 +1587,15 @@ Typ `i32` bzw. `chr`. Teil 3 kam bei der Prüfung der Aufgabe hinzu.
 - Teil 1 – Literale, deren anderer Operand auch ein Literal ist, und Literale in Klammern: `i64 x = 1 + 2;`,
   `u8 y = 200 + 100;`, `i32 z = 2_000_000_000 + 2_000_000_000;`, `i8 v = -(128);`, `i64 w = (5);`. In allen
   Optionen ist `i32 r = 1 + 2 * 3;` gültig mit dem Wert 7.
-  - A: Ein Ausdruck, der nur aus Ganzzahl-Literalen, Klammern und den Operatoren `+`, `-`, `*`, `/`, `%` und unärem
-    `-` besteht, wird beim Kompilieren mit dem genauen Wert ohne Überlauf berechnet und zählt dann wie ein einziges
+  - A: Ein Ausdruck, der nur aus Ganzzahl-Literalen, Klammern und den Operatoren `+`, `-`, `*`, `/`, `%`, `&`, `|`,
+    `^` und unärem `-` besteht (auch gemischt, z.B. `(1 + 2) | 4`), wird beim Kompilieren mit dem genauen Wert ohne Überlauf berechnet und zählt dann wie ein einziges
     Literal mit diesem Wert (Spec 4.2): `i64 x = 1 + 2;`, `i8 v = -(128);` und `i64 w = (5);` sind gültig,
     `u8 y = 200 + 100;` und `i32 z = 2_000_000_000 + 2_000_000_000;` sind Fehler (300 bzw. 4000000000 liegen
     außerhalb des Bereichs). `/` und `%` rechnen dabei wie nach F86 Teil 1. Eine Division durch 0 in einem solchen
     Ausdruck ist ein Fehler; das weicht für Ausdrücke nur aus Literalen bewusst von F5 B ab (dort undefiniertes
-    Verhalten), weil der Compiler den Wert hier schon beim Kompilieren berechnet. Ebenso mit genauen Werten
-    rechnen dabei `&`, `|` und `^` (auf dem Zweierkomplement mit beliebig vielen Bits: `u8 m = 0xF0 | 0x0F;` ist
-    gültig mit dem Wert 255) und die Vergleiche zwischen zwei Literalen (`bool b = 1 < 2;` ist gültig, `true`). Das
+    Verhalten), weil der Compiler den Wert hier schon beim Kompilieren berechnet. `&`, `|` und `^` rechnen dabei auf
+    dem Zweierkomplement mit beliebig vielen Bits (`u8 m = 0xF0 | 0x0F;` ist gültig mit dem Wert 255). Mit genauen
+    Werten rechnen ebenso die Vergleiche zwischen zwei Literalen (`bool b = 1 < 2;` ist gültig, `true`). Das
     verallgemeinert die Regel für `-` vor einem Literal. **(Empfehlung)**
   - B: Ein solches Literal hat den Typ `i32`, gerechnet wird in `i32` mit Umlauf (Spec 4.3): `i64 x = 1 + 2;` und
     `u8 y = 200 + 100;` sind Fehler (`i32` statt `i64` bzw. `u8`); `i32 z = 2_000_000_000 + 2_000_000_000;` ist

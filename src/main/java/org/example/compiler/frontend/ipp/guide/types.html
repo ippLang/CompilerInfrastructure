@@ -111,7 +111,7 @@ chr c = 65;          // error: an integer literal never becomes a chr
 f64 d = 1;           // error: an integer literal never becomes a floating-point number
 f32 e = 2.5;         // error: 2.5 is an f64; write 2.5f</code></pre>
   <p>Without such a place, an integer literal has the type <code>i32</code> and a character literal the type <code>chr</code>. A floating-point literal never adapts: it is an <code>f64</code>, or an <code>f32</code> with the suffix <code>f</code>.</p>
-  <p>Not decided yet: which type two literals get when they meet in one operator, as in <code>i64 x = 1 + 2;</code>, a literal in parentheses, as in <code>-(128)</code>, a literal inside a cast, and a literal that is shifted or inverted, as in <code>i64 m = 1 &lt;&lt; n;</code> or <code>u8 k = ~0;</code>, and a shift width or index that does not fit into <code>i32</code>.</p>
+  <p>Not decided yet: which type two literals get when they meet in one operator, as in <code>i64 x = 1 + 2;</code>, a literal in parentheses, as in <code>-(128)</code>, a literal inside a cast, a literal that is shifted or inverted, as in <code>i64 m = 1 &lt;&lt; n;</code> or <code>u8 k = ~0;</code>, and an integer literal used as the width of a shift or rotation or as an index whose value does not fit into <code>i32</code>.</p>
 
   <h3>Negative literals</h3>
   <p>There are no negative literals: in <code>-128</code> the minus is an operator applied to the literal <code>128</code>. But for the range check, a minus directly before an integer literal counts together with it as one literal with the negative value. So the smallest value of every signed type can be written directly, even though the number without the minus would not fit:</p>

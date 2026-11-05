@@ -829,7 +829,7 @@ into a value of another type. Where this section requires the same type, the exc
   variables. `(i64) a` is an error, because `i64` is a keyword and not an expression.
 
 Which further casts are allowed (for example a cast into the type that `x` already has, a cast from or into
-`chr` or `bool`, a cast from a class into one of its superclasses, or a cast of any other expression than `&f`
+`chr` or `bool`, a cast from a class into one of its superclasses, or a cast of any expression other than `&f`
 into a function pointer type), and which value the result of a cast
 between integer types and floating-point types has when `T` cannot hold the value of `x` exactly (for example a
 cast from `i32` to `u8` of the value 300, or from `f64` to `i32` of the value 2.5), is not fixed yet.

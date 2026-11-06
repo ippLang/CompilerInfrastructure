@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 05.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89 und F91 bis F101 sind beantwortet** (28.10. bis 05.11.2026). F72, F74, F84, F85 bis F89 und F91 bis F101 sind offen; F90 ist mit F89 zusammengelegt.
+Stand: 06.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F113 sind beantwortet** (28.10. bis 05.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F113 sind offen; F90 ist mit F89 zusammengelegt.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -22,7 +22,7 @@ Stand: 05.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F
 > Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
 > Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei
 > der Prüfung der Antworten (Gruppe F), F62–F66 bei der Freigabe der Vorschläge aus Entwurf 4.1 und F67 und F68 aus einer
-> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat, F84 bei der Prüfung dieser Änderungen (Gruppe L), F85 bis F92 beim Schreiben von Spec 3 und 4 in Aufgabe M0.5 (Gruppe M), F93 bis F101 beim Schreiben von Spec 5, 6, 7, 9.1 und 13.3 in Aufgabe M0.6 und bei ihrer Prüfung (Gruppe N) und F102 aus einem neuen Sprachmittel, das der Besitzer verlangt hat (Gruppe O). F49–F55 stehen am Ende ihrer Gruppe.
+> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat, F84 bei der Prüfung dieser Änderungen (Gruppe L), F85 bis F92 beim Schreiben von Spec 3 und 4 in Aufgabe M0.5 (Gruppe M), F93 bis F101 beim Schreiben von Spec 5, 6, 7, 9.1 und 13.3 in Aufgabe M0.6 und bei ihrer Prüfung (Gruppe N), F102 aus einem neuen Sprachmittel, das der Besitzer verlangt hat (Gruppe O), und F103 bis F113 beim Schreiben von Spec 6.3, 8 und 9 in Aufgabe M0.7 (Gruppe P). F49–F55 stehen am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
 > ein Platzhalter für den Tag der Antwort). Ein Buchstabe nennt die gewählte Option. Weicht der Besitzer von den
@@ -1963,3 +1963,203 @@ einem Verweis auf Spec 6.3, die Hervorhebung in `guide.js`), `IppTokenKind.DEFER
 `delete`: in einem neuen Unterabschnitt Spec 6.3 und in Spec 8. Der Compiler baut `defer` in Etappe M5 zusammen mit
 `new` und `delete` (Entwurf 5). Was die Antworten nicht festlegen, legt Aufgabe M0.7 als neue Fragen vor und entscheidet
 es nicht (Arbeitsplan, Zeile M0.7).
+
+---
+
+## P – Nachfragen beim Schreiben von Spec 6.3, 8 und 9
+
+**Klarstellung:** F103 bis F113 sind in Aufgabe M0.7 entstanden, als Spec 6.3 (`defer`), Spec 8 (Arrays, `str`,
+`delete`) und Spec 9.2 bis 9.4 nach Entwurf 3.2 geschrieben und die Antworten K3, F21, F22, F24 bis F28, F44, F46,
+F47, F55, F56, F58 und F102 eingetragen wurden. Die Spec enthält zu jeder dieser Fragen einen Satz "… is not fixed
+yet" (Spec 0.1), aber keine Entscheidung. In den Beispielen sind `p`, `q`, `r`, `s`, `x`, `y` Platzhalter für
+Variablen, `f`, `g`, `close` Platzhalter für Funktionen, `c` für einen Ausdruck vom Typ `bool`.
+
+**F103 – Wert von `return y;` und ausstehende aufgeschobene Anweisungen.** (Spec 6.3; F102 Teil 1 A) F102 sagt, dass
+die ausstehenden aufgeschobenen Anweisungen laufen, wenn `return` den Block verlässt. Offen ist, ob der Wert `y` von
+`return y;` vorher oder nachher berechnet wird. Beispiel: `fn i32[] f() { i32[] p = new i32[4]; defer delete p; return p; }`
+und `fn i64 main() { i64 code = 1; defer code = 5; return code; }`.
+- A: Zuerst wird `y` berechnet, danach laufen die ausstehenden aufgeschobenen Anweisungen, danach kehrt die Funktion
+  mit dem schon berechneten Wert zurück. `f` gibt einen Verweis auf das schon freigegebene Array zurück (jeder Zugriff
+  darüber ist undefiniertes Verhalten, Spec 8.6), `main` endet mit dem Exit-Code 1. Eine aufgeschobene Anweisung kann
+  den Rückgabewert und den Exit-Code also nicht ändern. **(Empfehlung; wie Zig, Swift und Go ohne benannte
+  Rückgabewerte)**
+- B: Zuerst laufen die ausstehenden aufgeschobenen Anweisungen, danach wird `y` berechnet. `f` gibt `null` zurück
+  (`delete p` hat `p` auf `null` gesetzt), `main` endet mit dem Exit-Code 5.
+
+**F104 – `goto` und `defer`.** (Spec 6.1, 6.3; F102 Teil 1 und 3 A) Die Antwort auf F102 nennt `goto` nicht; das ist
+dort ausdrücklich festgehalten (Bedeutung von Teil 1 und 3).
+- Teil 1 – Darf ein `goto` in einer aufgeschobenen Anweisung zu einem Label außerhalb von ihr springen
+  (`defer { goto done; }` und weiter unten `done:`)?
+  - A: Nein, Fehler, wie `return`, `break` und `continue` (F102 Teil 3 A). **(Empfehlung)**
+  - B: Ja; die übrigen ausstehenden aufgeschobenen Anweisungen laufen dann nicht.
+- Teil 2 – Darf ein `goto` von außen zu einem Label innerhalb einer aufgeschobenen Anweisung springen?
+  - A: Nein, Fehler, wie ein Sprung in einen `with`- oder `synchronized`-Block (Spec 6.1). **(Empfehlung)**
+  - B: Ja; die Anweisungen ab dem Label laufen dann sofort, nicht aufgeschoben.
+- Teil 3 – Laufen die ausstehenden aufgeschobenen Anweisungen eines Blocks, wenn ein `goto` den Block verlässt
+  (`{ defer f(); goto out; }` und danach `out:`)?
+  - A: Ja, wie beim Verlassen mit `break`: Jeder verlassene Block führt seine aus, der innerste zuerst. **(Empfehlung;
+    sonst wäre `goto` der einzige Weg, ein `defer` zu umgehen)**
+  - B: Nein.
+  - C: Ein `goto`, das einen Block mit ausstehenden aufgeschobenen Anweisungen verlässt, ist ein Fehler.
+- Teil 4 – Was gilt für ein `goto`, das innerhalb eines Blocks über ein `defer` springt, vorwärts
+  (`goto skip; defer f(); skip: g();`) oder rückwärts an eine Stelle vor dem `defer`, sodass es noch einmal ausgeführt
+  wird (`again: defer f(); if (c) { goto again; }`)?
+  - A: Erlaubt. Ein übersprungenes `defer` macht nichts ausstehend; ein `defer`, das zweimal ausgeführt wird, macht
+    seine aufgeschobene Anweisung zweimal ausstehend, und beide laufen beim Verlassen des Blocks. **(Empfehlung;
+    folgt der Regel "nur ein ausgeführtes `defer` macht etwas ausstehend" aus Spec 6.3)**
+  - B: Ein `goto`, das über ein `defer` im selben Block springt (vorwärts oder rückwärts), ist ein Fehler, wie ein
+    Sprung über eine Deklaration (Spec 6.1).
+
+**F105 – Was ohne Block direkt hinter `defer` stehen darf.** (Spec 6.3; F102 Teil 2 A) F102 Teil 2 A erlaubt "genau eine
+Anweisung oder einen Block", sagt aber nicht, ob jede Anweisung aus Spec 6 erlaubt ist (Bedeutung von Teil 2). Offen
+sind: die Deklaration einer lokalen Variable oder Konstante (`defer i32 x = 1;`), eine Anweisung mit Label davor
+(`defer done: f();`) und ein weiteres `defer` (`defer defer f();`). `goto` hinter `defer` gehört zu F104 Teil 1. Im
+Block `defer { … }` ist jede Anweisung erlaubt.
+- A: Alle drei sind ohne Block ein Fehler. Eine Deklaration wäre dort sinnlos (ihr Gültigkeitsbereich endet sofort),
+  ein Label gehört nach F104 Teil 2 ohnehin nicht in eine aufgeschobene Anweisung, und `defer defer f();` schreibt man
+  als `defer { defer f(); }`. **(Empfehlung)**
+- B: Alle drei sind erlaubt; `defer defer f();` ist dasselbe wie `defer { defer f(); }`.
+
+**F106 – `defer` in einem `synchronized`-Block.** (Spec 6.3, 14.3) Spec 14.3 gibt die Sperren auf jedem Weg aus dem
+Block frei, Spec 6.3 führt beim Verlassen die ausstehenden aufgeschobenen Anweisungen aus. Welches zuerst?
+Beispiel: `synchronized (x) { defer x = 0; … }`.
+- A: Zuerst laufen die ausstehenden aufgeschobenen Anweisungen, danach werden die Sperren freigegeben. Die
+  aufgeschobene Anweisung läuft also noch unter der Sperre. **(Empfehlung; sie steht im Block und sieht ihn wie jede
+  andere Anweisung darin)**
+- B: Zuerst werden die Sperren freigegeben, danach laufen die aufgeschobenen Anweisungen.
+
+**F107 – Ausstehende aufgeschobene Anweisungen, wenn das Programm anders endet.** (Spec 6.3, 0.2, 5.3, 15; F102 Teil 3
+A regelt nur den Laufzeitfehler)
+- Teil 1 – Ein Programm ruft eine mit `import_from` gebundene Funktion auf, die den Prozess beendet (z.B. `ExitProcess`
+  aus `kernel32.dll`). Laufen die ausstehenden aufgeschobenen Anweisungen?
+  - A: Nein; die Spec sagt das ausdrücklich: Beendet eine Funktion den Prozess, endet das Programm sofort, ohne
+    ausstehende aufgeschobene Anweisungen. **(Empfehlung; der Compiler kann nicht wissen, was eine DLL-Funktion tut)**
+  - B: Das ist undefiniertes Verhalten.
+- Teil 2 – `main` wird verlassen, während ein anderer Thread noch ausstehende aufgeschobene Anweisungen hat (z.B. weil
+  er gerade in einem Block mit `defer` wartet). Laufen sie?
+  - A: Nein; wenn `main` verlassen ist, endet das Programm, und die ausstehenden aufgeschobenen Anweisungen anderer
+    Threads laufen nicht. **(Empfehlung)**
+  - B: Erst wird auf alle Threads gewartet. (Das legt zugleich fest, ob das Programm auf andere Threads wartet; das
+    gehört eigentlich zu Spec 14 und M11.)
+
+**F108 – Deklaration von Arrays mit eigenem Speicher.** (Spec 8.1, 8.3, 5.1; F24 A, F25 A, F55, F56 A, F58 A)
+- Teil 1 – Darf die Länge `N` in `T[N]` ein Ausdruck sein (`i32[MAX + 1] a;` mit einer globalen Konstante `MAX`), und
+  welche Typen darf `N` haben? F24 A sagt "steht beim Kompilieren fest (Literal oder globale Konstante)", F58 A
+  definiert später "steht beim Kompilieren fest" auch für Ausdrücke aus solchen Werten, aber nur für F44.
+  - A: Ja, jeder Wert, der nach F58 A beim Kompilieren feststeht, mit einem beliebigen Ganzzahltyp. **(Empfehlung;
+    eine Definition für denselben Ausdruck)**
+  - B: Nein, nur ein Ganzzahl-Literal oder eine globale Konstante (beliebiger Ganzzahltyp).
+- Teil 2 – Leere Array-Literale: `i32[] a = {};`, `u8[] b = u8"";` und `new i32[] {}`. F24 A verlangt für `T[N]` eine
+  Länge von mindestens 1, F26 A erlaubt `new T[0]`.
+  - A: Als Startwert-Literal eines Arrays mit eigenem Speicher ein Fehler (Länge mindestens 1, wie bei `T[N]`); nach
+    `new` erlaubt (leeres Heap-Array, wie `new T[0]`). **(Empfehlung)**
+  - B: Überall erlaubt; ein Array mit eigenem Speicher kann dann die Länge 0 haben.
+  - C: Überall ein Fehler.
+- Teil 3 – Darf eine **lokale Konstante** ein Array mit eigenem Speicher sein (`const i32[] L = {1, 2};` in einem
+  Rumpf)? F24 A zählt nur lokale Variable, Instanzfeld, `static`-Feld und globale Konstante auf.
+  - A: Ja; ihre Elemente sind wie bei jeder Konstante unveränderlich. **(Empfehlung)**
+  - B: Nein, Fehler.
+- Teil 4 – Darf der Startwert einer **globalen Konstante** ein Muster sein (`const i32[40] SQ = {$0 - $39 = $ * $};`)?
+  Spec 5.1 erlaubt im Startwert einer globalen Konstante nur Literale, globale Konstanten, Casts, Klammern und
+  Operatoren; `$` gehört nicht dazu.
+  - A: Ja, wenn jeder Ausdruck des Musters nur aus diesen und `$` besteht; der Compiler berechnet die Werte beim
+    Kompilieren. **(Empfehlung)**
+  - B: Nein, Fehler.
+- Teil 5 – Darf eine Deklaration mit `T[N]` einen Startwert haben, der kein Startwert-Literal ist
+  (`i32[3] d = r;` mit `i32[] r`, oder `i32[3] e = new i32[3];`)?
+  - A: Nein, Fehler. **(Empfehlung; ein Array mit eigenem Speicher steht nach F25 A nie links von `=`, und eine Kopie
+    der Elemente gibt es sonst nirgends)**
+  - B: Ja; die Elemente werden kopiert. Ist das Array rechts kürzer oder länger, ist das undefiniertes Verhalten.
+- Teil 6 – Wo darf `T[N]` außer in der Deklaration eines Arrays mit eigenem Speicher stehen? F24 A verbietet es als Typ
+  eines Parameters, als Rückgabetyp und als Typargument. Offen sind der Elementtyp (`i32[3][2] m;`), ein Zeigertyp
+  (`@(i32[3]) p;`) und der Typ eines Casts.
+  - A: Nirgends sonst; jede andere Stelle ist ein Fehler. **(Empfehlung)**
+  - B: Als Elementtyp erlaubt (ein Array aus Arrays mit eigenem Speicher, z.B. eine Matrix), sonst ein Fehler.
+
+**F109 – Verweise auf Arrays mit eigenem Speicher.** (Spec 8.1, 9.1, 13.1; F24 A, F25 A)
+- Teil 1 – `&s` und ein Referenzparameter für ein Array `s` mit eigenem Speicher. Spec 9.1 erlaubt `&` auf jede
+  Variable; `valid/pointers.ipp` (`pointerToArray`) schreibt `@(i32[]) toArray = &numbers;` mit einem Array
+  `numbers` mit eigenem Speicher. Ein `@(i32[])` zeigt sonst auf eine Variable, die einen Verweis hält; `numbers` hält
+  aber keinen Verweis. Ebenso könnte eine Funktion mit Referenzparameter `&i32[] a` mit `a = new i32[2];` dem Array
+  mit eigenem Speicher etwas zuweisen, was F25 A verbietet.
+  - A: Beides ist ein Fehler. Man schreibt `i32[] r = s;` und dann `&r` bzw. `r` als Argument. **(Empfehlung)**
+  - B: `&s` ist erlaubt und zeigt auf eine unsichtbare Variable, die einen Verweis auf `s` hält und nicht verändert
+    werden darf; als Argument für `&T[]` ist `s` ein Fehler.
+- Teil 2 – F25 A: "Benutzt man ihn [den Verweis], nachdem der Speicher nicht mehr besteht, ist das undefiniertes
+  Verhalten." Gilt das auch für das Kopieren und Vergleichen des Verweises (`i32[] y = r;`, `r == null`)?
+  - A: Nein; undefiniert ist nur ein Zugriff (Spec 8.7), wie nach `delete` (F22 A). **(Empfehlung)**
+  - B: Ja, jede Benutzung.
+- Teil 3 – Schreiben über einen Verweis auf ein konstantes Array mit eigenem Speicher
+  (`const i32[] PRIMES = {2, 3};` und `i32[] r = PRIMES; r[0] = 1;`). F24 A: "Bei const sind auch die Elemente
+  unveränderlich."
+  - A: `i32[] r = PRIMES;` ist bereits ein Fehler: Ein konstantes Array mit eigenem Speicher gibt keinen Verweis her,
+    auch nicht als Argument. **(Empfehlung; der Compiler kann es dann vollständig prüfen)**
+  - B: Erlaubt; das Schreiben über `r` ist undefiniertes Verhalten.
+- Teil 4 – Die Warnung aus F25 A ("`i32[] r = s; return r;`") – gilt sie auch, wenn `r` zwischen der Kopie und dem
+  `return` einen anderen Wert bekommt (`i32[] r = s; if (c) { r = new i32[3]; } return r;`)?
+  - A: Gewarnt wird, wenn `r` auf **mindestens einem** Weg von der Kopie bis zum `return` keinen anderen Wert bekommt.
+    Im Beispiel also mit Warnung. **(Empfehlung)**
+  - B: Gewarnt wird nur, wenn `r` auf **keinem** Weg einen anderen Wert bekommt.
+
+**F110 – Bekannte Länge bei einem Feld, das ein Array mit eigenem Speicher ist.** (Spec 8.4; F44, F58 A) F44
+(Bedeutung) und F58 A sagen: Die Länge ist bekannt "bei einem Array mit eigenem Speicher". F58 A sagt dazu als
+Beispiel: "`this.buf[5]` (Feld) wird nie geprüft." Ist `buf` ein Feld `i32[3] buf;` mit eigenem Speicher, widersprechen
+sich die beiden Sätze; ist `buf` ein Feld mit Verweis (`i32[] buf;`), nicht. Gemeint ist die Frage, ob `this.buf[5]`
+mit `i32[3] buf;` ein Fehler ist.
+- A: Ja. Auch bei einem Feld mit eigenem Speicher ist die Länge bekannt; das Beispiel aus F58 A meint ein Feld mit
+  Verweis. **(Empfehlung; die Länge steht im Typ des Felds)**
+- B: Nein. Felder werden nie geprüft, auch Instanz- und `static`-Felder mit eigenem Speicher; bekannt ist die Länge
+  dann nur bei lokalen Variablen und globalen Konstanten mit eigenem Speicher und im Fall `new` aus F58 A.
+- C: Nein bei Instanzfeldern, ja bei `static`-Feldern und globalen Konstanten.
+
+**F111 – Was als Zugriff und als Benutzung zählt.** (Spec 8.4, 8.5, 8.6, 8.7; F22 A, F47 A mit Zusatz)
+- Teil 1 – Ist `a.length` ein Zugriff? F47 (Bedeutung) zählt als Zugriff "Feld, Methode, Index, `->`, Dereferenz mit
+  `@` oder Aufruf über `@fn`", F22 A "Feld, Methode, Index, `delete`"; `.length` steht in keiner Liste. Davon hängt ab,
+  ob `i32[] q; i64 n = q.length;` ein Fehler ist, ob `a.length` bei `a == null` undefiniertes Verhalten ist und ob
+  `y.length` nach `delete x;` (mit `y` als Kopie von `x`) undefiniertes Verhalten ist.
+  - A: Ja, `.length` ist in allen drei Fällen ein Zugriff. **(Empfehlung; das Programm liest dabei aus dem Array)**
+  - B: Nein; `a.length` bei `a == null` ist 0.
+- Teil 2 – Die Warnung aus F22 A gilt, wenn `y` nach `delete x;` "benutzt" wird. Zählt jede Benutzung (auch
+  `y == null` oder `i32[] z = y;`) oder nur Feld, Methode, Index und `delete` über `y`?
+  - A: Nur Feld, Methode, Index und `delete` über `y` (dieselbe Liste wie für das undefinierte Verhalten in F22 A),
+    nach Teil 1 auch `.length`. **(Empfehlung; Vergleichen und Kopieren sind nach F22 A erlaubt)**
+  - B: Jede Benutzung.
+
+**F112 – Einzelheiten zu `str`.** (Spec 8.5; Entwurf 4.1, Zeile `str`; F27 A)
+- Teil 1 – Welchen Typ darf `i` in `s[i]` haben? K3 A (jeder Ganzzahltyp) spricht nur von Arrays.
+  - A: jeden Ganzzahltyp, wie bei Arrays (K3 A). **(Empfehlung)**
+  - B: nur `i64`, passend zu `s.length`.
+- Teil 2 – F27 A: "Gleiche Literale liegen im ganzen Programm nur einmal im Speicher." Zählen Literale als gleich, die
+  verschieden geschrieben sind, aber denselben Wert haben (`"ab"`, `"a\u0062"`, ein Textblock mit dem Wert `ab`)?
+  - A: Ja; gleich heißt: dieselbe Folge von UTF-16-Einheiten. **(Empfehlung; der Wert ist, was im Programm liegt)**
+  - B: Nein; nur gleich geschriebene Literale haben sicher dieselbe Adresse, bei anderen *is unspecified*.
+
+**F113 – Zeiger außerhalb ihres Ziels und die Zeiger-Warnungen.** (Spec 9.2, 9.4; F44, F47 A) Spec 9.2 sagte "As in C"
+ohne die Regeln auszuschreiben; Spec 9.4 nannte Warnungen, ohne zu sagen, wann der Compiler einen Zeiger als
+"`null` auf manchen Wegen", als Zeiger "auf eine einzelne Variable" oder "in ein Array bekannter Länge" erkennt.
+- Teil 1 – Was gilt, wenn `p + n` einen Zeiger aus seinem Array oder seiner Variable hinausbewegt, wenn über einen
+  solchen Zeiger gelesen oder geschrieben wird, und was ergeben `p - q`, `<`, `<=`, `>`, `>=` bei zwei Zeigern, die nicht
+  in dasselbe Array zeigen?
+  - A: Wie in C: Ein Zeiger darf auf jedes Element und auf die Stelle direkt hinter dem letzten Element zeigen; jede
+    andere Bewegung ist undefiniertes Verhalten, ebenso Lesen oder Schreiben über die Stelle hinter dem letzten Element
+    und `p - q`, `<`, `<=`, `>`, `>=` bei Zeigern in verschiedene Arrays. Ein Zeiger auf eine einzelne Variable zählt
+    wie ein Array mit einem Element. **(Empfehlung)**
+  - B: Die Bewegung selbst ist immer erlaubt; undefiniert ist nur Lesen und Schreiben außerhalb. `p - q` und `<` bei
+    verschiedenen Arrays vergleichen die Adressen.
+- Teil 2 – Wann zählt ein Zeiger für die Warnungen 3 bis 5 aus Spec 9.4 als Zeiger auf eine einzelne Variable, auf ein
+  bestimmtes Element eines Arrays oder auf eine lokale Variable, und gilt Warnung 5 auch für `@i32 p = &local; return p;`?
+  - A: Nur bei einer lokalen Variable, der in derselben Funktion `&x` bzw. `&(a[k])` (mit `k` beim Kompilieren
+    fest, Spec 8.4) zugewiesen wurde und die auf keinem Weg bis zur Stelle einen anderen Wert bekommt, wie bei der
+    bekannten Länge in F58 A; Warnung 5 gilt für `return &x;` und für das `return` einer solchen Variable.
+    **(Empfehlung)**
+  - B: Nur, wenn `&x` bzw. `&(a[k])` direkt im Ausdruck steht (`(&x)[1]`, `return &x;`).
+- Teil 3 – Die Warnung "möglicherweise `null`" (Spec 9.4, Warnung 2). Festgelegt ist sie für einen Zugriff über eine
+  lokale Zeigervariable, die auf manchen, aber nicht allen Wegen nach F47 `null` ist, außerhalb von
+  `if (p != null) { … }`. Offen ist: (a) ob auch Kopieren und Übergeben als Argument warnen, (b) ob sie für Parameter
+  und Felder gilt, (c) ob das Ergebnis eines Aufrufs (`@i32 q = f();`) eine Variable "auf einem Weg `null`" macht,
+  (d) welche Prüfungen außer `if (p != null)` die Warnung aufheben (z.B. `if (p == null) { return; }` davor oder
+  `p != null && @p > 0`).
+  - A: (a) nein, nur Zugriffe; (b) nein, nur lokale Variablen; (c) nein, nur die Fälle aus F47; (d) zusätzlich der
+    rechte Operand von `p != null && …` und alles nach einem `if (p == null) { … }`, dessen Block den umgebenden Block
+    auf jedem Weg verlässt. **(Empfehlung)**
+  - B: wie A, aber (d) nur `if (p != null) { … }`.

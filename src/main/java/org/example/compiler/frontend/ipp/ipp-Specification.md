@@ -163,9 +163,14 @@ to an owned array (section 8).
 | overloaded, candidate                              | 5.4     |
 | block, compound assignment                         | 6       |
 | label                                              | 6.1     |
+| `defer` statement, deferred statement, pending     | 6.3     |
 | level (of an operator), outermost operator         | 7.1     |
 | postfix part                                       | 7.2     |
 | width (of a shift or rotation)                     | 7.5     |
+| array, element, element type, length, heap array, array literal, starting-value literal, zero value | 8 |
+| pattern                                            | 8.3     |
+| known (length), fixed at compile time              | 8.4     |
+| access, null on every path, null on a path         | 8.7     |
 | pointer                                            | 9       |
 | field, method, constructor                         | 10.1    |
 | upcast                                             | 10.3    |
@@ -768,15 +773,17 @@ A directive name is one token. These are the directive names:
 | `f32`, `f64`              | floating-point types (IEEE 754)                                                     | 4, 8 bytes       |
 | `chr`                     | one UTF-16 code unit                                                                | 2 bytes          |
 | `bool`                    | `true` or `false`                                                                   | 1 byte           |
-| `str`                     | UTF-16 text, immutable                                                              | –                |
-| `T[]`                     | fixed-length array (section 8)                                                      | –                |
+| `str`                     | UTF-16 text, immutable; its values are object references (section 8.5)              | –                |
+| `T[]`                     | array of elements of type `T`; the length is fixed when the array is created. Its values are object references, except in the declaration of an owned array (section 8.1) | – |
+| `T[N]`                    | owned array of `N` elements of type `T`, only in the declaration of an owned array (section 8.1) | – |
 | `@T`                      | pointer to `T` (section 9)                                                          | –                |
 | `@fn R (P…)`              | function pointer (section 13)                                                       | –                |
 | class name                | object reference to an object of the class or of one of its subclasses (section 10.3) | – |
 | interface name            | object reference to an object whose class implements the interface (section 10.5) | – |
 
-In the table, `T` is a placeholder for a type, `R` for the return type and `P…` for the parameter types of a
-function pointer. A row with two or four types gives their sizes in the order of the types.
+In the table, `T` is a placeholder for a type, `N` for the length of an owned array, `R` for the return type and
+`P…` for the parameter types of a function pointer. A row with two or four types gives their sizes in the order of
+the types.
 
 - **Integer types.** `i8`, `i16`, `i32` and `i64` are the **signed integer types**; `u8`, `u16`, `u32` and `u64`
   are the **unsigned integer types**. Together they are the **integer types**. An integer type holds exactly the
@@ -1101,8 +1108,10 @@ constant that is declared at the top level is a global constant (section 0.2).
   - whether a local variable, a local constant or a parameter may have the name of a global constant or of a
     function of its module.
 - **Global constants.** The starting value of a global constant must consist only of literals, global constants,
-  casts, parentheses and operators that are applied to these; otherwise it is an error. Its value is computed at
-  compile time. A call, `new` and a lambda are therefore errors in it. A global constant is valid in the whole
+  casts, parentheses and operators that are applied to these; otherwise it is an error. A global constant may be an
+  owned array (section 8.1); its starting value is then an array literal whose elements each consist only of these,
+  or a string literal with the prefix `u8`. Whether it may be a pattern (section 8.3) is not fixed yet. Its value is
+  computed at compile time. A call, `new` and a lambda are therefore errors in it. A global constant is valid in the whole
   module, also above its declaration. Whether global constants whose starting values use each other in a cycle, as
   `const i32 A = B + 1;` and `const i32 B = A;`, are an error, and on which line the error is reported, is not fixed
   yet.
@@ -1382,7 +1391,8 @@ a lambda is a block, and so is each body of `if`, `else`, `while` and `for`. The
 - `if`, `while` and `for` (below);
 - `return` (section 5.2), `break` and `continue` (below and section 6.2), `goto` and the label (section 6.1);
 - the `with` block (section 11) and the `synchronized` block (section 14.3);
-- the `defer` statement (section 6.3).
+- the `defer` statement (section 6.3);
+- the `delete` statement `delete x;` (section 8.6), where `x` is a placeholder.
 
 Whether an expression other than a call may stand as a statement, for example `a + b;` or `new Counter();` (`a`,
 `b` and `Counter` are placeholders), and whether a block or a single `;` may stand as a statement of its own, is not
@@ -1404,8 +1414,14 @@ Section 4.1 gives the type of `y` for the compound assignments in its first tabl
 rotation forms, and section 9.2 for pointer arithmetic.
 
 **Left side.** Which expressions may stand as `x` on the left side of an assignment or of a compound assignment and
-as the operand of `x++` and `x--` is not fixed yet, apart from two rules: a constant must not stand there (section
-5.1), and `@p` may stand there (section 9.1), where `p` is a placeholder for an expression of a pointer type.
+as the operand of `x++` and `x--` is not fixed yet, apart from these rules:
+
+- A constant must not stand there (section 5.1).
+- `@p` may stand there (section 9.1), and so may `p[i]` (section 9.2), where `p` is a placeholder for an expression
+  of a pointer type and `i` for an expression of an integer type.
+- An element `a[i]` of an array may stand there (section 8.4), where `a` is a placeholder for an expression of an
+  array type, except an element of a constant owned array (section 8.1).
+- An owned array (section 8.1), `a.length` (section 8.4) and `s[i]` of a `str` (section 8.5) must not stand there.
 
 **Increment and decrement.** `x++;` adds 1 to `x`, and `x--;` subtracts 1 from `x`. `x` may have an integer type
 (on which `++` and `--` wrap around, section 4.3) or a pointer type (section 9.2). Whether `x` may have a
@@ -1560,6 +1576,148 @@ first:
     continue first;                // error: the loop after first does not enclose this continue
   }
 }
+```
+
+### 6.3 defer
+
+A **`defer` statement** is the keyword `defer` followed by exactly one statement or by a block. That statement or
+block is the **deferred statement** of the `defer` statement. Examples: `defer delete p;`, `defer close(f);` and
+`defer { … }`, where `p` and `f` are placeholders for variables and `close` for a function.
+
+- **Pending.** Executing a `defer` statement does not execute its deferred statement. It makes the deferred statement
+  **pending** in the block in which the `defer` statement stands directly, that is, not in a block inside it and not
+  in a block around it.
+- **When a deferred statement runs.** When a block is left, the deferred statements that are pending in it run, in
+  the reverse order in which they became pending: the one that became pending last runs first. A deferred statement
+  that has run is no longer pending. A block is left
+  - when its end is reached,
+  - by a `return` inside it (section 5.2),
+  - by a `break` or `continue` inside it that continues the program outside the block (sections 6 and 6.2).
+    `continue` leaves the body of its loop, because it ends the current iteration (section 6).
+
+  The body of a loop is a block (section 6). A deferred statement that becomes pending in it therefore runs at the
+  end of each iteration: before the third part of a `for` head is executed and before the condition is evaluated
+  again.
+- **Several blocks.** When a `return`, `break` or `continue` leaves several blocks at once, the blocks are left one
+  after the other, from the innermost to the outermost. The pending deferred statements of each block run when that
+  block is left.
+- **Values.** A deferred statement reads the values that it uses when it runs, not when its `defer` statement is
+  executed: `defer delete p;` frees what `p` points to when the block is left (section 8.6). While the pending
+  deferred statements of a block run, the local variables declared in that block, and the owned arrays among them
+  (section 8.1), still exist.
+- **Names.** A name in a deferred statement refers to the declaration that is valid at the place of the `defer`
+  statement (section 5.1; inside a `with` block section 11.1). A local variable or local constant that is declared
+  in the same block only after the `defer` statement is not valid in its deferred statement; a name that refers to
+  no declaration at that place is an error (section 5.1).
+- **Leaving a deferred statement.** A `return`, `break` or `continue` in a deferred statement must not continue the
+  program outside the deferred statement; otherwise it is an error. `defer { return 1; }` and `defer break;` are
+  therefore errors.
+- **`defer` inside a deferred statement.** A `defer` statement may stand in a deferred block. Its deferred statement
+  becomes pending in the block in which it stands directly, by the rule *Pending*, and runs when that block is left.
+- **Runtime errors.** When a runtime error (section 0.2) stops the program, the pending deferred statements do not
+  run.
+
+**Clarification:** A `defer` statement that is never executed makes nothing pending. When a block is left before
+its `defer` statement is reached, for example by a `return` above it, its deferred statement does not run.
+
+**Clarification:** A `break` or `continue` that refers to a loop inside the deferred statement does not continue
+the program outside the deferred statement, and neither does a `return` in the body of a lambda (section 13.2)
+inside the deferred statement, because that `return` ends only the lambda. All three are allowed.
+
+**Clarification:** Every body of a function, a method, a constructor and a lambda is a block (section 6), and so is
+every body of `if`, `else`, `while`, `for`, every `with` block (section 11) and every `synchronized` block (section
+14.3). A `defer` statement directly in the body of a lambda becomes pending in that body and runs when that body is
+left, at each call of the lambda. A `defer` statement directly in a `with` block runs when the `with` block is left.
+
+**Clarification on places.** A `defer` statement is a statement and stands only where a statement may stand:
+
+- At the top level of a module it is an error, because only the declarations listed in section 5.1 may stand there.
+- A starting value, also that of a `static` field (section 10.6), is an expression (section 0.2). A `defer`
+  statement can stand in it only inside the body of a lambda, and there this section applies as in every body.
+- `if (c) defer f();` is an error, because the body of `if` must be a block (section 6); `c` and `f` are
+  placeholders. In `if (c) { defer f(); }`, `f()` runs when the block of `if` is left.
+- Section 6 has no `switch` statement. A directive `#case` (section 16.3) only selects source text; a `defer`
+  statement in a selected branch is an ordinary statement of the block in which it stands.
+
+The following is not fixed yet:
+
+- whether `return y;` (`y` is a placeholder for an expression) computes the value of `y` before or after the pending
+  deferred statements of the blocks that it leaves run, and with it whether a deferred statement can change the
+  value that a function returns or the exit code that `main` returns;
+- what holds for `goto` (section 6.1): a `goto` in a deferred statement to a label outside it, a `goto` from outside
+  to a label inside a deferred statement, whether the pending deferred statements of a block run when a `goto`
+  leaves the block, and a `goto` that jumps over a `defer` statement or back to a place before it;
+- whether a declaration of a local variable or local constant, a statement with a label in front of it (section
+  6.1) or another `defer` statement may stand directly after `defer`, without a block around it;
+- whether the pending deferred statements of a `synchronized` block run before or after its locks are released
+  (section 14.3);
+- what happens to pending deferred statements when the program ends in another way than by a runtime error or by
+  leaving the body of `main`, for example when a function bound with `import_from` (section 15) ends the process,
+  and when `main` is left while another thread still has pending deferred statements.
+
+```
+fn order() {
+  defer print("1");
+  defer print("2");
+  print("3");                      // output: 3
+}                                  // output: 21 (the deferred statements, the last one first)
+
+fn eachIteration() {
+  for (i32 i = 0; i < 3; i++) {
+    defer print("b");
+    print("a");                    // output: a (in each iteration)
+  }                                // output: b (at the end of each iteration, before i++)
+}                                  // the whole output is ababab
+
+fn nested(bool early) {
+  defer print("c");
+  if (early) {
+    defer print("b");
+    print("a");
+    return;                        // leaves the block of if, then the body: output bc
+  }
+  print("d");
+}                                  // nested(true) writes abc, nested(false) writes dc
+
+fn notReached(bool early) {
+  if (early) {
+    return;                        // the defer below is not executed: nothing is pending
+  }
+  defer print("x");
+}
+
+fn innerDefer() {
+  defer {
+    defer print("y");
+    print("x");
+  }                                // when the body is left: x, then y (the inner block is left)
+  print("w");
+}                                  // the whole output is wxy
+
+fn allowedInside() {
+  defer {
+    for (i32 i = 0; i < 3; i++) {
+      if (i == 1) {
+        break;                     // ends the loop inside the deferred block
+      }
+    }
+    @fn i32 () g = lambda i32 () { return 1; };   // return ends only the lambda
+  }
+}
+
+fn i32 mistakes(bool flag) {
+  for (i32 i = 0; i < 3; i++) {
+    defer break;                   // error: break continues the program outside the deferred statement
+    defer { continue; }            // error: continue continues the program outside the deferred statement
+  }
+  defer { return 1; }              // error: return leaves the deferred statement
+  defer print(later);              // error: later is declared only after the defer statement
+  str later = "x";
+  if (flag) defer print("x");      // error: the body of if must be a block
+  return 0;
+}
+
+defer print("top");                // error: a defer statement at the top level
 ```
 
 ## 7. Expressions
@@ -1853,15 +2011,372 @@ bool c = b G> 2;                   // error: one > comes from G, the other one d
 
 In this example, `b` is a placeholder for a variable of type `u32`.
 
-## 8. Arrays
+## 8. Arrays, Text and Memory
+
+This section says what arrays are (this introduction), which arrays own their memory (8.1), how `new` creates
+arrays (8.2), how a pattern fills an array (8.3), how elements and the length are reached (8.4), what a `str` is
+(8.5), how `delete` frees memory (8.6) and what holds for an access through `null` (8.7). The program manages its
+memory itself: memory that `new` takes is freed only by `delete`.
+
+- **array**: a sequence of values of one type. The values are the **elements** of the array, their type is its
+  **element type**. An array type is written `T[]`, where `T` is a placeholder for the element type; the declaration
+  of an owned array may also write `T[N]` (section 8.1).
+- **length**: the number of elements of an array. It is fixed when the array is created and never changes.
+- **heap array**: an array that `new` creates (section 8.2). An owned array (section 0.2) is not a heap array.
+- **array literal**: `{`, the elements, `}`. Two elements are separated by `,`: `{1, 2, 3}`. Each element must have
+  the element type of the array; otherwise it is an error (section 4.1, first table).
+- **starting-value literal**: an array literal, a string literal with the prefix `u8` (section 2.7) or a pattern
+  (section 8.3) that stands directly after `=` in the declaration of a variable, a constant or a field. An
+  expression that begins with `new` is never a starting-value literal.
+- **zero value** of a type: `0` for an integer type, `0.0` (positive zero) for a floating-point type, `false` for
+  `bool`, the code unit with the number 0 (U+0000) for `chr`, and `null` for a pointer type, a function pointer type
+  and a type whose values are object references.
+
+An array literal and a string literal with the prefix `u8` must not stand anywhere else than as a starting-value
+literal or after `new` (section 8.2); otherwise it is an error. `sum({1, 2})`, `r = {1, 2};` and `return u8"abc";`
+are errors (`sum` is a placeholder for a function, `r` for a variable).
+
+### 8.1 Owned Arrays
+
+A declaration of a variable, a constant or a field declares an owned array (section 0.2) in exactly these two cases:
+
+1. Its type is written with a length, `T[N]`, where `N` is a placeholder for the length: `u8[256] b;` has the length
+   256, `i32[5] c = {1, 2};` the length 5.
+2. Its type is `T[]` and its starting value is a starting-value literal. The length is the number of elements of the
+   literal: `i32[] s = {1, 2, 3};` has the length 3, `u8[] t = u8"äb";` has the length 3 (the bytes C3 A4 62).
+
+Every other declaration whose type is an array type declares a variable, constant or field that holds an object
+reference, for example `i32[] r;`, `i32[] r2 = s;` and `u8[] h = new u8"abc";`.
+
+- **Where.** An owned array may be a local variable, an instance field (one array per object), a `static` field or a
+  global constant. Whether a local constant may be an owned array (`const i32[] L = {1, 2};` in the body of a
+  function) is not fixed yet.
+- **The length `N`.** The length is fixed at compile time. `N` may be an integer literal or a global constant; a
+  local variable, a local constant, a parameter, a field or a call as `N` or inside `N` is an error. The value of `N`
+  must be at least 1; otherwise it is an error. Whether `N` may also be an expression of integer literals and global
+  constants, for example `MAX + 1` with a global constant `MAX`, and which integer types `N` may have, is not fixed
+  yet.
+- **Starting value.** A starting-value literal with more elements than `N` is an error. When it has fewer elements
+  than `N`, each remaining element has the zero value of the element type. Without a starting value, each of the
+  `N` elements has the zero value. Whether a declaration with `T[N]` may have a starting value that is not a
+  starting-value literal (`i32[3] d = r;`, where `r` is a variable of type `i32[]`) is not fixed yet.
+- **Memory.** The memory of an owned array that is a local variable exists from its declaration until the block in
+  which it is declared is left (section 6.3). The memory of an owned array that is an instance field is part of the
+  object and exists as long as the object. The memory of an owned array that is a `static` field or a global
+  constant exists for the whole runtime of the program.
+- **As a value.** The name of an owned array used as a value, also `o.f` or `this.f` for a field `f` that is an owned
+  array (`o` and `f` are placeholders), is an object reference of type `T[]` that points to the owned array. An
+  object reference may therefore point to an owned array: `i32[] r = s;` and the argument `s` for a parameter of type
+  `i32[]` each give an object reference to `s`. Such an object reference may be assigned to a field and returned.
+- **After its memory ends.** Using an object reference that points to an owned array after the memory of that array
+  no longer exists is undefined behaviour. Every access (section 8.7) through such an object reference is therefore
+  undefined behaviour. Whether copying or comparing such an object reference is undefined behaviour as well is not
+  fixed yet.
+- **Constants.** When an owned array is a constant (a global constant or a field declared with `const`), its
+  elements are constant too: an element must not be the left side of an assignment or of a compound assignment, and
+  it must not be the operand of `++` or `--`; otherwise it is an error. Whether a write through an object reference
+  that points to a constant owned array (`i32[] r = PRIMES;` and then `r[0] = 1;`) is an error, undefined behaviour
+  or allowed is not fixed yet.
+- **No assignment.** An owned array must not be the left side of an assignment or of a compound assignment; otherwise
+  it is an error: `s = t;` is an error when `s` is an owned array.
+- **No `delete`.** `delete` must not be applied to an owned array; otherwise it is an error (section 8.6).
+- **No `return`.** `return y;` whose `y` is an owned array, also in parentheses and also a field (`return this.buf;`,
+  where `buf` is a placeholder for a field that is an owned array), is an error.
+- **Warning.** When a function returns, with `return r;`, an object reference that it copied before from a local
+  variable that is an owned array (`i32[] r = s;` and later `return r;`, where `r` and `s` are placeholders), the
+  compiler gives a warning on the line of the `return`. Whether the warning is also given when `r` gets another value between the
+  copy and the `return`, on some path or on every path, is not fixed yet.
+- **Where `T[N]` stands.** `T[N]` as the type of a parameter, as a return type or as a type argument is an error.
+  Whether `T[N]` may stand in other places than the declaration of an owned array, for example as an element type
+  (`i32[3][2]`), in a pointer type (`@(i32[3])`) or in a cast, is not fixed yet.
+
+Whether `&s` (section 9.1) and the argument `s` for a reference parameter of type `&T[]` (section 13.1) are allowed
+when `s` is an owned array, and what they then point to or stand for, is not fixed yet.
 
 ```
-i32[] numbers = { 1, 2, 3 };
-i32 first = numbers[0];
-i32 count = numbers.length;
-u8[] text = u8"äb";             // 3 elements: C3 A4 62
+const i32 SIZE = 4;
+const i32[] PRIMES = {2, 3, 5, 7};    // a global constant that is an owned array
+
+fn owned() {
+  i32[] s = {1, 2, 3};                // owned, length 3
+  u8[] t = u8"abc";                   // owned, length 3
+  u8[256] b;                          // owned, 256 elements with the value 0
+  i32[5] c = {1, 2};                  // the elements 1, 2, 0, 0, 0
+  i32[SIZE] d;                        // the length is the global constant SIZE
+  i32[] r = s;                        // r holds an object reference to s
+  r[0] = 10;                          // s[0] is now 10
+}
+
+fn i32[] wrong() {
+  i32[] s = {1, 2, 3};
+  i32[] t = {4, 5, 6};
+  i32[2] e = {1, 2, 3};               // error: 3 elements, but the length is 2
+  i32[0] f;                           // error: the length must be at least 1
+  s = t;                              // error: an owned array is never the left side of =
+  PRIMES[0] = 1;                      // error: the elements of a constant owned array are constant
+  delete s;                           // error: delete on an owned array
+  i32[] r = s;
+  return r;                           // warning: r was copied from the local owned array s
+}
+
+fn i32[] alsoWrong() {
+  i32[] s = {1, 2, 3};
+  return s;                           // error: return of an owned array
+}
+
+fn takesLength(i32[3] a) { }          // error: T[N] as the type of a parameter
 ```
-- Fixed length. Arrays are created only by the literal `{ … }`.
+
+### 8.2 new
+
+- `new T[n]`, where `T` is a placeholder for the element type and `n` for an expression of any integer type, creates
+  a heap array with `n` elements. Each element has the zero value of `T`. When `n` is 0, the array is empty (length
+  0). A negative `n` is undefined behaviour.
+- `new T[] {…}` creates a heap array with the elements of the array literal; its length is the number of elements.
+  `new u8"…"` creates a heap array with the bytes of the string literal (section 2.7).
+- `new T[n] {…}` with a length and an array literal at the same time is an error. The only exception is a pattern
+  (section 8.3): `new i32[40] {$0 - $39 = $}` names both.
+- The type of `new T[n]` and of `new T[] {…}` is `T[]`, the type of `new u8"…"` is `u8[]`. Its value is an object
+  reference to the new heap array.
+- When there is not enough memory for the heap array, the program stops with a runtime error (section 0.2, case 2).
+- A heap array exists until `delete` frees it (section 8.6). Its memory is never freed automatically.
+
+```
+fn heap(i64 n, u8 small) {
+  i32[] a = new i32[n];               // n elements with the value 0
+  i32[] b = new i32[small];           // the length may have any integer type
+  i32[] c = new i32[] {1, 2, 3};      // a heap array, not an owned array
+  u8[] d = new u8"abc";               // a heap array with the bytes 61 62 63
+  i32[] e = new i32[0];               // an empty array
+  i32[] f = new i32[3] {1};           // error: a length and an array literal at the same time
+  delete a;                           // frees the array; a is null afterwards
+}
+```
+
+### 8.3 Patterns
+
+A **pattern** fills the elements of an array by their indices. It stands only after `new T[N]` (section 8.2) and as
+the starting-value literal of an owned array declared with `T[N]` (section 8.1).
+
+- **Form.** A pattern is `{`, one or more entries, `}`. Two entries are separated by `,`. An entry is `$a = e` or
+  `$a - $b = e`, where `a` and `b` are placeholders for integer literals or global constants and `e` for an
+  expression. `$a` stands for the index `a`; `$a - $b` stands for the indices from `a` to `b`, both included.
+- **Length.** A pattern needs a length: `N` must be an integer literal or a global constant; otherwise it is an
+  error. `i32[] a = {$0 - $39 = $};`, `new i32[] {$0 = 1}` and `new i32[n] {$0 = 1}` with a variable `n` are errors.
+- **Indices.** A range `$a - $b` with `a` greater than `b` is an error. An index that two entries cover, and an index
+  outside 0 to `N - 1` (both included), are errors. An element whose index no entry covers has the zero value of the
+  element type.
+- **The value `$`.** In `e`, `$` stands for the index of the element that is filled. When the element type `T` is an
+  integer type or a floating-point type, `$` has the type `T` and the value of `cast<T>(i)`, where `i` is the index
+  (section 4.1); when `T` cannot hold the index exactly, this value is not fixed yet (section 4.1). For every other
+  element type, `$` has the type `i64` and the value of the index.
+- **Type of `e`.** The value of `e` must have the element type; otherwise it is an error. An integer literal or a
+  character literal in `e` gets its type as in a place of the first table of section 4.1 (section 4.2).
+- **Evaluation.** The expressions of the entries are evaluated in ascending order of the index, once for each
+  element that they cover: `{$0 - $39 = f($)}` calls `f` first for the index 0, then for 1, and so on up to 39
+  (`f` is a placeholder for a function).
+
+Whether a pattern may be the starting value of a global constant is not fixed yet.
+
+```
+i32[] a = new i32[40] {$0 = 1, $1 - $39 = 0};    // the first element is 1, all others 0
+i32[] b = new i32[40] {$0 - $39 = $};            // 0, 1, 2, … 39
+i32[] c = new i32[40] {$0 - $39 = 39 - $};       // 39, 38, … 0
+i32[] d = new i32[40] {$0 - $39 = $ * $ + 4};    // 4, 5, 8, 13, …
+f64[] h = new f64[4] {$0 - $3 = $ * 0.5};        // 0.0, 0.5, 1.0, 1.5
+i32[10] g = {$2 - $4 = 7};                       // an owned array: 0, 0, 7, 7, 7, 0, 0, 0, 0, 0
+
+i32[] w = new i32[40] {$0 - $5 = 1, $5 = 2};     // error: the index 5 is covered twice
+i32[] x = new i32[40] {$40 = 1};                 // error: the index 40 lies outside 0 to 39
+i32[] y = new i32[40] {$5 - $3 = 1};             // error: 5 is greater than 3
+i32[] z = {$0 - $39 = $};                        // error: a pattern needs a length
+```
+
+### 8.4 Index and Length
+
+- **Index.** `a[i]`, where `a` is a placeholder for an expression of an array type and `i` for an expression, is the
+  element of `a` with the index `i`. The elements are numbered from 0 to the length minus 1, both included. `i` must
+  have an integer type, any of them; otherwise it is an error.
+- **Outside the array.** Reading or writing `a[i]` when the value of `i` lies outside 0 to the length of `a` minus 1
+  (both included) is undefined behaviour. The program does not check the index at runtime.
+- **Writing an element.** An element `a[i]` may be the left side of an assignment and of a compound assignment and
+  the operand of `++` and `--`, except an element of a constant owned array (section 8.1) and `s[i]` of a `str`
+  (section 8.5).
+- **Length.** `a.length` is the length of `a`. It has the type `i64`. `a.length` must not be the left side of an
+  assignment or of a compound assignment, and it must not be the operand of `++` or `--`, because the length never
+  changes; otherwise it is an error.
+- **Known length.** The length of an array is **known** at a place in two cases:
+  1. `a` is an owned array (section 8.1). An object reference that points to an owned array, such as `r` after
+     `i32[] r = s;`, does not count. Whether the length is also known for an owned array that is a field
+     (`this.buf[5]`, where `buf` is a placeholder for an instance field that is an owned array) is not fixed yet.
+  2. `a` is a local variable (not a field and not a parameter) that got `new T[N]` as its starting value or by an
+     assignment, where the value of `N` is fixed at compile time, and the variable gets no other value on any path
+     from there to the place.
+
+  A value is **fixed at compile time** when it is an integer literal, a global constant, or an expression that
+  consists only of integer literals and global constants, combined with operators and parentheses.
+- **Error.** When the length of `a` is known and the value of `i` is fixed at compile time and lies outside 0 to the
+  length minus 1 (both included), `a[i]` is an error.
+- **Warning.** When the length of `a` is known and `i` is the variable of a `for` loop of the form
+  `for (T i = A; i < B; i++)` that encloses `a[i]`, the compiler gives a warning when at least one value of `i` with
+  which the body runs lies outside 0 to the length minus 1 (both included). `T` is a placeholder for an integer type,
+  `A` and `B` for values that are fixed at compile time. Instead of `<` the loop may use `<=`, `>` or `>=`, and
+  instead of `i++` it may use `i--`. The body must not assign a value to `i`; otherwise this paragraph does not
+  apply.
+- In every other case, for example when `i` is a parameter or `a` is a parameter, an index outside the array is
+  neither an error nor a warning.
+
+```
+const i32 N = 3;
+
+fn indices(i64 k, u8 m) {
+  i32[] a = {10, 20, 30};
+  i32 x = a[0];                       // 10
+  a[k] = 1;                           // undefined behaviour when k is not 0, 1 or 2
+  a[m] += 2;                          // the index may have any integer type
+  i64 n = a.length;                   // 3, as an i64
+  i32[] r = new i32[N];
+  r[2] = 5;                           // inside: N is 3
+
+  i32 y = a[3];                       // error: the length 3 is known and 3 lies outside 0 to 2
+  r[N] = 1;                           // error: the length N is known and N lies outside 0 to 2
+  a[true] = 1;                        // error: the index must have an integer type
+  a.length = 5;                       // error: the length never changes
+  for (i32 i = 0; i <= 3; i++) {
+    a[i] = 0;                         // warning: i takes the value 3, which lies outside 0 to 2
+  }
+}
+```
+
+### 8.5 str
+
+A `str` is a text in UTF-16 that never changes (section 3). Its values are object references (section 0.2), so a
+`str` may be `null`.
+
+- **Length.** `s.length`, where `s` is a placeholder for an expression of type `str`, is the number of UTF-16 code
+  units of `s`, not the number of characters. It has the type `i64`: `"😀".length` is 2.
+- **Index.** `s[i]`, where `i` is a placeholder for an expression, is the UTF-16 code unit at the position `i`, as a
+  value of type `chr`. The positions are numbered from 0 to `s.length - 1`, both included. Reading `s[i]` with `i`
+  outside this range is undefined behaviour; the program does not check it at runtime. Which types `i` may have is
+  not fixed yet.
+- **No address.** `s[i]` must not be the left side of an assignment or of a compound assignment, the operand of
+  `++` or `--`, the operand of `&` or the argument for a reference parameter (section 13.1); otherwise it is an error.
+  `s[i] = 'a';` and `&(s[i])` are errors.
+- **No `+`.** There is no operator `+` for `str`: `a + b` with two operands of type `str` is an error (section 4.3).
+  The standard library has a module `std.text` with functions that join `str` values and compare their contents.
+- **Comparison.** `==` and `!=` with two operands of type `str` compare the object references, that is, the
+  addresses of the texts, not their contents.
+- **Literals.** A `str` literal (section 2.7) lies in the program itself. Two `str` literals with the same spelling
+  have the same address in the whole program, also in different modules: `"ab" == "ab"` is `true`. Whether two `str`
+  literals that are spelled differently but have the same value (`"ab"`, `"a\u0062"` and a text block with the
+  value `ab`) have the same address is not fixed yet.
+- **Freeing.** A `str` that is created while the program runs is freed with `delete` (section 8.6). `delete` does
+  not free a `str` literal.
+
+```
+fn texts(str a) {
+  str s = "abc";
+  i64 n = s.length;                   // 3
+  chr c = s[1];                       // 'b'
+  bool same = s == "abc";             // true: the two literals have the same spelling
+  bool other = s == a;                // compares the addresses, not the contents
+
+  s[0] = 'x';                         // error: s[0] has no address
+  str t = s + a;                      // error: there is no + for str
+}
+```
+
+### 8.6 delete
+
+`delete x;`, where `x` is a placeholder, frees the memory of an object (section 10), of a heap array or of a `str`
+that was created while the program runs.
+
+- **Operand.** `x` must be a variable, a parameter, a field or an array element whose type is a class, an interface,
+  an array type written without a length (`T[]`) or `str`; otherwise it is an error. The following are errors as
+  well: any other expression (`delete make();`, where `make` is a placeholder for a function), a constant, an
+  argument of a `with` block that cannot be assigned (a return value, section 11.2), an owned array, an expression of
+  a pointer type (`@T`) or of a function pointer type (`@fn …`), and an expression whose type is a type parameter
+  without a constraint (`T` in `class Box<T>`, where `Box` and `T` are placeholders).
+- **Effect.** When `x` is `null`, `delete x;` does nothing. Otherwise it frees what `x` points to and then sets `x`
+  to `null`. Before the memory of an object is freed, its destructors run: first the destructor of its actual class,
+  written `~K()` (`K` is a placeholder for the class name), then those of its superclasses, from the subclass to the
+  superclass. A class without a destructor has an empty one.
+- **Heap arrays.** `delete` on a heap array frees only the array, not the objects, arrays or `str` values to which
+  its elements point.
+- **`str` literals.** When `x` points to a `str` literal, `delete x;` does not free anything, but it still sets `x` to
+  `null`; other object references to the same literal stay valid. `delete "x";` directly on a literal is an error.
+- **Owned arrays.** When `x` points to an owned array (section 8.1), `delete x;` is undefined behaviour.
+- **Other references.** After `delete x;`, reaching a field or a method, reaching an element with an index, or
+  applying `delete`, through another object reference, through a pointer or through a reference parameter to the
+  freed object, heap array or `str`, is undefined behaviour. Comparing or copying such an object reference is
+  allowed.
+- **Warning.** The compiler gives a warning exactly when, in one function, a local variable or a parameter `y` gets a
+  copy of `x` (as its starting value or by `y = x;`), after that `delete x;` is executed, and after that `y` is used
+  without a value being assigned to `y` in between. Whether *used* means every use of `y` or only reaching a field,
+  a method or an element through `y` and applying `delete` to `y`, so that `y == null` after `delete x;` gives the
+  warning or not, is not fixed yet.
+- **`defer`.** `defer delete p;` (section 6.3), where `p` is a placeholder, frees what `p` points to when the block is
+  left, not what it points to when the `defer` statement is executed, and then sets `p` to `null`.
+
+```
+fn memory() {
+  i32[] p = new i32[4];
+  defer delete p;                     // runs when the body is left
+  p = new i32[8];                     // the array of 4 elements is not freed by this defer
+  str s = "lit";
+  delete s;                           // frees nothing (s points to a literal); s is null afterwards
+  i32[] q = new i32[2];
+  i32[] y = q;
+  delete q;                           // frees the array; q is null afterwards
+  i32 v = y[0];                       // warning: y was copied from q before delete q
+                                      // undefined behaviour: y points to the freed array
+}                                     // the deferred delete p frees the array of 8 elements
+
+fn wrongDeletes(i32 n) {
+  delete "x";                         // error: delete directly on a literal
+  delete n;                           // error: i32 is not a type that delete frees
+  i32[] a = {1, 2};
+  delete a;                           // error: a is an owned array
+}
+```
+
+### 8.7 Access Through null
+
+An **access** through an expression is one of the following: a field or a method reached with `.` or `->`, an index
+`[ ]`, a dereference with `@`, and a call through a function pointer. Through a `null` value:
+
+- An access through an object reference that is `null` is undefined behaviour. The compiler gives no warning for it.
+- An access through a local variable is an error when the variable is **null on every path** from its declaration
+  to the access. A local variable is *null on a path* when, on that path, it is declared without a starting value,
+  declared with the starting value `null`, assigned `null` or the operand of `delete` (section 8.6), and no other
+  value is assigned to it on that path afterwards. This holds for local variables whose values are object references
+  and for local variables of a pointer type or a function pointer type. An owned array is not such a variable: it is
+  never `null`.
+- When a local variable is null on some paths but not on every path, an access through it is neither an error nor a
+  warning when its values are object references; for a pointer and a function pointer, section 9.4 gives a warning.
+
+**Clarification:** For a local variable of a function pointer type, *declared without a starting value* counts for
+this rule, although section 5.1 does not yet fix the value of such a variable before the first assignment.
+
+Not fixed yet is whether `a.length` (sections 8.4 and 8.5, `a` is a placeholder for an expression) is an access in
+the sense of this section, and with it whether `a.length` is undefined behaviour when `a` is `null` and an error when
+`a` is a local variable that is null on every path; and whether reading `a.length` through another object reference
+after `delete` (section 8.6) is undefined behaviour.
+
+```
+fn nulls(bool c) {
+  i32[] q;
+  q[0] = 1;                           // error: q is null on every path
+  i32[] r = new i32[2];
+  delete r;
+  r[0] = 1;                           // error: r is null after delete on every path
+  i32[] s;
+  if (c) {
+    s = new i32[2];
+  }
+  s[0] = 1;                           // neither an error nor a warning: s is null only on some paths
+}
+```
 
 ## 9. Pointers
 
@@ -1901,27 +2416,110 @@ i32 w = x @ 2;                     // error: @ is only a prefix operator
 ```
 
 ### 9.2 Arithmetic
-As in C:
-- `p + n`, `p - n` move the pointer by `n` elements; `n` may be any integer type.
-- `p++`, `p--`, `p += n`, `p -= n` move the pointer variable.
-- `p[i]` is the same as `@(p + i)`.
-- `p - q` is the number of elements between two pointers of the same type, as `i64`.
-- `==`, `!=`, `<`, `<=`, `>`, `>=` compare two pointers of the same type.
-- `p + q`, `p * 2`, `p + 1.5` are errors.
+
+In this section, `p` and `q` are placeholders for expressions of a pointer type `@T` (`T` is a placeholder for a
+type), `n` and `i` for expressions of an integer type. An element here is a value of the type `T`.
+
+- `p + n` is a pointer of type `@T` to the place `n` elements after the place to which `p` points; `p - n` to the
+  place `n` elements before it. `n` may have any integer type (section 4.1, exception 4).
+- `p++;` and `p--;` give `p` the value of `p + 1` and `p - 1`; `p += n;` and `p -= n;` give `p` the value of `p + n`
+  and `p - n` (section 6).
+- `p[i]` is the same as `@(p + i)`: the element to which `p + i` points, readable and assignable. `i` may have any
+  integer type.
+- `p - q`, with `p` and `q` of the same pointer type, is the number of elements from the place of `q` to the place of
+  `p`, as a value of type `i64`: when `p` points to the element with the index 5 of an array and `q` to the element
+  with the index 2 of the same array, `p - q` is 3.
+- `p == q`, with `p` and `q` of the same pointer type, is `true` when both point to the same place or both are
+  `null`, and `false` otherwise; `p != q` is `true` exactly when `p == q` is `false`. `<`, `<=`, `>` and `>=` with two
+  pointers of the same type into the same array compare the indices of the elements to which they point.
+- Pointers of different types must not be operands of the same `-`, `==`, `!=`, `<`, `<=`, `>` or `>=`; otherwise it
+  is an error (section 4.1). `p + q`, `p * 2` and `p + 1.5` are errors.
+
+(For comparison: this is pointer arithmetic as in C.)
+
+What a pointer that `p + n` or `p - n` moves outside its array or outside the variable to which it points means, and
+what `p - q`, `<`, `<=`, `>` and `>=` give for two pointers that do not point into the same array, is not fixed yet.
+
+```
+i32[] numbers = {10, 20, 30, 40};
+@i32 p = &(numbers[0]);
+@i32 third = p + 2;                // points to numbers[2]
+i32 v = p[3];                      // 40, the same as @(p + 3)
+p++;                               // p points to numbers[1]
+i64 distance = third - p;          // 1
+bool before = p < third;           // true
+
+@i32 r = p + third;                // error: two pointers cannot be added
+@i32 s = p + 1.5;                  // error: the offset must have an integer type
+```
 
 ### 9.3 null
-- `null` fits every pointer type. A pointer declared without a value is `null`.
-- Reading or writing through `null` is undefined behaviour.
+
+- `null` may stand where a pointer type or a function pointer type is expected (section 4.1, exception 2). A local
+  variable of a pointer type that is declared without a starting value is `null` until a value is assigned to it
+  (section 5.1).
+- Reading or writing through a pointer that is `null` (`@p`, `p[i]`, `p->x`) is undefined behaviour. Section 8.7
+  says when an access through a local variable that is null on every path is an error instead.
+
+```
+@i32 p = null;
+if (p != null) {
+  @p = 1;                          // only reached when p is not null
+}
+@i32 q = f();                      // f is a placeholder for a function with the return type @i32
+i32 x = @q;                        // undefined behaviour when f returns null
+```
 
 ### 9.4 Warnings
-The compiler warns when
-- a pointer is declared without a starting value,
-- a pointer is used that is `null`, or may be `null` on some path, without a check
-  before (inside `if (p != null)` the warning disappears),
-- a pointer to a single variable is moved or indexed with an offset other than 0,
-- an index or offset lies outside an array whose length is known (one position behind
-  the last element is allowed),
-- a function returns the address of a local variable or parameter.
+
+The compiler gives a warning in each of these cases:
+
+1. **Without a starting value.** A local variable or a field of a pointer type or of a function pointer type (section
+   13.3) is declared without a starting value.
+2. **Possibly `null`.** There is an access (section 8.7) through a local variable of a pointer type or of a function
+   pointer type that is null on some paths from its declaration to the access but not on every path (section 8.7),
+   and the access does not stand inside the block of an `if` whose condition is `p != null`, where `p` is a
+   placeholder for the name of that variable. When the variable is null on every path, the access is an error
+   instead (section 8.7). Not fixed yet is which other uses of such a variable give this warning (for example
+   copying it or passing it as an argument), whether the warning also holds for parameters and fields, whether a
+   value other than those named in section 8.7 makes a variable null on a path (for example the result of a call),
+   and which checks other than `if (p != null)` remove the warning.
+3. **A single variable.** A pointer to a variable that is not an array element is moved or indexed with an offset
+   other than 0: `p + 1` or `p[1]` after `@i32 p = &x;`, where `x` is a placeholder for a variable of type `i32`.
+4. **Outside an array.** A pointer to an element of an array whose length is known (section 8.4) is moved or
+   indexed with an offset that leads outside the array. The place directly behind the last element counts as
+   inside the array for this warning: with `p = &(a[0])` and three elements in `a`, `p + 3` gives no warning, `p + 4`
+   and `p[5]` do. This exception holds only for pointers, not for an index of an array (section 8.4).
+5. **Address of a local variable.** A function returns the address of one of its local variables or parameters:
+   `return &local;`, where `local` is a placeholder.
+
+For cases 3 to 5 it is not fixed yet when the compiler counts a pointer as pointing to a single variable or to a
+certain element of an array (for example after an assignment of `&x` in another function, or after the pointer was
+copied into another variable), and whether case 5 also covers a pointer that holds the address and is returned later
+(`@i32 p = &local; return p;`).
+
+```
+fn @i32 warnings(bool c) {
+  @i32 p;                          // warning: a pointer without a starting value
+  i32 x = 1;
+  @i32 q = null;
+  if (c) {
+    q = &x;
+  }
+  @q = 2;                          // warning: q is null on some paths
+  if (q != null) {
+    @q = 3;                        // no warning: inside if (q != null)
+  }
+  @i32 s = &x;
+  i32 y = s[1];                    // warning: s points to a single variable
+  i32[] a = {1, 2, 3};
+  @i32 e = &(a[0]);
+  @i32 end = e + 3;                // no warning: directly behind the last element
+  @i32 out = e + 4;                // warning: outside the array
+  i32 local = 5;
+  return &local;                   // warning: the address of a local variable
+}
+```
 
 ## 10. Classes
 

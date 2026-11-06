@@ -100,7 +100,7 @@ i32 first = @(pointers[0]);     // element 0, then follow it
   <p>In expressions, <code>@</code> and <code>&amp;</code> only take a single name or something in parentheses: <code>@pointers[0]</code> is an error, so the parentheses say which comes first.</p>
 
   <h3>Pointer to an array</h3>
-  <pre><code class="ipp">i32[] numbers = { 1, 2, 3 };
+  <pre><code class="ipp">i32[] numbers = new i32[] { 1, 2, 3 };
 @(i32[]) toArray = &amp;numbers;
 i32 second = (@toArray)[1];     // dereference first, then index – parentheses needed
 @i32 element = &amp;(numbers[2]);   // a pointer to a single element
@@ -138,6 +138,7 @@ i64 distance = p - &amp;(numbers[0]);   // 3 elements</code></pre>
       </tbody>
     </table>
   </div>
+  <p>Not decided yet: what happens when a pointer is moved outside its array or its variable, and what <code>p - q</code> and <code>&lt;</code> give for two pointers into different arrays.</p>
   <p>This is how a text behind a <code>@chr</code> is read, character by character, until the null character:</p>
   <pre><code class="ipp">fn i64 length(@chr text) {
   i64 n = 0;
@@ -156,7 +157,9 @@ if (p == null) {
 if (p != null) {
   @p = 2;                  // only reached when p points somewhere
 }</code></pre>
-  <p>Reading or writing through <code>null</code> is undefined behaviour, as in C. Usually the program crashes.</p>
+  <p>Reading or writing through <code>null</code> is undefined behaviour, as in C. When a local pointer variable is <code>null</code> on every path to such an access, the compiler reports an error instead:</p>
+  <pre><code class="ipp">@i32 q = null;
+i32 v = @q;                // error: q is null here on every path</code></pre>
 
   <h2>Warnings</h2>
   <p>Pointers give you the freedom of C, including its dangers. i++ allows everything C allows, but the compiler warns when it can see a danger. A warning does not stop the compilation.</p>
@@ -164,15 +167,15 @@ if (p != null) {
     <table>
       <thead><tr><th>The compiler warns when …</th><th>Example</th></tr></thead>
       <tbody>
-        <tr><td>a pointer is declared without a starting value</td><td><code>@i32 p;</code></td></tr>
-        <tr><td>a pointer is used that is <code>null</code>, or may be <code>null</code> on some path, without a check before</td><td><code>@i32 q = null; i32 v = @q;</code></td></tr>
+        <tr><td>a local variable or a field of a pointer type is declared without a starting value</td><td><code>@i32 p;</code></td></tr>
+        <tr><td>a local pointer variable that is <code>null</code> on some paths, but not on all, is followed outside a check <code>if (p != null)</code></td><td><code>@i32 q = null; if (c) { q = &amp;x; } @q = 2;</code></td></tr>
         <tr><td>a pointer to a single variable is moved or indexed (only offset 0 is fine)</td><td><code>@i32 p = &amp;x; p[1]</code></td></tr>
-        <tr><td>an index or offset lies outside an array whose length is known; one position behind the last element is allowed, as in C</td><td><code>p[5]</code> on 3 elements</td></tr>
+        <tr><td>a pointer into an array whose length is known is moved or indexed outside the array; the place directly behind the last element is allowed, as in C</td><td><code>p[5]</code> on 3 elements</td></tr>
         <tr><td>a function returns the address of a local variable or parameter</td><td><code>return &amp;local;</code></td></tr>
       </tbody>
     </table>
   </div>
-  <p>A check like <code>if (p != null)</code> tells the compiler that <code>p</code> is safe inside the block, so the warning disappears there.</p>
+  <p>A check like <code>if (p != null)</code> tells the compiler that <code>p</code> is safe inside the block, so the warning disappears there. Which other checks count, and when the compiler sees that a pointer points to a single variable or into an array, is not decided yet.</p>
 
   <h2>The arguments of main</h2>
   <p>The most common place to meet pointers is the start of a program. <code>main</code> can receive the command-line arguments, exactly like <code>char *argv[]</code> in C. <code>u8</code> takes the place of C's <code>char</code>:</p>

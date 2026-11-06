@@ -101,6 +101,49 @@ for (;;) {            // all three parts empty: an empty condition counts as tru
     <p>Whether an expression other than a call may stand as a statement (for example <code>a + b;</code> or <code>new Counter();</code>), and whether a block <code>{ … }</code> or a single <code>;</code> may stand as a statement of its own.</p>
   </div>
 
+  <h2 id="defer">defer</h2>
+  <p><code>defer</code> postpones a statement or a block until the block around it is left. It keeps the clean-up next to the set-up:</p>
+  <pre><code class="ipp">fn work() {
+  i32[] p = new i32[4];
+  defer delete p;            // runs when the body of work is left, however it is left
+  …
+}</code></pre>
+  <ul>
+    <li>The deferred statement runs when the block in which the <code>defer</code> stands is left: at its end, or by <code>return</code>, <code>break</code> or <code>continue</code>.</li>
+    <li>Several deferred statements run in reverse order: the last one first.</li>
+    <li>In the body of a loop, it runs at the end of every iteration, before the third part of a <code>for</code> head.</li>
+    <li>A <code>defer</code> that is never reached does nothing.</li>
+    <li>The deferred statement reads its values when it runs: <code>defer delete p;</code> frees what <code>p</code> points to at the end, even if <code>p</code> got a new value in between.</li>
+    <li>It can use only names that are declared before the <code>defer</code>.</li>
+    <li><code>return</code>, <code>break</code> and <code>continue</code> must not lead out of a deferred statement. A <code>defer</code> inside a deferred block is allowed.</li>
+    <li>When a runtime error stops the program, the deferred statements that are still waiting do not run.</li>
+  </ul>
+  <pre><code class="ipp">fn order() {
+  defer print("1");
+  defer print("2");
+  print("3");
+}                            // writes 321
+
+fn eachIteration() {
+  for (i32 i = 0; i &lt; 3; i++) {
+    defer print("b");
+    print("a");
+  }
+}                            // writes ababab
+
+fn mistakes(bool c) {
+  for (i32 i = 0; i &lt; 3; i++) {
+    defer break;             // error: break leads out of the deferred statement
+  }
+  defer print(late);         // error: late is declared after the defer
+  str late = "x";
+  if (c) defer print("x");   // error: the body of if must be a block
+}</code></pre>
+  <div class="box">
+    <p class="label">Not decided yet</p>
+    <p>Whether <code>return x;</code> computes <code>x</code> before or after the deferred statements run; what holds for <code>goto</code> together with <code>defer</code>; which statements may follow <code>defer</code> without braces, for example a declaration; whether the deferred statements of a <code>synchronized</code> block run before or after its locks are released; and what happens to them when the program ends in another way, for example through <code>ExitProcess</code>.</p>
+  </div>
+
   <h2>Labels and goto</h2>
   <p>A label marks a position in a function: a name followed by a colon. <code>goto</code> continues the program at that position.</p>
   <pre><code class="ipp">retry:

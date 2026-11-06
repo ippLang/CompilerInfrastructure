@@ -135,7 +135,7 @@ World";                       // error: line break without \</code></pre>
   </div>
   <p>The <code>u8</code> must touch the quote: <code>u8 "Text"</code> with a space is the type name <code>u8</code> followed by an ordinary <code>str</code> literal.</p>
   <pre><code class="ipp">u8[] bytes = u8"äb";      // 3 elements: C3 A4 62
-i32 size = bytes.length;  // 3 – bytes, not characters</code></pre>
+i64 size = bytes.length;  // 3 – bytes, not characters</code></pre>
 
   <h3>Text blocks</h3>
   <p>For text over several lines, use a text block between three quotes. Only spaces and tabs may follow the opening <code>"""</code> on its line. Single <code>"</code> and two <code>""</code> inside are allowed; only <code>"""</code> ends the block, and <code>\"""</code> does not end it, because <code>\"</code> is an escape sequence.</p>

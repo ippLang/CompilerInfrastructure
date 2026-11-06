@@ -1,15 +1,10 @@
-// Dangers the compiler warns about (spec 9.4). None of these is an error.
+// Dangers the compiler warns about (spec 9.4). None of these is an error. An access through a pointer that is null
+// on every path is an error instead (spec 8.7); invalid/analyzer/null_access.ipp tests it.
 // stage: M5
 
 fn uninitializedPointer() {
 // expect-warning
   @i32 p;
-}
-
-fn dereferenceNull() {
-  @i32 q = null;
-// expect-warning
-  i32 v = @q;
 }
 
 fn mayBeNullOnSomePath(bool flag) {

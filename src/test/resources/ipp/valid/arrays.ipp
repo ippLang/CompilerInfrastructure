@@ -1,4 +1,6 @@
-// Feature: arrays (spec 8)
+// Feature: arrays (spec 8): owned arrays with a starting-value literal (spec 8.1), reading and writing elements and
+// the length as i64 (spec 8.4), an array passed to a parameter of type T[] (spec 8.1); u8 string literals as byte
+// arrays (spec 2.7, 8.1); s[i] of a str is a chr, s.length is an i64 (spec 8.5)
 // stage: M12
 
 fn arrays() {
@@ -11,16 +13,16 @@ fn arrays() {
 
   i32 first = primes[0];
   primes[1] = 13;
-  i32 count = primes.length;
+  i64 count = primes.length;
 
-  for (i32 i = 0; i < primes.length; i++) {
+  for (i64 i = 0; i < primes.length; i++) {
     primes[i] = primes[i] * 2;
   }
 }
 
 fn i32 sum(i32[] numbers) {
   i32 total = 0;
-  for (i32 i = 0; i < numbers.length; i++) {
+  for (i64 i = 0; i < numbers.length; i++) {
     total += numbers[i];
   }
   return total;
@@ -28,6 +30,11 @@ fn i32 sum(i32[] numbers) {
 
 fn utf8Bytes() {
   u8[] bytes = u8"äb";
-  i32 size = bytes.length;          // 3 – bytes, not characters
+  i64 size = bytes.length;          // 3 – bytes, not characters
   u8 firstByte = bytes[0];          // 0xC3
+}
+
+fn strIndex(str s) {
+  chr first = s[0];
+  i64 units = s.length;
 }

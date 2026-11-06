@@ -1,4 +1,6 @@
-// Array rules (spec 8).
+// Array rules: the elements of an array literal have the element type (spec 8), the index has an integer type, the
+// length is never the left side of an assignment, an index needs an array (spec 8.4), and the value of an owned
+// array is an object reference of its own element type (spec 8.1).
 // stage: M5
 fn mixedElementTypes() {
 // expect-error

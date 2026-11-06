@@ -47,6 +47,7 @@
         <tr><td><code>while</code> <code>for</code></td><td>loops</td><td><a href="statements.html">5</a></td></tr>
         <tr><td><code>break</code> <code>continue</code></td><td>leave a loop, skip to the next round; with a label also an outer loop</td><td><a href="statements.html">5</a></td></tr>
         <tr><td><code>goto</code></td><td>continue at a label in the same function</td><td><a href="statements.html">5</a></td></tr>
+        <tr><td><code>defer</code></td><td>runs a statement or a block when the block around it is left</td><td><a href="statements.html#defer">5</a></td></tr>
         <tr><td><code>null</code></td><td>the pointer that points nowhere</td><td><a href="pointers.html">7</a></td></tr>
         <tr><td><code>true</code> <code>false</code></td><td>the two <code>bool</code> values</td><td><a href="types.html">3</a></td></tr>
         <tr><td><code>class</code></td><td>declares a class</td><td><a href="classes.html">8</a></td></tr>
@@ -61,7 +62,8 @@
         <tr><td><code>unsafe_static</code></td><td>static field computed before <code>main</code>, without checks</td><td><a href="classes.html">8</a></td></tr>
         <tr><td><code>instanceof</code></td><td>tests the class of an object</td><td><a href="classes.html">8</a></td></tr>
         <tr><td><code>unsafe_cast</code></td><td>downcast without any check</td><td><a href="classes.html">8</a></td></tr>
-        <tr><td><code>new</code></td><td>creates an object</td><td><a href="classes.html">8</a></td></tr>
+        <tr><td><code>new</code></td><td>creates an object or an array</td><td><a href="classes.html">8</a>, <a href="arrays.html">6</a></td></tr>
+        <tr><td><code>delete</code></td><td>frees an object, an array created with <code>new</code> or a <code>str</code>, and sets the variable to <code>null</code></td><td><a href="arrays.html">6</a></td></tr>
         <tr><td><code>this</code></td><td>the current object</td><td><a href="classes.html">8</a></td></tr>
         <tr><td><code>with</code></td><td>runs a block in the context of an object</td><td><a href="classes.html">8</a></td></tr>
         <tr><td><code>as</code></td><td>renames an argument of a <code>with</code> block or an imported module</td><td><a href="classes.html">8</a>, <a href="modules.html">9</a></td></tr>
@@ -101,8 +103,9 @@
         <tr><td><code>cast&lt;T&gt;(x)</code></td><td>cast to type <code>T</code> (<a href="types.html">chapter 3</a>)</td><td>numbers; also downcasts (<a href="classes.html">chapter 8</a>)</td></tr>
         <tr><td><code>x instanceof T</code></td><td>is the object <code>x</code> a <code>T</code>?</td><td>objects</td></tr>
         <tr><td><code>unsafe_cast&lt;T&gt;(x)</code></td><td>unchecked downcast; undefined behaviour if wrong</td><td>objects</td></tr>
-        <tr><td><code>a[i]</code></td><td>array element</td><td>arrays</td></tr>
-        <tr><td><code>x.y</code></td><td>field, method or <code>length</code></td><td>objects, arrays</td></tr>
+        <tr><td><code>a[i]</code></td><td>array element; any integer type as index</td><td>arrays, <code>str</code></td></tr>
+        <tr><td><code>$</code></td><td>index in a pattern: <code>new i32[40] {$0 - $39 = $}</code> (<a href="arrays.html">chapter 6</a>)</td><td>arrays</td></tr>
+        <tr><td><code>x.y</code></td><td>field, method or <code>length</code></td><td>objects, arrays, <code>str</code></td></tr>
         <tr><td><code>p-&gt;y</code></td><td>field or method through a pointer, the same as <code>(@p).y</code></td><td>pointers to objects</td></tr>
         <tr><td><code>name:</code></td><td>declares a label</td><td>statements</td></tr>
         <tr><td><code>&amp;x</code></td><td>address of <code>x</code> (<a href="pointers.html">chapter 7</a>)</td><td>variables, parameters, fields, array elements</td></tr>

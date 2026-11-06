@@ -114,7 +114,7 @@ for (;;) {            // all three parts empty: an empty condition counts as tru
     <li>In the body of a loop, it runs at the end of every iteration, before the third part of a <code>for</code> head.</li>
     <li>A <code>defer</code> that is never reached does nothing.</li>
     <li>The deferred statement reads its values when it runs: <code>defer delete p;</code> frees what <code>p</code> points to at the end, even if <code>p</code> got a new value in between.</li>
-    <li>It can use only names that are declared before the <code>defer</code>.</li>
+    <li>A local variable that is declared after the <code>defer</code> in the same block cannot be used in it.</li>
     <li><code>return</code>, <code>break</code> and <code>continue</code> must not lead out of a deferred statement. A <code>defer</code> inside a deferred block is allowed.</li>
     <li>When a runtime error stops the program, the deferred statements that are still waiting do not run.</li>
   </ul>

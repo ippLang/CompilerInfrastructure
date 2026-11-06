@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 06.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F113 sind beantwortet** (28.10. bis 05.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F113 sind offen; F90 ist mit F89 zusammengelegt.
+Stand: 06.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F115 sind beantwortet** (28.10. bis 05.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F115 sind offen; F90 ist mit F89 zusammengelegt.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -22,7 +22,7 @@ Stand: 06.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F
 > Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
 > Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei
 > der Prüfung der Antworten (Gruppe F), F62–F66 bei der Freigabe der Vorschläge aus Entwurf 4.1 und F67 und F68 aus einer
-> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat, F84 bei der Prüfung dieser Änderungen (Gruppe L), F85 bis F92 beim Schreiben von Spec 3 und 4 in Aufgabe M0.5 (Gruppe M), F93 bis F101 beim Schreiben von Spec 5, 6, 7, 9.1 und 13.3 in Aufgabe M0.6 und bei ihrer Prüfung (Gruppe N), F102 aus einem neuen Sprachmittel, das der Besitzer verlangt hat (Gruppe O), und F103 bis F113 beim Schreiben von Spec 6.3, 8 und 9 in Aufgabe M0.7 (Gruppe P). F49–F55 stehen am Ende ihrer Gruppe.
+> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat, F84 bei der Prüfung dieser Änderungen (Gruppe L), F85 bis F92 beim Schreiben von Spec 3 und 4 in Aufgabe M0.5 (Gruppe M), F93 bis F101 beim Schreiben von Spec 5, 6, 7, 9.1 und 13.3 in Aufgabe M0.6 und bei ihrer Prüfung (Gruppe N), F102 aus einem neuen Sprachmittel, das der Besitzer verlangt hat (Gruppe O), und F103 bis F115 beim Schreiben von Spec 6.3, 8 und 9 in Aufgabe M0.7 und bei ihrer Prüfung (Gruppe P). F49–F55 stehen am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
 > ein Platzhalter für den Tag der Antwort). Ein Buchstabe nennt die gewählte Option. Weicht der Besitzer von den
@@ -1867,7 +1867,9 @@ ein Fehler der Syntax ist.
 M0.6) Spec 6 sagt, dass `x = y;` der linken Seite `x` den Wert von `y` gibt, und `x++;` 1 addiert, aber nicht, welche
 Ausdrücke `x` sein dürfen. Festgelegt ist nur: eine Konstante nicht (Spec 5.1), `@p` ja (Spec 9.1, "readable and
 assignable"); dazu kommen mit Aufgabe M0.7 `s[i]` auf `str` (nein, Entwurf 4.1 Zeile `str`) und ein Array mit eigenem
-Speicher als Ganzes (nein, Entwurf 4, Zeile *Arrays mit eigenem Speicher*). Spec 9.1 sagt für den Operanden von `&`
+Speicher als Ganzes (nein, Entwurf 4, Zeile *Arrays mit eigenem Speicher*); Aufgabe M0.7 hat außerdem `a.length`
+(nein, weil sich die Länge nie ändert: Spec 3 und 8.4, alte Spec 8 "Fixed length"), `p[i]` (ja, Spec 9.2) und ein
+Array-Element `a[i]` (ja, F21 A, außer bei einem konstanten Array mit eigenem Speicher, F24 A) eingetragen. Spec 9.1 sagt für den Operanden von `&`
 "a variable, a parameter, a field or an array element" und nennt Konstanten und `@p` nicht. Beispiele: `f() = 1;`,
 `a + b = 1;`, `(x) = 1;`, `cast<i32>(y) = 1;`, `ok ? a : b = 1;`, `5++;`, `p->x = 1;`, `&(@p)`, `&LIMIT` (`LIMIT` eine
 lokale Konstante).
@@ -1968,10 +1970,11 @@ es nicht (Arbeitsplan, Zeile M0.7).
 
 ## P – Nachfragen beim Schreiben von Spec 6.3, 8 und 9
 
-**Klarstellung:** F103 bis F113 sind in Aufgabe M0.7 entstanden, als Spec 6.3 (`defer`), Spec 8 (Arrays, `str`,
+**Klarstellung:** F103 bis F115 sind in Aufgabe M0.7 entstanden, als Spec 6.3 (`defer`), Spec 8 (Arrays, `str`,
 `delete`) und Spec 9.2 bis 9.4 nach Entwurf 3.2 geschrieben und die Antworten K3, F21, F22, F24 bis F28, F44, F46,
-F47, F55, F56, F58 und F102 eingetragen wurden. Die Spec enthält zu jeder dieser Fragen einen Satz "… is not fixed
-yet" (Spec 0.1), aber keine Entscheidung. In den Beispielen sind `p`, `q`, `r`, `s`, `x`, `y` Platzhalter für
+F47, F55, F56, F58 und F102 eingetragen wurden; F114, F115, F111 Teil 3 und die Erweiterungen von F108 Teil 1, F109
+Teil 3 und F113 Teil 3 kamen bei der Prüfung der Aufgabe hinzu. Die Spec enthält zu jeder dieser Fragen einen Satz
+"… is not fixed yet" (Spec 0.1), aber keine Entscheidung. In den Beispielen sind `p`, `q`, `r`, `s`, `x`, `y` Platzhalter für
 Variablen, `f`, `g`, `close` Platzhalter für Funktionen, `c` für einen Ausdruck vom Typ `bool`.
 
 **F103 – Wert von `return y;` und ausstehende aufgeschobene Anweisungen.** (Spec 6.3; F102 Teil 1 A) F102 sagt, dass
@@ -2045,10 +2048,15 @@ A regelt nur den Laufzeitfehler)
 **F108 – Deklaration von Arrays mit eigenem Speicher.** (Spec 8.1, 8.3, 5.1; F24 A, F25 A, F55, F56 A, F58 A)
 - Teil 1 – Darf die Länge `N` in `T[N]` ein Ausdruck sein (`i32[MAX + 1] a;` mit einer globalen Konstante `MAX`), und
   welche Typen darf `N` haben? F24 A sagt "steht beim Kompilieren fest (Literal oder globale Konstante)", F58 A
-  definiert später "steht beim Kompilieren fest" auch für Ausdrücke aus solchen Werten, aber nur für F44.
-  - A: Ja, jeder Wert, der nach F58 A beim Kompilieren feststeht, mit einem beliebigen Ganzzahltyp. **(Empfehlung;
-    eine Definition für denselben Ausdruck)**
-  - B: Nein, nur ein Ganzzahl-Literal oder eine globale Konstante (beliebiger Ganzzahltyp).
+  definiert später "steht beim Kompilieren fest" auch für Ausdrücke aus solchen Werten, aber nur für F44. Offen ist
+  zugleich, ob ein Cast in einem solchen Ausdruck zählt (`i32[cast<i64>(MAX)] a;`, ebenso der Index
+  `a[cast<i64>(3)]` für den Fehler aus Spec 8.4): F58 A sagt "ein Ausdruck nur aus solchen", Spec 5.1 erlaubt im
+  Startwert einer globalen Konstante Casts.
+  - A: Ja, jeder Wert, der nach F58 A beim Kompilieren feststeht, auch mit Casts zwischen Ganzzahltypen, mit einem
+    beliebigen Ganzzahltyp; dieselbe Definition gilt in Spec 8.4. **(Empfehlung; eine Definition für denselben
+    Ausdruck, passend zu den globalen Konstanten)**
+  - B: wie A, aber ohne Casts.
+  - C: Nein, nur ein Ganzzahl-Literal oder eine globale Konstante (beliebiger Ganzzahltyp); in Spec 8.4 ohne Casts.
 - Teil 2 – Leere Array-Literale: `i32[] a = {};`, `u8[] b = u8"";` und `new i32[] {}`. F24 A verlangt für `T[N]` eine
   Länge von mindestens 1, F26 A erlaubt `new T[0]`.
   - A: Als Startwert-Literal eines Arrays mit eigenem Speicher ein Fehler (Länge mindestens 1, wie bei `T[N]`); nach
@@ -2089,12 +2097,15 @@ A regelt nur den Laufzeitfehler)
   Verhalten." Gilt das auch für das Kopieren und Vergleichen des Verweises (`i32[] y = r;`, `r == null`)?
   - A: Nein; undefiniert ist nur ein Zugriff (Spec 8.7), wie nach `delete` (F22 A). **(Empfehlung)**
   - B: Ja, jede Benutzung.
-- Teil 3 – Schreiben über einen Verweis auf ein konstantes Array mit eigenem Speicher
-  (`const i32[] PRIMES = {2, 3};` und `i32[] r = PRIMES; r[0] = 1;`). F24 A: "Bei const sind auch die Elemente
-  unveränderlich."
-  - A: `i32[] r = PRIMES;` ist bereits ein Fehler: Ein konstantes Array mit eigenem Speicher gibt keinen Verweis her,
-    auch nicht als Argument. **(Empfehlung; der Compiler kann es dann vollständig prüfen)**
-  - B: Erlaubt; das Schreiben über `r` ist undefiniertes Verhalten.
+- Teil 3 – Schreiben in ein konstantes Array mit eigenem Speicher auf einem Umweg
+  (`const i32[] PRIMES = {2, 3};`): über einen Verweis (`i32[] r = PRIMES; r[0] = 1;`), über einen Zeiger auf ein
+  Element (`@i32 p = &(PRIMES[0]); @p = 1;`) und über einen Referenzparameter (`fn set(&i32 v) { v = 1; }` mit dem
+  Argument `PRIMES[0]`). F24 A: "Bei const sind auch die Elemente unveränderlich." Spec 9.1 erlaubt `&` auf jedes
+  Array-Element, Spec 13.1 ein Array-Element als Argument für einen Referenzparameter.
+  - A: Alle drei Umwege sind bereits beim Herausgeben ein Fehler: `i32[] r = PRIMES;` (auch als Argument),
+    `&(PRIMES[0])` und `PRIMES[0]` als Argument für einen Referenzparameter. **(Empfehlung; der Compiler kann es dann
+    vollständig prüfen, wie F100 Teil 2 A für Konstanten)**
+  - B: Erlaubt; das Schreiben über den Umweg ist undefiniertes Verhalten.
 - Teil 4 – Die Warnung aus F25 A ("`i32[] r = s; return r;`") – gilt sie auch, wenn `r` zwischen der Kopie und dem
   `return` einen anderen Wert bekommt (`i32[] r = s; if (c) { r = new i32[3]; } return r;`)?
   - A: Gewarnt wird, wenn `r` auf **mindestens einem** Weg von der Kopie bis zum `return` keinen anderen Wert bekommt.
@@ -2124,6 +2135,15 @@ mit `i32[3] buf;` ein Fehler ist.
   - A: Nur Feld, Methode, Index und `delete` über `y` (dieselbe Liste wie für das undefinierte Verhalten in F22 A),
     nach Teil 1 auch `.length`. **(Empfehlung; Vergleichen und Kopieren sind nach F22 A erlaubt)**
   - B: Jede Benutzung.
+- Teil 3 – Wege bei der Warnung aus F22 A ("kopiert, danach `delete x;`, danach benutzt"). Festgelegt ist nur der Fall
+  ohne Verzweigung. Beispiele: `if (c) { y = q; } else { delete q; }` und danach `i32 v = y[0];` (im Text in dieser
+  Reihenfolge, auf keinem Weg nacheinander); `i32[] y = q; if (c) { delete q; } i32 v = y[0];` (`delete` nur auf
+  manchen Wegen).
+  - A: Gewarnt wird, wenn es **mindestens einen** Weg gibt, auf dem Kopie, `delete` und Benutzung in dieser
+    Reihenfolge liegen, ohne Zuweisung an `y` dazwischen. Erstes Beispiel: keine Warnung, zweites: Warnung.
+    **(Empfehlung; wie die Wege in F47)**
+  - B: Gewarnt wird nur, wenn das auf **jedem** Weg zur Benutzung gilt. Beide Beispiele: keine Warnung.
+  - C: Es zählt die Reihenfolge im Quelltext. Beide Beispiele: Warnung.
 
 **F112 – Einzelheiten zu `str`.** (Spec 8.5; Entwurf 4.1, Zeile `str`; F27 A)
 - Teil 1 – Welchen Typ darf `i` in `s[i]` haben? K3 A (jeder Ganzzahltyp) spricht nur von Arrays.
@@ -2154,12 +2174,47 @@ ohne die Regeln auszuschreiben; Spec 9.4 nannte Warnungen, ohne zu sagen, wann d
     **(Empfehlung)**
   - B: Nur, wenn `&x` bzw. `&(a[k])` direkt im Ausdruck steht (`(&x)[1]`, `return &x;`).
 - Teil 3 – Die Warnung "möglicherweise `null`" (Spec 9.4, Warnung 2). Festgelegt ist sie für einen Zugriff über eine
-  lokale Zeigervariable, die auf manchen, aber nicht allen Wegen nach F47 `null` ist, außerhalb von
-  `if (p != null) { … }`. Offen ist: (a) ob auch Kopieren und Übergeben als Argument warnen, (b) ob sie für Parameter
-  und Felder gilt, (c) ob das Ergebnis eines Aufrufs (`@i32 q = f();`) eine Variable "auf einem Weg `null`" macht,
-  (d) welche Prüfungen außer `if (p != null)` die Warnung aufheben (z.B. `if (p == null) { return; }` davor oder
-  `p != null && @p > 0`).
-  - A: (a) nein, nur Zugriffe; (b) nein, nur lokale Variablen; (c) nein, nur die Fälle aus F47; (d) zusätzlich der
-    rechte Operand von `p != null && …` und alles nach einem `if (p == null) { … }`, dessen Block den umgebenden Block
-    auf jedem Weg verlässt. **(Empfehlung)**
-  - B: wie A, aber (d) nur `if (p != null) { … }`.
+  lokale Zeigervariable, die auf manchen, aber nicht allen Wegen nach F47 `null` ist, ohne Vergleich mit `null` davor;
+  im Block von `if (p != null) { … }` gibt es keine Warnung. Die alte Spec 9.4 sagte "a pointer is used that is
+  `null`, or may be `null` on some path". Offen sind vier Punkte:
+  - (a) Warnen auch andere Benutzungen als ein Zugriff, z.B. Kopieren (`@i32 q = p;`) oder Übergeben als Argument
+    (`g(p)`), und zwar bei einer Variable, die auf manchen **oder auf jedem** Weg `null` ist (bei jedem Weg ist nach
+    F47 nur der Zugriff ein Fehler)?
+    - A: Nein, nur Zugriffe. **(Empfehlung; Kopieren und Übergeben von `null` sind erlaubt und oft gewollt)**
+    - B: Ja, jede Benutzung außer dem Vergleich mit `null`.
+  - (b) Gilt die Warnung auch für Parameter und Felder?
+    - A: Nein, nur für lokale Variablen, wie der Fehler aus F47. **(Empfehlung)**
+    - B: Ja; ein Parameter oder Feld zählt als "auf manchen Wegen `null`", solange es nicht geprüft ist.
+  - (c) Macht ein anderer Wert als die aus F47 (z.B. das Ergebnis eines Aufrufs, `@i32 q = f();`) eine Variable
+    "auf einem Weg `null`"?
+    - A: Nein, nur die Fälle aus F47. **(Empfehlung)**
+    - B: Ja, jeder Wert, der nicht sicher von `&` stammt.
+  - (d) Welche Prüfungen außer dem Block von `if (p != null)` heben die Warnung auf, z.B. der rechte Operand von
+    `p != null && @p > 0`, der Block von `if (p != null && c)` oder alles nach `if (p == null) { return; }`?
+    - A: Zusätzlich der rechte Operand von `p != null && …`, der Block eines `if`, dessen Bedingung mit
+      `p != null &&` beginnt, und alles nach einem `if (p == null) { … }`, dessen Block den umgebenden Block auf jedem
+      Weg verlässt. **(Empfehlung)**
+    - B: Nur der Block von `if (p != null) { … }`.
+
+**F114 – Zugriff im Block einer Prüfung auf `null`, wenn die Variable auf jedem Weg `null` ist.** (Spec 8.7, 9.3; F47 A
+mit Zusatz) F47 macht einen Zugriff zum Fehler, wenn die lokale Variable auf **jedem** Weg von der Deklaration bis zum
+Zugriff `null` ist. Ob ein Weg durch eine Prüfung wie `if (p != null)` zählt, sagt F47 nicht. Beispiel:
+`@i32 p = null; if (p != null) { @p = 1; }` – der Block läuft nie, `p` ist auf dem einzigen Weg dorthin `null`.
+- A: Kein Fehler: Ein Zugriff im Block eines `if`, dessen Bedingung `p != null` ist (bzw. eine Prüfung, die nach F113
+  Teil 3 (d) die Warnung aufhebt), zählt nicht für den Fehler. **(Empfehlung; eine Prüfung soll nie zu einem Fehler
+  führen, und ohne Wertanalyse der Bedingung bleibt die Regel einfach)**
+- B: Fehler: Die Wege werden ohne Rücksicht auf die Bedingung gezählt; der Programmierer entfernt den toten Block.
+- C: Kein Fehler und keine Warnung, aber eine eigene Warnung "Block wird nie ausgeführt".
+
+**F115 – Bekannte Länge, wenn verschiedene Wege verschiedene `new T[N]` zuweisen.** (Spec 8.4; F44, F58 A) F58 A: Die
+Länge ist bekannt bei einer lokalen Variable, "der `new T[N]` zugewiesen wurde und die auf keinem Weg zwischen dieser
+Zuweisung und dem Zugriff neu zugewiesen wird". Bei mehreren Zuweisungen gibt es zwei Lesarten. Beispiele:
+`i32[] r = new i32[10]; if (c) { r = new i32[3]; } r[5] = 1;` und
+`i32[] r; if (c) { r = new i32[3]; } else { r = new i32[5]; } r[4] = 1;`.
+- A: Bekannt ist die Länge nur, wenn auf **jedem** Weg zum Zugriff die letzte Zuweisung `new T[N]` ist und alle diese
+  Zuweisungen dieselbe Länge ergeben; sonst ist sie nicht bekannt. Beide Beispiele: weder Fehler noch Warnung.
+  **(Empfehlung; F44 verlangt einen Fehler nur, wenn "definitiv außerhalb" gelesen oder geschrieben wird)**
+- B: Es genügt eine Zuweisung, nach der auf keinem Weg neu zugewiesen wird (wörtlich F58 A). Erstes Beispiel: Länge 3
+  bekannt, `r[5]` ist ein Fehler, obwohl das Programm bei `c == false` korrekt ist.
+- C: Bei mehreren Zuweisungen gilt die kleinste Länge aller Wege. Erstes Beispiel: Fehler; zweites: Fehler (`r[4]` mit
+  Länge 3).

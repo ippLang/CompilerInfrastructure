@@ -150,12 +150,18 @@ i64 distance = p - &amp;(numbers[0]);   // 3 elements</code></pre>
 
   <h2>null</h2>
   <p><code>null</code> is a pointer that points nowhere. It fits every pointer type. A pointer declared without a starting value is <code>null</code>.</p>
-  <pre><code class="ipp">@i32 p = null;
-if (p == null) {
-  print("empty");
-}
-if (p != null) {
-  @p = 2;                  // only reached when p points somewhere
+  <pre><code class="ipp">fn show(bool c) {
+  i32 x = 1;
+  @i32 p = null;
+  if (c) {
+    p = &amp;x;
+  }
+  if (p == null) {
+    print("empty");
+  }
+  if (p != null) {
+    @p = 2;                // only reached when p points somewhere
+  }
 }</code></pre>
   <p>Reading or writing through <code>null</code> is undefined behaviour, as in C. When a local pointer variable is <code>null</code> on every path to such an access, the compiler reports an error instead:</p>
   <pre><code class="ipp">@i32 q = null;

@@ -2057,7 +2057,8 @@ A regelt nur den Laufzeitfehler)
     Ausdruck, passend zu den globalen Konstanten)**
   - B: wie A, aber ohne Casts.
   - C: Nein, nur ein Ganzzahl-Literal oder eine globale Konstante (beliebiger Ganzzahltyp); in Spec 8.4 ohne Casts.
-- Teil 2 – Leere Array-Literale: `i32[] a = {};`, `u8[] b = u8"";` und `new i32[] {}`. F24 A verlangt für `T[N]` eine
+- Teil 2 – Leere Array-Literale: `i32[] a = {};`, `u8[] b = u8"";` (auch ein `u8`-Textblock mit leerem Wert),
+  `new i32[] {}` und `new u8""`. F24 A verlangt für `T[N]` eine
   Länge von mindestens 1, F26 A erlaubt `new T[0]`.
   - A: Als Startwert-Literal eines Arrays mit eigenem Speicher ein Fehler (Länge mindestens 1, wie bei `T[N]`); nach
     `new` erlaubt (leeres Heap-Array, wie `new T[0]`). **(Empfehlung)**
@@ -2206,15 +2207,20 @@ Zugriff `null` ist. Ob ein Weg durch eine Prüfung wie `if (p != null)` zählt, 
 - B: Fehler: Die Wege werden ohne Rücksicht auf die Bedingung gezählt; der Programmierer entfernt den toten Block.
 - C: Kein Fehler und keine Warnung, aber eine eigene Warnung "Block wird nie ausgeführt".
 
-**F115 – Bekannte Länge, wenn verschiedene Wege verschiedene `new T[N]` zuweisen.** (Spec 8.4; F44, F58 A) F58 A: Die
-Länge ist bekannt bei einer lokalen Variable, "der `new T[N]` zugewiesen wurde und die auf keinem Weg zwischen dieser
-Zuweisung und dem Zugriff neu zugewiesen wird". Bei mehreren Zuweisungen gibt es zwei Lesarten. Beispiele:
-`i32[] r = new i32[10]; if (c) { r = new i32[3]; } r[5] = 1;` und
-`i32[] r; if (c) { r = new i32[3]; } else { r = new i32[5]; } r[4] = 1;`.
+**F115 – Bekannte Länge, wenn nicht jeder Weg durch dieselbe Zuweisung `new T[N]` geht.** (Spec 8.4; F44, F58 A)
+F58 A: Die Länge ist bekannt bei einer lokalen Variable, "der `new T[N]` zugewiesen wurde und die auf keinem Weg
+zwischen dieser Zuweisung und dem Zugriff neu zugewiesen wird". Geht nicht jeder Weg zum Zugriff durch dieselbe
+Zuweisung – weil verschiedene Wege verschiedene `new T[N]` zuweisen oder weil ein Weg gar keine Zuweisung `new T[N]`
+enthält –, gibt es mehrere Lesarten. Beispiele:
+(1) `i32[] r = new i32[10]; if (c) { r = new i32[3]; } r[5] = 1;`,
+(2) `i32[] r; if (c) { r = new i32[3]; } else { r = new i32[5]; } r[4] = 1;`,
+(3) `i32[] r; if (c) { r = new i32[3]; } r[5] = 1;` (ebenso mit `i32[] r = null;`).
 - A: Bekannt ist die Länge nur, wenn auf **jedem** Weg zum Zugriff die letzte Zuweisung `new T[N]` ist und alle diese
-  Zuweisungen dieselbe Länge ergeben; sonst ist sie nicht bekannt. Beide Beispiele: weder Fehler noch Warnung.
+  Zuweisungen dieselbe Länge ergeben; sonst ist sie nicht bekannt. Alle drei Beispiele: weder Fehler noch Warnung.
   **(Empfehlung; F44 verlangt einen Fehler nur, wenn "definitiv außerhalb" gelesen oder geschrieben wird)**
-- B: Es genügt eine Zuweisung, nach der auf keinem Weg neu zugewiesen wird (wörtlich F58 A). Erstes Beispiel: Länge 3
-  bekannt, `r[5]` ist ein Fehler, obwohl das Programm bei `c == false` korrekt ist.
-- C: Bei mehreren Zuweisungen gilt die kleinste Länge aller Wege. Erstes Beispiel: Fehler; zweites: Fehler (`r[4]` mit
-  Länge 3).
+- B: Es genügt eine Zuweisung, nach der auf keinem Weg neu zugewiesen wird (wörtlich F58 A). Beispiel (1): Länge 3
+  bekannt, `r[5]` ist ein Fehler, obwohl das Programm bei `c == false` korrekt ist. Beispiel (2): beide Zuweisungen
+  erfüllen die Bedingung, jede ihrer Längen gilt; `r[4]` ist mit der Länge 3 ein Fehler. Beispiel (3): Länge 3
+  bekannt, `r[5]` ist ein Fehler.
+- C: Es gilt die kleinste Länge aller Wege, die durch eine Zuweisung `new T[N]` gehen; Wege ohne eine solche
+  Zuweisung zählen nicht. Beispiel (1): Fehler; (2): Fehler (`r[4]` mit Länge 3); (3): Fehler (`r[5]` mit Länge 3).

@@ -2330,21 +2330,26 @@ that was created while the program runs.
   applying `delete`, through another object reference, through a pointer or through a reference parameter to the
   freed object, heap array or `str`, is undefined behaviour. Comparing or copying such an object reference is
   allowed.
-- **Warning.** The compiler gives a warning when, in one function, a local variable or a parameter `y` gets a copy of
-  `x` (as its starting value or by `y = x;`), `delete x;` stands after the copy and the use of `y` stands after the
-  `delete x;` in the source text, and every path from the start of the function to the use passes through the copy,
-  then through the `delete x;`, then reaches the use, without a value being assigned to `y` after the copy and
-  without a value being assigned to `x` between the copy and the `delete x;`; for example
-  `i32[] y = q; delete q; i32 v = y[0];` without branches (`q` is a placeholder). Apart from the cases that are not
-  fixed yet below, `delete` gives this warning in no other case. Not fixed yet is:
+- **Warning.** The compiler gives a warning exactly when, in one function, a local variable or a parameter `y` gets a
+  copy of `x` (as its starting value or by `y = x;`), after that `delete x;` stands, and after that `y` is used without
+  a value being assigned to `y` in between. *After* and *in between* are fixed for the following case, in which the
+  order in the source text, at least one path and every path give the same result: the copy, the `delete x;` and the
+  use stand in this order in the source text, every path from the start of the function to the use passes through
+  the copy, then through the `delete x;`, then reaches the use, and no value is assigned to `x` between the copy and
+  the `delete x;`, neither in the source text nor on any path. In this case the compiler gives the warning when no
+  value is assigned to `y` between the copy and the use on any path, for example `i32[] y = q; delete q;
+  i32 v = y[0];` without branches (`q` is a placeholder). It gives no warning when a value is assigned to `y` between
+  the copy and the use on every path, for example `i32[] y = q; delete q; y = r; i32 v = y[0];` (`r` is a
+  placeholder). Not fixed yet is:
   - whether *used* means every use of `y` or only reaching a field, a method or an element through `y` and applying
     `delete` to `y`, so that `y == null` after `delete x;` gives the warning or not;
-  - what holds in every other case in which the copy, the `delete x;` and the use stand in this order in the source
-    text or on at least one path, for example `if (c) { y = q; } else { delete q; }` before the use of `y`, or
-    `i32[] y = q; if (c) { delete q; } i32 v = y[0];` (`c` is a placeholder): whether the order in the source text
-    counts, at least one path, or every path;
-  - whether the warning is given when `x` gets another value between the copy and the `delete x;`, so that `y` does
-    not point to what `delete x;` frees, for example `i32[] y = q; q = new i32[2]; delete q; i32 v = y[0];`.
+  - every other case in which no value is assigned to `x` between the copy and the `delete x;`, neither in the source
+    text nor on any path: whether the order in the source text counts, at least one path, or every path; for example
+    `if (c) { y = q; } else { delete q; }` before the use of `y`, or `i32[] y = q; if (c) { delete q; } i32 v = y[0];`
+    (`c` is a placeholder);
+  - every case in which a value is assigned to `x` between the copy and the `delete x;`, in the source text or on a
+    path: whether the compiler then gives the warning; for example `i32[] y = q; q = new i32[2]; delete q;
+    i32 v = y[0];`, where `y` does not point to what `delete q;` frees.
 - **`defer`.** `defer delete p;` (section 6.3), where `p` is a placeholder, frees what `p` points to when the block is
   left, not what it points to when the `defer` statement is executed, and then sets `p` to `null`.
 

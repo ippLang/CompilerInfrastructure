@@ -2332,24 +2332,25 @@ that was created while the program runs.
   allowed.
 - **Warning.** The compiler gives a warning exactly when, in one function, a local variable or a parameter `y` gets a
   copy of `x` (as its starting value or by `y = x;`), after that `delete x;` stands, and after that `y` is used without
-  a value being assigned to `y` in between. *After* and *in between* are fixed for the following case, in which the
-  order in the source text, at least one path and every path give the same result: the copy, the `delete x;` and the
-  use stand in this order in the source text, every path from the start of the function to the use passes through
-  the copy, then through the `delete x;`, then reaches the use, and no value is assigned to `x` between the copy and
-  the `delete x;`, neither in the source text nor on any path. In this case the compiler gives the warning when no
-  value is assigned to `y` between the copy and the use on any path, for example `i32[] y = q; delete q;
-  i32 v = y[0];` without branches (`q` is a placeholder). It gives no warning when a value is assigned to `y` between
-  the copy and the use on every path, for example `i32[] y = q; delete q; y = r; i32 v = y[0];` (`r` is a
-  placeholder). Not fixed yet is:
-  - whether *used* means every use of `y` or only reaching a field, a method or an element through `y` and applying
-    `delete` to `y`, so that `y == null` after `delete x;` gives the warning or not;
-  - every other case in which no value is assigned to `x` between the copy and the `delete x;`, neither in the source
-    text nor on any path: whether the order in the source text counts, at least one path, or every path; for example
-    `if (c) { y = q; } else { delete q; }` before the use of `y`, or `i32[] y = q; if (c) { delete q; } i32 v = y[0];`
-    (`c` is a placeholder);
-  - every case in which a value is assigned to `x` between the copy and the `delete x;`, in the source text or on a
-    path: whether the compiler then gives the warning; for example `i32[] y = q; q = new i32[2]; delete q;
-    i32 v = y[0];`, where `y` does not point to what `delete q;` frees.
+  a value being assigned to `y` in between. Only the following case is fixed; in it, every reading of *after*, *in
+  between* and *used* gives a warning:
+  - a copy of `x` into `y`, a `delete x;` and a use of `y` stand in this order in the source text;
+  - every path from the start of the function to the use passes through such a copy, then through such a `delete x;`,
+    and then reaches the use;
+  - between the copy and the use, neither in the source text nor on any path, a value is assigned to `x` (other than
+    by the `delete x;` itself) or to `y` (other than by the copy itself);
+  - the use reaches a field, a method or an element through `y`, or applies `delete` to `y`.
+
+  In this case the compiler gives the warning, for example `i32[] y = q; delete q; i32 v = y[0];` (`q` is a
+  placeholder). When a copy of `x` into `y`, a `delete x;` and a use of `y` stand in this order neither in the source
+  text nor on any path, there is no warning. Every other case, in which they stand in this order in the source text or
+  on at least one path, is not fixed yet: which order counts for *after* and *in between* (the source text, at least
+  one path or every path), whether *in between* means between the copy and the use or between the `delete x;` and the
+  use, whether an assignment to `x` between the copy and the `delete x;` changes the result, and whether *used* means
+  every use of `y` (so that `y == null` after `delete x;` gives the warning). Examples of such cases, with `c` and `r`
+  as placeholders: `i32[] y = q; if (c) { delete q; } i32 v = y[0];`, `i32[] y = q; delete q; if (c) { y = r; }
+  i32 v = y[0];`, `i32[] y = q; y = r; delete q; i32 v = y[0];` and `i32[] y = q; q = new i32[2]; delete q;
+  i32 v = y[0];`.
 - **`defer`.** `defer delete p;` (section 6.3), where `p` is a placeholder, frees what `p` points to when the block is
   left, not what it points to when the `defer` statement is executed, and then sets `p` to `null`.
 

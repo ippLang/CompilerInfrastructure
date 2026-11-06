@@ -2137,31 +2137,47 @@ mit `i32[3] buf;` ein Fehler ist.
   - A: Nur Feld, Methode, Index und `delete` über `y` (dieselbe Liste wie für das undefinierte Verhalten in F22 A),
     nach Teil 1 auch `.length`. **(Empfehlung; Vergleichen und Kopieren sind nach F22 A erlaubt)**
   - B: Jede Benutzung.
-- Teil 3 – Wege bei der Warnung aus F22 A ("kopiert, danach `delete x;` …, `y` ohne Zuweisung dazwischen benutzt").
-  Spec 8.6 legt diesen Fall fest: Kopie, `delete x;` und Benutzung stehen in dieser Reihenfolge im Quelltext, jeder
-  Weg vom Anfang der Funktion zur Benutzung geht erst durch die Kopie, dann durch `delete x;`, und zwischen Kopie und
-  `delete x;` steht keine Zuweisung an `x`, weder im Quelltext noch auf einem Weg. Dann wird gewarnt, wenn auf keinem
-  Weg zwischen Kopie und Benutzung `y` zugewiesen wird (z.B. auch `i32[] y = q; if (c) { g(); } delete q;
-  i32 v = y[0];` mit einer Funktion `g`), und nicht gewarnt, wenn das auf jedem Weg geschieht
-  (`i32[] y = q; delete q; y = r; i32 v = y[0];`). Dort stimmen die drei Optionen unten überein. Teil 3 fragt nur nach
-  allen **anderen** Fällen, in denen zwischen Kopie und `delete x;` keine Zuweisung an `x` steht (weder im Quelltext
-  noch auf einem Weg); jeder Fall mit einer solchen Zuweisung gehört zu Teil 4. Beispiele: `if (c) { y = q; } else { delete q; }` und danach `i32 v = y[0];` (im Text in dieser
-  Reihenfolge, auf keinem Weg nacheinander); `i32[] y = q; if (c) { delete q; } i32 v = y[0];` (`delete` nur auf
-  manchen Wegen).
-  - A: Gewarnt wird, wenn es **mindestens einen** Weg gibt, auf dem Kopie, `delete` und Benutzung in dieser
-    Reihenfolge liegen, ohne Zuweisung an `y` dazwischen. Erstes Beispiel: keine Warnung, zweites: Warnung.
-    **(Empfehlung; wie die Wege in F47)**
-  - B: Gewarnt wird nur, wenn das auf **jedem** Weg zur Benutzung gilt. Beide Beispiele: keine Warnung.
-  - C: Es zählt die Reihenfolge im Quelltext. Beide Beispiele: Warnung.
+- Teil 3 – Lesarten von "danach" und "dazwischen" in der Warnung aus F22 A ("aus `x` kopiert …, danach `delete x;`
+  steht und `y` ohne Zuweisung dazwischen benutzt wird"), für jeden Fall, in dem zwischen der Kopie und `delete x;`
+  keine Zuweisung an `x` steht, weder im Quelltext noch auf einem Weg (Fälle mit einer solchen Zuweisung: Teil 4).
+  Spec 8.6 legt nur den einfachsten Fall fest: Kopie, `delete x;` und Benutzung stehen in dieser Reihenfolge im
+  Quelltext und auf jedem Weg zur Benutzung, und zwischen Kopie und Benutzung steht weder im Quelltext noch auf einem
+  Weg eine Zuweisung an `x` (außer durch das `delete x;` selbst) oder an `y` (außer durch die Kopie selbst); dort warnt
+  jede Lesart. Stehen Kopie, `delete x;` und Benutzung weder im Quelltext noch auf einem Weg in dieser Reihenfolge,
+  warnt keine Lesart. Teil 3 fragt nach allen übrigen Fällen ohne Zuweisung an `x` zwischen Kopie und `delete x;`. Was
+  als Benutzung zählt, fragt Teil 2; die Beispiele benutzen `y[0]`, das in jeder Option von Teil 2 zählt. Beispiele
+  (`c` ist ein Ausdruck vom Typ `bool`, `r` eine Variable vom Typ `i32[]`):
+  (e1) `i32[] y; if (c) { y = q; } else { delete q; } i32 v = y[0];`,
+  (e2) `i32[] y = q; if (c) { delete q; } i32 v = y[0];`,
+  (e3) `i32[] y = q; delete q; if (c) { y = r; } i32 v = y[0];`,
+  (e4) `i32[] y = q; y = r; delete q; i32 v = y[0];`,
+  (e5) `i32[] y = q; if (c) { delete q; } else { delete q; } i32 v = y[0];`,
+  (e6) `i32[] y; if (c) { y = q; } else { y = q; } delete q; i32 v = y[0];`,
+  (e7) `i32[] y = q; delete q; q = new i32[2]; i32 v = y[0];`.
+  - (a) "Danach" – welche Reihenfolge zählt?
+    - A: Gewarnt wird, wenn es **mindestens einen** Weg zur Benutzung gibt, auf dem eine Kopie, danach ein
+      `delete x;`, danach die Benutzung liegen, ohne Zuweisung an `y` dazwischen (auf diesem Weg). Mit (b) i:
+      (e1) nein, (e2) ja, (e3) ja, (e4) nein, (e5) ja, (e6) ja, (e7) ja. **(Empfehlung; wie die Wege in F47)**
+    - B: Gewarnt wird nur, wenn das auf **jedem** Weg zur Benutzung gilt. Mit (b) i: (e1) nein, (e2) nein, (e3) nein,
+      (e4) nein, (e5) ja, (e6) ja, (e7) ja.
+    - C: Es zählt die Reihenfolge im Quelltext: Gewarnt wird, wenn im Quelltext eine Kopie, danach ein `delete x;`,
+      danach die Benutzung stehen und dazwischen im Quelltext keine Zuweisung an `y` steht außer einer Kopie aus `x`.
+      Mit (b) i: (e1) ja, (e2) ja, (e3) nein, (e4) nein, (e5) ja, (e6) ja, (e7) ja.
+  - (b) "Dazwischen" – zwischen welchen Stellen darf keine Zuweisung an `y` stehen?
+    - i: zwischen der Kopie und der Benutzung. **(Empfehlung; nach einer Zuweisung zwischen Kopie und `delete x;` ist
+      `y` keine Kopie mehr)**
+    - ii: zwischen `delete x;` und der Benutzung. Unter den Beispielen ändert sich nur (e4): Warnung in jeder Option
+      von (a).
 - Teil 4 – Die Warnung aus F22 A in jedem Fall, in dem zwischen der Kopie und `delete x;` eine Zuweisung an `x` steht,
-  im Quelltext oder auf einem Weg. Beispiel: `i32[] y = q; q = new i32[2]; delete q; i32 v = y[0];` – im Beispiel zeigt
-  `y` nicht auf das, was `delete q;` freigibt. F22 A sagt wörtlich "aus `x` kopiert …, danach `delete x;` …, `y` …
-  benutzt" und nennt Zuweisungen an `x` nicht. Was "zwischen Kopie und `delete x;`" für eine Option unten heißt,
-  richtet sich nach der Option, die für Teil 3 gilt: bei Teil 3 A und B auf dem jeweils betrachteten Weg, bei
-  Teil 3 C in der Reihenfolge im Quelltext.
-  - A: Keine Warnung: Steht zwischen Kopie und `delete x;` eine Zuweisung an `x`, zählt die Kopie nicht.
-    **(Empfehlung; die Warnung soll genau den Verweis auf das freigegebene Objekt treffen)**
-  - B: Die Zuweisung an `x` ändert nichts; gewarnt wird wie in Teil 3, wörtlich nach F22 A.
+  im Quelltext oder auf einem Weg. Was "zwischen Kopie und `delete x;`" für eine Option unten heißt, richtet sich nach
+  der Option, die für Teil 3 (a) gilt: bei A und B auf dem jeweils betrachteten Weg, bei C in der Reihenfolge im
+  Quelltext. F22 A sagt wörtlich "aus `x` kopiert …, danach `delete x;` …, `y` … benutzt" und nennt Zuweisungen an `x`
+  nicht. Beispiele: (f1) `i32[] y = q; q = new i32[2]; delete q; i32 v = y[0];` (`y` zeigt nicht auf das, was
+  `delete q;` freigibt), (f2) `i32[] y = q; q = y; delete q; i32 v = y[0];` (`y` zeigt auf das freigegebene Array).
+  - A: Keine Warnung: Steht zwischen Kopie und `delete x;` eine Zuweisung an `x`, zählt die Kopie nicht. (f1) und
+    (f2): keine Warnung. **(Empfehlung; die Warnung soll den Verweis auf das freigegebene Objekt treffen, und ob `x`
+    nach der Zuweisung wieder auf dasselbe zeigt, kann der Compiler im Allgemeinen nicht wissen)**
+  - B: Die Zuweisung an `x` ändert nichts; gewarnt wird wie in Teil 3, wörtlich nach F22 A. (f1) und (f2): Warnung.
 
 **F112 – Einzelheiten zu `str`.** (Spec 8.5; Entwurf 4.1, Zeile `str`; F27 A)
 - Teil 1 – Welchen Typ darf `i` in `s[i]` haben? K3 A (jeder Ganzzahltyp) spricht nur von Arrays.
@@ -2234,19 +2250,28 @@ enthält –, gibt es mehrere Lesarten. Beispiele:
 (3) `i32[] r; if (c) { r = new i32[3]; } r[5] = 1;` (ebenso mit `i32[] r = null;`),
 (4) `i32[] r = new i32[3]; if (c) { r = new i32[10]; } r[5] = 1;`,
 (5) `i32[] r = new i32[3]; if (c) { r = s; } r[5] = 1;` (`s` ein Parameter vom Typ `i32[]`; nach Spec 8.4 ist die
-Länge hier schon nicht bekannt, weil `r` nach `new i32[3]` auf einem Weg einen anderen Wert bekommt).
+Länge hier schon nicht bekannt, weil `r` nach `new i32[3]` auf einem Weg einen anderen Wert bekommt),
+(6) `i32[] r = new i32[3]; if (c) { r = new i32[10]; } r[5] = 1; r = s;` (die Zuweisung `r = s;` steht nach dem
+Zugriff),
+(7) `i32[] r = new i32[3]; r = s; r = new i32[4]; if (c) { r = new i32[5]; } r[4] = 1;`.
 - A: Bekannt ist die Länge nur, wenn auf **jedem** Weg zum Zugriff die letzte Zuweisung `new T[N]` ist und alle diese
-  Zuweisungen dieselbe Länge ergeben; sonst ist sie nicht bekannt. Alle fünf Beispiele: weder Fehler noch Warnung.
+  Zuweisungen dieselbe Länge ergeben; sonst ist sie nicht bekannt. Alle sieben Beispiele: weder Fehler noch Warnung.
   **(Empfehlung; F44 verlangt einen Fehler nur, wenn "definitiv außerhalb" gelesen oder geschrieben wird)**
-- B: Es genügt eine Zuweisung, nach der auf keinem Weg neu zugewiesen wird (wörtlich F58 A). Beispiel (1): Länge 3
+- B: Es genügt eine Zuweisung, nach der auf keinem Weg bis zum Zugriff neu zugewiesen wird (wörtlich F58 A). Beispiel (1): Länge 3
   bekannt, `r[5]` ist ein Fehler, obwohl das Programm bei `c == false` korrekt ist. Beispiel (2): beide Zuweisungen
   erfüllen die Bedingung, jede ihrer Längen gilt; `r[4]` ist mit der Länge 3 ein Fehler. Beispiel (3): Länge 3
   bekannt, `r[5]` ist ein Fehler. Beispiel (4): nur `new i32[10]` erfüllt die Bedingung (nach `new i32[3]` wird auf
   einem Weg neu zugewiesen); Länge 10 bekannt, `r[5]` liegt innerhalb, weder Fehler noch Warnung. Beispiel (5): keine
-  Zuweisung erfüllt die Bedingung; nicht bekannt, weder Fehler noch Warnung.
-- C: Bekommt `r` auf einem Weg nach einer Zuweisung `new T[N]` einen Wert, der nicht selbst `new T[N]` mit beim
-  Kompilieren festem `N` ist (z.B. `r = s;` oder `r = null;`), ist die Länge nicht bekannt (wie in F58 A). Sonst zählt
-  für jeden Weg zum Zugriff die letzte Zuweisung `new T[N]` auf diesem Weg; ein Weg ohne eine solche Zuweisung zählt
-  nicht; bekannt ist die kleinste der gezählten Längen. Beispiel (1): Fehler (`r[5]` mit Länge 3); (2): Fehler (`r[4]`
-  mit Länge 3); (3): Fehler (`r[5]` mit Länge 3); (4): Fehler (`r[5]` mit Länge 3, obwohl das Programm bei
-  `c == true` korrekt ist); (5): nicht bekannt, weder Fehler noch Warnung.
+  Zuweisung erfüllt die Bedingung; nicht bekannt, weder Fehler noch Warnung. Beispiel (6): nur `new i32[10]` erfüllt
+  die Bedingung; Länge 10, `r[5]` liegt innerhalb, weder Fehler noch Warnung. Beispiel (7): nur `new i32[5]` erfüllt
+  die Bedingung; Länge 5, `r[4]` liegt innerhalb, weder Fehler noch Warnung.
+- C: Betrachtet wird jeder Weg vom Anfang der Funktion zum Zugriff, und auf ihm die letzte Zuweisung an `r` vor dem
+  Zugriff (ein Startwert zählt als Zuweisung). Ist auf einem dieser Wege diese letzte Zuweisung ein Wert, der nicht
+  `new T[N]` mit beim Kompilieren festem `N` ist (z.B. `r = s;` oder `r = null;`), und steht auf demselben Weg vor ihr
+  eine Zuweisung `new T[N]`, ist die Länge nicht bekannt (wie in F58 A: nach dieser Zuweisung `new T[N]` wird auf dem
+  Weg zum Zugriff neu zugewiesen). Sonst zählt jeder Weg, dessen letzte Zuweisung `new T[N]` ist, mit deren Länge; ein
+  Weg ohne Zuweisung `new T[N]` zählt nicht; bekannt ist die kleinste der gezählten Längen. Beispiel (1): Fehler
+  (`r[5]` mit Länge 3); (2): Fehler (`r[4]` mit Länge 3); (3): Fehler (`r[5]` mit Länge 3); (4): Fehler (`r[5]` mit
+  Länge 3, obwohl das Programm bei `c == true` korrekt ist); (5): nicht bekannt, weder Fehler noch Warnung; (6): Fehler
+  (`r[5]` mit Länge 3; `r = s;` liegt auf keinem Weg zum Zugriff); (7): Fehler (`r[4]` mit Länge 4; `r = s;` steht vor
+  der letzten Zuweisung `new T[N]` jedes Wegs).

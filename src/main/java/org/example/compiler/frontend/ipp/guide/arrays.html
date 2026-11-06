@@ -116,7 +116,7 @@ i32[10] g  = {$2 - $4 = 7};                        // owned: 0, 0, 7, 7, 7, 0, 0
 i32 third = primes[2];     // 5
 primes[1] = 13;            // change an element
 primes[2] += 1;</code></pre>
-  <p>The program does <strong>not</strong> check the index while it runs: an index outside 0 to <code>length - 1</code> is undefined behaviour. Where the compiler knows the length – for example for a local owned array, or for a local variable that got <code>new T[N]</code> with a constant <code>N</code> and no other value since – it checks what it can:</p>
+  <p>The program does <strong>not</strong> check the index while it runs: an index outside 0 to <code>length - 1</code> is undefined behaviour. Where the compiler knows the length – for a local owned array, or for a local variable that got <code>new T[N]</code> with a constant <code>N</code> when every path to the index passes through that same assignment and no other value follows – it checks what it can. Whether the length is known when different paths assign different arrays, or when some path assigns none, is not decided yet.</p>
   <pre><code class="ipp">i32[] a = { 10, 20, 30 };
 i32 x = a[3];                      // error: 3 lies outside 0 to 2
 for (i32 i = 0; i &lt;= 3; i++) {

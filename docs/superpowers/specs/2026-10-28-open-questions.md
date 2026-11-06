@@ -2058,7 +2058,8 @@ A regelt nur den Laufzeitfehler)
   - B: wie A, aber ohne Casts.
   - C: Nein, nur ein Ganzzahl-Literal oder eine globale Konstante (beliebiger Ganzzahltyp); in Spec 8.4 ohne Casts.
 - Teil 2 – Leere Array-Literale: `i32[] a = {};`, `u8[] b = u8"";` (auch ein `u8`-Textblock mit leerem Wert),
-  `new i32[] {}` und `new u8""`. F24 A verlangt für `T[N]` eine
+  `new i32[] {}`, `new u8""` und `new` vor einem `u8`-Textblock mit leerem Wert. Ein `u8`-Textblock mit leerem Wert
+  zählt in jeder Option wie `u8""`. F24 A verlangt für `T[N]` eine
   Länge von mindestens 1, F26 A erlaubt `new T[0]`.
   - A: Als Startwert-Literal eines Arrays mit eigenem Speicher ein Fehler (Länge mindestens 1, wie bei `T[N]`); nach
     `new` erlaubt (leeres Heap-Array, wie `new T[0]`). **(Empfehlung)**
@@ -2136,8 +2137,12 @@ mit `i32[3] buf;` ein Fehler ist.
   - A: Nur Feld, Methode, Index und `delete` über `y` (dieselbe Liste wie für das undefinierte Verhalten in F22 A),
     nach Teil 1 auch `.length`. **(Empfehlung; Vergleichen und Kopieren sind nach F22 A erlaubt)**
   - B: Jede Benutzung.
-- Teil 3 – Wege bei der Warnung aus F22 A ("kopiert, danach `delete x;`, danach benutzt"). Festgelegt ist nur der Fall
-  ohne Verzweigung. Beispiele: `if (c) { y = q; } else { delete q; }` und danach `i32 v = y[0];` (im Text in dieser
+- Teil 3 – Wege bei der Warnung aus F22 A ("kopiert, danach `delete x;`, danach benutzt"). Spec 8.6 legt den Fall
+  fest, in dem Kopie, `delete x;` und Benutzung in dieser Reihenfolge im Quelltext stehen **und** jeder Weg vom Anfang
+  der Funktion zur Benutzung erst durch die Kopie, dann durch `delete x;` geht, ohne Zuweisung an `y` nach der Kopie
+  und ohne Zuweisung an `x` zwischen Kopie und `delete x;` (z.B. auch `i32[] y = q; if (c) { g(); } delete q;
+  i32 v = y[0];` mit einer Funktion `g`): Dort warnen alle drei Optionen unten. Gefragt ist nur nach allen anderen
+  Fällen. Beispiele: `if (c) { y = q; } else { delete q; }` und danach `i32 v = y[0];` (im Text in dieser
   Reihenfolge, auf keinem Weg nacheinander); `i32[] y = q; if (c) { delete q; } i32 v = y[0];` (`delete` nur auf
   manchen Wegen).
   - A: Gewarnt wird, wenn es **mindestens einen** Weg gibt, auf dem Kopie, `delete` und Benutzung in dieser
@@ -2145,6 +2150,12 @@ mit `i32[3] buf;` ein Fehler ist.
     **(Empfehlung; wie die Wege in F47)**
   - B: Gewarnt wird nur, wenn das auf **jedem** Weg zur Benutzung gilt. Beide Beispiele: keine Warnung.
   - C: Es zählt die Reihenfolge im Quelltext. Beide Beispiele: Warnung.
+- Teil 4 – Die Warnung aus F22 A, wenn `x` zwischen der Kopie und `delete x;` einen anderen Wert bekommt:
+  `i32[] y = q; q = new i32[2]; delete q; i32 v = y[0];`. F22 A sagt wörtlich "aus `x` kopiert …, danach `delete x;`
+  …, `y` … benutzt" – dann wird gewarnt, obwohl `y` nicht auf das freigegebene Array zeigt.
+  - A: Keine Warnung: Bekommt `x` zwischen Kopie und `delete x;` (auf dem betrachteten Weg nach Teil 3) einen anderen
+    Wert, zählt die Kopie nicht. **(Empfehlung; die Warnung soll genau den Verweis auf das freigegebene Objekt treffen)**
+  - B: Warnung, wörtlich nach F22 A, unabhängig von Zuweisungen an `x`.
 
 **F112 – Einzelheiten zu `str`.** (Spec 8.5; Entwurf 4.1, Zeile `str`; F27 A)
 - Teil 1 – Welchen Typ darf `i` in `s[i]` haben? K3 A (jeder Ganzzahltyp) spricht nur von Arrays.
@@ -2214,13 +2225,16 @@ Zuweisung – weil verschiedene Wege verschiedene `new T[N]` zuweisen oder weil 
 enthält –, gibt es mehrere Lesarten. Beispiele:
 (1) `i32[] r = new i32[10]; if (c) { r = new i32[3]; } r[5] = 1;`,
 (2) `i32[] r; if (c) { r = new i32[3]; } else { r = new i32[5]; } r[4] = 1;`,
-(3) `i32[] r; if (c) { r = new i32[3]; } r[5] = 1;` (ebenso mit `i32[] r = null;`).
+(3) `i32[] r; if (c) { r = new i32[3]; } r[5] = 1;` (ebenso mit `i32[] r = null;`),
+(4) `i32[] r = new i32[3]; if (c) { r = new i32[10]; } r[5] = 1;`.
 - A: Bekannt ist die Länge nur, wenn auf **jedem** Weg zum Zugriff die letzte Zuweisung `new T[N]` ist und alle diese
-  Zuweisungen dieselbe Länge ergeben; sonst ist sie nicht bekannt. Alle drei Beispiele: weder Fehler noch Warnung.
+  Zuweisungen dieselbe Länge ergeben; sonst ist sie nicht bekannt. Alle vier Beispiele: weder Fehler noch Warnung.
   **(Empfehlung; F44 verlangt einen Fehler nur, wenn "definitiv außerhalb" gelesen oder geschrieben wird)**
 - B: Es genügt eine Zuweisung, nach der auf keinem Weg neu zugewiesen wird (wörtlich F58 A). Beispiel (1): Länge 3
   bekannt, `r[5]` ist ein Fehler, obwohl das Programm bei `c == false` korrekt ist. Beispiel (2): beide Zuweisungen
   erfüllen die Bedingung, jede ihrer Längen gilt; `r[4]` ist mit der Länge 3 ein Fehler. Beispiel (3): Länge 3
-  bekannt, `r[5]` ist ein Fehler.
+  bekannt, `r[5]` ist ein Fehler. Beispiel (4): nur `new i32[10]` erfüllt die Bedingung (nach `new i32[3]` wird auf
+  einem Weg neu zugewiesen); Länge 10 bekannt, `r[5]` liegt innerhalb, weder Fehler noch Warnung.
 - C: Es gilt die kleinste Länge aller Wege, die durch eine Zuweisung `new T[N]` gehen; Wege ohne eine solche
-  Zuweisung zählen nicht. Beispiel (1): Fehler; (2): Fehler (`r[4]` mit Länge 3); (3): Fehler (`r[5]` mit Länge 3).
+  Zuweisung zählen nicht. Beispiel (1): Fehler; (2): Fehler (`r[4]` mit Länge 3); (3): Fehler (`r[5]` mit Länge 3); (4): Fehler
+  (`r[5]` mit Länge 3, obwohl das Programm bei `c == true` korrekt ist).

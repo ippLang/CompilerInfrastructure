@@ -2037,9 +2037,9 @@ literal or after `new` (section 8.2); otherwise it is an error. `sum({1, 2})`, `
 are errors (`sum` is a placeholder for a function, `r` for a variable). An array literal inside an array literal does
 not stand directly after `=` either: `i32[][] m = {{1, 2}, {3}};` is an error.
 
-Whether an array literal without elements (`{}`), the string literal `u8""` (and a text block with the prefix `u8`
-whose value is empty) as a starting-value literal, `new T[] {}` and `new u8""` (section 8.2) are allowed is not fixed
-yet.
+Whether an array literal without elements (`{}`) and a string literal with the prefix `u8` whose value is empty
+(`u8""`, and a text block with the prefix `u8` whose value is empty) are allowed is not fixed yet, both as a
+starting-value literal and after `new` (`new T[] {}`, `new u8""` and `new` before such a text block; section 8.2).
 
 ### 8.1 Owned Arrays
 
@@ -2144,7 +2144,8 @@ fn takesLength(i32[3] a) { }          // error: T[N] as the type of a parameter
   0). A negative `n` is undefined behaviour.
 - `new T[] {…}` creates a heap array with the elements of the array literal; its length is the number of elements.
   `new u8"…"` creates a heap array with the bytes of the string literal (section 2.7). Whether `new T[] {}` without
-  elements and `new u8""` are allowed is not fixed yet (introduction of section 8).
+  elements, `new u8""` and `new` before a text block with the prefix `u8` whose value is empty are allowed is not
+  fixed yet (introduction of section 8).
 - `new T[n] {…}` with a length and an array literal at the same time is an error. The only exception is a pattern
   (section 8.3): `new i32[40] {$0 - $39 = $}` names both.
 - The type of `new T[n]` and of `new T[] {…}` is `T[]`, the type of `new u8"…"` is `u8[]`. Its value is an object
@@ -2332,15 +2333,18 @@ that was created while the program runs.
 - **Warning.** The compiler gives a warning when, in one function, a local variable or a parameter `y` gets a copy of
   `x` (as its starting value or by `y = x;`), `delete x;` stands after the copy and the use of `y` stands after the
   `delete x;` in the source text, and every path from the start of the function to the use passes through the copy,
-  then through the `delete x;`, then reaches the use, without a value being assigned to `y` after the copy; for
-  example `i32[] y = q; delete q; i32 v = y[0];` without branches (`q` is a placeholder). Apart from the cases that
-  are not fixed yet below, `delete` gives this warning in no other case. Not fixed yet is:
+  then through the `delete x;`, then reaches the use, without a value being assigned to `y` after the copy and
+  without a value being assigned to `x` between the copy and the `delete x;`; for example
+  `i32[] y = q; delete q; i32 v = y[0];` without branches (`q` is a placeholder). Apart from the cases that are not
+  fixed yet below, `delete` gives this warning in no other case. Not fixed yet is:
   - whether *used* means every use of `y` or only reaching a field, a method or an element through `y` and applying
     `delete` to `y`, so that `y == null` after `delete x;` gives the warning or not;
   - what holds in every other case in which the copy, the `delete x;` and the use stand in this order in the source
     text or on at least one path, for example `if (c) { y = q; } else { delete q; }` before the use of `y`, or
     `i32[] y = q; if (c) { delete q; } i32 v = y[0];` (`c` is a placeholder): whether the order in the source text
-    counts, at least one path, or every path.
+    counts, at least one path, or every path;
+  - whether the warning is given when `x` gets another value between the copy and the `delete x;`, so that `y` does
+    not point to what `delete x;` frees, for example `i32[] y = q; q = new i32[2]; delete q; i32 v = y[0];`.
 - **`defer`.** `defer delete p;` (section 6.3), where `p` is a placeholder, frees what `p` points to when the block is
   left, not what it points to when the `defer` statement is executed, and then sets `p` to `null`.
 

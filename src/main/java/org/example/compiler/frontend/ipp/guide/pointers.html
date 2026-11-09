@@ -54,7 +54,7 @@ i32 y = @p;         // reads through p: y is 7
   <p>The type <code>@i32</code> is read as "pointer to i32". <code>&amp;x</code> has exactly this type when <code>x</code> is an <code>i32</code>.</p>
 
   <h2>Why pointers are useful</h2>
-  <p>A function normally receives copies of its arguments. With pointers it can change the caller's variables:</p>
+  <p>A parameter that is not a reference parameter receives a copy of its argument (<a href="variables.html">chapter 4</a>). With pointers a function can still change the caller's variables:</p>
   <pre><code class="ipp">fn swap(@i32 a, @i32 b) {
   i32 tmp = @a;
   @a = @b;
@@ -73,7 +73,7 @@ swap(&amp;x, &amp;y);        // now x is 2 and y is 1</code></pre>
 @@pp = 9;           // two steps: pp → p → x. Now x is 9</code></pre>
 
   <h2>Pointers and arrays</h2>
-  <p>As in C, <code>[]</code> binds stronger than <code>@</code>. This rule decides what a type means when both appear, and it is the one rule about pointers you have to remember.</p>
+  <p>As in C, <code>[]</code> binds stronger than <code>@</code>. This rule decides what a type means when both appear.</p>
   <div class="tbl">
     <table>
       <thead><tr><th>Type</th><th>Meaning</th><th>C</th></tr></thead>
@@ -108,11 +108,11 @@ i32 second = (@toArray)[1];     // dereference first, then index – parentheses
 
   <h2>Rules</h2>
   <ul>
-    <li><code>&amp;</code> needs something that has an address: a variable, a parameter, a field or an array element. <code>&amp;5</code> and <code>&amp;(a + b)</code> are errors.</li>
+    <li>The operand of <code>&amp;</code> may be a variable, a parameter, a field, an array element or the name of a function; <code>&amp;f</code> with the name of a function gives a function pointer (<a href="variables.html#function-pointers">chapter 4</a>). Whether it may also be a constant or a dereference such as <code>@p</code> (in <code>&amp;(@p)</code>) is not fixed yet. Any other operand is an error: <code>&amp;5</code> and <code>&amp;(a + b)</code> are errors.</li>
     <li><code>@</code> only works on pointers. <code>@x</code> with an <code>i32 x</code> is an error.</li>
     <li>Pointer types follow the type rules of <a href="types.html">chapter 3</a>: a <code>@i64</code> is not a <code>@i32</code>, and a pointer is not the value it points to.</li>
     <li><code>@</code> only stands in front of a value: <code>x @ 2</code> is an error. Between two values, <code>&amp;</code> is the bitwise and (<a href="statements.html">chapter 5</a>): <code>x &amp; 2</code>.</li>
-    <li>The operand of <code>@</code> and <code>&amp;</code> is a single name or an expression in parentheses. Anything after it with <code>.</code>, <code>-&gt;</code>, <code>[ ]</code> or a call is an error: write <code>(@p).x</code> or <code>@(p.x)</code>, <code>&amp;(a[i])</code>, <code>&amp;(o.f)</code>. Several <code>@</code> in a row are fine: <code>@@pp = 9;</code>.</li>
+    <li>The operand of <code>@</code> and <code>&amp;</code> is a single name or an expression in parentheses. Anything after it with <code>.</code>, <code>-&gt;</code>, <code>[ ]</code> or a call is an error: write <code>(@p).x</code> or <code>@(p.x)</code>, <code>&amp;(a[i])</code>, <code>&amp;(o.f)</code>. Several <code>@</code> in a row are fine: <code>@@pp = 9;</code>. A qualified name is not a single name: write <code>&amp;(m.f)</code> and <code>&amp;(K.s)</code>, not <code>&amp;m.f</code> and <code>&amp;K.s</code>, for a function <code>f</code> of an imported module <code>m</code> and a <code>static</code> field <code>s</code> of a class <code>K</code>. A chain that mixes <code>&amp;</code> and <code>@</code>, such as <code>&amp;@p</code>, is an error.</li>
   </ul>
 
   <h2>Pointer arithmetic and indexing</h2>
@@ -133,12 +133,13 @@ i64 distance = p - &amp;(numbers[0]);   // 3 elements</code></pre>
         <tr><td><code>p++</code>, <code>p--</code>, <code>p += n</code>, <code>p -= n</code></td><td>moves the pointer variable itself</td></tr>
         <tr><td><code>p[i]</code></td><td>the same as <code>@(p + i)</code>, readable and assignable</td></tr>
         <tr><td><code>p - q</code></td><td>number of elements between two pointers of the same type, as <code>i64</code></td></tr>
-        <tr><td><code>p == q</code>, <code>p &lt; q</code>, …</td><td>compares two pointers of the same type</td></tr>
+        <tr><td><code>p == q</code>, <code>p != q</code></td><td>whether two pointers of the same type point to the same place (two <code>null</code> pointers are equal)</td></tr>
+        <tr><td><code>p &lt; q</code>, <code>p &lt;= q</code>, <code>p &gt; q</code>, <code>p &gt;= q</code></td><td>compares the indices of the elements to which two pointers of the same type into the same array point</td></tr>
         <tr><td><code>p + q</code>, <code>p * 2</code>, <code>p + 1.5</code></td><td class="no">errors</td></tr>
       </tbody>
     </table>
   </div>
-  <p>Not decided yet: what happens when a pointer is moved outside its array or its variable, and what <code>p - q</code> and <code>&lt;</code> give for two pointers into different arrays.</p>
+  <p>Not fixed yet: what happens when a pointer is moved outside its array or its variable, and what <code>p - q</code> and <code>&lt;</code> give for two pointers into different arrays.</p>
   <p>This is how a text behind a <code>@chr</code> is read, character by character, until the null character:</p>
   <pre><code class="ipp">fn i64 length(@chr text) {
   i64 n = 0;
@@ -149,7 +150,7 @@ i64 distance = p - &amp;(numbers[0]);   // 3 elements</code></pre>
 }</code></pre>
 
   <h2>null</h2>
-  <p><code>null</code> is a pointer that points nowhere. It fits every pointer type. A pointer declared without a starting value is <code>null</code>.</p>
+  <p><code>null</code> is the value of a pointer that points nowhere. It fits every pointer type and every function pointer type. A local variable or a field of a pointer type that is declared without a starting value is <code>null</code> until a value is assigned to it (and the compiler gives a warning for the declaration, see below).</p>
   <pre><code class="ipp">fn show(bool c) {
   i32 x = 1;
   @i32 p = null;
@@ -163,25 +164,25 @@ i64 distance = p - &amp;(numbers[0]);   // 3 elements</code></pre>
     @p = 2;                // only reached when p points somewhere
   }
 }</code></pre>
-  <p>Reading or writing through <code>null</code> is undefined behaviour, as in C. When a local pointer variable is <code>null</code> on every path to such an access, the compiler reports an error instead:</p>
+  <p>Reading or writing through <code>null</code> is undefined behaviour, as in C. When a local pointer variable is <code>null</code> on every path from its declaration to such an access (<a href="arrays.html">chapter 6</a> says when a variable is <code>null</code> on a path), it is an error instead:</p>
   <pre><code class="ipp">@i32 q = null;
 i32 v = @q;                // error: q is null here on every path</code></pre>
 
   <h2>Warnings</h2>
-  <p>Pointers give you the freedom of C, including its dangers. i++ allows everything C allows, but the compiler warns when it can see a danger. A warning does not stop the compilation.</p>
+  <p>Pointers give you the freedom of C, including its dangers. The compiler gives a warning in each of the following cases; a warning does not stop the compilation.</p>
   <div class="tbl">
     <table>
       <thead><tr><th>The compiler warns when …</th><th>Example</th></tr></thead>
       <tbody>
-        <tr><td>a local variable or a field of a pointer type is declared without a starting value</td><td><code>@i32 p;</code></td></tr>
-        <tr><td>a local pointer variable that is <code>null</code> on some paths, but not on all, is followed outside a check <code>if (p != null)</code></td><td><code>@i32 q = null; if (c) { q = &amp;x; } @q = 2;</code></td></tr>
+        <tr><td>a local variable or a field of a pointer type or of a function pointer type is declared without a starting value</td><td><code>@i32 p;</code></td></tr>
+        <tr><td>there is an access through a local variable of a pointer type or of a function pointer type that is <code>null</code> on some paths from its declaration to the access, but not on every path, and no comparison of that variable with <code>null</code> stands before the access in the function; inside the block of an <code>if</code> whose condition is <code>p != null</code> (<code>p</code> is the name of that variable) there is no warning</td><td><code>@i32 q = null; if (c) { q = &amp;x; } @q = 2;</code></td></tr>
         <tr><td>a pointer to a single variable is moved or indexed (only offset 0 is fine)</td><td><code>@i32 p = &amp;x; p[1]</code></td></tr>
         <tr><td>a pointer into an array whose length is known is moved or indexed outside the array; the place directly behind the last element is allowed, as in C</td><td><code>p[5]</code> on 3 elements</td></tr>
         <tr><td>a function returns the address of a local variable or parameter</td><td><code>return &amp;local;</code></td></tr>
       </tbody>
     </table>
   </div>
-  <p>A check like <code>if (p != null)</code> tells the compiler that <code>p</code> is safe inside the block, so the warning disappears there. Which other checks count, and when the compiler sees that a pointer points to a single variable or into an array, is not decided yet.</p>
+  <p>Not fixed yet: which other uses of a local pointer variable that is <code>null</code> on some or on every path give the second warning (for example copying it or passing it as an argument), whether that warning also holds for parameters and fields, and whether other values, such as the result of a call, make a variable <code>null</code> on a path; when the compiler counts a pointer as pointing to a single variable or to a certain element of an array; and whether the last warning also covers a pointer that holds the address of a local variable and is returned later (<code>@i32 p = &amp;local; return p;</code>).</p>
 
   <h2>The arguments of main</h2>
   <p>The most common place to meet pointers is the start of a program. <code>main</code> can receive the command-line arguments, exactly like <code>char *argv[]</code> in C. <code>u8</code> takes the place of C's <code>char</code>:</p>
@@ -231,7 +232,7 @@ i32 same = (@((@((@n).next)).next)).value;   // the same without -&gt;</code></p
 }</code></pre>
   <div class="box mistake">
     <p class="label">Dot or arrow?</p>
-    <p>Use <code>.</code> on an object and <code>-&gt;</code> on a pointer to an object. <code>p.value</code> on a pointer and <code>c-&gt;value</code> on an object are both errors. i++ never follows a pointer on its own, so you always see in the code where a pointer is followed.</p>
+    <p>Use <code>.</code> on an object and <code>-&gt;</code> on a pointer to an object. <code>p.value</code> on a pointer and <code>c-&gt;value</code> on an object are both errors.</p>
   </div>
 
   <nav class="pager" aria-label="Chapter navigation">

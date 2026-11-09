@@ -75,7 +75,7 @@ i32 n = c.get();               // 2</code></pre>
       </tbody>
     </table>
   </div>
-  <p>There is no "only this class" level: privacy ends at the module. Two classes in the same file may use each other's private members.</p>
+  <p>There is no "only this class" level: privacy ends at the module. Two classes in the same module may use each other's members that have no visibility keyword.</p>
 
   <h2>Inheritance</h2>
   <p>A class can extend exactly one other class with <code>extends</code>, as in Java. It inherits all fields and methods it is allowed to see.</p>
@@ -129,7 +129,7 @@ class Circle extends Shape {
 f64 a = s.area();                // calls Circle.area – the object decides, not the variable
 
 Circle c = s;                    // error: not every Shape is a Circle</code></pre>
-  <p>This is the one place where i++ converts a value without a cast: from a class to one of its superclasses or interfaces. The other direction is not allowed implicitly.</p>
+  <p>A value of a class may stand without a cast where one of its superclasses or one of its interfaces is expected: this is an <em>upcast</em>. The other direction needs a downcast (below).</p>
 
   <h2>abstract and final</h2>
   <div class="tbl">
@@ -197,7 +197,7 @@ Counter.created = 0;</code></pre>
   <pre><code class="ipp">const i32 KB = 1024;
 
 class Config {
-  static i32 bufferSize = 4 * KB;   // constant: already stored in the program file
+  static i32 bufferSize = 4 * KB;   // constant: has its value from the start
   static i32 port = readPort();     // not constant: computed when Config is first used
   static i32 backlog = port / 100;  // uses port, so not constant either: computed right after port
 
@@ -206,17 +206,17 @@ class Config {
   }
 }</code></pre>
   <ul>
-    <li><strong>Constant expression</strong> – literals, constants and operators on them: the value is fixed when compiling. Nothing happens at runtime and nothing is checked.</li>
-    <li><strong>Anything else</strong> – a call, <code>new</code>, or a static field that is computed at runtime itself: all such fields of the class are computed together, from top to bottom, the first time the class is used (a static field or method is reached from outside, or the first object is created). Each access from outside the class checks whether that has happened yet. Inside the class's own methods no check is needed.</li>
-    <li>A static field may only read the non-constant static fields of its own class that stand <em>above</em> it. <code>static i32 first = second + 1;</code> above <code>second</code> is an error.</li>
+    <li><strong>Constant expression</strong> – literals, constants and operators on them: the field has its value from the start.</li>
+    <li><strong>Anything else</strong> – a call, <code>new</code>, or a static field that is computed at runtime itself: all such fields of the class are computed together, from top to bottom, the first time the class is used (a static field or method is reached from outside, or the first object is created).</li>
+    <li>A static field may only read the non-constant static fields of its own class that stand <em>above</em> it. <code>static i32 first = second + 1;</code> above a field <code>second</code> that is computed at runtime is an error.</li>
   </ul>
   <p>Two classes whose static fields need each other form a cycle:</p>
   <pre><code class="ipp">class A { static i32 x = B.y + 1; }   // error: A.x needs B.y ...
 class B { static i32 y = A.x + 1; }   // error: ... and B.y needs A.x</code></pre>
-  <p>The compiler reports a cycle like this when the fields name each other directly. A cycle hidden inside function calls cannot always be found while compiling; the program then stops with an error message the moment it happens, instead of reading a wrong value.</p>
+  <p>The compiler reports a cycle like this when the fields name each other directly. A cycle hidden inside function calls cannot always be found while compiling; the program then stops with a runtime error (exit code 70) the moment it happens.</p>
 
   <h3>unsafe_static</h3>
-  <p>The check on every access costs a little time. A field marked <code>unsafe_static</code> is computed before <code>main</code> starts instead, and never checked again:</p>
+  <p>A field marked <code>unsafe_static</code> is computed before <code>main</code> starts and is never checked on access:</p>
   <pre><code class="ipp">class Log {
   unsafe_static Log out = new Log();
 }
@@ -235,20 +235,20 @@ class Registry {
     <li>When the starting value names another <code>unsafe_static</code> field directly, that field is computed first – the compiler sees the dependency.</li>
     <li>A dependency hidden inside a call (like <code>Log.out</code> inside <code>create()</code>) must be listed: <code>unsafe_static(Log, Config)</code> means "all <code>unsafe_static</code> fields of these classes first". A cycle in these lists is an error.</li>
     <li>Everything else, especially between modules, has no fixed order. Reading a field that is not computed yet is undefined behaviour – this is C++'s <em>static initialization order fiasco</em>, chosen on purpose.</li>
-    <li>Reading a normal <code>static</code> field from an <code>unsafe_static</code> one is always safe: it is simply computed on the spot.</li>
-    <li>Only fields can be <code>unsafe_static</code>. A constant starting value gets a warning – a plain <code>static</code> costs nothing there.</li>
+    <li>Reading a normal <code>static</code> field from the starting value of an <code>unsafe_static</code> field is always safe.</li>
+    <li>Only fields can be <code>unsafe_static</code>, not methods or local variables, and not together with <code>static</code>. An <code>unsafe_static</code> field with a constant starting value gives a warning.</li>
   </ul>
 
   <h2>Downcasts</h2>
   <p>Going from a superclass to a subclass – a downcast – can fail: not every <code>Shape</code> is a <code>Circle</code>. In Java a wrong cast crashes at runtime with a <code>ClassCastException</code>. In i++ the compiler only accepts a downcast it can prove, so this error cannot happen while the program runs.</p>
   <pre><code class="ipp">fn handle(Shape s) {
-  Circle a = (Circle) s;            // error: s might not be a Circle
+  Circle a = cast&lt;Circle&gt;(s);      // error: s might not be a Circle
 
   if (s instanceof Circle) {
-    Circle b = (Circle) s;          // ok: inside this block s is surely a Circle
+    Circle b = cast&lt;Circle&gt;(s);    // ok: inside this block s is surely a Circle
   }
 }</code></pre>
-  <p>The compiler accepts <code>(Circle) s</code> when:</p>
+  <p>The compiler accepts <code>cast&lt;Circle&gt;(s)</code> when:</p>
   <ul>
     <li>it stands inside the block of <code>if (s instanceof Circle)</code>, or to the right of <code>s instanceof Circle &amp;&amp;</code>,</li>
     <li>or <code>s</code> was created with <code>new Circle(…)</code> and has not been changed since.</li>

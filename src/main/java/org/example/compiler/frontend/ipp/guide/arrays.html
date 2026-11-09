@@ -48,14 +48,14 @@ fn buffers() {
   i32[5] padded = { 1, 2 };    // 1, 2, 0, 0, 0
   i32[SIZE] sized;             // the length may be a global constant
 }</code></pre>
-  <p>The length is fixed when the program is compiled: an integer literal or a global constant, at least 1. A list that is longer than the length is an error.</p>
+  <p>The length <code>N</code> is fixed at compile time: it is an integer literal or a global constant, and its value must be at least 1. A local variable, a local constant, a parameter, a field or a call as the length is an error. A list with more elements than the length is an error.</p>
   <p>An owned array lives as long as its owner: a local array until its block is left, an array field as long as its object, a global constant or a <code>static</code> field as long as the program runs.</p>
   <p>An owned array always stays the same array. It cannot be replaced, freed or returned:</p>
   <pre><code class="ipp">fn i32[] mistakes(i32 n) {
   i32[] a = { 1, 2 };
   i32[] b = { 3, 4 };
   i32[2] c = { 1, 2, 3 };      // error: 3 elements, but the length is 2
-  i32[n] d;                    // error: n is not known when the program is compiled
+  i32[n] d;                    // error: a parameter as the length
   a = b;                       // error: an owned array is never the target of an assignment
   delete a;                    // error: delete does not free an owned array
   return a;                    // error: an owned array cannot be returned
@@ -67,8 +67,8 @@ fn change() {
   PRIMES[0] = 1;               // error: the elements of a constant array cannot change
 }</code></pre>
 
-  <h2>References to arrays</h2>
-  <p>A variable of type <code>T[]</code> whose starting value is neither a brace list nor a <code>u8"…"</code> literal does not own an array. It holds an object reference, like a variable of a class type, and it can point to any array with its element type. A local variable of this kind without a starting value is <code>null</code> until it gets a value. Parameters and return values of type <code>T[]</code> are references as well.</p>
+  <h2>Object references to arrays</h2>
+  <p>A variable of type <code>T[]</code> whose starting value is neither a brace list nor a <code>u8"…"</code> literal does not own an array. It holds an object reference, like a variable of a class type, and it can point to any array with its element type. A local variable of this kind without a starting value is <code>null</code> until it gets a value. Parameters and return values of type <code>T[]</code> hold object references as well.</p>
   <pre><code class="ipp">fn i64 count(i32[] values) {
   return values.length;
 }
@@ -79,7 +79,7 @@ fn share() {
   r[0] = 10;                   // s[0] is now 10
   i64 n = count(s);            // the parameter points to s as well
 }</code></pre>
-  <p>A reference to an owned array must not be used after the array is gone, for example after the function that owns it has returned: that is undefined behaviour. The compiler warns when a function returns a reference that it copied from one of its own local arrays:</p>
+  <p>Every access through an object reference that points to an owned array whose memory no longer exists – for example after the function that owns the array has returned – is undefined behaviour. Whether copying or comparing such an object reference is undefined behaviour as well is not fixed yet. The compiler gives a warning when a function returns, with <code>return r;</code>, an object reference that it copied before from a local variable that is an owned array:</p>
   <pre><code class="ipp">fn i32[] leak() {
   i32[] s = { 1, 2, 3 };
   i32[] r = s;
@@ -94,10 +94,10 @@ u8[] c = new u8"abc";              // the bytes 61 62 63
 i32[] e = new i32[0];              // an array without elements
 i32[] f = new i32[3] { 1 };        // error: either a length or a list, not both</code></pre>
   <p>A negative length is undefined behaviour. When there is not enough memory, the program stops with a runtime error (exit code 70).</p>
-  <p>Without <code>new</code>, a brace list or a <code>u8"…"</code> literal stands only directly after <code>=</code> in a declaration: <code>count({ 1, 2 })</code> and <code>r = { 1, 2 };</code> are errors.</p>
+  <p>Without <code>new</code>, a brace list or a <code>u8"…"</code> literal stands only directly after <code>=</code> in the declaration of a variable, a constant or a field: <code>count({ 1, 2 })</code> and <code>r = { 1, 2 };</code> are errors. A brace list inside a brace list does not stand directly after <code>=</code> either: <code>i32[][] m = {{1, 2}, {3}};</code> is an error.</p>
 
   <h2>Patterns</h2>
-  <p>A pattern fills an array by index ranges. <code>$a = e</code> sets the element with the index <code>a</code>, and <code>$a - $b = e</code> sets the elements from <code>a</code> to <code>b</code>. Inside <code>e</code>, <code>$</code> stands for the index of the element that is filled.</p>
+  <p>A pattern fills an array by index ranges. <code>$a = e</code> sets the element with the index <code>a</code>, and <code>$a - $b = e</code> sets the elements from <code>a</code> to <code>b</code>, both included; <code>a</code> and <code>b</code> are integer literals or global constants. Inside <code>e</code>, <code>$</code> stands for the index of the element that is filled.</p>
   <pre><code class="ipp">i32[] up   = new i32[40] {$0 - $39 = $};           // 0, 1, 2, … 39
 i32[] down = new i32[40] {$0 - $39 = 39 - $};      // 39, 38, … 0
 i32[] one  = new i32[40] {$0 = 1, $1 - $39 = 0};   // 1, then 39 zeros
@@ -106,7 +106,7 @@ i32[10] g  = {$2 - $4 = 7};                        // owned: 0, 0, 7, 7, 7, 0, 0
   <ul>
     <li>A pattern needs a length that is an integer literal or a global constant: <code>i32[] a = {$0 - $3 = $};</code> is an error.</li>
     <li>Elements that no entry covers get the zero value. An index covered twice, an index outside the array and a range like <code>$5 - $3</code> are errors.</li>
-    <li>For an integer or floating-point element type, <code>$</code> has the element type; for every other element type it is an <code>i64</code>.</li>
+    <li>For an integer or floating-point element type <code>T</code>, <code>$</code> has the type <code>T</code> and the value of <code>cast&lt;T&gt;(i)</code> for the index <code>i</code>; when <code>T</code> cannot hold the index exactly, that value is not fixed yet. For every other element type, <code>$</code> is an <code>i64</code> with the value of the index.</li>
     <li>The entries are evaluated in ascending order of the index, once per element: <code>{$0 - $39 = f($)}</code> calls <code>f</code> 40 times, starting with the index 0.</li>
   </ul>
 
@@ -116,7 +116,13 @@ i32[10] g  = {$2 - $4 = 7};                        // owned: 0, 0, 7, 7, 7, 0, 0
 i32 third = primes[2];     // 5
 primes[1] = 13;            // change an element
 primes[2] += 1;</code></pre>
-  <p>The program does <strong>not</strong> check the index while it runs: an index outside 0 to <code>length - 1</code> is undefined behaviour. Where the compiler knows the length – for a local owned array, or for a local variable that got <code>new T[N]</code> with a constant <code>N</code> when every path to the index passes through that same assignment and no other value follows – it checks what it can. Whether the length is known when different paths assign different arrays, or when some path assigns none, is not decided yet.</p>
+  <p>The program does <strong>not</strong> check the index while it runs: reading or writing an element with an index outside 0 to <code>length - 1</code> (both included) is undefined behaviour.</p>
+  <p>The compiler knows the length of an array at a place in two cases: the array is an owned array that is a local variable or a global constant; or it is a local variable (not a field and not a parameter) that got <code>new T[N]</code> as its starting value or by an assignment, with an <code>N</code> that is fixed at compile time, every path from the declaration of the variable to the place passes through that same starting value or assignment, and the variable gets no other value on the way. A value is fixed at compile time when it is an integer literal, a global constant, or an expression of integer literals and global constants combined with operators and parentheses. When the length is known:</p>
+  <ul>
+    <li>an index that is fixed at compile time and lies outside the array is an error;</li>
+    <li>the compiler gives a warning when the index is the variable <code>i</code> of an enclosing loop <code>for (T i = A; i &lt; B; i++)</code>, with an integer type <code>T</code> and values <code>A</code> and <code>B</code> that are fixed at compile time, and <code>i</code> takes at least one value outside the array while the body runs. The loop may also use <code>&lt;=</code>, <code>&gt;</code> or <code>&gt;=</code> instead of <code>&lt;</code> and <code>i--</code> instead of <code>i++</code>; when the body assigns a value to <code>i</code>, there is no such warning.</li>
+  </ul>
+  <p>In every other case, for example when the index or the array is a parameter, an index outside the array is neither an error nor a warning. Not fixed yet: whether the length is known when different paths assign different arrays or some path assigns none, whether it is known for an owned array that is a field, and whether an expression that contains a cast is fixed at compile time.</p>
   <pre><code class="ipp">i32[] a = { 10, 20, 30 };
 i32 x = a[3];                      // error: 3 lies outside 0 to 2
 for (i32 i = 0; i &lt;= 3; i++) {
@@ -132,19 +138,50 @@ for (i64 i = 0; i &lt; primes.length; i++) {
 }</code></pre>
 
   <h2>delete</h2>
-  <p><code>delete x;</code> frees an array created with <code>new</code> (or an object, or a <code>str</code>) and then sets <code>x</code> to <code>null</code>. When <code>x</code> is already <code>null</code>, nothing happens. Only the array itself is freed, not what its elements point to.</p>
+  <p><code>delete x;</code> frees an array created with <code>new</code> (or an object, or a <code>str</code> created while the program runs) and then sets <code>x</code> to <code>null</code>. When <code>x</code> is already <code>null</code>, nothing happens. Only the array itself is freed, not what its elements point to.</p>
+  <ul>
+    <li><code>x</code> must be a variable, a parameter, a field or an array element whose type is a class, an interface, an array type written without a length or <code>str</code>; otherwise it is an error. Any other expression (such as <code>delete make();</code>), a constant, an argument of a <code>with</code> block that cannot be assigned (a return value), an owned array, an expression of a pointer type or a function pointer type, and an expression whose type is a type parameter without a constraint are errors.</li>
+    <li>When <code>x</code> points to an owned array, <code>delete x;</code> is undefined behaviour.</li>
+    <li>Before the memory of an object is freed, its destructors run: first the destructor <code>~K()</code> of its actual class, then those of its superclasses, from the subclass to the superclass. A class without a destructor has an empty one. (<code>make</code> and <code>K</code> are placeholders for a function and a class name.)</li>
+  </ul>
   <pre><code class="ipp">i32[] p = new i32[4];
 delete p;              // frees the array; p is null now
 delete p;              // nothing happens</code></pre>
-  <p>After <code>delete</code>, reaching an element through another reference to the same array is undefined behaviour; comparing or copying that reference is fine. The compiler warns in the simple case:</p>
+  <p>After <code>delete x;</code>, reaching a field, a method or an element, or applying <code>delete</code>, through another object reference, through a pointer or through a reference parameter to what was freed is undefined behaviour; comparing or copying such an object reference is allowed. The compiler gives a warning in a case like this:</p>
   <pre><code class="ipp">i32[] q = new i32[2];
 i32[] y = q;
 delete q;
 i32 v = y[0];          // warning: y is a copy of q, which was deleted</code></pre>
-  <p>With <code>defer</code> (<a href="statements.html#defer">chapter 5</a>), the <code>delete</code> runs when the block is left, also on an early <code>return</code>: <code>defer delete p;</code> frees what <code>p</code> points to at that moment.</p>
-  <p>Reaching an element through a reference that is <code>null</code> is undefined behaviour. When a local variable is <code>null</code> on every path to such an access, the compiler reports an error:</p>
-  <pre><code class="ipp">i32[] q;
-q[0] = 1;              // error: q is null here on every path</code></pre>
+  <p>The exact rule: <code>y</code> is a local variable or a parameter, and a <em>copy</em> is the declaration of <code>y</code> with the starting value <code>x</code> or the statement <code>y = x;</code>. A <em>use</em> of <code>y</code> is reaching a field, a method or an element through <code>y</code>, or applying <code>delete</code> to <code>y</code>. The compiler gives a warning at a use of <code>y</code> exactly when there is a path from the start of the function to this use – following the order in which the statements run – on which a copy, then <code>delete x;</code>, then this use lie, with no statement <code>y = …;</code> between the copy and the use and no statement <code>x = …;</code> between the copy and the <code>delete x;</code>. One such path is enough. A deferred statement lies on a path where it runs, when its block is left.</p>
+  <pre><code class="ipp">fn onePath(bool c) {
+  i32[] q = new i32[2];
+  i32[] y = q;
+  if (c) {
+    delete q;
+  }
+  i32 v = y[0];          // warning: on the path through delete q, y is a copy of q
+}
+
+fn noWarning(i32[] r) {
+  i32[] q = new i32[2];
+  i32[] y = q;
+  y = r;                 // y gets another value after the copy
+  delete q;
+  i32 v = y[0];          // no warning
+}</code></pre>
+  <p>Not fixed yet: whether other uses of <code>y</code> count as a use, for example comparing it (<code>y == null</code>), copying it or reading <code>y.length</code>; and whether <code>y</code> getting a value in another way than by a statement <code>y = …;</code> – as the argument of a reference parameter, through a pointer to <code>y</code>, or by <code>delete y;</code> – counts like such a statement.</p>
+  <p>With <code>defer</code> (<a href="statements.html#defer">chapter 5</a>), the <code>delete</code> runs when the block is left, also on an early <code>return</code>: <code>defer delete p;</code> frees what <code>p</code> points to when the block is left, not what it pointed to when the <code>defer</code> was executed, and then sets <code>p</code> to <code>null</code>.</p>
+  <p>An access through an object reference that is <code>null</code> – reaching a field, a method or an element – is undefined behaviour, and the compiler gives no warning for it. When the access goes through a local variable that is <code>null</code> on every path from its declaration to the access, it is an error instead. A local variable is <code>null</code> on a path when, on that path, it is declared without a starting value, declared with the starting value <code>null</code>, assigned <code>null</code> or the operand of <code>delete</code>, and gets no other value afterwards. When it is <code>null</code> only on some paths, the access is neither an error nor a warning (for pointers, <a href="pointers.html">chapter 7</a> has a warning):</p>
+  <pre><code class="ipp">fn nulls(bool c) {
+  i32[] q;
+  q[0] = 1;              // error: q is null on every path
+  i32[] s;
+  if (c) {
+    s = new i32[2];
+  }
+  s[0] = 1;              // neither an error nor a warning: s is null only on some paths
+}</code></pre>
+  <p>Not fixed yet: whether this error also applies to an access inside the block of an <code>if</code> whose condition checks the variable against <code>null</code> and that is therefore never executed.</p>
 
   <h2>UTF-8 strings are byte arrays</h2>
   <p>A <code>u8"…"</code> literal (see <a href="literals.html">chapter 2</a>) creates an array of type <code>u8[]</code>. Its length counts bytes, not characters, because one character can take up to four bytes in UTF-8. As the starting value of a declaration, it gives an owned array.</p>
@@ -161,11 +198,11 @@ chr c = s[1];                  // 'b'
 bool same = s == "abc";        // true: both literals have the same spelling
 s[0] = 'x';                    // error: s[0] has no address, a str never changes
 str t = s + "d";               // error: there is no + for str</code></pre>
-  <p><code>==</code> and <code>!=</code> compare where the texts lie in memory, not what they contain. Two literals with the same spelling lie at the same place in the whole program. Joining texts and comparing their contents is the job of the module <code>std.text</code> of the standard library. A <code>str</code> created while the program runs is freed with <code>delete</code>; <code>delete</code> on a literal frees nothing, but it still sets the variable to <code>null</code>.</p>
+  <p>Reading <code>s[i]</code> with <code>i</code> outside 0 to <code>s.length - 1</code> (both included) is undefined behaviour; the program does not check it while it runs. <code>==</code> and <code>!=</code> compare where the texts lie in memory, not what they contain. Two literals with the same spelling lie at the same place in the whole program. Joining texts and comparing their contents is the job of the module <code>std.text</code> of the standard library. A <code>str</code> created while the program runs is freed with <code>delete</code>; <code>delete</code> on a literal frees nothing, but it still sets the variable to <code>null</code>.</p>
 
   <div class="box">
-    <p class="label">Not decided yet</p>
-    <p>Among others: whether the length in <code>T[N]</code> may be an expression such as <code>MAX + 1</code>; whether empty lists like <code>{}</code> are allowed; whether a local constant can own an array; what <code>&amp;s</code> means for an owned array <code>s</code>; whether <code>a.length</code> counts as an access when <code>a</code> is <code>null</code>; which index types <code>s[i]</code> takes on a <code>str</code>. The specification lists every open point.</p>
+    <p class="label">Not fixed yet</p>
+    <p>Among others: whether the length in <code>T[N]</code> may be an expression such as <code>MAX + 1</code>; whether empty lists like <code>{}</code> and an empty <code>u8""</code> are allowed; whether a local constant can own an array; whether a pattern may be the starting value of a global constant; what <code>&amp;s</code> means for an owned array <code>s</code>; whether <code>a.length</code> counts as an access when <code>a</code> is <code>null</code>; which index types <code>s[i]</code> takes on a <code>str</code>; whether two <code>str</code> literals that are spelled differently but have the same value lie at the same place. The specification names every case that is not fixed yet.</p>
   </div>
 
   <nav class="pager" aria-label="Chapter navigation">

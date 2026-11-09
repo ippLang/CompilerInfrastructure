@@ -36,7 +36,7 @@
   <p class="lede">Some code only makes sense on one operating system, and some functions live in libraries of the operating system rather than in i++. The preprocessor picks the right code before compiling, and native imports make the functions of those libraries callable.</p>
 
   <h2>What the preprocessor does</h2>
-  <p>The preprocessor runs between reading the tokens and understanding the program. It follows the lines that start with <code>#</code>: it drops code that does not belong to this build and replaces names defined with <code>#define</code>. The rest of the compiler never sees these lines.</p>
+  <p>The preprocessor runs between reading the tokens and understanding the program. It follows the lines that start with <code>#</code>: it drops code that does not belong to this build and replaces names defined with <code>#define</code>.</p>
   <ul>
     <li>A directive is the first token on its line: spaces and comments may stand before it on that line (<a href="basics.html">chapter 1</a>), and it ends at the end of the line. A line break inside a block comment also ends it.</li>
     <li>The <code>#</code> is directly followed by the name: <code>#define</code>, not <code># define</code>.</li>
@@ -82,7 +82,7 @@ i32 area = SQUARE(side + 1);       // becomes: i32 area = ((side + 1) * (side + 
     <li>A definition is valid from its line to the end of the file – and <strong>only in this file</strong>. An <code>import</code> never brings definitions along, so a <code>#define</code> can never change another file behind your back.</li>
     <li>Defining a name twice is an error. Remove it first with <code>#undef NAME</code>.</li>
     <li>A macro with parameters needs exactly as many arguments as it has parameters.</li>
-    <li>A macro is not replaced again inside its own replacement, so it cannot loop forever.</li>
+    <li>A macro is not replaced again inside its own replacement.</li>
     <li>When an error comes from replaced tokens, the message points both to where the macro is used and to where it is defined.</li>
   </ul>
   <div class="box mistake">
@@ -110,7 +110,7 @@ const bool QUIET = true;           // only when VERBOSE is not defined
   </ul>
   <div class="box">
     <p class="label">Coming from C?</p>
-    <p>There is no <code>#include</code> – modules (<a href="modules.html">chapter 9</a>) replace header files. Definitions never leave their file, and there are no definitions from the command line like <code>-DDEBUG</code>: the target information is the only thing that comes from outside.</p>
+    <p>There is no <code>#include</code> – modules (<a href="modules.html">chapter 9</a>) replace header files. Definitions never leave their file. The target information (<code>Target</code> and <code>Arch</code>) comes from the compiler.</p>
   </div>
 
   <h2 id="native">Native libraries</h2>
@@ -126,16 +126,16 @@ export class KernelServices {
 u32 id = KernelServices.currentThreadId();
 u64 ticks = KernelServices.GetTickCount64();</code></pre>
   <ul>
-    <li><code>DLL_PATH name = "path";</code> names a library. It stands at the top of a file, outside of classes. The path is relative to the source folder unless it is absolute. The name is only a note for the linker – it is not a value you can use in expressions.</li>
+    <li><code>DLL_PATH name = "path";</code> names a library. It stands at the top level of a module, outside every function and class, and each name is declared once per module. The path is relative to the source folder unless it is absolute. The name is only a note for the linker – it is not a value you can use in expressions.</li>
     <li><code>import_from library.Symbol as …;</code> stands inside a class. Before <code>as</code> comes the library and the exact name of the function in it, after <code>as</code> the full signature: visibility, return type, name and named parameters. To keep the original name, write it again.</li>
     <li>The signature is required, because a library only contains names and addresses, no types. There is no body: the code is in the library.</li>
     <li>An imported function is a static method of its class: <code>KernelServices.sleep(10)</code>, never through an object.</li>
   </ul>
   <div class="box mistake">
     <p class="label">Common mistake</p>
-    <p>The compiler cannot check that your signature matches the function in the library. A wrong parameter type or a missing parameter is undefined behaviour – usually a crash. Copy the signature carefully from the library's documentation.</p>
+    <p>The compiler cannot check that your signature matches the function in the library. A wrong parameter type or a missing parameter is undefined behaviour. Copy the signature carefully from the library's documentation.</p>
   </div>
-  <p>Together with <code>#switch-start</code>, one class can offer the same function on every system. This is how the standard library starts threads:</p>
+  <p>Together with <code>#switch-start</code>, one class can offer the same function on every system, for example a function that starts a thread:</p>
   <pre><code class="ipp">#switch-start Target
 #case(win)
 DLL_PATH kernel32 = "kernel32.dll";

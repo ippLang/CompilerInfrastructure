@@ -55,7 +55,7 @@ fn i64 main() {
     <li><a href="literals.html"><span class="n">2</span><span><strong>Literals</strong><small>Integers, floating-point numbers, characters, strings, text blocks, escapes</small></span></a></li>
     <li><a href="types.html"><span class="n">3</span><span><strong>Types and type rules</strong><small>The built-in types, casts, signed versus unsigned, literals, overflow, division, the conditional operator</small></span></a></li>
     <li><a href="variables.html"><span class="n">4</span><span><strong>Variables, constants and functions</strong><small>Declarations, scope, const, return types, reference parameters, lambdas, function pointers</small></span></a></li>
-    <li><a href="statements.html"><span class="n">5</span><span><strong>Statements and expressions</strong><small>Assignments, if, loops, labels and goto, operator precedence, short-circuit</small></span></a></li>
+    <li><a href="statements.html"><span class="n">5</span><span><strong>Statements and expressions</strong><small>Assignments, if, loops, defer, labels and goto, operator precedence, evaluation</small></span></a></li>
     <li><a href="arrays.html"><span class="n">6</span><span><strong>Arrays</strong><small>Owned arrays, new and delete, patterns, indexing, length, str</small></span></a></li>
     <li><a href="pointers.html"><span class="n">7</span><span><strong>Pointers</strong><small>Addresses with &amp;, values with @, pointers and arrays, null, -&gt;, the arguments of main</small></span></a></li>
     <li><a href="classes.html"><span class="n">8</span><span><strong>Classes and the with block</strong><small>Fields, methods, constructors, running code in another object's context</small></span></a></li>
@@ -100,6 +100,8 @@ fn i64 main() {
         <tr><td>object reference</td><td>A value that points to an object, an array or a <code>str</code>, or that is <code>null</code>. Variables, constants, fields, parameters, array elements and return values of a class type, an interface type or <code>str</code> hold one, and so do those of an array type written without a length (<code>i32[]</code>), unless there is an array whose memory belongs to them (an owned array).</td></tr>
         <tr><td>owned array</td><td>An array whose memory belongs to a variable, constant or field (for an instance field: one such array per object), such as <code>u8[256] b;</code> or <code>i32[] s = {1, 2, 3};</code>. An array created with <code>new</code> is not an owned array.</td></tr>
         <tr><td>reference parameter</td><td>A parameter whose type begins with <code>&amp;</code>, such as <code>a</code> in <code>fn swap(&amp;i32 a, &amp;i32 b)</code>. It is not an object reference.</td></tr>
+        <tr><td>starting value</td><td>The expression after <code>=</code> in the declaration of a variable, a constant or a field: <code>5</code> in <code>i32 x = 5;</code>.</td></tr>
+        <tr><td>top level</td><td>The part of a module that is outside every function, class and interface. A <code>const</code> declared there is a <em>global constant</em>.</td></tr>
         <tr><td>type parameter list</td><td>The list in angle brackets that declares type parameters: <code>&lt;T&gt;</code> in <code>class Box&lt;T&gt;</code>.</td></tr>
         <tr><td>type argument list</td><td>The list in angle brackets that gives types at a use: <code>&lt;i32&gt;</code> in <code>Box&lt;i32&gt;</code>.</td></tr>
         <tr><td>variable type list</td><td>A type parameter whose name is followed by <code>...</code>, such as <code>A...</code> in <code>&lt;T, A...&gt;</code>. It stands for a list of types.</td></tr>
@@ -110,7 +112,7 @@ fn i64 main() {
   </div>
 
   <h2>About this version</h2>
-  <p>This guide follows the i++ language specification, version 1. The guide only explains; the specification is binding, and where the two differ, the specification applies. The specification is still a draft. Sections marked <span class="badge">Draft</span> describe features whose details may still change, and the <a href="reference.html#open-questions">open questions</a> list everything that is not decided yet.</p>
+  <p>This guide follows the i++ language specification, version 1. The guide only explains; the specification is binding, and where the two differ, the specification applies. The specification is still a draft. Sections marked <span class="badge">Draft</span> describe features whose details may still change. Where the specification says that a case is <em>not fixed yet</em>, it does not yet say what holds in that case, so a program cannot rely on any behaviour there; this guide marks such cases with the same words. The <a href="reference.html#open-questions">open questions</a> show the list in section 18 of the specification.</p>
 </main>
 
 <footer>i++ language guide · based on the i++ specification, version 1 (draft)</footer>

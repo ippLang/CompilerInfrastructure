@@ -48,7 +48,7 @@
         <tr><td><code>break</code> <code>continue</code></td><td>leave a loop, skip to the next round; with a label also an outer loop</td><td><a href="statements.html">5</a></td></tr>
         <tr><td><code>goto</code></td><td>continue at a label in the same function</td><td><a href="statements.html">5</a></td></tr>
         <tr><td><code>defer</code></td><td>runs a statement or a block when the block around it is left</td><td><a href="statements.html#defer">5</a></td></tr>
-        <tr><td><code>null</code></td><td>the pointer that points nowhere</td><td><a href="pointers.html">7</a></td></tr>
+        <tr><td><code>null</code></td><td>the value of a pointer, a function pointer or an object reference that points nowhere</td><td><a href="pointers.html">7</a>, <a href="arrays.html">6</a></td></tr>
         <tr><td><code>true</code> <code>false</code></td><td>the two <code>bool</code> values</td><td><a href="types.html">3</a></td></tr>
         <tr><td><code>class</code></td><td>declares a class</td><td><a href="classes.html">8</a></td></tr>
         <tr><td><code>extends</code></td><td>names the one superclass of a class</td><td><a href="classes.html">8</a></td></tr>
@@ -61,18 +61,21 @@
         <tr><td><code>static</code></td><td>field or method of the class itself, not of an object</td><td><a href="classes.html">8</a></td></tr>
         <tr><td><code>unsafe_static</code></td><td>static field computed before <code>main</code>, without checks</td><td><a href="classes.html">8</a></td></tr>
         <tr><td><code>instanceof</code></td><td>tests the class of an object</td><td><a href="classes.html">8</a></td></tr>
+        <tr><td><code>cast</code></td><td>converts a value: <code>cast&lt;T&gt;(x)</code></td><td><a href="types.html">3</a></td></tr>
         <tr><td><code>unsafe_cast</code></td><td>downcast without any check</td><td><a href="classes.html">8</a></td></tr>
         <tr><td><code>new</code></td><td>creates an object or an array</td><td><a href="classes.html">8</a>, <a href="arrays.html">6</a></td></tr>
         <tr><td><code>delete</code></td><td>frees an object, an array created with <code>new</code> or a <code>str</code>, and sets the variable to <code>null</code></td><td><a href="arrays.html">6</a></td></tr>
         <tr><td><code>this</code></td><td>the current object</td><td><a href="classes.html">8</a></td></tr>
         <tr><td><code>with</code></td><td>runs a block in the context of an object</td><td><a href="classes.html">8</a></td></tr>
-        <tr><td><code>as</code></td><td>renames an argument of a <code>with</code> block or an imported module</td><td><a href="classes.html">8</a>, <a href="modules.html">9</a></td></tr>
+        <tr><td><code>as</code></td><td>renames an argument of a <code>with</code> block or an imported module; gives the signature of a function bound with <code>import_from</code></td><td><a href="classes.html">8</a>, <a href="modules.html">9</a>, <a href="preprocessor.html#native">11</a></td></tr>
         <tr><td><code>import</code></td><td>makes another module available</td><td><a href="modules.html">9</a></td></tr>
         <tr><td><code>export</code></td><td>makes a declaration visible to every module</td><td><a href="modules.html">9</a></td></tr>
         <tr><td><code>protected</code></td><td>makes a declaration visible to the modules of the same package</td><td><a href="modules.html">9</a></td></tr>
         <tr><td><code>lambda</code></td><td>a function without a name, written as a value</td><td><a href="variables.html#lambdas">4</a></td></tr>
+        <tr><td><code>ref</code></td><td>keyword (group: functions and threads); the specification does not describe its use yet</td><td><a href="basics.html">1</a></td></tr>
         <tr><td><code>synchronized</code></td><td>variable whose accesses are locked, or a block that locks variables</td><td><a href="threads.html">10</a></td></tr>
-        <tr><td><code>volatile</code></td><td>variable whose reads and writes are visible to all threads at once</td><td><a href="threads.html">10</a></td></tr>
+        <tr><td><code>volatile</code></td><td>variable without a lock whose every read sees the latest value written by any thread</td><td><a href="threads.html">10</a></td></tr>
+        <tr><td><code>primitive_type</code> <code>primitive_num</code></td><td>keywords (group: generics); the specification does not describe their use yet</td><td><a href="basics.html">1</a></td></tr>
         <tr><td><code>DLL_PATH</code></td><td>declares a native library for the linker</td><td><a href="preprocessor.html#native">11</a></td></tr>
         <tr><td><code>import_from</code></td><td>binds a function of a native library as a static method</td><td><a href="preprocessor.html#native">11</a></td></tr>
         <tr><td><code>#define</code> <code>#ifdef</code> … <code>#switch-start</code> …</td><td>preprocessor directives</td><td><a href="preprocessor.html">11</a></td></tr>
@@ -92,23 +95,23 @@
         <tr><td><code>%</code></td><td>remainder</td><td>integers</td></tr>
         <tr><td><code>-x</code></td><td>negation</td><td>signed integers, floating point</td></tr>
         <tr><td><code>==</code> <code>!=</code></td><td>equal, not equal</td><td>values of the same type</td></tr>
-        <tr><td><code>&lt;</code> <code>&lt;=</code> <code>&gt;</code> <code>&gt;=</code></td><td>compare</td><td>values of the same type</td></tr>
+        <tr><td><code>&lt;</code> <code>&lt;=</code> <code>&gt;</code> <code>&gt;=</code></td><td>compare</td><td>integers, floating-point numbers or pointers, both operands of the same type; for <code>chr</code> and <code>bool</code> not fixed yet</td></tr>
         <tr><td><code>&amp;&amp;</code> <code>||</code> <code>!</code></td><td>and, or, not (short-circuit)</td><td><code>bool</code></td></tr>
         <tr><td><code>&amp;</code> <code>|</code> <code>^</code> <code>~</code></td><td>bitwise and, or, exclusive or, not (<a href="statements.html">chapter 5</a>)</td><td>integers</td></tr>
         <tr><td><code>&lt;&lt;</code> <code>&gt;&gt;</code></td><td>shift left, right; the width is never masked</td><td>integers</td></tr>
         <tr><td><code>&lt;&lt;&lt;</code> <code>&gt;&gt;&gt;</code></td><td>rotate left, right</td><td>integers</td></tr>
         <tr><td><code>c ? a : b</code></td><td>conditional operator: <code>a</code> if <code>c</code> is true, otherwise <code>b</code></td><td><code>bool</code> condition, branches of the same type</td></tr>
-        <tr><td><code>=</code> <code>+=</code> <code>-=</code> <code>*=</code> <code>/=</code> <code>&amp;=</code> <code>|=</code> <code>^=</code> <code>&lt;&lt;=</code> <code>&gt;&gt;=</code> <code>&lt;&lt;&lt;=</code> <code>&gt;&gt;&gt;=</code></td><td>assignment (statement only)</td><td>variables</td></tr>
-        <tr><td><code>++</code> <code>--</code></td><td>increase, decrease by 1 (statement only)</td><td>integer variables, pointers</td></tr>
-        <tr><td><code>cast&lt;T&gt;(x)</code></td><td>cast to type <code>T</code> (<a href="types.html">chapter 3</a>)</td><td>numbers; also downcasts (<a href="classes.html">chapter 8</a>)</td></tr>
+        <tr><td><code>=</code> <code>+=</code> <code>-=</code> <code>*=</code> <code>/=</code> <code>&amp;=</code> <code>|=</code> <code>^=</code> <code>&lt;&lt;=</code> <code>&gt;&gt;=</code> <code>&lt;&lt;&lt;=</code> <code>&gt;&gt;&gt;=</code></td><td>assignment (statement only)</td><td>left side: <a href="statements.html">chapter 5</a></td></tr>
+        <tr><td><code>++</code> <code>--</code></td><td>increase, decrease by 1 (statement only)</td><td>integer types, pointer types</td></tr>
+        <tr><td><code>cast&lt;T&gt;(x)</code></td><td>cast to type <code>T</code> (<a href="types.html">chapter 3</a>)</td><td>integer and floating-point types; downcasts (<a href="classes.html">chapter 8</a>); <code>&amp;f</code> to a function pointer type (<a href="variables.html#function-pointers">chapter 4</a>)</td></tr>
         <tr><td><code>x instanceof T</code></td><td>is the object <code>x</code> a <code>T</code>?</td><td>objects</td></tr>
         <tr><td><code>unsafe_cast&lt;T&gt;(x)</code></td><td>unchecked downcast; undefined behaviour if wrong</td><td>objects</td></tr>
-        <tr><td><code>a[i]</code></td><td>array element; any integer type as index</td><td>arrays, <code>str</code></td></tr>
+        <tr><td><code>a[i]</code></td><td>array element, with any integer type as index; on a <code>str</code> the UTF-16 code unit at position <code>i</code> (which index types it takes is not fixed yet)</td><td>arrays, <code>str</code></td></tr>
         <tr><td><code>$</code></td><td>index in a pattern: <code>new i32[40] {$0 - $39 = $}</code> (<a href="arrays.html">chapter 6</a>)</td><td>arrays</td></tr>
         <tr><td><code>x.y</code></td><td>field, method or <code>length</code></td><td>objects, arrays, <code>str</code></td></tr>
         <tr><td><code>p-&gt;y</code></td><td>field or method through a pointer, the same as <code>(@p).y</code></td><td>pointers to objects</td></tr>
         <tr><td><code>name:</code></td><td>declares a label</td><td>statements</td></tr>
-        <tr><td><code>&amp;x</code></td><td>address of <code>x</code> (<a href="pointers.html">chapter 7</a>)</td><td>variables, parameters, fields, array elements</td></tr>
+        <tr><td><code>&amp;x</code></td><td>address of <code>x</code> (<a href="pointers.html">chapter 7</a>)</td><td>variables, parameters, fields, array elements, names of functions</td></tr>
         <tr><td><code>@p</code></td><td>value <code>p</code> points to, readable and assignable</td><td>pointers</td></tr>
         <tr><td><code>@T</code> (in a type)</td><td>pointer to <code>T</code>; <code>[]</code> binds stronger</td><td>types</td></tr>
         <tr><td><code>p + n</code> <code>p - n</code> <code>p - q</code> <code>p[i]</code></td><td>pointer arithmetic and indexing, as in C</td><td>pointers, integer offsets</td></tr>
@@ -131,17 +134,15 @@
   </div>
 
   <h2 id="open-questions">Open questions</h2>
-  <p>These points are not decided in version 1 of the specification. Code that depends on them may need to change.</p>
+  <p>Section 18 of the specification lists these open questions; the numbers below are its numbers. Besides them, the specification says at many places that a single case is <em>not fixed yet</em>, and the chapters of this guide mark such cases with the same words. A program cannot rely on any behaviour in such a case, and code that depends on it may need to change.</p>
   <ol>
     <li>Threads: the exact API of the standard library (<code>Thread</code>, <code>join</code>, results of a thread), and what an unprotected access from two threads at once means – in Java an unpredictable value, in C++ undefined behaviour.</li>
     <li>Function pointers to methods, and whether <code>(@f)(3)</code> is allowed besides <code>f(3)</code>.</li>
     <li>Preprocessor: conditions with expressions such as <code>#if VERSION &gt; 2</code>, and asking for the target information with <code>#ifdef</code>.</li>
-    <li>Classes: whether memory is freed automatically (garbage collector) or by hand.</li>
-    <li>Arrays: whether an index is checked while the program runs, for example <code>a[99]</code> on a short array.</li>
-    <li>Arrays: they can only be created with <code>{ … }</code>, so there is no short way to create, say, 1000 zeros yet.</li>
-    <li><code>3.</code> is a valid number, which conflicts with a possible future range syntax such as <code>1..10</code>.</li>
+    <li value="7"><code>3.</code> is a valid number, which conflicts with a possible future range syntax such as <code>1..10</code>.</li>
     <li>Modules: whether a module can pass on the declarations of another module (re-export), and where the compiler finds the standard library.</li>
   </ol>
+  <p>Section 18 of the specification still lists three more points (numbers 4 to 6 there): whether memory is freed automatically, whether an index is checked at runtime, and how to create an array without writing every element. Section 8 of the specification already fixes them: memory that <code>new</code> takes is freed only by <code>delete</code>, the program does not check an index at runtime, and <code>new T[n]</code> creates an array of <code>n</code> elements with the zero value (<a href="arrays.html">chapter 6</a>).</p>
 
   <nav class="pager" aria-label="Chapter navigation">
     <a href="preprocessor.html"><span>Previous</span><strong>11 · Preprocessor and native libraries</strong></a>

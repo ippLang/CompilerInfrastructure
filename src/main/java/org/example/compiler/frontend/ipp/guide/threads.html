@@ -36,11 +36,13 @@
   <p class="lede">A thread is a part of the program that runs at the same time as the rest. Threads make programs faster, but as soon as two of them use the same variable, they need rules. i++ has two keywords for that: <code>synchronized</code> and <code>volatile</code>.</p>
 
   <h2>Why shared variables need protection</h2>
-  <p>Take a counter that two threads increase at the same time:</p>
-  <pre><code class="ipp">i64 counter = 0;
+  <p>Take a counter, a <code>static</code> field of a class, that two threads increase at the same time. The code under <code>// thread A</code> and <code>// thread B</code> stands in the functions that the two threads run:</p>
+  <pre><code class="ipp">class Shared {
+  static i64 counter = 0;
+}
 
-// thread A            // thread B
-counter++;             counter++;</code></pre>
+// thread A                // thread B
+Shared.counter++;          Shared.counter++;</code></pre>
   <p>What an access to a variable without protection from two threads at once means is not fixed yet (<a href="reference.html#open-questions">open questions</a>). <code>synchronized</code> and <code>volatile</code> give such a variable fixed rules. <code>synchronized</code> uses a <em>lock</em>: while one thread holds it, every other thread that wants it has to wait.</p>
 
   <h2>synchronized variables</h2>
@@ -80,13 +82,15 @@ counter++;             counter++;</code></pre>
     <li>Every read sees the latest value written by any thread.</li>
     <li>Everything a thread wrote <em>before</em> writing a <code>volatile</code> variable is visible to another thread once it has read that value.</li>
   </ul>
-  <pre><code class="ipp">volatile bool ready = false;
-i32 data = 0;
+  <pre><code class="ipp">class Shared {
+  static volatile bool ready = false;
+  static i32 data = 0;
+}
 
-// thread A               // thread B
-data = 42;                if (ready) {
-ready = true;               i32 seen = data;   // 42: A wrote data before it wrote ready
-                          }</code></pre>
+// thread A                // thread B
+Shared.data = 42;          if (Shared.ready) {
+Shared.ready = true;         i32 seen = Shared.data;   // 42: A wrote data before it wrote ready
+                           }</code></pre>
   <div class="box mistake">
     <p class="label">Common mistake</p>
     <p><code>volatile</code> does not lock. <code>counter++</code> and <code>counter += 1</code> on a <code>volatile</code> variable are allowed, as in Java, but they are not one step: another thread can write in between. Use <code>synchronized</code> for that.</p>
@@ -94,10 +98,14 @@ ready = true;               i32 seen = data;   // 42: A wrote data before it wro
 
   <h2>synchronized volatile</h2>
   <p>Both keywords together give a variable that is read without a lock but changed under the lock. This pays off when a value is read often and changed rarely:</p>
-  <pre><code class="ipp">synchronized volatile i64 visits = 0;
+  <pre><code class="ipp">class Page {
+  synchronized volatile i64 visits = 0;
 
-i64 n = visits;          // no lock, but always the latest value
-visits++;                // locked: one step</code></pre>
+  fn visit() {
+    i64 n = visits;      // no lock, but always the latest value
+    visits++;            // locked: one step
+  }
+}</code></pre>
   <div class="tbl">
     <table>
       <thead><tr><th>Declaration</th><th>Reading</th><th>Writing, <code>++</code>, <code>+=</code></th></tr></thead>

@@ -48,7 +48,7 @@ fn buffers() {
   i32[5] padded = { 1, 2 };    // 1, 2, 0, 0, 0
   i32[SIZE] sized;             // the length may be a global constant
 }</code></pre>
-  <p>The length <code>N</code> is fixed at compile time: it is an integer literal or a global constant, and its value must be at least 1. A local variable, a local constant, a parameter, a field or a call as the length is an error. A list with more elements than the length is an error.</p>
+  <p>The length <code>N</code> is fixed at compile time. <code>N</code> may be an integer literal or a global constant; a local variable, a local constant, a parameter, a field or a call as <code>N</code> or inside <code>N</code> is an error. The value of <code>N</code> must be at least 1; otherwise it is an error. Whether <code>N</code> may also be an expression of integer literals and global constants, for example <code>MAX + 1</code> with a global constant <code>MAX</code>, whether such an expression may contain a cast (<code>cast&lt;i64&gt;(MAX)</code>), and which integer types <code>N</code> may have, is not fixed yet. A list with more elements than the length is an error.</p>
   <p>An owned array lives as long as its owner: a local array until its block is left, an array field as long as its object, a global constant or a <code>static</code> field as long as the program runs.</p>
   <p>An owned array always stays the same array. It cannot be replaced, freed or returned:</p>
   <pre><code class="ipp">fn i32[] mistakes(i32 n) {
@@ -85,6 +85,7 @@ fn share() {
   i32[] r = s;
   return r;                    // warning: r points to the local array s
 }</code></pre>
+  <p>Whether the warning is also given when <code>r</code> gets another value between the copy and the <code>return</code>, on some path or on every path, is not fixed yet.</p>
 
   <h2>Arrays created with new</h2>
   <p><code>new</code> creates an array on the heap. It lives until <code>delete</code> frees it.</p>

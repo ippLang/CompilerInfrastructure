@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 06.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F115 sind beantwortet** (28.10. bis 05.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F115 sind offen; F90 ist mit F89 zusammengelegt.
+Stand: 06.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F115 sind beantwortet** (28.10. bis 05.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F115 sind offen (von F111 sind Teil 3 und Teil 4 am 09.11.2026 beantwortet); F90 ist mit F89 zusammengelegt.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -1972,7 +1972,7 @@ es nicht (Arbeitsplan, Zeile M0.7).
 
 **Klarstellung:** F103 bis F115 sind in Aufgabe M0.7 entstanden, als Spec 6.3 (`defer`), Spec 8 (Arrays, `str`,
 `delete`) und Spec 9.2 bis 9.4 nach Entwurf 3.2 geschrieben und die Antworten K3, F21, F22, F24 bis F28, F44, F46,
-F47, F55, F56, F58 und F102 eingetragen wurden; F114, F115, F111 Teil 3 und Teil 4 und die Erweiterungen von F108 Teil 1 und Teil 2, F109
+F47, F55, F56, F58 und F102 eingetragen wurden; F114, F115, F111 Teil 3, Teil 4 und Teil 5 und die Erweiterungen von F108 Teil 1 und Teil 2, F109
 Teil 3 und F113 Teil 3 kamen bei der Prüfung der Aufgabe hinzu. Die Spec enthält zu jeder dieser Fragen einen Satz
 "… is not fixed yet" (Spec 0.1), aber keine Entscheidung. In den Beispielen sind `p`, `q`, `r`, `s`, `x`, `y` Platzhalter für
 Variablen, `f`, `g`, `close` Platzhalter für Funktionen, `c` für einen Ausdruck vom Typ `bool`.
@@ -2184,12 +2184,34 @@ mit `i32[3] buf;` ein Fehler ist.
   i32 v = y[0];` (`y` zeigt auf das freigegebene Array), (f3) `i32[] y = q; delete q; q = r; delete q;
   i32 v = y[0];` (das erste `delete q;` hat keine Zuweisung `q = …;` vor sich).
   - A: Eine Kopie zählt zusammen mit einem `delete x;` nicht, wenn zwischen beiden eine Zuweisung `x = …;` steht;
-    gewarnt wird, wenn eine andere Kopie und ein anderes `delete x;` die Bedingung nach Teil 3 erfüllen. (f1) und
+    gewarnt wird, wenn ein anderes Paar aus einer Kopie und einem `delete x;`, zwischen denen kein `x = …;` steht, die
+    Bedingung nach Teil 3 erfüllt. (f1) und
     (f2): keine Warnung; (f3): Warnung (Kopie und erstes `delete q;`). **(Empfehlung; die Warnung soll den Verweis auf
     das freigegebene Objekt treffen, und ob `x` nach der Zuweisung wieder auf dasselbe zeigt, kann der Compiler im
     Allgemeinen nicht wissen)**
   - B: Die Zuweisung an `x` ändert nichts; gewarnt wird wie in Teil 3, wörtlich nach F22 A. (f1), (f2) und (f3):
     Warnung.
+
+- Teil 5 – Was zählt in der Warnung aus F22 A (mit den Antworten zu Teil 3 und 4) als Zuweisung an `y` zwischen Kopie
+  und Benutzung? Festgelegt ist: eine Anweisung `y = …;` zählt. Offen ist, ob `y` auch auf anderem Weg einen Wert
+  bekommt, der genauso zählt. Beispiele (`q`, `r` Variablen vom Typ `i32[]`; `g` eine Funktion mit Referenzparameter
+  `fn g(&i32[] a) { a = r; }`; das Argument für einen Referenzparameter schreibt Spec 13.1 nach F6 A mit `ref`, das
+  trägt Aufgabe M0.11 ein):
+  (g1) `i32[] y = q; delete q; g(ref y); i32 v = y[0];`,
+  (g2) `@(i32[]) p = &y;` vor `y = q; delete q; @p = r; i32 v = y[0];`,
+  (g3) `i32[] y = q; delete y; delete q; i32 v = y[0];` (`delete y;` setzt `y` auf `null`, Spec 8.6).
+  - A: Nur eine Anweisung `y = …;` zählt. (g1), (g2), (g3): Warnung. **(Empfehlung; syntaktisch und einfach zu prüfen,
+    wie die Grenze `x = …;` in Teil 4; nach (g3) ist der Zugriff über `y` ohnehin undefiniert oder ein Fehler nach F47)**
+  - B: Zusätzlich zählen `y` als Argument für einen Referenzparameter, `&y` irgendwo in der Funktion vor der Benutzung
+    zusammen mit einer Zuweisung über einen Zeiger, und `delete y;`. (g1), (g2), (g3): keine Warnung.
+  - C: Wie B, aber `delete y;` zählt nicht. (g1), (g2): keine Warnung; (g3): Warnung.
+
+**Antwort (09.11.2026):** Teil 3 (a): A. Teil 3 (b): i. Teil 4: A. Die Teile 1, 2 und 5 sind offen.
+
+**Bedeutung der Antwort:** Gewarnt wird genau dann, wenn es einen Weg vom Anfang der Funktion zur Benutzung gibt, auf
+dem in dieser Reihenfolge eine Kopie, ein `delete x;` und die Benutzung liegen, ohne Anweisung `y = …;` zwischen Kopie
+und Benutzung und ohne Anweisung `x = …;` zwischen Kopie und `delete x;` auf diesem Weg. Ergebnisse der Beispiele:
+(e1) nein, (e2) ja, (e3) ja, (e4) nein, (e5) ja, (e6) ja, (e7) ja, (e8) ja, (e9) ja; (f1) nein, (f2) nein, (f3) ja.
 
 **F112 – Einzelheiten zu `str`.** (Spec 8.5; Entwurf 4.1, Zeile `str`; F27 A)
 - Teil 1 – Welchen Typ darf `i` in `s[i]` haben? K3 A (jeder Ganzzahltyp) spricht nur von Arrays.

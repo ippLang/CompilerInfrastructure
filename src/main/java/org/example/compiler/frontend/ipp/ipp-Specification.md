@@ -2332,25 +2332,29 @@ that was created while the program runs.
   allowed.
 - **Warning.** The compiler gives a warning exactly when, in one function, a local variable or a parameter `y` gets a
   copy of `x` (as its starting value or by `y = x;`), after that `delete x;` stands, and after that `y` is used without
-  a value being assigned to `y` in between. Only the following case is fixed; in it, every reading of *after*, *in
-  between* and *used* gives a warning:
-  - a copy of `x` into `y`, a `delete x;` and a use of `y` stand in this order in the source text;
-  - every path from the start of the function to the use passes through such a copy, then through such a `delete x;`,
-    and then reaches the use;
-  - between the copy and the use, neither in the source text nor on any path, a value is assigned to `x` (other than
-    by the `delete x;` itself) or to `y` (other than by the copy itself);
-  - the use reaches a field, a method or an element through `y`, or applies `delete` to `y`.
+  a value being assigned to `y` in between. Exactly two outcomes of this rule are fixed; in both, every reading of
+  *after*, *in between* and *used* gives the same result:
+  1. **Warning in straight-line code.** The compiler gives the warning when all of the following hold:
+     - the copy (the declaration of `y` with the starting value `x`, or `y = x;`), exactly one `delete x;` and the
+       use of `y` stand in this order directly in the same block;
+     - none of the statements between the copy and the use is an `if`, a `while`, a `for`, a `return`, a `break`, a
+       `continue`, a `goto`, a statement with a label (section 6.1), a block `{ … }`, a `with` block, a `synchronized`
+       block or a `defer` statement;
+     - none of the statements between the copy and the use assigns a value to `x` or to `y`, and none of them except
+       the one `delete x;` is a `delete x;`;
+     - the use reaches a field, a method or an element through `y`, or applies `delete` to `y`.
 
-  In this case the compiler gives the warning, for example `i32[] y = q; delete q; i32 v = y[0];` (`q` is a
-  placeholder). When a copy of `x` into `y`, a `delete x;` and a use of `y` stand in this order neither in the source
-  text nor on any path, there is no warning. Every other case, in which they stand in this order in the source text or
-  on at least one path, is not fixed yet: which order counts for *after* and *in between* (the source text, at least
-  one path or every path), whether *in between* means between the copy and the use or between the `delete x;` and the
-  use, whether an assignment to `x` between the copy and the `delete x;` changes the result, and whether *used* means
+     Example: `i32[] y = q; delete q; i32 v = y[0];` (`q` is a placeholder).
+  2. **No warning.** When a copy of `x` into `y`, a `delete x;` and a use of `y` stand in this order neither in the
+     source text nor on any path, the compiler gives no warning.
+
+  Every other case is not fixed yet: which order counts for *after* and *in between* (the source text, at least one
+  path or every path), whether *in between* means between the copy and the use or between the `delete x;` and the use,
+  whether an assignment `x = …;` between the copy and the `delete x;` changes the result, and whether *used* means
   every use of `y` (so that `y == null` after `delete x;` gives the warning). Examples of such cases, with `c` and `r`
   as placeholders: `i32[] y = q; if (c) { delete q; } i32 v = y[0];`, `i32[] y = q; delete q; if (c) { y = r; }
-  i32 v = y[0];`, `i32[] y = q; y = r; delete q; i32 v = y[0];` and `i32[] y = q; q = new i32[2]; delete q;
-  i32 v = y[0];`.
+  i32 v = y[0];`, `i32[] y = q; y = r; delete q; i32 v = y[0];`, `i32[] y = q; delete q; delete q; i32 v = y[0];` and
+  `i32[] y = q; q = new i32[2]; delete q; i32 v = y[0];`.
 - **`defer`.** `defer delete p;` (section 6.3), where `p` is a placeholder, frees what `p` points to when the block is
   left, not what it points to when the `defer` statement is executed, and then sets `p` to `null`.
 

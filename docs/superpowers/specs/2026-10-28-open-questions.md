@@ -2138,46 +2138,58 @@ mit `i32[3] buf;` ein Fehler ist.
     nach Teil 1 auch `.length`. **(Empfehlung; Vergleichen und Kopieren sind nach F22 A erlaubt)**
   - B: Jede Benutzung.
 - Teil 3 – Lesarten von "danach" und "dazwischen" in der Warnung aus F22 A ("aus `x` kopiert …, danach `delete x;`
-  steht und `y` ohne Zuweisung dazwischen benutzt wird"), für jeden Fall, in dem zwischen der Kopie und `delete x;`
-  keine Zuweisung an `x` steht, weder im Quelltext noch auf einem Weg (Fälle mit einer solchen Zuweisung: Teil 4).
-  Spec 8.6 legt nur den einfachsten Fall fest: Kopie, `delete x;` und Benutzung stehen in dieser Reihenfolge im
-  Quelltext und auf jedem Weg zur Benutzung, und zwischen Kopie und Benutzung steht weder im Quelltext noch auf einem
-  Weg eine Zuweisung an `x` (außer durch das `delete x;` selbst) oder an `y` (außer durch die Kopie selbst); dort warnt
-  jede Lesart. Stehen Kopie, `delete x;` und Benutzung weder im Quelltext noch auf einem Weg in dieser Reihenfolge,
-  warnt keine Lesart. Teil 3 fragt nach allen übrigen Fällen ohne Zuweisung an `x` zwischen Kopie und `delete x;`. Was
-  als Benutzung zählt, fragt Teil 2; die Beispiele benutzen `y[0]`, das in jeder Option von Teil 2 zählt. Beispiele
-  (`c` ist ein Ausdruck vom Typ `bool`, `r` eine Variable vom Typ `i32[]`):
+  steht und `y` ohne Zuweisung dazwischen benutzt wird"). Spec 8.6 legt genau zwei Ergebnisse fest, in denen jede
+  Lesart dasselbe ergibt: (1) Warnung im geradlinigen Fall – Kopie (Deklaration von `y` mit dem Startwert `x` oder
+  `y = x;`), genau ein `delete x;` und Benutzung stehen in dieser Reihenfolge direkt im selben Block; keine Anweisung
+  dazwischen ist `if`, `while`, `for`, `return`, `break`, `continue`, `goto`, eine Anweisung mit Label, ein Block,
+  ein `with`-Block, ein `synchronized`-Block oder `defer`; keine weist `x` oder `y` etwas zu, und außer dem einen
+  `delete x;` ist keine ein `delete x;`; die Benutzung ist Feld, Methode, Index oder `delete` über `y`. (2) Keine
+  Warnung, wenn Kopie, `delete x;` und Benutzung weder im Quelltext noch auf einem Weg in dieser Reihenfolge stehen.
+  Alles andere ist offen und gehört zu genau einem der Teile 3 und 4: zu Teil 4, wenn zwischen einer Kopie und einem
+  späteren `delete x;` (im Quelltext oder auf einem Weg) eine Zuweisung `x = …;` steht; sonst zu Teil 3. Ein
+  `delete x;` zählt dabei **nicht** als Zuweisung an `x`; mehrere `delete x;` gehören also zu Teil 3. Was als
+  Benutzung zählt, fragt Teil 2; die Beispiele benutzen `y[0]`, das in jeder Option von Teil 2 zählt. Beispiele für
+  Teil 3 (`c` ist ein Ausdruck vom Typ `bool`, `r` eine Variable vom Typ `i32[]`):
   (e1) `i32[] y; if (c) { y = q; } else { delete q; } i32 v = y[0];`,
   (e2) `i32[] y = q; if (c) { delete q; } i32 v = y[0];`,
   (e3) `i32[] y = q; delete q; if (c) { y = r; } i32 v = y[0];`,
   (e4) `i32[] y = q; y = r; delete q; i32 v = y[0];`,
   (e5) `i32[] y = q; if (c) { delete q; } else { delete q; } i32 v = y[0];`,
   (e6) `i32[] y; if (c) { y = q; } else { y = q; } delete q; i32 v = y[0];`,
-  (e7) `i32[] y = q; delete q; q = new i32[2]; i32 v = y[0];`.
+  (e7) `i32[] y = q; delete q; q = new i32[2]; i32 v = y[0];`,
+  (e8) `i32[] y = q; delete q; delete q; i32 v = y[0];`,
+  (e9) `i32[] y; if (c) { y = q; delete q; y = r; } else { y = q; delete q; } i32 v = y[0];`.
   - (a) "Danach" – welche Reihenfolge zählt?
     - A: Gewarnt wird, wenn es **mindestens einen** Weg zur Benutzung gibt, auf dem eine Kopie, danach ein
       `delete x;`, danach die Benutzung liegen, ohne Zuweisung an `y` dazwischen (auf diesem Weg). Mit (b) i:
-      (e1) nein, (e2) ja, (e3) ja, (e4) nein, (e5) ja, (e6) ja, (e7) ja. **(Empfehlung; wie die Wege in F47)**
+      (e1) nein, (e2) ja, (e3) ja, (e4) nein, (e5) ja, (e6) ja, (e7) ja, (e8) ja, (e9) ja. **(Empfehlung; wie die
+      Wege in F47)**
     - B: Gewarnt wird nur, wenn das auf **jedem** Weg zur Benutzung gilt. Mit (b) i: (e1) nein, (e2) nein, (e3) nein,
-      (e4) nein, (e5) ja, (e6) ja, (e7) ja.
+      (e4) nein, (e5) ja, (e6) ja, (e7) ja, (e8) ja, (e9) nein.
     - C: Es zählt die Reihenfolge im Quelltext: Gewarnt wird, wenn im Quelltext eine Kopie, danach ein `delete x;`,
       danach die Benutzung stehen und dazwischen im Quelltext keine Zuweisung an `y` steht außer einer Kopie aus `x`.
-      Mit (b) i: (e1) ja, (e2) ja, (e3) nein, (e4) nein, (e5) ja, (e6) ja, (e7) ja.
+      Mit (b) i: (e1) ja, (e2) ja, (e3) nein, (e4) nein, (e5) ja, (e6) ja, (e7) ja, (e8) ja, (e9) ja (mit der Kopie
+      und dem `delete q;` des `else`-Zweigs).
   - (b) "Dazwischen" – zwischen welchen Stellen darf keine Zuweisung an `y` stehen?
     - i: zwischen der Kopie und der Benutzung. **(Empfehlung; nach einer Zuweisung zwischen Kopie und `delete x;` ist
       `y` keine Kopie mehr)**
     - ii: zwischen `delete x;` und der Benutzung. Unter den Beispielen ändert sich nur (e4): Warnung in jeder Option
       von (a).
-- Teil 4 – Die Warnung aus F22 A in jedem Fall, in dem zwischen der Kopie und `delete x;` eine Zuweisung an `x` steht,
-  im Quelltext oder auf einem Weg. Was "zwischen Kopie und `delete x;`" für eine Option unten heißt, richtet sich nach
-  der Option, die für Teil 3 (a) gilt: bei A und B auf dem jeweils betrachteten Weg, bei C in der Reihenfolge im
-  Quelltext. F22 A sagt wörtlich "aus `x` kopiert …, danach `delete x;` …, `y` … benutzt" und nennt Zuweisungen an `x`
-  nicht. Beispiele: (f1) `i32[] y = q; q = new i32[2]; delete q; i32 v = y[0];` (`y` zeigt nicht auf das, was
-  `delete q;` freigibt), (f2) `i32[] y = q; q = y; delete q; i32 v = y[0];` (`y` zeigt auf das freigegebene Array).
-  - A: Keine Warnung: Steht zwischen Kopie und `delete x;` eine Zuweisung an `x`, zählt die Kopie nicht. (f1) und
-    (f2): keine Warnung. **(Empfehlung; die Warnung soll den Verweis auf das freigegebene Objekt treffen, und ob `x`
-    nach der Zuweisung wieder auf dasselbe zeigt, kann der Compiler im Allgemeinen nicht wissen)**
-  - B: Die Zuweisung an `x` ändert nichts; gewarnt wird wie in Teil 3, wörtlich nach F22 A. (f1) und (f2): Warnung.
+- Teil 4 – Die Warnung aus F22 A in jedem Fall, in dem zwischen einer Kopie und einem späteren `delete x;` eine
+  Zuweisung `x = …;` steht, im Quelltext oder auf einem Weg (ein `delete x;` zählt hier nicht als Zuweisung). Was
+  "zwischen" für eine Option unten heißt, richtet sich nach der Option, die für Teil 3 (a) gilt: bei A und B auf dem
+  jeweils betrachteten Weg, bei C in der Reihenfolge im Quelltext. F22 A sagt wörtlich "aus `x` kopiert …, danach
+  `delete x;` …, `y` … benutzt" und nennt Zuweisungen an `x` nicht. Beispiele: (f1) `i32[] y = q; q = new i32[2];
+  delete q; i32 v = y[0];` (`y` zeigt nicht auf das, was `delete q;` freigibt), (f2) `i32[] y = q; q = y; delete q;
+  i32 v = y[0];` (`y` zeigt auf das freigegebene Array), (f3) `i32[] y = q; delete q; q = r; delete q;
+  i32 v = y[0];` (das erste `delete q;` hat keine Zuweisung `q = …;` vor sich).
+  - A: Eine Kopie zählt zusammen mit einem `delete x;` nicht, wenn zwischen beiden eine Zuweisung `x = …;` steht;
+    gewarnt wird, wenn eine andere Kopie und ein anderes `delete x;` die Bedingung nach Teil 3 erfüllen. (f1) und
+    (f2): keine Warnung; (f3): Warnung (Kopie und erstes `delete q;`). **(Empfehlung; die Warnung soll den Verweis auf
+    das freigegebene Objekt treffen, und ob `x` nach der Zuweisung wieder auf dasselbe zeigt, kann der Compiler im
+    Allgemeinen nicht wissen)**
+  - B: Die Zuweisung an `x` ändert nichts; gewarnt wird wie in Teil 3, wörtlich nach F22 A. (f1), (f2) und (f3):
+    Warnung.
 
 **F112 – Einzelheiten zu `str`.** (Spec 8.5; Entwurf 4.1, Zeile `str`; F27 A)
 - Teil 1 – Welchen Typ darf `i` in `s[i]` haben? K3 A (jeder Ganzzahltyp) spricht nur von Arrays.

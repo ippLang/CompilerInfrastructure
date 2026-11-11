@@ -1,7 +1,7 @@
 // Warnings for arrays: a for loop whose variable takes a value outside a known length (spec 8.4), an object reference
 // copied from a local owned array and returned (spec 8.1), and a copy of a reference that is used after delete: a
 // warning when one path has the copy, the delete and the use in this order, without y = … between copy and use and
-// without x = … between copy and delete (spec 8.6). None of these is an error.
+// without x = … between copy and delete, in the cases spec 8.6 fixes. None of these is an error.
 // stage: M5
 
 fn loopOutside() {

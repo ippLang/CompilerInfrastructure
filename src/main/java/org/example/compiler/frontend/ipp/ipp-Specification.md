@@ -1417,11 +1417,17 @@ rotation forms, and section 9.2 for pointer arithmetic.
 as the operand of `x++` and `x--` is not fixed yet, apart from these rules:
 
 - A constant must not stand there (section 5.1).
+- A local variable, a parameter, also a reference parameter (section 13.1), and a field may stand there, a field also
+  when it is reached with `.` or `->`; inside a `with` block, so may a variable that is passed to the block, under its
+  name or under its `as` name (section 11.2).
 - `@p` may stand there (section 9.1), and so may `p[i]` (section 9.2), where `p` is a placeholder for an expression
   of a pointer type and `i` for an expression of an integer type.
 - An element `a[i]` of an array may stand there (section 8.4), where `a` is a placeholder for an expression of an
   array type, except an element of a constant owned array (section 8.1).
 - An owned array (section 8.1), `a.length` (section 8.4) and `s[i]` of a `str` (section 8.5) must not stand there.
+
+Whether one of the expressions that may stand there may also stand there in parentheses, for example `(x) = 1;` or
+`(@p) = 1;`, is not fixed yet.
 
 **Increment and decrement.** `x++;` adds 1 to `x`, and `x--;` subtracts 1 from `x`. `x` may have an integer type
 (on which `++` and `--` wrap around, section 4.3) or a pointer type (section 9.2). Whether `x` may have a
@@ -2076,10 +2082,10 @@ variable.
   array (`o` and `f` are placeholders), is an object reference of type `T[]` that points to the owned array. An
   object reference may therefore point to an owned array: `i32[] r = s;` and the argument `s` for a parameter of type
   `i32[]` each give an object reference to `s`. Such an object reference may be assigned to a field and returned.
-- **After its memory ends.** Using an object reference that points to an owned array after the memory of that array
-  no longer exists is undefined behaviour. Every access (section 8.7) through such an object reference is therefore
-  undefined behaviour. Whether copying or comparing such an object reference is undefined behaviour as well is not
-  fixed yet.
+- **After its memory ends.** Every access (section 8.7) through an object reference that points to an owned array
+  after the memory of that array no longer exists is undefined behaviour. Whether any other use of such an object
+  reference is undefined behaviour as well, for example copying it (`i32[] y = r;`, also as an argument or with
+  `return`) or comparing it (`r == null`), where `r` is a placeholder for such an object reference, is not fixed yet.
 - **Constants.** When an owned array is a constant (a global constant or a field declared with `const`), its
   elements are constant too: an element must not be the left side of an assignment or of a compound assignment, and
   it must not be the operand of `++` or `--`; otherwise it is an error. Whether a write through an object reference
@@ -2331,27 +2337,58 @@ that was created while the program runs.
   freed object, heap array or `str`, is undefined behaviour. Comparing or copying such an object reference is
   allowed.
 - **Warning.** In this paragraph, `y` is a placeholder for a local variable or a parameter, and `x` for the operand of
-  a `delete x;`. A *copy* is the declaration of `y` with the starting value `x` or the statement `y = x;`. A *path*
-  follows the order in which the statements run; a deferred statement (section 6.3) lies on a path at the place where
-  it runs, when its block is left. The compiler gives a warning at a use of `y` exactly when there is a
-  path from the start of the function to this use on which, in this order, a copy, a `delete x;` and this use lie,
-  such that on this path
+  a `delete x;`. A *copy* is the declaration of `y` with the starting value `x` or the statement `y = x;`. A *use* of
+  `y` is reaching a field, a method or an element through `y`, or applying `delete` to `y`. A *path* follows the
+  order in which the statements run; at each `if`, `while` and `for`, a path may go each way that the statement
+  offers, whatever value the condition has. A deferred statement (section 6.3) lies on a path at the place where it
+  runs, when its block is left. A *warning path* to a use of `y` is a path from the start of the function to this use
+  on which, in this order, a copy, a `delete x;` and this use lie, such that on this path
   - no statement `y = …;` stands between the copy and the use, and
   - no statement `x = …;` stands between the copy and the `delete x;`.
 
-  A *use* here is reaching a field, a method or an element through `y`, or applying `delete` to `y`. One such path is
-  enough; other paths, on which no copy, no `delete x;` or a statement `y = …;` lies, change nothing. Examples, where
-  `q` and `r` are placeholders for variables of type `i32[]` and `c` for an expression of type `bool`:
+  A *condition with a fixed value* is the condition of an `if`, a `while` or a `for` that consists only of literals,
+  global constants, casts, parentheses and operators applied to these, such as `true`, `false` and `1 == 1`, and the
+  empty condition of a `for`, which counts as `true` (section 6). The *other ways* in which a variable `v` gets a value
+  (`v` is a placeholder for `y` or for `x`) are:
+  - `v` is the argument for a reference parameter (section 13.1);
+  - a value is assigned through a pointer whose type is `@T`, where `T` is the type of `v` (`@p = …;` or `p[i] = …;`,
+    where `p` and `i` are placeholders), and `&v` stands anywhere in the function or `v` is a reference parameter;
+  - `delete y;` (only for `y`);
+  - the declaration of `v` (it lies between the two places only when it runs again, for example in a loop);
+  - a call, also inside an expression, when `v` is a reference parameter.
+
+  The following three rules hold for every use of `y` except those named at the end of this paragraph (fields, array
+  elements and `with` blocks):
+  - The compiler gives a warning at the use when there is a warning path to it on which every condition with a fixed
+    value leads the path the way that its value gives, on which `y` gets no value in one of the other ways between the
+    copy and the use, and on which `x` gets no value in one of the other ways between the copy and the `delete x;`.
+  - The compiler gives no warning at the use when there is no warning path to it.
+  - In every other case, whether the compiler gives a warning at the use is not fixed yet.
+
+  One warning path that meets the conditions of the first rule is enough; other paths to the use change nothing.
+  Examples, where `q` and `r` are placeholders for variables of type `i32[]` and `c` for a parameter of type `bool`:
   `i32[] y = q; delete q; i32 v = y[0];` and `i32[] y = q; if (c) { delete q; } i32 v = y[0];` give the warning;
   `i32[] y = q; y = r; delete q; i32 v = y[0];`, `i32[] y; if (c) { y = q; } else { delete q; } i32 v = y[0];` and
   `i32[] y = q; q = new i32[2]; delete q; i32 v = y[0];` give none.
 
   Not fixed yet is:
-  - whether other uses of `y` also count as a use, for example comparing it (`y == null`), copying it or reading
+  - whether other uses of `y` also give this warning, for example comparing it (`y == null`), copying it or reading
     `y.length`;
-  - whether a value that `y` gets in another way than by a statement `y = …;` between the copy and the use counts like
-    such a statement: when `y` is the argument for a reference parameter (section 13.1), when a value is assigned
-    through a pointer to `y` (`@p = r;` after `@(i32[]) p = &y;`), and `delete y;`.
+  - which paths count when a warning path goes a way that a condition with a fixed value does not give, for example
+    whether `i32[] y = q; if (false) { delete q; } i32 v = y[0];` and
+    `i32[] y = q; delete q; while (true) { } i32 v = y[0];` give the warning (section 5.2 leaves the same question
+    open for the end of a function body);
+  - whether a value that `y` gets in one of the other ways between the copy and the use, or that `x` gets in one of
+    the other ways between the copy and the `delete x;`, counts like a statement `y = …;` or `x = …;`, for example
+    whether `i32[] y = q; delete q; g(y); i32 v = y[0];` gives the warning, where `g` is a placeholder for a
+    function whose parameter is a reference parameter of type `&i32[]`;
+  - whether and when the compiler gives the warning at a use of `y` when, on a path from the start of the function to
+    the use, `y` gets the value of a field or of an array element as its starting value or with a statement `y = …;`,
+    and when two such expressions count as the same `x`: for example `a[i]` before and after `i = j;`, or `buf` and
+    `this.buf` for a field `buf` (`a`, `i`, `j` and `buf` are placeholders);
+  - the same at a use of `y` when, on a path from the start of the function to the use, a `with` block lies to which
+    `y` is passed, or a variable whose value `y` gets on that path (section 11.2), with or without `as`: for example
+    `i32[] y = q; with n(q as w) { delete w; } i32 v = y[0];`, where `n` is a placeholder for an object.
 - **`defer`.** `defer delete p;` (section 6.3), where `p` is a placeholder, frees what `p` points to when the block is
   left, not what it points to when the `defer` statement is executed, and then sets `p` to `null`.
 
@@ -2523,16 +2560,20 @@ The compiler gives a warning in each of these cases:
    13.3) is declared without a starting value.
 2. **Possibly `null`.** There is an access (section 8.7) through a local variable of a pointer type or of a function
    pointer type that is null on some paths from its declaration to the access but not on every path (section 8.7),
-   and no comparison of that variable with `null` stands before the access in the function. Inside the block of an `if` whose
-   condition is `p != null`, where `p` is a placeholder for the name of that variable, there is no warning. When the
-   variable is null on every path, the access is an error instead (section 8.7). Not fixed yet is:
+   and no comparison of that variable with `null` stands before the access in the function, neither in the source
+   text nor on a path from the declaration to the access. Inside the block of an `if` whose condition is `p != null`,
+   where `p` is a placeholder for the name of that variable, there is no warning. When the variable is null on every
+   path, the access is an error instead (section 8.7). Not fixed yet is:
+   - whether the compiler gives this warning for an access through a local pointer variable that is null on some
+     paths but not on every path, when a comparison of that variable with `null` stands before the access, in the
+     source text or on a path from the declaration to the access, and the access is not inside the block of an `if`
+     whose condition is `p != null`: for example inside the block of `if (p != null && c)` or after an
+     `if (p == null) { return; }` (`c` is a placeholder);
    - which other uses of a local pointer variable that is null on some or on every path give this warning, for
      example copying it (`@i32 q = p;`) or passing it as an argument;
    - whether the warning also holds for parameters and fields;
    - whether a value other than those named in section 8.7 makes a variable null on a path (for example the result
-     of a call);
-   - whether a check other than the block of `if (p != null)` removes the warning, for example
-     `if (p != null && c)` or an `if (p == null) { return; }` before the access (`c` is a placeholder).
+     of a call).
 3. **A single variable.** A pointer to a variable that is not an array element is moved or indexed with an offset
    other than 0: `p + 1` or `p[1]` after `@i32 p = &x;`, where `x` is a placeholder for a variable of type `i32`.
 4. **Outside an array.** A pointer to an element of an array whose length is known (section 8.4) is moved or

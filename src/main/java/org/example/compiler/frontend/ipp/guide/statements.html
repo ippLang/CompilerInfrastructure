@@ -45,11 +45,12 @@ x--;         // subtracts 1 from x</code></pre>
   <p>Which expressions may stand on the left side of an assignment or a compound assignment, and as the operand of <code>++</code> and <code>--</code>, is not fixed yet, apart from these rules:</p>
   <ul>
     <li>A constant must not stand there.</li>
+    <li>A local variable, a parameter (also a <a href="variables.html#reference-parameters">reference parameter</a>) and a field may stand there, a field also when it is reached with <code>.</code> or <code>-&gt;</code>. Inside a <code>with</code> block, so may a variable that is passed to the block, under its name or under its <code>as</code> name.</li>
     <li><code>@p</code> and <code>p[i]</code> may stand there, where <code>p</code> is a pointer (<a href="pointers.html">chapter 7</a>). <code>@p = 7;</code> writes to the value <code>p</code> points to.</li>
     <li>An element <code>a[i]</code> of an array may stand there, except an element of a constant owned array (<a href="arrays.html">chapter 6</a>).</li>
     <li>An owned array, <code>a.length</code> and <code>s[i]</code> of a <code>str</code> must not stand there (<a href="arrays.html">chapter 6</a>).</li>
   </ul>
-  <p>A call such as <code>f() = 1;</code> is one of the cases that are not fixed yet.</p>
+  <p>Whether one of the expressions that may stand there may also stand there in parentheses, for example <code>(x) = 1;</code> or <code>(@p) = 1;</code>, is not fixed yet. A call such as <code>f() = 1;</code> is one of the cases that are not fixed yet as well.</p>
   <div class="box mistake">
     <p class="label">Not allowed</p>
     <pre><code class="ipp">a = b++ + c;          // error: ++ inside an expression

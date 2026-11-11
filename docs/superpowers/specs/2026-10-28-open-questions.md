@@ -1739,20 +1739,43 @@ importierte Namen: Eine lokale Variable mit dem Namen einer einzeln importierten
   - C: ja, und dort bezeichnet der Name noch die Deklaration, die vorher galt (z.B. eine globale Konstante gleichen
     Namens, je nach Teil 2); gibt es keine, ist es ein Fehler.
 
-**F95 – Wann das Ende eines Funktionsrumpfs erreichbar ist.** (Spec 5.2; entstanden in Aufgabe M0.6) Spec 5.2 sagt:
-Das Ende des Rumpfs einer Funktion mit Rückgabetyp darf nicht erreichbar sein, jeder Pfad endet mit `return` und
-einem Wert. Offen ist, welche Pfade zählen, wenn eine Bedingung nie `false` sein kann. Beispiele:
-`fn i32 f() { while (true) { return 1; } }`, `fn i32 g() { for (;;) { } }` und `fn i32 h() { again: goto again; }`.
-In allen Optionen zählt bei `if` ohne `else` auch der Pfad, auf dem der Block nicht ausgeführt wird, und ein `goto`
-führt zu seinem Label.
-- A: Nur eine Schleife, deren Bedingung das Literal `true` ist (`while (true)`), und eine `for`-Schleife mit leerer
-  Bedingung enden allein über `break`; jede andere Bedingung kann `false` sein. Alle drei Beispiele sind gültig;
-  `fn i32 k() { while (1 == 1) { return 1; } }` ist ein Fehler. **(Empfehlung; einfach zu prüfen und deckt die übliche
-  Endlosschleife ab)**
-- B: wie A, aber jede Bedingung, deren Wert der Compiler beim Kompilieren berechnen kann (z.B. `1 == 1` oder eine
-  globale Konstante vom Typ `bool` mit dem Wert `true`), zählt mit diesem Wert (wie in Java). Dann ist auch `k` gültig.
-- C: Jede Bedingung kann `false` sein. `f` und `g` sind Fehler (sie brauchen ein `return` nach der Schleife), `h`
-  ist gültig.
+**F95 – Wann das Ende eines Funktionsrumpfs erreichbar ist, und welche Wege die Warnung aus Spec 8.6 zählt.** (Spec
+5.2, 8.6; Teil 1 entstanden in Aufgabe M0.6, Teil 2 bei der Prüfung von Aufgabe M0.7)
+- Teil 1 – Spec 5.2 sagt: Das Ende des Rumpfs einer Funktion mit Rückgabetyp darf nicht erreichbar sein, jeder Pfad
+  endet mit `return` und einem Wert. Offen ist, welche Pfade zählen, wenn eine Bedingung nie `false` sein kann.
+  Beispiele: `fn i32 f() { while (true) { return 1; } }`, `fn i32 g() { for (;;) { } }` und
+  `fn i32 h() { again: goto again; }`. In allen Optionen zählt bei `if` ohne `else` auch der Pfad, auf dem der Block
+  nicht ausgeführt wird, und ein `goto` führt zu seinem Label.
+  - A: Nur eine Schleife, deren Bedingung das Literal `true` ist (`while (true)`), und eine `for`-Schleife mit leerer
+    Bedingung enden allein über `break`; jede andere Bedingung kann `false` sein. Alle drei Beispiele sind gültig;
+    `fn i32 k() { while (1 == 1) { return 1; } }` ist ein Fehler. **(Empfehlung; einfach zu prüfen und deckt die
+    übliche Endlosschleife ab)**
+  - B: wie A, aber jede Bedingung, deren Wert der Compiler beim Kompilieren berechnen kann (z.B. `1 == 1` oder eine
+    globale Konstante vom Typ `bool` mit dem Wert `true`), zählt mit diesem Wert (wie in Java). Dann ist auch `k`
+    gültig.
+  - C: Jede Bedingung kann `false` sein. `f` und `g` sind Fehler (sie brauchen ein `return` nach der Schleife), `h`
+    ist gültig.
+- Teil 2 – Die Warnung aus Spec 8.6 (F22 A, F111) kommt, wenn es einen *Warnweg* gibt: einen Weg vom Anfang der
+  Funktion zur Benutzung von `y`, auf dem Kopie, `delete x;` und Benutzung in dieser Reihenfolge liegen (die übrigen
+  Bedingungen stehen in Spec 8.6). Spec 8.6 zählt als Weg zunächst jede Richtung bei jedem `if`, `while` und `for`,
+  ohne Rücksicht auf den Wert der Bedingung. Eine *Bedingung mit festem Wert* ist dort die Bedingung eines `if`,
+  `while` oder `for`, die nur aus Literalen, globalen Konstanten, Casts, Klammern und Operatoren darauf besteht (wie
+  der Startwert einer globalen Konstante, Spec 5.1), und die leere Bedingung eines `for` (sie zählt als `true`). Fest
+  ist in Spec 8.6: Ein Warnweg, auf dem jede Bedingung mit festem Wert in die Richtung führt, die ihr Wert ergibt,
+  gibt die Warnung, wenn die übrigen Bedingungen aus Spec 8.6 erfüllt sind (in jeder Option unten); gibt es gar keinen
+  Warnweg, gibt es keine Warnung. Offen ist,
+  welche Wege zählen, wenn jeder Warnweg an einer Bedingung mit festem Wert in die andere Richtung geht. Beispiele
+  (`q` ein Parameter vom Typ `i32[]`):
+  (h1) `i32[] y = q; if (false) { delete q; } i32 v = y[0];`,
+  (h2) `i32[] y = q; delete q; while (true) { } i32 v = y[0];` (ebenso mit `for (;;) { }`),
+  (h3) `i32[] y = q; delete q; while (1 == 1) { } i32 v = y[0];`.
+  - A: Jede Bedingung zählt, als könne sie `true` und `false` sein; jeder Warnweg zählt. (h1), (h2), (h3): Warnung.
+  - B: Wie in Teil 1 A: Nur eine Schleife, deren Bedingung das Literal `true` ist, und eine `for`-Schleife mit leerer
+    Bedingung haben keinen Weg hinter sich außer über `break`; jede andere Bedingung (auch `if (false)`) zählt, als
+    könne sie `true` und `false` sein. (h1): Warnung; (h2): keine Warnung; (h3): Warnung. **(Empfehlung; derselbe
+    Begriff von Weg wie in der Empfehlung zu Teil 1)**
+  - C: Jede Bedingung mit festem Wert zählt nur mit diesem Wert, bei `if`, `while` und `for`: Ein Weg geht dort nur
+    in die Richtung, die ihr Wert ergibt. (h1), (h2), (h3): keine Warnung.
 
 **F96 – Einzelheiten beim Überladen.** (Spec 5.4, 13.3; F10 A, F11 A; entstanden in Aufgabe M0.6) Spec 5.4 schreibt
 F10 A aus, Spec 13.3 F11 A. Vier Stellen legen F10 A und F11 A nicht eindeutig fest. Beispiele mit
@@ -1869,7 +1892,11 @@ Ausdrücke `x` sein dürfen. Festgelegt ist nur: eine Konstante nicht (Spec 5.1)
 assignable"); dazu kommen mit Aufgabe M0.7 `s[i]` auf `str` (nein, Entwurf 4.1 Zeile `str`) und ein Array mit eigenem
 Speicher als Ganzes (nein, Entwurf 4, Zeile *Arrays mit eigenem Speicher*); Aufgabe M0.7 hat außerdem `a.length`
 (nein, weil sich die Länge nie ändert: Spec 3 und 8.4, alte Spec 8 "Fixed length"), `p[i]` (ja, Spec 9.2) und ein
-Array-Element `a[i]` (ja, F21 A, außer bei einem konstanten Array mit eigenem Speicher, F24 A) eingetragen. Spec 9.1 sagt für den Operanden von `&`
+Array-Element `a[i]` (ja, F21 A, außer bei einem konstanten Array mit eigenem Speicher, F24 A) eingetragen, bei ihrer
+Prüfung außerdem eine lokale Variable, einen Parameter (auch einen Referenzparameter) und ein Feld, auch über `.` und
+`->` erreicht (ja: F21 A nennt "Ein Ort, dem man zuweisen kann: Variable, Parameter, Feld, Array-Element"; Spec 13.1
+weist einem Referenzparameter zu, Spec 11.2 einer an einen `with`-Block übergebenen Variable). In beiden Optionen
+von Teil 1 dürfen sie links stehen; offen bleiben die anderen Ausdrücke und Klammern um das Ziel. Spec 9.1 sagt für den Operanden von `&`
 "a variable, a parameter, a field or an array element" und nennt Konstanten und `@p` nicht. Beispiele: `f() = 1;`,
 `a + b = 1;`, `(x) = 1;`, `cast<i32>(y) = 1;`, `ok ? a : b = 1;`, `5++;`, `p->x = 1;`, `&(@p)`, `&LIMIT` (`LIMIT` eine
 lokale Konstante).
@@ -1972,10 +1999,13 @@ es nicht (Arbeitsplan, Zeile M0.7).
 
 **Klarstellung:** F103 bis F115 sind in Aufgabe M0.7 entstanden, als Spec 6.3 (`defer`), Spec 8 (Arrays, `str`,
 `delete`) und Spec 9.2 bis 9.4 nach Entwurf 3.2 geschrieben und die Antworten K3, F21, F22, F24 bis F28, F44, F46,
-F47, F55, F56, F58 und F102 eingetragen wurden; F114, F115, F111 Teil 3, Teil 4 und Teil 5 und die Erweiterungen von F108 Teil 1 und Teil 2, F109
-Teil 3 und F113 Teil 3 kamen bei der Prüfung der Aufgabe hinzu. Die Spec enthält zu jeder dieser Fragen einen Satz
-"… is not fixed yet" (Spec 0.1), aber keine Entscheidung. In den Beispielen sind `p`, `q`, `r`, `s`, `x`, `y` Platzhalter für
-Variablen, `f`, `g`, `close` Platzhalter für Funktionen, `c` für einen Ausdruck vom Typ `bool`.
+F47, F55, F56, F58 und F102 eingetragen wurden; F114, F115, F111 Teil 3 bis Teil 6, die Erweiterungen von F108 Teil 1
+und Teil 2, F109 Teil 3 und F113 Teil 3 und F95 Teil 2 (Gruppe N) kamen bei der Prüfung der Aufgabe hinzu. Als die
+Fragen gestellt wurden, enthielt die Spec zu jeder einen Satz "… is not fixed yet" (Spec 0.1), aber keine Entscheidung.
+Seit der Antwort vom 09.11.2026 enthält Spec 8.6 die Entscheidung zu F111 Teil 3 und Teil 4; zu allen anderen offenen
+Fragen und Teilen der Gruppe enthält sie weiter nur den Satz "… is not fixed yet". In den Beispielen sind `p`, `q`, `r`,
+`s`, `x`, `y` Platzhalter für Variablen, `f`, `g`, `close` Platzhalter für Funktionen, `c` und `d` für Parameter vom
+Typ `bool` (eine Bedingung `c` ist also keine Bedingung mit festem Wert nach F95 Teil 2).
 
 **F103 – Wert von `return y;` und ausstehende aufgeschobene Anweisungen.** (Spec 6.3; F102 Teil 1 A) F102 sagt, dass
 die ausstehenden aufgeschobenen Anweisungen laufen, wenn `return` den Block verlässt. Offen ist, ob der Wert `y` von
@@ -2138,18 +2168,19 @@ mit `i32[3] buf;` ein Fehler ist.
     nach Teil 1 auch `.length`. **(Empfehlung; Vergleichen und Kopieren sind nach F22 A erlaubt)**
   - B: Jede Benutzung.
 - Teil 3 – Lesarten von "danach" und "dazwischen" in der Warnung aus F22 A ("aus `x` kopiert …, danach `delete x;`
-  steht und `y` ohne Zuweisung dazwischen benutzt wird"). Spec 8.6 legt genau zwei Ergebnisse fest, in denen jede
-  Lesart dasselbe ergibt: (1) Warnung im geradlinigen Fall – Kopie (Deklaration von `y` mit dem Startwert `x` oder
-  `y = x;`), genau ein `delete x;` und Benutzung stehen in dieser Reihenfolge direkt im selben Block; keine Anweisung
-  dazwischen ist `if`, `while`, `for`, `return`, `break`, `continue`, `goto`, eine Anweisung mit Label, ein Block,
-  ein `with`-Block, ein `synchronized`-Block oder `defer`; keine weist `x` oder `y` etwas zu, und außer dem einen
-  `delete x;` ist keine ein `delete x;`; die Benutzung ist Feld, Methode, Index oder `delete` über `y`. (2) Keine
-  Warnung, wenn Kopie, `delete x;` und Benutzung weder im Quelltext noch auf einem Weg in dieser Reihenfolge stehen.
-  Alles andere ist offen und gehört zu genau einem der Teile 3 und 4: zu Teil 4, wenn zwischen einer Kopie und einem
-  späteren `delete x;` (im Quelltext oder auf einem Weg) eine Zuweisung `x = …;` steht; sonst zu Teil 3. Ein
-  `delete x;` zählt dabei **nicht** als Zuweisung an `x`; mehrere `delete x;` gehören also zu Teil 3. Was als
-  Benutzung zählt, fragt Teil 2; die Beispiele benutzen `y[0]`, das in jeder Option von Teil 2 zählt. Beispiele für
-  Teil 3 (`c` ist ein Ausdruck vom Typ `bool`, `r` eine Variable vom Typ `i32[]`):
+  steht und `y` ohne Zuweisung dazwischen benutzt wird"). Als dieser Teil gestellt wurde, legte Spec 8.6 genau zwei
+  Ergebnisse fest, in denen jede Lesart dasselbe ergab: (1) Warnung im geradlinigen Fall – Kopie (Deklaration von `y`
+  mit dem Startwert `x` oder `y = x;`), genau ein `delete x;` und Benutzung stehen in dieser Reihenfolge direkt im
+  selben Block; keine Anweisung dazwischen ist `if`, `while`, `for`, `return`, `break`, `continue`, `goto`, eine
+  Anweisung mit Label, ein Block, ein `with`-Block, ein `synchronized`-Block oder `defer`; keine weist `x` oder `y`
+  etwas zu, und außer dem einen `delete x;` ist keine ein `delete x;`; die Benutzung ist Feld, Methode, Index oder
+  `delete` über `y`. (2) Keine Warnung, wenn Kopie, `delete x;` und Benutzung weder im Quelltext noch auf einem Weg in
+  dieser Reihenfolge stehen. Alles andere war offen und gehörte zu genau einem der Teile 3 und 4: zu Teil 4, wenn
+  zwischen einer Kopie und einem späteren `delete x;` (im Quelltext oder auf einem Weg) eine Zuweisung `x = …;` steht;
+  sonst zu Teil 3. Ein `delete x;` zählt dabei **nicht** als Zuweisung an `x`; mehrere `delete x;` gehören also zu
+  Teil 3. Was als Benutzung zählt, fragt Teil 2; die Beispiele benutzen `y[0]`, das in jeder Option von Teil 2 zählt.
+  (Seit der Antwort vom 09.11.2026 enthält Spec 8.6 die Regel aus Teil 3 (a) A, (b) i und Teil 4 A, siehe die
+  Folgerung nach der Antwort.) Beispiele für Teil 3 (`r` ist eine Variable vom Typ `i32[]`):
   (e1) `i32[] y; if (c) { y = q; } else { delete q; } i32 v = y[0];`,
   (e2) `i32[] y = q; if (c) { delete q; } i32 v = y[0];`,
   (e3) `i32[] y = q; delete q; if (c) { y = r; } i32 v = y[0];`,
@@ -2193,25 +2224,96 @@ mit `i32[3] buf;` ein Fehler ist.
     Warnung.
 
 - Teil 5 – Was zählt in der Warnung aus F22 A (mit den Antworten zu Teil 3 und 4) als Zuweisung an `y` zwischen Kopie
-  und Benutzung? Festgelegt ist: eine Anweisung `y = …;` zählt. Offen ist, ob `y` auch auf anderem Weg einen Wert
-  bekommt, der genauso zählt. Beispiele (`q`, `r` Variablen vom Typ `i32[]`; `g` eine Funktion mit Referenzparameter
-  `fn g(&i32[] a) { a = r; }`; das Argument für einen Referenzparameter schreibt Spec 13.1 nach F6 A mit `ref`, das
-  trägt Aufgabe M0.11 ein):
-  (g1) `i32[] y = q; delete q; g(ref y); i32 v = y[0];`,
-  (g2) `@(i32[]) p = &y;` vor `y = q; delete q; @p = r; i32 v = y[0];`,
-  (g3) `i32[] y = q; delete y; delete q; i32 v = y[0];` (`delete y;` setzt `y` auf `null`, Spec 8.6).
-  - A: Nur eine Anweisung `y = …;` zählt. (g1), (g2), (g3): Warnung. **(Empfehlung; syntaktisch und einfach zu prüfen,
-    wie die Grenze `x = …;` in Teil 4; nach (g3) ist der Zugriff über `y` ohnehin undefiniert oder ein Fehler nach F47)**
-  - B: Zusätzlich zählen `y` als Argument für einen Referenzparameter, `&y` irgendwo in der Funktion vor der Benutzung
-    zusammen mit einer Zuweisung über einen Zeiger, und `delete y;`. (g1), (g2), (g3): keine Warnung.
-  - C: Wie B, aber `delete y;` zählt nicht. (g1), (g2): keine Warnung; (g3): Warnung.
+  und Benutzung und als Zuweisung an `x` zwischen Kopie und `delete x;`? Festgelegt ist: eine Anweisung `y = …;` bzw.
+  `x = …;` zählt (Teil 3 (a) A, Teil 4 A); ein `delete x;` zählt nicht als Zuweisung an `x` (Teil 4). "Zwischen" heißt
+  auf dem betrachteten Weg (Teil 3 (a) A). Offen ist, ob eine Variable `v` (`y` oder `x`) auch auf einem der folgenden
+  Wege einen Wert bekommt, der genauso zählt:
+  - (w1) `v` ist das Argument für einen Referenzparameter (`g(ref v)`);
+  - (w2) eine Zuweisung über einen Zeiger vom Typ `@T`, wobei `T` der Typ von `v` ist: `@e = …;` oder `e[i] = …;` (`e`
+    ein Ausdruck vom Typ `@T`, `i` ein Ausdruck eines Ganzzahltyps), und zwar nur, wenn `&v` irgendwo in der Funktion
+    steht (im Quelltext vor oder nach der Zuweisung, gleich ob auf dem Weg oder nicht) oder `v` ein Referenzparameter
+    ist; welcher Zeiger es ist, spielt keine Rolle;
+  - (w3) `delete y;` (nur für `y`; `delete y;` setzt `y` auf `null`, Spec 8.6);
+  - (w4) die Deklaration von `v`, auch wenn sie selbst eine Kopie ist (sie liegt nur dann zwischen den beiden Stellen,
+    wenn sie erneut läuft, z.B. in einer Schleife);
+  - (w5) ein Aufruf, auch in einem Ausdruck, wenn `v` ein Referenzparameter ist (die aufgerufene Funktion kann die
+    Variable ändern, auf die `v` verweist), und ein Aufruf zwischen Kopie und `delete x;`, wenn `x` ein Feld oder ein
+    Array-Element ist (nur von Bedeutung, wenn die Warnung nach Teil 6 für ein solches `x` gilt).
+
+  Ob `z = r;` in `with n(y as z) { … }` eine Anweisung `y = …;` ist, fragt Teil 6. Werte, die ein anderer Thread
+  zuweist, zählen in keiner Option. Beispiele (`q`, `r` Variablen vom Typ `i32[]`; `g` eine Funktion
+  `fn g(&i32[] a) { a = new i32[2]; }`; `reset` eine Funktion ohne Parameter; das Argument für einen Referenzparameter
+  schreibt Spec 13.1 nach F6 A mit `ref`, das trägt Aufgabe M0.11 ein):
+  (g1) `i32[] y = q; delete q; g(ref y); i32 v = y[0];` (w1 an `y`),
+  (g2) `i32[] y; @(i32[]) p = &y; y = q; delete q; @p = r; i32 v = y[0];` (w2 an `y`),
+  (g3) `i32[] y = q; delete y; delete q; i32 v = y[0];` (w3),
+  (g4) `while (c) { i32[] y = r; i32 v = y[0]; y = q; delete q; }` (w4 an `y`: auf dem Weg über zwei Durchläufe liegen
+  die Kopie `y = q;`, `delete q;`, die Deklaration `i32[] y = r;` und die Benutzung),
+  (g5) `i32[] y; while (c) { i32[] q = new i32[2]; if (d) { y = q; } else { delete q; i32 v = y[0]; } }` (w4 an `x`:
+  zwischen der Kopie in einem Durchlauf und `delete q;` in einem späteren läuft `i32[] q = new i32[2];`; `y` zeigt dann
+  nicht auf das freigegebene Array),
+  (g6) `i32[] y = q; g(ref q); delete q; i32 v = y[0];` (w1 an `x`),
+  (g7) `@(i32[]) p = &q; i32[] y = q; @p = new i32[2]; delete q; i32 v = y[0];` (w2 an `x`),
+  (g8) `fn h(&i32[] y, i32[] q) { y = q; delete q; reset(); i32 v = y[0]; }` (w5 an `y`).
+  - A: Nur eine Anweisung `y = …;` bzw. `x = …;` zählt. (g1) bis (g8): Warnung. **(Empfehlung; syntaktisch und
+    einfach zu prüfen, wie die Grenze `x = …;` in Teil 4; nach (g3) ist der Zugriff über `y` ohnehin undefiniert oder
+    ein Fehler nach F47)**
+  - B: Zusätzlich zählen (w1) bis (w5), jeweils auf dem betrachteten Weg zwischen Kopie und Benutzung (für `y`) bzw.
+    zwischen Kopie und `delete x;` (für `x`). (g1) bis (g8): keine Warnung.
+  - C: Wie B, aber (w3) zählt nicht. (g3): Warnung; (g1), (g2), (g4) bis (g8): keine Warnung.
+
+- Teil 6 – (nach der Antwort vom 09.11.2026 ergänzt) Wann betreffen zwei Ausdrücke dasselbe `x`, und wann meinen
+  zwei Namen dasselbe `y`? F22 A sagt "`y` aus `x` kopiert …, danach `delete x;`". Eindeutig ist das, wenn `x` eine
+  lokale Variable oder ein Parameter ist und keine Kopie, kein `delete x;`, keine Zuweisung und keine Benutzung in
+  einem `with`-Block steht, dem `x` oder `y` übergeben wird: Dann bezieht sich der Name auf dieselbe Deklaration
+  (Spec 5.1). Offen ist es in zwei Fällen, die Spec 8.6 als "not fixed yet" nennt: (1) `y` bekommt auf einem Weg zur
+  Benutzung den Wert eines Felds oder eines Array-Elements als Startwert oder mit `y = …;` (der Operand von `delete`
+  darf beides sein, Spec 8.6); (2) auf einem Weg zur Benutzung liegt ein `with`-Block, dem `y` übergeben wird oder eine
+  Variable, deren Wert `y` auf diesem Weg bekommt (Spec 11.2), mit oder ohne `as`. Beispiele (`a` vom Typ `i32[][]`,
+  `i`, `j` vom Typ `i64`; `n` ein Objekt; `buf` ein Feld vom Typ `i32[]` der Klasse, in deren Methode der Code steht;
+  `r` eine Variable vom Typ `i32[]`):
+  (k1) `i32[] y = a[i]; i = j; delete a[i]; i32 v = y[0];` (nach `i = j;` gibt `delete a[i];` das Element mit dem neuen
+  Index frei; `y` zeigt nur dann darauf, wenn beide Elemente dasselbe Array enthalten),
+  (k2) `i32[] y = buf; delete this.buf; i32 v = y[0];`,
+  (k3) `i32[] y = buf; delete buf; i32 v = y[0];`,
+  (k4) `i32[] y = q; with n(q as w) { delete w; } i32 v = y[0];`,
+  (k5) `i32[] y = q; delete q; with n(y as z) { z = r; } i32 v = y[0];`,
+  (k6) `i32[] y = q; delete q; with n(y) { i32 v = y[0]; }`,
+  (k7) `i32[] y = q; delete q; with n(y as z) { i32 v = z[0]; }`.
+  - A: Gleicher Text: Zwei Ausdrücke betreffen dasselbe `x` bzw. `y`, wenn sie aus denselben Tokens bestehen und
+    sich jeder Name darin auf dieselbe Variable, denselben Parameter oder dasselbe Feld bezieht; ein Name, der einem
+    `with`-Block ohne `as` übergeben wird, bezieht sich im Block auf die übergebene Variable (Spec 11.2), ein Name
+    nach `as` ist ein anderer Text. Was zwischen den beiden Stellen anderen Variablen zugewiesen wird (`i = j;` in
+    (k1)), ändert nichts. (k1): Warnung; (k2): keine Warnung; (k3): Warnung; (k4): keine Warnung; (k5): Warnung
+    (`z = r;` ist kein `y = …;`); (k6): Warnung; (k7): keine Warnung. **(Empfehlung; syntaktisch und einfach zu
+    prüfen, wie Teil 5 A)**
+  - B: Gleiche Stelle: Zwei Ausdrücke betreffen dasselbe, wenn sie
+    - Namen derselben Variable oder desselben Parameters sind; dazu zählt auch ein Name, unter dem eine Variable einem
+      `with`-Block übergeben wird, mit oder ohne `as`, zusammen mit dieser Variable;
+    - Feldzugriffe auf dasselbe Feld sind, deren Objekte nach diesen Regeln dasselbe betreffen: `f` allein (in einer
+      Methode) und `this.f` betreffen dasselbe Feld; bei `e.f` und `e2.f` bekommt außerdem keine Variable in `e` und
+      `e2` auf dem betrachteten Weg zwischen beiden Stellen mit einer Anweisung `v = …;` einen Wert;
+    - Array-Elemente `e[i]` und `e2[i2]` sind, bei denen `e` und `e2` nach diesen Regeln dasselbe betreffen, `i` und
+      `i2` aus denselben Tokens bestehen und keine Variable in `e`, `e2`, `i` und `i2` auf dem betrachteten Weg zwischen
+      beiden Stellen mit einer Anweisung `v = …;` einen Wert bekommt.
+
+    Alle anderen Ausdrücke betreffen Verschiedenes. (k1): keine Warnung; (k2) bis (k4): Warnung; (k5): keine Warnung
+    (`z = r;` zählt als `y = …;`); (k6), (k7): Warnung.
+  - C: Die Warnung gilt nur im eindeutigen Fall. In den Fällen (1) und (2) gibt es an der Benutzung keine Warnung.
+    (k1) bis (k7): keine Warnung.
 
 **Antwort (09.11.2026):** Teil 3 (a): A. Teil 3 (b): i. Teil 4: A. Die Teile 1, 2 und 5 sind offen.
 
-**Bedeutung der Antwort:** Gewarnt wird genau dann, wenn es einen Weg vom Anfang der Funktion zur Benutzung gibt, auf
-dem in dieser Reihenfolge eine Kopie, ein `delete x;` und die Benutzung liegen, ohne Anweisung `y = …;` zwischen Kopie
-und Benutzung und ohne Anweisung `x = …;` zwischen Kopie und `delete x;` auf diesem Weg. Ergebnisse der Beispiele:
-(e1) nein, (e2) ja, (e3) ja, (e4) nein, (e5) ja, (e6) ja, (e7) ja, (e8) ja, (e9) ja; (f1) nein, (f2) nein, (f3) ja.
+Folgerung aus Teil 3 (a) A, Teil 3 (b) i und Teil 4 A (vom Bauenden, nicht vom Besitzer bestätigt): Gewarnt wird,
+wenn es mindestens einen Weg zur Benutzung gibt, auf dem eine Kopie, danach ein `delete x;`, danach die Benutzung
+liegen, ohne Zuweisung an `y` zwischen Kopie und Benutzung; eine Kopie zählt zusammen mit einem `delete x;` nicht,
+wenn zwischen beiden eine Zuweisung `x = …;` steht. Gibt es keinen solchen Weg, wird nach F22 A ("genau dann") nicht
+gewarnt. Offen bleiben, was als Benutzung zählt (Teil 1 und 2), was außer `y = …;` und `x = …;` als Zuweisung zählt
+(Teil 5), wann zwei Ausdrücke dasselbe `x` oder `y` betreffen (Teil 6, nach der Antwort ergänzt) und welche Wege bei
+einer Bedingung mit festem Wert zählen (F95 Teil 2). Spec 8.6 legt die Warnung deshalb nur für die Fälle fest, die
+keiner dieser offenen Punkte berührt, und nennt die anderen "not fixed yet". Ergebnisse der Beispiele, in jeder
+Option dieser offenen Punkte gleich: (e1) nein, (e2) ja, (e3) ja, (e4) nein, (e5) ja, (e6) ja, (e7) ja, (e8) ja,
+(e9) ja; (f1) nein, (f2) nein, (f3) ja.
 
 **F112 – Einzelheiten zu `str`.** (Spec 8.5; Entwurf 4.1, Zeile `str`; F27 A)
 - Teil 1 – Welchen Typ darf `i` in `s[i]` haben? K3 A (jeder Ganzzahltyp) spricht nur von Arrays.
@@ -2242,8 +2344,11 @@ ohne die Regeln auszuschreiben; Spec 9.4 nannte Warnungen, ohne zu sagen, wann d
     **(Empfehlung)**
   - B: Nur, wenn `&x` bzw. `&(a[k])` direkt im Ausdruck steht (`(&x)[1]`, `return &x;`).
 - Teil 3 – Die Warnung "möglicherweise `null`" (Spec 9.4, Warnung 2). Festgelegt ist sie für einen Zugriff über eine
-  lokale Zeigervariable, die auf manchen, aber nicht allen Wegen nach F47 `null` ist, ohne Vergleich mit `null` davor;
-  im Block von `if (p != null) { … }` gibt es keine Warnung. Die alte Spec 9.4 sagte "a pointer is used that is
+  lokale Zeigervariable, die auf manchen, aber nicht allen Wegen nach F47 `null` ist, ohne Vergleich mit `null` davor
+  (weder im Quelltext noch auf einem Weg von der Deklaration zum Zugriff); im Block von `if (p != null) { … }` gibt es
+  keine Warnung. (Bis zur Fix-Runde 8 von Aufgabe M0.7 nannte Spec 9.4 "no comparison … stands before the access" als
+  Bedingung der Warnung und zugleich (d) offen; die Bedingung legte (d) schon fest. Jetzt nennt Spec 9.4 jeden Zugriff,
+  vor dem ein Vergleich steht und der nicht im Block von `if (p != null)` liegt, "not fixed yet".) Die alte Spec 9.4 sagte "a pointer is used that is
   `null`, or may be `null` on some path". Offen sind vier Punkte:
   - (a) Warnen auch andere Benutzungen als ein Zugriff, z.B. Kopieren (`@i32 q = p;`) oder Übergeben als Argument
     (`g(p)`), und zwar bei einer Variable, die auf manchen **oder auf jedem** Weg `null` ist (bei jedem Weg ist nach
@@ -2258,7 +2363,11 @@ ohne die Regeln auszuschreiben; Spec 9.4 nannte Warnungen, ohne zu sagen, wann d
     - A: Nein, nur die Fälle aus F47. **(Empfehlung)**
     - B: Ja, jeder Wert, der nicht sicher von `&` stammt.
   - (d) Welche Prüfungen außer dem Block von `if (p != null)` heben die Warnung auf, z.B. der rechte Operand von
-    `p != null && @p > 0`, der Block von `if (p != null && c)` oder alles nach `if (p == null) { return; }`?
+    `p != null && @p > 0`, der Block von `if (p != null && c)` oder alles nach `if (p == null) { return; }`? Das
+    betrifft jeden Zugriff, vor dem ein Vergleich der Variable mit `null` steht (im Quelltext oder auf einem Weg) und
+    der nicht im Block von `if (p != null)` liegt. Ein Vergleich, der keine der in einer Option genannten Prüfungen ist
+    (z.B. `bool b = p == null;` oder `if (p == null) { g(); }` mit einem `g`, das zurückkehrt), hebt die Warnung in
+    keiner Option auf.
     - A: Zusätzlich der rechte Operand von `p != null && …`, der Block eines `if`, dessen Bedingung mit
       `p != null &&` beginnt, und alles nach einem `if (p == null) { … }`, dessen Block den umgebenden Block auf jedem
       Weg verlässt. **(Empfehlung)**

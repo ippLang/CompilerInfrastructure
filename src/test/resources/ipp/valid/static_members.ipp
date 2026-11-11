@@ -1,4 +1,4 @@
-// Feature: static fields and methods (spec 10.y)
+// Feature: static fields and methods, reached through the name of the class; a static constant (spec 10.6, 10.8)
 // stage: M7
 
 class Counter {

@@ -1,4 +1,5 @@
-// Syntax of extends and implements (spec 10.x).
+// Syntax of extends and implements: exactly one class after extends, implements after extends, an interface has no
+// constructor (spec 10.3, 10.5).
 // stage: M6
 class A { }
 class B { }

@@ -1,4 +1,5 @@
-// Where goto must not jump (spec 6.1).
+// Where goto must not jump (spec 6.1, 11.4). The jump into a with block stands in a function, not in a method,
+// because F117 part 2 leaves open whether spec 6.1 holds in methods.
 // stage: M6
 fn overDeclaration() {
 // expect-error
@@ -29,15 +30,11 @@ class N {
   fn k() { print("n"); }
 }
 
-class M {
-  N n;
-
-  fn intoWithBlock() {
+fn intoWithBlock(N n) {
 // expect-error
-    goto inside;
-    with n {
-    inside:
-      k();
-    }
+  goto inside;
+  with n {
+  inside:
+    k();
   }
 }

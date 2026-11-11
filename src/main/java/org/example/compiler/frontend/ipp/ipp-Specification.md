@@ -173,10 +173,13 @@ to an owned array (section 8).
 | access, null on every path, null on a path         | 8.7     |
 | path, condition, condition with a fixed value, condition that may restrict paths, exposed | 8.8 |
 | pointer                                            | 9       |
-| field, method, constructor                         | 10.1    |
-| upcast                                             | 10.3    |
-| interface                                          | 10.5    |
-| downcast                                           | 10.7    |
+| class, member, field, static field, instance field, method, static method, instance method, constructor, destructor | 10.1 |
+| visible (member)                                   | 10.2    |
+| superclass, subclass, inheritance cycle, inherited, override, upcast | 10.3 |
+| abstract class, abstract method                    | 10.4    |
+| interface, interfaces of a class, implement        | 10.5    |
+| constant starting value, computed at runtime, initialized (class) | 10.6 |
+| type test, downcast                                | 10.7    |
 | `with` block, context object                       | 11      |
 | lambda                                             | 13.2    |
 | function pointer, target type                      | 13.3    |
@@ -844,6 +847,7 @@ into a value of another type. Where this section requires the same type, the exc
   expression: `(a) - b` is the subtraction of `b` from `a`, where `a` and `b` are placeholders for names of
   variables. `(i64) a` is an error, because `i64` is a keyword and not an expression.
 
+A cast between two classes of which neither is the same as or a subclass of the other is an error (section 10.7).
 Which further casts are allowed (for example a cast into the type that `x` already has, a cast from or into
 `chr` or `bool`, a cast from a class into one of its superclasses, or a cast of any expression other than `&f`
 into a function pointer type), and which value the result of a cast
@@ -1427,6 +1431,8 @@ as the operand of `x++` and `x--` is not fixed yet, apart from these rules:
 - An element `a[i]` of an array may stand there (section 8.4), where `a` is a placeholder for an expression of an
   array type, except an element of a constant owned array (section 8.1).
 - An owned array (section 8.1), `a.length` (section 8.4) and `s[i]` of a `str` (section 8.5) must not stand there.
+- Inside a `with` block, the name under which a method call passes its returned value (section 11.2) must not stand
+  there.
 
 Whether one of the expressions that may stand there may also stand there in parentheses, for example `(x) = 1;` or
 `(@p) = 1;`, is not fixed yet.
@@ -2529,6 +2535,10 @@ variable is exposed; a condition that may restrict paths lies on a path from the
 place; no path from the declaration of the variable reaches the place. Section 8.6 says for its warning which results
 are fixed.
 
+Whether this section and the rules of sections 6.1, 8.1, 8.4, 8.6, 8.7 and 9.4 that name a function or the body of a
+function also hold for the body of a method, of a constructor, of a destructor and of a lambda is not fixed yet
+(section 10.1).
+
 ## 9. Pointers
 
 ### 9.1 Types and Operators
@@ -2691,200 +2701,918 @@ fn @i32 warnings(bool c) {
 
 ## 10. Classes
 
+This section says how classes and their members are declared (10.1), where members are visible (10.2), how a class
+extends another class (10.3), what `abstract` and `final` mean (10.4), what an interface is (10.5), what holds for
+`static` members and how `static` fields get their values (10.6), how type tests and downcasts work (10.7) and in
+which order modifiers stand (10.8).
+
 ### 10.1 Basics
+
+**Terms.**
+
+- A **class** is declared with the keyword `class`, its name, optionally `extends` with one class (section 10.3),
+  optionally `implements` with interfaces (section 10.5), and its body: `{`, any number of member declarations, `}`.
+  Modifiers may stand before `class` (sections 10.4 and 12.2).
+- A **member** of a class is a field, a method, a constructor or the destructor that is declared directly in the body
+  of the class. Section 15 says what `import_from` declares in a class.
+- A **field** is a variable that is declared directly in the body of a class: its type, its name, optionally `=`
+  followed by its starting value, and `;`, as in `i32 value;` and `f64 x = 0.0;`. A field declared with `static` or
+  `unsafe_static` is a **static field** (section 10.6). Every other field is an **instance field**: each object of the
+  class has its own instance field.
+- A field declared with `const` is a constant (section 5.1). It must have a starting value; otherwise it is an error.
+- A **method** is declared directly in the body of a class or of an interface, in the form of a function (section
+  5.2): `fn`, optionally the return type, the name, the parameters between `(` and `)`, and the body. An abstract
+  method (section 10.4) and a method of an interface (section 10.5) have `;` instead of a body. A method declared with
+  `static` is a **static method** (section 10.6). Every other method is an **instance method**.
+- A **constructor** is declared directly in the body of a class: the name of the class, the parameters between `(`
+  and `)`, and a body. It has no `fn` and no return type: `Counter() { … }`.
+- The **destructor** of a class `K` (`K` is a placeholder for the name of the class) is declared directly in the body
+  of `K` as `~K()` followed by a body: `~Counter() { … }`.
+
+**Objects.**
+
+- `new K(…)`, where `K` is a placeholder for the name of a class, creates an object of the class `K` and then calls a
+  constructor of `K` with the arguments between `(` and `)`. The expression has the type `K`; its value is an object
+  reference to the new object. Section 5.4 says which constructor the call selects and when it is an error.
+- When `K` is an abstract class (section 10.4) or an interface (section 10.5), `new K(…)` is an error.
+- When there is not enough memory for the object, the program stops with a runtime error (section 0.2, case 2). The
+  object exists until `delete` frees it (section 8.6).
+- A class that declares no constructor has exactly one constructor: one without parameters and with an empty body.
+- There is no class from which every class descends: a class without `extends` has no superclass (section 10.3).
+
+**Reaching members.**
+
+- `o.f` and `o.m(…)`, where `o` is a placeholder for an expression whose type is a class or an interface, `f` for a
+  field and `m` for a method, are the field `f` of the object to which `o` points and a call of the method `m` for
+  that object. Both are accesses in the sense of section 8.7; through `null` they are undefined behaviour. Section 9.1
+  says the same for `p->f` and `p->m(…)` with a pointer `p`.
+- A call of an instance method for an object runs the method of the actual class of the object (section 10.3).
+- `this` in the body of an instance method, of a constructor or of the destructor is an object reference to the
+  object for which the method, constructor or destructor runs. Section 11.1 says what `this` is in a `with` block.
+  `this` in the body of a function (section 5.2), of a static method (section 10.6) or of a lambda (section 13.2), and
+  in the starting value of a static field, is an error. What may stand in the starting value of an instance field is
+  not fixed yet (see *Instance fields* below).
+- In the body of an instance method, of a constructor or of the destructor, the name of a field or of a method of the
+  class, also of an inherited one (section 10.3), without an expression and `.` in front of it stands for that member
+  of `this`: `value = 0;` there is the same as `this.value = 0;`.
+- A parameter with the name of a field of the class hides the field in the body of its method or constructor: there
+  the name stands for the parameter, and the field is reached as `this.f`. Whether a local variable or a local
+  constant may have the name of a field or of a method of its class, and what the name then stands for, is not fixed
+  yet.
+
+**Names of members.**
+
+- Two fields with the same name in one class are an error, reported on the line of the second field.
+- A field and a method with the same name in one class are an error, also when one of them is inherited (section
+  10.3). An inherited field or method does not count when it is not visible in the class (section 10.2). The error is
+  reported on the line of the declaration in the class, or of the later one when both are declared in the class.
+- Several methods of a class, and several constructors, may have the same name when their parameters differ (section
+  5.4).
+- Not fixed yet is whether a class may declare a field with the name of a field that it inherits, and whether a field
+  or a method may have the name of a global constant, of a function, of a class or of an interface of its module.
+
+**Fields without a starting value.**
+
+- An instance field or a static field that is declared without a starting value and whose type is a pointer type or
+  a type whose values are object references (section 0.2: a class, an interface, `str` or an array type written
+  without a length) is `null` until a value is assigned to it (sections 8.1 and 9.3 say the same for a field of a
+  pointer type and for a field of an array type).
+- Each element of a field that is an owned array has the zero value of its element type when the field has no
+  starting value (section 8.1).
+- Which value a field has that is declared without a starting value and whose type is an integer type, a
+  floating-point type, `chr`, `bool` or a function pointer type is not fixed yet.
+
+**Instance fields.** Not fixed yet is
+- when the starting values of the instance fields of an object are computed: before or after the constructor of the
+  superclass runs (section 10.3, `super(…)`), and before the body of the constructor;
+- what may stand in the starting value of an instance field, for example `this`, a call of a method of the class or
+  another field.
+
+**Rules of functions.** A method follows section 5.2 as a function does: the rules for a return type, for `return`,
+for the end of the body, for parameters and for calls without a value hold for it, with the method in place of the
+function; and in the first table of section 4.1, the expected type of `y` in `return y;` is the return type of the
+method. A constructor and the destructor have no return type. Not fixed yet is
+- whether `return;` may stand in the body of a constructor or of the destructor;
+- whether the rules of sections 6.1, 8.1, 8.4, 8.6, 8.7, 8.8 and 9.4 that name a function or the body of a function
+  also hold for the body of a method, of a constructor, of the destructor and of a lambda (section 8.8 says the same).
+
+**Comparison.** What `x == y` and `x != y` give when `x` and `y` (placeholders for expressions) have the same class
+type or interface type, or when one of them is `null` and the other one has such a type, is not fixed yet.
+
+**Destructor.**
+
+- A destructor has no `fn`, no parameters, no return type and no modifiers; otherwise it is an error. The name after
+  `~` must be the name of its class; otherwise it is an error. A class has at most one destructor; a second destructor
+  is an error.
+- A destructor is never called directly: `o.~K()` is an error. Only `delete` (section 8.6) runs it: `delete x;` on an
+  object first runs the destructor of the actual class of the object, then the destructors of its superclasses, from
+  the subclass to the topmost superclass (section 10.3), also when `x` has the type of a superclass or of an
+  interface. A class without a destructor has an empty one.
+- An interface has no destructor (section 10.5).
+
+**Clarification:** `delete x;` frees the object, but not the objects, heap arrays and `str` values to which its
+fields point (section 8: memory that `new` takes is freed only by `delete`). A destructor may free them with
+`delete`. The memory of a field that is an owned array is part of the object (section 8.1).
+
 ```
 class Counter {
-  i32 value;                    // field
+  i32 value;                    // an instance field
+  static i32 created = 0;       // a static field (section 10.6)
+  @i32 marker = null;
 
-  Counter() {                   // constructor: class name, no fn, no return type
-    value = 0;
+  Counter() {                   // constructor: the name of the class, no fn, no return type
+    value = 0;                  // the same as this.value = 0;
+    created++;
   }
 
-  fn increment() {              // method
+  Counter(i32 value) {          // the parameter value hides the field value
+    this.value = value;
+  }
+
+  fn increment() {              // an instance method
     value++;
+  }
+
+  fn i32 get() {
+    return value;
+  }
+
+  ~Counter() {                  // the destructor
+    created--;
   }
 }
 
-Counter c = new Counter();
-c.increment();
+class Point {                   // no constructor: Point has one without parameters and with an empty body
+  f64 x = 0.0;
+  Counter owner;                // null until a value is assigned to it
+}
+
+fn use() {
+  Counter c = new Counter();
+  c.increment();
+  i32 n = c.get();              // 1
+  Point p = new Point();
+  delete c;                     // runs ~Counter(), frees the object, c is null afterwards
+}
 ```
-- `new ClassName(…)` creates an object and calls the constructor.
-- `this` is the current object.
-- A class without a constructor gets an empty constructor without parameters.
-- There is no common base class of all classes.
+
+Counterexamples:
+
+```
+interface Shape {
+  fn f64 area();
+}
+
+class Wrong {
+  i32 size;
+  f64 size;                     // error: a second field size in the same class
+  fn size() { }                 // error: a field and a method with the same name
+  const i32 LIMIT;              // error: a field declared with const needs a starting value
+  ~Wrong(i32 x) { }             // error: a destructor has no parameters
+  ~Other() { }                  // error: the name after ~ is not the name of the class
+}
+
+fn misuse(Counter c) {
+  Shape s = new Shape();        // error: new on an interface
+  c.~Counter();                 // error: a destructor is never called directly
+  this.value = 1;               // error: this in the body of a function
+}
+```
+
+In these examples, `Counter` is the class of the first example.
 
 ### 10.2 Visibility of Members
-| Written as           | Visible in                                                 |
-|----------------------|------------------------------------------------------------|
-| `f64 cache;`         | the module of the class                                    |
-| `protected f64 area;`| the same package and every subclass, also in other packages|
-| `export f64 x;`      | everywhere                                                 |
 
-There is no level "only this class".
+A member is **visible** at a place when it may be named there. Naming a field or a method at a place where it is not
+visible is an error. Where a field or a method is visible depends on its modifier:
+
+| Written as             | Visible in                                                                              |
+|------------------------|-----------------------------------------------------------------------------------------|
+| `f64 cache;`           | the module of the class                                                                 |
+| `protected f64 area;`  | every module of the package of the class (section 12.1), and the body of every subclass (section 10.3), also of a subclass in another package |
+| `export f64 x;`        | every module                                                                            |
+
+The same holds for methods: `fn f64 cache()`, `protected fn f64 area()` and `export fn f64 x()`. There is no
+modifier that makes a member visible only in its class.
+
+Not fixed yet is whether modifiers may stand before a constructor and where a constructor is visible, also the
+constructor of a class that declares none (section 10.1). Section 10.1 says that the destructor has no modifiers;
+section 10.5 says what is not fixed yet for the methods of an interface.
+
+```
+// module shapes.shape (package shapes)
+export class Shape {
+  f64 cache;                    // visible only in the module shapes.shape
+  protected f64 area;           // visible in the package shapes and in every subclass
+  export str name;              // visible everywhere
+}
+
+// module main (another package)
+class Square extends shape.Shape {
+  fn f64 doubled() {
+    return area * 2.0;          // protected: visible in the body of a subclass
+  }
+  fn f64 cached() {
+    return cache;               // error: cache is visible only in the module shapes.shape
+  }
+}
+
+fn read(shape.Shape s) {
+  str n = s.name;               // export: visible everywhere
+  f64 a = s.area;               // error: protected, and read neither in the package nor in a subclass
+}
+```
+
+In this example, the two modules are separate files; `shape` is the imported module `shapes.shape` (section 12.3).
 
 ### 10.3 Inheritance
-- `class Circle extends Shape` – exactly one superclass. All visible fields and methods
-  are inherited.
-- A method that replaces a method of the superclass or of an interface must be marked
-  `override`. A method with the same name and parameters without `override` is an error,
-  and so is `override` without a method to replace.
-- The overriding method has the same parameters and return type.
-- `super(…)` calls the constructor of the superclass; only inside a constructor.
-- `super.m()` calls the superclass version of `m`.
-- Upcast: a `Circle` can be used where a `Shape` is expected, without a cast. Method
-  calls use the method of the object's actual class.
-- An inheritance cycle is an error.
+
+**Terms.** In `class C extends B { … }`, where `C` and `B` are placeholders for class names, `B` is the
+**superclass** of `C`. The **superclasses** of a class are its superclass and the superclasses of its superclass. A
+class `C` is a **subclass** of each of its superclasses.
+
+- After `extends` stands exactly one class; `extends A, B` is an error. `extends` with an interface is an error
+  (section 10.5).
+- A class must not be one of its own superclasses (an **inheritance cycle**); otherwise it is an error, reported on
+  the line of every class of the cycle.
+- **Inheriting.** An object of a subclass has every field and every method of its superclasses. The fields and
+  methods of the superclass that are visible in the subclass (section 10.2) are **inherited**: they can be named in
+  the body of the subclass and through an object of the subclass like the members that the subclass declares.
+  Constructors and destructors are not inherited.
+- **Upcast.** A value whose type is a class may stand where one of its superclasses is expected, without a cast
+  (section 4.1, exception 3).
+- **Calls.** A call of an instance method for an object runs the method of the actual class of the object: the
+  method that this class declares with the name and the parameter types of the call, or, when it declares none, the
+  one that it inherits. This holds also when the call is made through an expression whose type is a superclass or an
+  interface.
+- **Overriding.** A method of a class **overrides** an inherited instance method when it has the same name and the
+  same parameter types (section 5.4). Such a method must be marked `override`; otherwise it is an error. `override`
+  before a method that overrides no inherited method and implements no method of an interface (section 10.5) is an
+  error. The overriding method must have the same return type as the method that it overrides; otherwise it is an
+  error. A method that is not inherited, because it is not visible in the subclass, is not overridden: a method with
+  its name and parameter types in the subclass is a new method, and `override` before it is an error.
+- Whether the overriding method may have another modifier of section 10.2 than the method that it overrides is not
+  fixed yet.
+- Section 10.4 says which methods cannot be overridden (`final`), section 10.6 says the same for static methods.
+- **`super(…)`** calls a constructor of the superclass with the arguments between `(` and `)`, selected by section
+  5.4. It may stand only in the body of a constructor of a class that has a superclass; otherwise it is an error. Not
+  fixed yet is where in the body of the constructor `super(…)` may stand and how often, and what happens when a
+  constructor of a class with a superclass contains no `super(…)`, also for the constructor of a class that declares
+  none (section 10.1).
+- **`super.m(…)`**, where `m` is a placeholder for the name of a method, in the body of an instance method, of a
+  constructor or of the destructor of a class that has a superclass, calls the method `m` that the superclass
+  declares or inherits, not the method that overrides it. Anywhere else, `super.m(…)` is an error. Not fixed yet is
+  whether `super.m(…)` is allowed when this method `m` is abstract (section 10.4), and whether `super.f` with the name
+  of a field `f` is allowed.
+
+```
+class Shape {
+  fn str describe() { return "shape"; }
+  fn f64 area() { return 0.0; }
+}
+
+class Circle extends Shape {
+  f64 radius;
+
+  Circle(f64 r) {
+    radius = r;
+  }
+
+  override fn f64 area() {                 // overrides Shape.area
+    return 3.14159 * radius * radius;
+  }
+
+  override fn str describe() {
+    return super.describe();               // calls Shape.describe
+  }
+}
+
+fn use() {
+  Shape s = new Circle(1.0);               // upcast without a cast
+  f64 a = s.area();                        // runs Circle.area, the method of the actual class
+}
+```
+
+Counterexamples, each a separate class:
+
+```
+class TwoSuperclasses extends Shape, Circle { }   // error: exactly one class after extends
+
+class NoOverride extends Shape {
+  fn f64 area() { return 1.0; }            // error: overrides Shape.area without override
+}
+
+class NothingToOverride extends Shape {
+  override fn f64 volume() { return 1.0; } // error: no inherited method volume
+}
+
+class OtherReturnType extends Shape {
+  override fn i32 area() { return 1; }     // error: Shape.area has the return type f64
+}
+
+class A extends B { }                      // error: A and B form an inheritance cycle
+class B extends A { }                      // error: A and B form an inheritance cycle
+
+class Alone {
+  Alone() {
+    super();                               // error: Alone has no superclass
+  }
+}
+```
 
 ### 10.4 abstract and final
-| Written as                    | Meaning                                                    |
-|-------------------------------|------------------------------------------------------------|
-| `abstract class Shape`        | cannot be created with `new`, only extended                |
-| `abstract fn f64 area();`     | no body; only in an abstract class; every non-abstract subclass overrides it |
-| `final class Square`          | cannot be extended                                         |
-| `final override fn f64 area()`| cannot be overridden again                                 |
+
+| Written as                     | Meaning                                                                         |
+|--------------------------------|---------------------------------------------------------------------------------|
+| `abstract class Shape`         | an **abstract class**: `new Shape(…)` is an error; it may be extended           |
+| `abstract fn f64 area();`      | an **abstract method**: it has `;` instead of a body                            |
+| `final class Square`           | a class that cannot be extended                                                 |
+| `final override fn f64 area()` | a method that cannot be overridden                                              |
+
+- An abstract method must stand in an abstract class; otherwise it is an error, reported on the line of the class.
+  An abstract method with a body is an error.
+- A method that is not abstract and does not belong to an interface must have a body; otherwise it is an error.
+  Section 15 says what holds for `import_from`.
+- A class that is not abstract must override every abstract method that it inherits; otherwise it is an error,
+  reported on the line of the class.
+- An abstract class may declare constructors; they run when a subclass calls them with `super(…)` (section 10.3).
+- `extends K` with a class `K` declared with `final` is an error.
+- A method declared with `final`, with or without `override`, cannot be overridden: a method that would override it
+  (section 10.3) is an error.
+- Section 10.6 says that a static method cannot be abstract. Section 10.8 says what is not fixed yet about other
+  combinations of modifiers.
+
+```
+abstract class Shape {
+  abstract fn f64 area();
+  final fn i32 id() { return 1; }
+}
+
+final class Square extends Shape {
+  f64 side = 1.0;
+  final override fn f64 area() { return side * side; }
+}
+```
+
+Counterexamples, each a separate declaration:
+
+```
+class Plain {                              // error: Plain is not abstract but declares an abstract method
+  abstract fn draw();
+}
+
+class Missing extends Shape { }            // error: Missing does not override the abstract method area
+
+class Bigger extends Square { }            // error: Square is final
+
+class OtherId extends Shape {
+  override fn f64 area() { return 1.0; }
+  override fn i32 id() { return 2; }       // error: Shape.id is final
+}
+
+class NoBody {
+  fn draw();                               // error: a method that is not abstract needs a body
+}
+
+fn make() {
+  Shape s = new Shape();                   // error: Shape is abstract
+}
+```
 
 ### 10.5 Interfaces
+
 ```
 interface Drawable {
   fn draw();
 }
 
+interface Sized {
+  fn f64 size();
+}
+
 class Circle extends Shape implements Drawable, Sized { … }
 ```
-- An interface has only methods without bodies; no fields, no constructor.
-- A class can implement any number of interfaces, written after `extends`.
-- A non-abstract class implements every method of its interfaces, with `override`.
-- `extends` only takes a class, `implements` only interfaces.
+
+- An **interface** is declared with `interface`, its name and its body. The body contains only methods with `;`
+  instead of a body. A field, a constructor, a destructor and a method with a body in an interface are errors.
+- In the declaration of a class, `implements` stands after `extends` (when there is one), followed by one or more
+  interfaces, separated by `,`. Another order is an error.
+- `extends` takes only a class, and `implements` takes only interfaces; otherwise it is an error.
+- The **interfaces of a class** are the interfaces after its `implements` and the interfaces of its superclasses. A
+  value whose type is a class may stand where one of its interfaces is expected (section 4.1, exception 3). A value of
+  an interface type is an object reference to an object whose class has this interface among its interfaces, or
+  `null`.
+- A method of a class **implements** a method of one of its interfaces when it has the same name and the same
+  parameter types. It must have the same return type and be marked `override`; otherwise it is an error.
+- A class that is not abstract must declare or inherit a method that implements each method of its interfaces;
+  otherwise it is an error, reported on the line of the class. An abstract class need not.
+- A call through an expression of an interface type runs the method of the actual class of the object (section
+  10.3).
+
+Not fixed yet is
+- whether an interface may extend other interfaces (`interface A extends B`, where `A` and `B` are placeholders);
+- whether modifiers may stand before a method of an interface, where such a method is visible, and which modifier of
+  section 10.2 the method that implements it may or must have;
+- what holds when two interfaces of a class have a method with the same name and the same parameter types, with the
+  same or with different return types.
+
+```
+abstract class Shape implements Drawable {
+  override fn draw() { … }                 // implements Drawable.draw
+}
+
+class Square extends Shape {               // Drawable is one of the interfaces of Square, through Shape
+}
+
+fn use() {
+  Drawable d = new Square();               // a Square where a Drawable is expected
+  d.draw();                                // runs the draw of the actual class: the one Square inherits from Shape
+}
+```
+
+Counterexamples, each a separate declaration:
+
+```
+interface WithField { i32 x; }                          // error: a field in an interface
+class Lazy implements Drawable { }                      // error: Lazy does not implement draw
+class NoOverride implements Drawable { fn draw() { } }  // error: draw implements Drawable.draw without override
+class ExtendsInterface extends Drawable { }             // error: extends takes only a class
+class ImplementsClass implements Square { }             // error: implements takes only interfaces
+```
+
+In these examples, `Shape` and `Square` are the classes of the first example.
 
 ### 10.6 Static Members
-- `static` fields exist once per class; `static` methods are called without an object.
-- Both are reached only through the class name: `Counter.created`, `Counter.howMany()`.
-  Reaching a static member through an object, or an instance member through the class
-  name, is an error.
-- A static method has no `this` and cannot use instance fields or methods directly.
-- Static methods cannot be `abstract` and cannot be overridden.
+
+- A static field exists once for its class, not once for each object. A static method is called without an object.
+- **Reaching.** Outside the body of its class, a static member is reached only through the name of the class, as in
+  `Counter.created` and `Counter.howMany()`, or through the name of a subclass that inherits it (section 10.3). In
+  the body of its class, and in the body of a subclass that inherits it, its name may also stand alone.
+- Reaching a static member through an object is an error: `c.created` and `this.created` are errors when `created` is
+  a static field. Reaching an instance member through the name of a class is an error: `Counter.value` is an error
+  when `value` is an instance field. The only exception is the operand of `&` in `&(K.m)`, where `K` is a placeholder
+  for the name of a class and `m` for an instance method (section 13.3).
+- **No object.** A static method has no `this`: `this` and `super` in its body are errors, and so is a name of an
+  instance field or of an instance method without an expression and `.` in front of it. Through an object, as in
+  `c.value`, a static method may reach instance members.
+- A static method cannot be abstract: `abstract` before a static method is an error.
+- A static method cannot be overridden: a method of a subclass with the name and the parameter types of an inherited
+  static method is an error, with or without `override`.
+
+```
+class Counter {
+  static i32 created = 0;
+  i32 value = 0;
+
+  Counter() {
+    created++;                             // the name alone in the body of its class
+  }
+
+  static fn i32 howMany() {
+    return created;
+  }
+
+  static fn Counter startingAt(i32 v) {
+    Counter c = new Counter();
+    c.value = v;                           // an instance field through an object
+    return c;
+  }
+}
+
+class Special extends Counter { }
+
+fn use() {
+  i32 n = Counter.howMany();
+  i32 m = Special.created;                 // through a subclass that inherits it
+}
+```
+
+Counterexamples:
+
+```
+class Wrong {
+  static i32 count = 0;
+  i32 size = 0;
+
+  static fn i32 bad() {
+    return size;                           // error: an instance field without an object in a static method
+  }
+
+  static fn i32 alsoBad() {
+    return this.size;                      // error: a static method has no this
+  }
+}
+
+fn reach(Wrong w) {
+  i32 a = w.count;                         // error: a static field through an object
+  i32 b = Wrong.size;                      // error: an instance field through the name of the class
+}
+```
 
 #### Initialization
-A program never reads a `static` field before it has its value:
-- A field whose starting value is a constant expression (literals, constants and
-  operators on them) has its value from the start.
-- A starting value that uses a call, `new`, or a static field computed at runtime is
-  itself computed at runtime.
-- All fields of a class that are computed at runtime are computed together, in source
-  order, the first time the class is used: a static member is reached from outside the
-  class, or the first object is created.
-- A static field may only read the runtime-computed static fields of its own class that
-  are declared above it.
-- When static fields of different classes need each other directly, that is a
-  compile-time error. A cycle the compiler cannot see (for example through function
-  calls) stops the program with an error message when it happens.
+
+**Constant starting values.** The starting value of a static field is a **constant starting value** when it consists
+only of integer literals, floating-point literals, character literals, string literals (section 2), global constants,
+parentheses and the operators unary `-`, `!`, `~`, `*`, `/`, `%`, `+`, `-`, `<<`, `>>`, `<<<`, `>>>`, `&`, `|`, `^`,
+`<`, `<=`, `>`, `>=`, `==`, `!=`, `&&`, `||` and the conditional operator, applied to these. Not fixed yet is whether a
+starting value is also a constant starting value when it contains `true`, `false`, `null`, a cast, a field declared
+with `const` or a static field whose own starting value is a constant starting value. A starting value that is not a
+constant starting value is **computed at runtime**. A starting value with a call, `new` or a lambda, or with a static
+field without `const` whose starting value is computed at runtime, is never a constant starting value.
+
+The following rules hold for static fields declared with `static`; *unsafe_static* below says what holds for
+`unsafe_static` fields.
+
+- **From the start.** A static field with a constant starting value has this value from the start of the program
+  until another value is assigned to it. The only exception that is not fixed yet is named under *Warning* below: a read through a method
+  of its class while the static fields of its class are being computed. Section 10.1 says what is not fixed yet for a
+  static field without a starting value.
+- **Initialization of a class.** The static fields of a class `K` whose starting values are computed at runtime are
+  computed together, in the order in which they stand in the body of `K`, when `K` is **initialized**. `K` is
+  initialized directly before the first time that one of the following happens:
+  1. code outside the body of `K` reaches a static member that `K` declares: it reads or assigns a static field of
+     `K` or calls a static method of `K`, through the name of `K` or through the name of a subclass of `K`;
+  2. an object of `K` or of a subclass of `K` is created with `new`. Creating an object initializes first the
+     topmost superclass that is not yet initialized, then the classes below it, down to the class of the object.
+
+  Reaching a static member of `K` in the body of `K` does not initialize `K`. Whether other uses
+  initialize `K` too is not fixed yet, for example `&(K.s)` with a static field `s`, `&(K.m)` with a static method
+  `m` (section 13.3), a call of a static method of `K` through a function pointer from outside the body of `K`, or the
+  computation of the starting value of an `unsafe_static` field of `K` that reads no static field of `K`.
+- **Reading in a starting value.** The starting value of a static field of `K` must not read, by its name alone or
+  through the name of `K`, the field itself, nor a static field of `K` that is computed at runtime and stands below it
+  in the body of `K`; otherwise it is an error, reported on the line of the field whose starting value reads.
+- **Reading through a method.** When the starting value of a static field of `K` reads a static field of `K` that is
+  computed at runtime and not yet computed, and does so only through calls of methods of `K`, the field read has its
+  zero value (section 8) at that time. This is not a runtime error (section 0.2).
+- **Warning.** When the starting value of a static field of `K` calls a method of `K` directly, and the body of this
+  method itself reads a static field of `K` that stands below the field and whose starting value is computed at
+  runtime, the compiler gives a warning on the line of the field. When the method reads the field only through a
+  further method call, there is no warning. When the field that the method reads stands below and has a constant
+  starting value, which value the method reads and whether the compiler gives the warning is not fixed yet.
+- **Cycles at compile time.** When static fields declared with `static` form a cycle in which the starting value of
+  each field names the next field of the cycle directly (as `B.y` in `static i32 x = B.y + 1;`,
+  where `B` and `y` are placeholders for a class and one of its static fields), it is an error, reported on the line
+  of every field of the cycle.
+- **Cycles at runtime.** When, while the static fields of `K` are being computed, the same thread reaches a place
+  that the list under *Initialization of a class* names for `K` (case 1 or 2), the program stops with a runtime error
+  (section 0.2, case 1). What holds when another thread reaches such a place while the static fields of `K` are being
+  computed is not fixed yet.
+
+```
+const i32 KB = 1024;
+
+class Config {
+  static i32 bufferSize = 4 * KB;          // a constant starting value: has its value from the start
+  static str name = "ipp";                 // a constant starting value
+  static i32 port = readPort();            // computed at runtime, when Config is initialized
+  static i32 backlog = port / 100;         // computed at runtime, after port: port stands above it
+
+  static fn i32 readPort() {
+    return 8080;
+  }
+}
+
+class Cache {
+  static i32 capacity = Config.port * 2;   // initializes Config first, if it is not yet initialized
+}
+
+class Early {
+  static i32 a = readB();                  // warning: readB reads b, which stands below and is computed at runtime
+  static i32 c = readBLater();             // no warning: b is read only through a further method
+  static i32 b = compute();                // when a is computed, b still has its zero value 0, so a is 0
+
+  static fn i32 readB() { return b; }
+  static fn i32 readBLater() { return readB(); }
+  static fn i32 compute() { return 7; }
+}
+```
+
+The runtime cycle in the following program cannot be seen at compile time, because it goes through calls:
+
+```
+class A {
+  static i32 a = B.get();                  // reaches B from outside: initializes B
+  static fn i32 get() { return 1; }
+}
+
+class B {
+  static i32 b = A.get();                  // reaches A while A is being initialized
+  static fn i32 get() { return 2; }
+}
+
+fn i64 main() {
+  i32 x = A.a;                             // initializes A: the program stops with a runtime error, exit code 70
+  return 0;
+}
+```
+
+Counterexamples:
+
+```
+class P {
+  static i32 x = Q.y + 1;                  // error: P.x and Q.y name each other
+}
+
+class Q {
+  static i32 y = P.x + 1;                  // error: P.x and Q.y name each other
+}
+
+class Order {
+  static i32 first = second + 1;           // error: second is computed at runtime and stands below
+  static i32 second = compute();
+  static i32 itself = itself + 1;          // error: the field reads itself
+  static fn i32 compute() { return 2; }
+}
+```
 
 #### unsafe_static
+
 ```
 class Registry {
   unsafe_static(Log, Config) Registry instance = create();
 }
 ```
-- `unsafe_static` fields are computed before `main` and are never checked on access.
-- Order: source order within a module; a field named directly in the starting value comes
-  first. Hidden dependencies are listed: `unsafe_static(Log, Config)` means "all
-  `unsafe_static` fields of these classes first". The list names classes, optionally
-  with their module (`geometry.Point`). A cycle in these lists is an error.
-- Any other order, especially between modules, is unspecified. Reading an `unsafe_static`
-  field before it is computed is undefined behaviour.
-- Reading a normal `static` field from an `unsafe_static` starting value is always safe.
-- Only fields can be `unsafe_static`, not methods or local variables, and not together
-  with `static`. A constant starting value gives a warning.
+
+- `unsafe_static` stands before a field in place of `static`; the field is a static field. Its starting value is
+  computed before `main` starts. Reading or assigning an `unsafe_static` field never initializes its class and never
+  checks whether the field is already computed.
+- **Order.** The `unsafe_static` fields of a module are computed in the order in which they stand in the module, with
+  two exceptions: a field whose starting value names another `unsafe_static` field directly is computed after that
+  field; and a field written `unsafe_static(L1, L2) …`, where `L1` and `L2` are placeholders for class names, is
+  computed after all `unsafe_static` fields of the classes in the list. The list is `(`, one or more class names
+  separated by `,`, and `)`; a class of another module is written as in a type (section 12.3). An entry that is not
+  the name of a class is an error.
+- When these rules form a cycle, also when a list names the class of its own field, it is an error, reported on the
+  line of every field of the cycle.
+- Any order that these rules do not fix, especially between fields of different modules, is unspecified. Reading an
+  `unsafe_static` field before it is computed is undefined behaviour.
+- When the starting value of an `unsafe_static` field reads a static field declared with `static`, also one of its
+  own class, the class of that field is initialized first when it is not yet initialized. The starting value
+  therefore reads the computed value.
+- `unsafe_static` stands only before a field: before a method or a local variable, and together with `static`, it is
+  an error.
+- An `unsafe_static` field with a constant starting value gives a warning. In the cases that *Constant starting
+  values* leaves open, whether this warning is given is not fixed yet either.
+
+```
+class Log {
+  i32 lines = 0;
+  unsafe_static Log out = new Log();               // computed before main
+}
+
+class Registry {
+  i32 count = 0;
+  unsafe_static(Log) Registry instance = create(); // after all unsafe_static fields of Log
+
+  static fn Registry create() {
+    Log.out.lines++;                               // a dependency hidden in a call: hence (Log)
+    return new Registry();
+  }
+}
+
+class Plugins {
+  unsafe_static i32 first = Registry.instance.count;   // names Registry.instance directly: computed after it
+}
+```
+
+Counterexamples:
+
+```
+class Lists {
+  unsafe_static(Missing) i32 a = 1 + Log.out.lines;  // error: Missing is not a class
+  unsafe_static(Lists) i32 b = 1 + Log.out.lines;    // error: the list names the class of its own field
+  static unsafe_static i32 c = Log.out.lines;        // error: static and unsafe_static together
+  unsafe_static i32 limit = 10;                      // warning: a constant starting value
+  unsafe_static fn f() { }                           // error: unsafe_static before a method
+}
+```
 
 ### 10.7 Type Tests and Downcasts
-- `x instanceof T` is a `bool`: whether the object `x` is a `T`. A test that can never
-  be true (unrelated classes, or `x` is not an object) is an error.
-- A downcast `(T) x` is only allowed where the compiler can prove that `x` is a `T`:
-  - inside the then-block of `if (x instanceof T)`, or to the right of `x instanceof T &&`,
-  - or when `x` was assigned `new T(…)` and not changed since.
 
-  This applies to local variables and parameters that are not assigned in between, never
-  to fields. Any other downcast is a compile-time error; a failing cast at runtime is
-  impossible.
-- `unsafe_cast<T>(x)` performs a downcast without any check. If `x` is not a `T`, the
-  behaviour is undefined. Casting between unrelated classes is an error even here.
+**Type test.** `x instanceof T`, where `x` is a placeholder for an expression and `T` for the name of a class or of
+an interface, has the type `bool`.
+
+- When `x` points to an object, the value is `true` when the actual class of the object is `T`, a subclass of `T`
+  or has `T` among its interfaces (section 10.5), and `false` otherwise. Whether `x instanceof T` with `x` equal to
+  `null` is `false` is not fixed yet.
+- `x` must have the type of a class or of an interface, and `T` must be the name of a class or of an interface;
+  otherwise it is an error.
+- When `T` and the type of `x` are both classes, and neither is the same as or a subclass of the other, the test can
+  never be `true`, and it is an error. When one of them is an interface, whether the test is an error is not fixed
+  yet.
+
+**Downcast.** A downcast is a cast `cast<T>(x)` whose `x` has the type of a class or of an interface and whose `T` is
+a subclass of that class or a class that has that interface among its interfaces (section 4.1). There is no check at
+runtime, and a downcast cannot fail while the program runs. A downcast is allowed in exactly these cases; any other
+downcast is an error:
+
+1. `x` is the name of a local variable or of a parameter, the downcast stands in the block directly after the
+   condition of `if (x instanceof T)` (not in its `else`), and on no path (section 8.8) from the condition to the
+   downcast is `x` the left side of an assignment, of a compound assignment or the operand of `delete`.
+2. `x` is the name of a local variable or of a parameter, and the downcast stands in the right operand of an `&&`
+   whose left operand is `x instanceof T`.
+3. `x` is the name of a local variable or of a parameter that got `new T(…)` as its starting value or by an
+   assignment, every path from the start of the body to the downcast passes through that same starting value or
+   assignment, and on no path from there to the downcast is `x` the left side of an assignment, of a compound
+   assignment or the operand of `delete`.
+
+In each case, `T` is the same type as in the condition or after `new`, and `x` is the same name. A field is never
+`x` in these cases, also not `this.f` or `o.f`.
+
+Not fixed yet is whether a downcast is allowed when `x` is exposed (section 8.8), and, in the cases 1 and 3, when a
+condition that may restrict paths (section 8.8) lies on a path from the condition or from the starting value or
+assignment to the downcast, or, in case 3, when not every path to the downcast passes through the same starting
+value or assignment `new T(…)` (for example different assignments `x = new T(…)` in the two blocks of an `if`). Not
+fixed yet either is whether case 2 also covers a downcast in a later operand of a chain such as
+`x instanceof T && c && cast<T>(x).f > 0`, where `c` is a placeholder.
+
+**unsafe_cast.** `unsafe_cast<T>(x)`, with `x` and `T` as in a downcast, gives `x` the type `T` without any check.
+When `x` points to an object that is not a `T`, the behaviour is undefined. What `unsafe_cast<T>(x)` gives when `x`
+is `null` is not fixed yet.
+
+**Casts between classes.** `cast<T>(x)` and `unsafe_cast<T>(x)` where `T` and the type of `x` are two classes of which
+neither is the same as or a subclass of the other are errors. Not fixed yet is which other forms of `unsafe_cast<T>(x)`
+are allowed (for example into a superclass, into the same type, between number types), and which casts with an
+interface are allowed when they are neither a downcast nor a cast into an interface of the class (section 4.1).
+
+```
+abstract class Shape {
+  abstract fn f64 area();
+}
+
+class Circle extends Shape {
+  f64 radius = 1.0;
+  override fn f64 area() { return 3.14159 * radius * radius; }
+}
+
+class Square extends Shape {
+  f64 side = 1.0;
+  override fn f64 area() { return side * side; }
+}
+
+fn tests(Shape s) {
+  if (s instanceof Circle) {
+    Circle c = cast<Circle>(s);            // case 1
+  }
+  bool big = s instanceof Circle && cast<Circle>(s).radius > 1.0;   // case 2
+  Shape t = new Circle();
+  Circle d = cast<Circle>(t);              // case 3
+  Circle e = unsafe_cast<Circle>(s);       // no check: undefined behaviour when s is a Square
+}
+```
+
+Counterexamples:
+
+```
+class Holder {
+  Shape shape;
+}
+
+fn wrong(Shape s, Holder h, Square q, i32 n) {
+  Circle a = cast<Circle>(s);              // error: no case applies
+  if (s instanceof Circle) {
+    s = new Square();
+    Circle b = cast<Circle>(s);            // error: s is assigned between the test and the downcast
+  } else {
+    Circle c = cast<Circle>(s);            // error: the else block is not covered
+  }
+  if (h.shape instanceof Circle) {
+    Circle d = cast<Circle>(h.shape);      // error: a field is never covered
+  }
+  Circle e = cast<Circle>(q);              // error: Square and Circle are unrelated classes
+  Circle f = unsafe_cast<Circle>(q);       // error: also for unsafe_cast
+  bool g = q instanceof Circle;            // error: can never be true
+  bool k = n instanceof Circle;            // error: n is not of a class or interface type
+}
+```
 
 ### 10.8 Modifier Order
-visibility (`protected`, `export`) → `static` or `unsafe_static` → `synchronized` →
-`volatile` → `abstract` / `final` / `const` → `override`
 
-Example: `export final override fn f64 area()`, `export static const i32 MAX = 100;`,
-`protected static synchronized volatile i64 count;`
+The modifiers of a declaration stand in this order:
+
+1. the visibility: `protected` or `export` (sections 10.2 and 12.2);
+2. `static` or `unsafe_static` (section 10.6);
+3. `synchronized` (section 14);
+4. `volatile` (section 14);
+5. `abstract`, `final` or `const` (sections 10.4 and 5.1);
+6. `override` (section 10.3).
+
+Examples: `export final override fn f64 area()`, `export static const i32 MAX = 100;`,
+`protected static synchronized volatile i64 count;`.
+
+Not fixed yet is
+- whether modifiers in another order, as in `static export i32 x;`, are an error;
+- which modifiers may stand before which declarations, and which combinations are allowed, beyond what sections
+  10.1, 10.4, 10.6, 12.2 and 14 say: for example a modifier written twice, `protected` together with `export`,
+  `abstract` together with `final`, `final` or `abstract` before a field, `static` before a class or a constructor,
+  `static` together with `override`.
 
 ## 11. `with` Block
 
-A `with` block executes statements **as if they were written in a method of the
-context object**. It is pure syntactic sugar: it is executed exactly once, immediately,
-at the place where it is written. It is not a real method, has no name and cannot be
-called, stored or passed on.
+A **`with` block** is the keyword `with`, the **context object**, optionally the arguments between `(` and `)`, and a
+block:
 
 ```
 with contextObject(argument1, argument2 as newName) {
   …
 }
 
-with contextObject {            // without arguments the parentheses are omitted
+with contextObject {            // without arguments, the parentheses are left out
   …
 }
 ```
 
+In this example, `contextObject`, `argument1`, `argument2` and `newName` are placeholders.
+
+- The context object must have the type of a class or of an interface; otherwise it is an error. It may be the name of
+  a local variable, of a parameter or of a field. Which other expressions may be the context object (for example
+  `this.n`, `a[i]`, a call in parentheses, or `with n() { … }` with empty parentheses), and whether the context object
+  is evaluated once before the block or at every use of one of its members, is not fixed yet.
+- The `with` block is a statement (section 6). It runs its block exactly once, at the place where it stands, when the
+  program reaches it. It is not a function: it has no name and cannot be called, stored or passed on.
+- Inside the block, the names of the fields and methods of the context object stand for these members of the context
+  object, in the order of section 11.1. Reaching a member of the context object is an access through it (section
+  8.7); when the context object is `null`, it is undefined behaviour.
+
 ### 11.1 Name Resolution Inside the Block
-An unqualified name is looked up in this order:
 
-1. local variables declared inside the block itself
-2. names passed in the parentheses (under their `as` name, if given)
-3. fields and methods of the context object
-4. globals (global constants and functions)
+An unqualified name inside the block is looked up in this order; the first that has the name applies:
 
-Everything from the surrounding context – local variables, fields and methods of the
-enclosing class – is **not** visible unless it is passed in.
-Inside the block, `this` refers to the context object.
+1. local variables and local constants declared inside the block itself;
+2. the names passed in the parentheses (section 11.2), under their `as` name when one is given;
+3. the fields and methods of the context object, also inherited ones (section 10.3);
+4. the global constants and the functions of the module.
+
+- The local variables, local constants and parameters of the surrounding code, and the fields and methods of the
+  surrounding class, are not visible inside the block unless they are passed in (section 11.2). Naming them there is
+  an error.
+- `this` inside the block is an object reference to the context object.
+- Not fixed yet is whether item 3 also covers members of the context object that are not visible at the place of the
+  `with` block by section 10.2 (for example a field without a modifier of a class in another module), and static
+  members of its class; whether further names of the module are visible inside the block, for example the names of
+  classes, of interfaces and of imported modules (section 12.3); what holds for a local variable inside the block
+  that has the name of a passed name or of a member of the context object; and what holds in a `with` block inside
+  another `with` block for the members of the outer context object.
 
 ### 11.2 Arguments
-The parentheses may contain:
-- **a variable** (local, parameter or field of the surrounding context)
-- **a method** of the surrounding context – it keeps its original `this`
-- **a method call** with arbitrary arguments, e.g. a getter – only together with `as`:
-  ```
-  with n(getSomeVar(5) as someVar) { … }
-  with n(getSomeVar(i + 1) as someVar) { … }
-  ```
 
-A method call is evaluated **once**, before the block starts; the block works with its
-return value. Since a return value is not a variable, it cannot be assigned inside the
-block (`someVar = 3;` is an error). If the return value is an object or array, its
-contents may still be modified.
+Each argument in the parentheses is one of the following:
 
-Other expressions such as `a + 1` are **not** allowed.
+- **a variable**: the name of a local variable, of a parameter or of a field of the surrounding code, optionally
+  followed by `as` and a new name;
+- **a method**: the name of a method of the surrounding class, optionally followed by `as` and a new name. A call of
+  this name inside the block calls this method for the same object as outside the block (its `this` stays);
+- **a method call** with any arguments, followed by `as` and a new name: `with n(getSomeVar(5) as someVar) { … }`.
+  A method call without `as` is an error.
 
-A passed **variable** is not a copy but only a name referring to the same variable.
-An assignment inside the block therefore changes the variable outside:
+Any other expression, for example `a + 1` or a literal, is an error, also with `as`.
+
+- A passed variable is not a copy: inside the block, its name stands for the same variable. An assignment to it
+  inside the block changes the variable outside.
+- A method call is evaluated once, before the block starts. Its name stands for the returned value, which is not a
+  variable: the name must not be the left side of an assignment or of a compound assignment, nor the operand of `++`,
+  `--` or `delete`; otherwise it is an error (section 6, section 8.6). When the returned value is an object reference,
+  the object, array or `str` to which it points is the same as outside, and the fields and elements of an object or
+  array may be changed through it.
+
+Not fixed yet is which calls count as a method call here (for example a call of a function of the module, of a
+static method through the name of its class or of a method through another object, `o.m(…)`), whether `this.x`,
+`o.f`, a static field or a global constant may be passed, whether a name may stand twice among the arguments
+(`with n(x, x)` or two equal `as` names), and what the name of a passed method stands for when several methods of the
+surrounding class have this name (section 5.4).
+
 ```
-i32 x = 1;
-with n(x) {
-  x = 5;
+fn change(N n) {
+  i32 x = 1;
+  with n(x) {
+    x = 5;                      // changes x outside the block
+  }                             // here x is 5
 }
-// here x == 5
 ```
+
+In this example, `N` is a placeholder for a class.
 
 ### 11.3 Shadowing and Renaming
-- If an argument has the same name as a member of the context object, it shadows the
-  member – like a parameter shadows a field of the same name. The member remains
-  accessible via `this.`.
-- `name as newName` passes the argument under a different name and avoids shadowing.
+
+- When a passed name is the name of a member of the context object, the passed name hides the member inside the
+  block (item 2 comes before item 3 in section 11.1). The member stays reachable as `this.m`, where `m` is a
+  placeholder for its name.
+- `name as newName` passes the argument under the new name; the member of the context object with the name `name`
+  is then not hidden.
 
 ### 11.4 `return`, `break`, `continue`, `goto`
-Since the block is not a real method, they behave as in any other block:
-- `return` exits the **enclosing** method.
-- `break` and `continue` refer to a loop **around** the `with` block.
-- `goto` may jump out of the block, but not into it.
+
+The `with` block is a block (section 6); these statements behave in it as in any other block:
+
+- `return` has the same effect as outside the `with` block: it leaves the body that contains the `with` block
+  (section 5.2; section 10.1 says what is not fixed yet for the body of a constructor and of the destructor).
+- `break` and `continue` refer to a loop around the `with` block, or to a loop inside it.
+- A `goto` may jump out of the `with` block, but not into it (section 6.1).
+- A `defer` statement directly in the block runs when the block is left (section 6.3).
 
 ### 11.5 Example
+
 ```
 class N {
   fn k() { print("n"); }
@@ -2901,21 +3629,45 @@ class M {
   M() {
     n = new N();
 
-    with n(k) {                  // k of M passed in – shadows N.k
-      k();                       // "m"  – the passed k
-      this.k();                  // "n"  – member of the context object
-      // counter = 1;            // error: counter was not passed in
+    with n(k) {                  // k of M passed in: hides N.k
+      k();                       // output: m (the passed k, for the object of M)
+      this.k();                  // output: n (the member of the context object)
     }
 
     with n(k as outerK, counter, getStart(5) as start) {
-      k();                       // "n"  – member of the context object
-      outerK();                  // "m"  – passed k under a new name
-      counter += start;          // changes M.counter, start is 10
-      // start = 3;              // error: return values are read-only
+      k();                       // output: n (the member of the context object)
+      outerK();                  // output: m (the passed k under a new name)
+      counter += start;          // changes M.counter; start is 10
     }
   }
 }
 ```
+
+Counterexamples:
+
+```
+class M2 {
+  N n;
+  i32 counter = 0;
+
+  fn i32 getStart(i32 offset) { return offset * 2; }
+
+  fn wrong() {
+    with n {
+      counter = 1;               // error: counter is not passed in
+    }
+    with n(getStart(5) as start) {
+      start = 3;                 // error: start is a returned value, not a variable
+    }
+    with n(getStart(5)) { }      // error: a method call needs as
+    with n(counter + 1 as c) { } // error: an expression that is neither a variable, a method nor a method call
+    i32 v = 5;
+    with v { }                   // error: the context object must have a class type or an interface type
+  }
+}
+```
+
+In these examples, `N` is the class of the first example.
 
 ## 12. Modules
 

@@ -1,4 +1,5 @@
-// A downcast needs proof – otherwise a compile-time error (spec 10.z).
+// A downcast cast<T>(x) is allowed only in the three cases of spec 10.7; any other downcast is an error. Casts and
+// type tests between unrelated classes are errors (spec 10.7, 4.1).
 // stage: M6
 abstract class Shape {
   abstract fn f64 area();
@@ -18,47 +19,78 @@ class Holder {
 
 fn withoutCheck(Shape s) {
 // expect-error
-  Circle c = (Circle) s;
+  Circle c = cast<Circle>(s);
 }
 
 fn afterTheCheckedBlock(Shape s) {
   if (s instanceof Circle) {
-    print("circle");
+    f64 a = s.area();
   }
 // expect-error
-  Circle c = (Circle) s;
+  Circle c = cast<Circle>(s);
 }
 
 fn reassignedAfterCheck(Shape s) {
   if (s instanceof Circle) {
     s = new Square();
 // expect-error
-    Circle c = (Circle) s;
+    Circle c = cast<Circle>(s);
+  }
+}
+
+fn deletedAfterCheck(Shape s) {
+  if (s instanceof Circle) {
+    delete s;
+// expect-error
+    Circle c = cast<Circle>(s);
+  }
+}
+
+fn inTheElseBlock(Shape s) {
+  if (s instanceof Circle) {
+    f64 a = s.area();
+  } else {
+// expect-error
+    Circle c = cast<Circle>(s);
   }
 }
 
 fn checkedForOtherType(Shape s) {
   if (s instanceof Square) {
 // expect-error
-    Circle c = (Circle) s;
+    Circle c = cast<Circle>(s);
   }
 }
 
-fn fieldsCanChange(Holder h) {
+fn conditionWithMore(Shape s, bool c) {
+  if (s instanceof Circle && c) {
+// expect-error
+    Circle k = cast<Circle>(s);              // the condition is not exactly s instanceof Circle
+  }
+}
+
+fn reassignedAfterCreation(Shape s) {
+  Shape t = new Circle();
+  t = s;
+// expect-error
+  Circle c = cast<Circle>(t);
+}
+
+fn fieldsAreNeverCovered(Holder h) {
   if (h.shape instanceof Circle) {
 // expect-error
-    Circle c = (Circle) h.shape;        // only local variables and parameters are tracked
+    Circle c = cast<Circle>(h.shape);
   }
 }
 
 fn unrelatedTypes() {
   Square q = new Square();
 // expect-error
-  Circle c = (Circle) q;                // a Square is never a Circle
+  Circle c = cast<Circle>(q);                // a Square is never a Circle
 // expect-error
-  Circle d = unsafe_cast<Circle>(q);    // not even unsafe_cast allows unrelated classes
+  Circle d = unsafe_cast<Circle>(q);         // not even unsafe_cast allows unrelated classes
 // expect-error
-  bool b = q instanceof Circle;         // can never be true
+  bool b = q instanceof Circle;              // can never be true
 }
 
 fn instanceofOnNonObject(i32 x) {

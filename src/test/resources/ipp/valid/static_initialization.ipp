@@ -1,14 +1,15 @@
-// Feature: how static fields get their values (spec 10.y)
+// Feature: how static fields get their values: constant starting values, starting values computed at runtime when
+// the class is initialized, unsafe_static fields and their order (spec 10.6)
 // stage: M6
 
 const i32 KB = 1024;
 
 class Config {
-  static i32 bufferSize = 4 * KB;        // constant expression: fixed when compiling, no check at runtime
+  static i32 bufferSize = 4 * KB;        // constant starting value: has its value from the start
   static bool verbose = false;
   static str name = "ipp";
-  static i32 port = readPort();          // not constant: computed when Config is used for the first time
-  static i32 backlog = port / 100;       // uses port, so not constant either: computed right after port
+  static i32 port = readPort();          // computed at runtime, when Config is initialized
+  static i32 backlog = port / 100;       // computed at runtime, after port, which stands above it
 
   static fn i32 readPort() {
     return 8080;
@@ -16,12 +17,12 @@ class Config {
 }
 
 class Cache {
-  static i32 capacity = Config.port * 2; // first use of Config – Config is initialized right here
+  static i32 capacity = Config.port * 2; // reaches Config from outside: Config is initialized first
 }
 
 class Log {
-  i32 lines;
-  unsafe_static Log out = new Log();     // created before main, no check on any access
+  i32 lines = 0;
+  unsafe_static Log out = new Log();     // computed before main; reading it never initializes Log
 
   fn write(str text) {
     lines++;
@@ -30,7 +31,7 @@ class Log {
 }
 
 class Registry {
-  i32 count;
+  i32 count = 0;
   unsafe_static(Log) Registry instance = create();   // all unsafe_statics of Log come first
 
   static fn Registry create() {
@@ -41,7 +42,7 @@ class Registry {
 
 class Plugins {
   unsafe_static i32 first = Registry.instance.count; // direct reference: found without a list
-  unsafe_static i32 size = Cache.capacity;           // reading a normal static: initialized on demand
+  unsafe_static i32 size = Cache.capacity;           // reading a static field: Cache is initialized first
 }
 
 fn useStatics() {

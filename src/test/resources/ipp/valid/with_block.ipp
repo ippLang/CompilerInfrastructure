@@ -1,4 +1,5 @@
-// Feature: with block (spec 10)
+// Feature: with block: name resolution, passed variables, methods and method calls, as, this, return, break and
+// continue, goto out of the block (spec 11, 11.1, 11.2, 11.3, 11.4)
 // stage: M6
 
 const i32 GLOBAL_LIMIT = 3;
@@ -73,12 +74,12 @@ class M {
       }
     }
   }
+}
 
-  fn gotoOutOfWith() {
-    with n {
-      goto after;
-    }
-  after:
-    print("after");
+fn gotoOutOfWith(N n) {            // in a function: F117 part 2 leaves open whether spec 6.1 holds in methods
+  with n {
+    goto after;
   }
+after:
+  print("after");
 }

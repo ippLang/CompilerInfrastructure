@@ -1,4 +1,5 @@
-// Rules for initializing static fields (spec 10.y).
+// Rules for initializing static fields (spec 10.6): cycles of directly named fields, reading the field itself or a
+// field below that is computed at runtime, the warning of F36 A and F60 part 2 A, and unsafe_static.
 // stage: M6
 
 // --- static: cycles and order ---
@@ -19,7 +20,7 @@ class Order {
   static i32 second = compute();
 // expect-error
   static i32 itself = itself + 1;
-  static i32 fine = LIMIT + 1;           // a constant expression may be used anywhere
+  static i32 fine = LIMIT + 1;           // LIMIT has a constant starting value: no error
   static i32 LIMIT = 10;
 
   static fn i32 compute() { return 2; }
@@ -73,4 +74,34 @@ class Misuse {
 // expect-error
     unsafe_static i32 local = 1;                     // not inside a function
   }
+}
+
+// --- reading through a method (F36 A, F60 part 2 A) ---
+
+class Early {
+// expect-warning
+  static i32 a = readB();                // readB itself reads b, which stands below and is computed at runtime
+  static i32 c = readBLater();           // b is read only through a further method: no warning
+  static i32 b = compute();
+
+  static fn i32 readB() { return b; }
+  static fn i32 readBLater() { return readB(); }
+  static fn i32 compute() { return 7; }
+}
+
+// --- a cycle of three classes ---
+
+class C1 {
+// expect-error
+  static i32 x = C2.y + 1;
+}
+
+class C2 {
+// expect-error
+  static i32 y = C3.z + 1;
+}
+
+class C3 {
+// expect-error
+  static i32 z = C1.x + 1;
 }

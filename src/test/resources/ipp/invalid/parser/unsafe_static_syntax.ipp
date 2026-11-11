@@ -1,4 +1,4 @@
-// Syntax of the dependency list of unsafe_static (spec 10.y).
+// Syntax of the dependency list of unsafe_static: (, one or more class names separated by ,, and ) (spec 10.6).
 // stage: M6
 class Config {
   unsafe_static i32 port = read();

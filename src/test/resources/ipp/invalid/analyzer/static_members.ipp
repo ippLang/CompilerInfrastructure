@@ -1,4 +1,5 @@
-// Rules for static members (spec 10.y).
+// Rules for static members (spec 10.6): no this and no instance member without an object in a static method, not
+// abstract, not overridden, reached only through the name of the class.
 // stage: M6
 class Counter {
   static i32 created = 0;
@@ -44,4 +45,20 @@ fn staticThroughObject() {
 fn instanceThroughClass() {
 // expect-error
   i32 v = Counter.value;
+}
+
+class Base2 {
+  static fn hello() { }
+}
+
+class Derived2 extends Base2 {
+// expect-error
+  static fn hello() { }                  // a static method cannot be overridden, also without override
+}
+
+class WithSuper extends Base2 {
+  static fn call() {
+// expect-error
+    super.hello();                       // a static method has no super
+  }
 }

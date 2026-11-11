@@ -1,4 +1,5 @@
-// Feature: classes (spec 9)
+// Feature: classes, fields, methods, constructors, this, a parameter that hides a field, a field of a class type
+// without a starting value, a class without a constructor (spec 10.1)
 // stage: M6
 
 class Counter {
@@ -44,6 +45,19 @@ class Pair {
   }
 }
 
+class Named {
+  i32 size = 0;
+  Counter owner;                   // a field of a class type without a starting value: null
+
+  Named(i32 size) {
+    this.size = size;              // the parameter size hides the field size
+  }
+}
+
+class Empty {                      // no constructor: Empty has one without parameters
+  i32 marker = 1;
+}
+
 fn useClasses() {
   Counter c = new Counter();
   c.increment();
@@ -56,4 +70,7 @@ fn useClasses() {
 
   Pair pair = new Pair(1, 2);
   i32 three = pair.sum();
+
+  Named named = new Named(4);
+  Empty e = new Empty();
 }

@@ -1,4 +1,4 @@
-// Feature: inheritance, interfaces, abstract, final, override, super (spec 10.x)
+// Feature: inheritance, interfaces, abstract, final, override, super (spec 10.2, 10.3, 10.4, 10.5)
 // stage: M7
 
 interface Drawable {

@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 06.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F116 sind beantwortet** (28.10. bis 05.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F116 sind offen (von F111 sind Teil 3 und Teil 4 am 09.11.2026 beantwortet); F90 ist mit F89 zusammengelegt.
+Stand: 11.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F126 sind beantwortet** (28.10. bis 05.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F126 sind offen (von F111 sind Teil 3 und Teil 4 am 09.11.2026 beantwortet); F90 ist mit F89 zusammengelegt.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -22,7 +22,7 @@ Stand: 06.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F
 > Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
 > Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei
 > der Prüfung der Antworten (Gruppe F), F62–F66 bei der Freigabe der Vorschläge aus Entwurf 4.1 und F67 und F68 aus einer
-> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat, F84 bei der Prüfung dieser Änderungen (Gruppe L), F85 bis F92 beim Schreiben von Spec 3 und 4 in Aufgabe M0.5 (Gruppe M), F93 bis F101 beim Schreiben von Spec 5, 6, 7, 9.1 und 13.3 in Aufgabe M0.6 und bei ihrer Prüfung (Gruppe N), F102 aus einem neuen Sprachmittel, das der Besitzer verlangt hat (Gruppe O), und F103 bis F116 beim Schreiben von Spec 6.3, 8 und 9 in Aufgabe M0.7 und bei ihrer Prüfung (Gruppe P). F49–F55 stehen am Ende ihrer Gruppe.
+> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat, F84 bei der Prüfung dieser Änderungen (Gruppe L), F85 bis F92 beim Schreiben von Spec 3 und 4 in Aufgabe M0.5 (Gruppe M), F93 bis F101 beim Schreiben von Spec 5, 6, 7, 9.1 und 13.3 in Aufgabe M0.6 und bei ihrer Prüfung (Gruppe N), F102 aus einem neuen Sprachmittel, das der Besitzer verlangt hat (Gruppe O), F103 bis F116 beim Schreiben von Spec 6.3, 8 und 9 in Aufgabe M0.7 und bei ihrer Prüfung (Gruppe P) und F117 bis F126 beim Schreiben von Spec 10 und 11 in Aufgabe M0.8 (Gruppe Q). F49–F55 stehen am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
 > ein Platzhalter für den Tag der Antwort). Ein Buchstabe nennt die gewählte Option. Weicht der Besitzer von den
@@ -2536,3 +2536,319 @@ vom Typ `i32[]`, wo nichts anderes steht.
     mit einem Parameter, dessen Argument `x` ist, zählt als Kopie an der Stelle des Aufrufs. Über einen Zeiger oder in
     einem anderen Thread zählt nichts davon. (z4): Warnung bei `y[0]`; (z5): Warnung auf der Zeile von `look(ref y);`;
     (z6): Warnung bei `y[0]`.
+
+---
+
+## Q – Nachfragen beim Schreiben von Spec 10 und 11
+
+**Klarstellung:** F117 bis F126 sind in Aufgabe M0.8 entstanden, als Spec 10 (Klassen) und Spec 11 (`with`-Block) nach
+Entwurf 3.2 geschrieben und die Antworten F8 Teil b, F23 A, F36 A, F38 A, F48 C und F60 Teil 2 A eingetragen wurden.
+Die Spec enthält zu jeder dieser Fragen einen Satz "… is not fixed yet" (Spec 0.1), aber keine Entscheidung. In den
+Beispielen sind `Shape` eine Klasse, `Circle` und `Square` zwei Unterklassen von `Shape`, von denen keine eine
+Unterklasse der anderen ist, `Drawable` ein Interface und `c` ein Parameter vom Typ `bool`, wo nichts anderes steht.
+
+**F117 – Regeln, die *Funktion* sagen, in Methoden, Konstruktoren, Destruktoren und Lambdas.** (Spec 5.2, 6.1, 8.1,
+8.4, 8.6, 8.7, 8.8, 9.4, 10.1, 13.2) Spec 5.4 sagt ausdrücklich, dass *Funktion* dort auch Methoden und Konstruktoren
+meint; die anderen Abschnitte sagen das nicht. Festgelegt ist: Eine Methode folgt Spec 5.2 wie eine Funktion (alte
+Spec 10.1: Methoden werden mit `fn` wie Funktionen geschrieben; alte 10.3: "same parameters and return type"; alte
+11.4: "`return` exits the enclosing method"); für Lambdas legt die alte Spec 13.2 fest, dass jeder Parameter einen
+Namen hat und ein Lambda mit Rückgabetyp auf jedem Weg ein `return` mit Wert braucht.
+- Teil 1 – Darf `return;` im Rumpf eines Konstruktors oder des Destruktors stehen? Beispiel:
+  `K(i32 n) { if (n < 0) { return; } size = n; }` (`K` ist ein Platzhalter für den Klassennamen).
+  - A: Ja, wie in einer Funktion ohne Rückgabetyp: `return;` beendet den Rumpf vorzeitig, `return y;` ist ein Fehler.
+    Das Beispiel ist gültig. **(Empfehlung; Konstruktor und Destruktor haben keinen Rückgabetyp)**
+  - B: Nein, jedes `return` im Rumpf eines Konstruktors oder Destruktors ist ein Fehler. Das Beispiel ist ein Fehler.
+- Teil 2 – Gelten Spec 6.1 (Labels, `goto`), 8.1 (Warnung bei der Rückgabe einer Kopie), 8.4 (bekannte Länge), 8.6
+  (Warnung nach `delete`), 8.7 (Fehler "null on every path"), 8.8 (Wege) und 9.4 (Warnungen) im Rumpf einer Methode,
+  eines Konstruktors, des Destruktors und eines Lambdas? Beispiel in einer Methode:
+  `fn m() { i32[] q; q[0] = 1; }` (Spec 8.7) und `fn n() { goto end; i32 x = 1; end: }` (Spec 6.1).
+  - A: Ja. Jeder dieser Rümpfe zählt wie der Rumpf einer Funktion; Wege laufen nur durch den eigenen Rumpf, der Rumpf
+    eines Lambdas gehört nicht zu den Wegen des Rumpfs, in dem das Lambda steht. Beide Beispiele sind Fehler.
+    **(Empfehlung; dieselben Regeln überall, wo Anweisungen stehen)**
+  - B: Spec 6.1 gilt in allen diesen Rümpfen, die Fehler und Warnungen aus Spec 8.1, 8.4, 8.6, 8.7 und 9.4 gelten nur
+    in Funktionen und Methoden, nicht in Konstruktoren, Destruktoren und Lambdas. Beide Beispiele sind Fehler; dasselbe
+    `q[0] = 1;` in einem Konstruktor ist kein Fehler (undefiniertes Verhalten zur Laufzeit, Spec 8.7).
+
+**F118 – Felder ohne Startwert.** (Spec 10.1; ergänzt F93, das nur lokale Variablen betrifft) Festgelegt ist: Ein Feld
+ohne Startwert ist `null`, wenn sein Typ ein Zeigertyp ist (alte Spec 9.3) oder seine Werte object references sind
+(Entwurf 4, Zeile *Array-Verweise*: "wie eine Variable vom Typ einer Klasse, anfangs `null`", mit dem Beispiel eines
+Felds); ein Feld, das ein Array mit eigenem Speicher ist, hat Nullwerte (F24 A). Offen ist der Wert eines Instanzfelds
+oder `static`-Felds ohne Startwert vom Typ einer Ganzzahl, eines Gleitkommatyps, `chr`, `bool` oder eines
+Funktionszeigertyps, bevor ihm etwas zugewiesen wird. Beispiel: `class K { i32 n; bool b; @fn i32 () f; }` (`K` ist
+ein Platzhalter), danach `K o = new K(); i32 v = o.n;`.
+- A: Das Feld hat den Nullwert seines Typs (Spec 8): `v` ist 0, `o.b` ist `false`, `o.f` ist `null`. **(Empfehlung;
+  passt zu Zeigern, Verweisen und Arrays mit eigenem Speicher, und F36 A setzt für noch nicht berechnete
+  `static`-Felder ebenfalls den Nullwert voraus)**
+- B: Das Lesen vor der ersten Zuweisung ist undefiniertes Verhalten; `i32 v = o.n;` ist undefiniertes Verhalten.
+- C: Ein Feld dieser Typen ohne Startwert ist ein Fehler; man schreibt `i32 n = 0;`. Die Klasse `K` ist ein Fehler.
+
+**F119 – Konstruktoren, `super` und Instanzfelder.** (Spec 10.1, 10.2, 10.3) Die alte Spec sagte nur: "`super(…)`
+calls the constructor of the superclass; only inside a constructor", "`super.m()` calls the superclass version of
+`m`" und "A class without a constructor gets an empty constructor without parameters". Beispielklassen:
+`class Base { i32 a = 1; Base() { … } Base(i32 x) { … } }` und `class Derived extends Base { i32 b = a + 1; … }`.
+- Teil 1 – Wo darf `super(…)` im Rumpf eines Konstruktors stehen? Beispiel:
+  `Derived() { i32 t = 2; super(t); }`.
+  - A: Nur als erste Anweisung des Rumpfs, höchstens einmal; sonst ein Fehler. Das Beispiel ist ein Fehler.
+    **(Empfehlung; wie Java, der Teil der Oberklasse ist vor dem eigenen Code fertig)**
+  - B: Als Anweisung an beliebiger Stelle des Rumpfs, auf jedem Weg höchstens einmal. Das Beispiel ist gültig.
+- Teil 2 – Was geschieht, wenn ein Konstruktor einer Klasse mit Oberklasse kein `super(…)` enthält, auch beim leeren
+  Konstruktor einer Klasse ohne Konstruktor? Beispiel: `class D2 extends Base { D2() { } }` und
+  `class D3 extends Base { }`.
+  - A: Er ruft zuerst den Konstruktor der Oberklasse ohne Parameter auf; hat die Oberklasse keinen, ist das ein Fehler
+    auf der Zeile des Konstruktors bzw. der Klasse. Mit `Base()` sind beide gültig und rufen `Base()`; ohne `Base()`
+    sind beide Fehler. **(Empfehlung; wie Java)**
+  - B: Dann läuft kein Konstruktor der Oberklasse; ihre Felder haben ihre Startwerte bzw. die Werte ohne Startwert.
+    Beide sind gültig, `Base()` läuft nicht.
+- Teil 3 – Wann werden die Startwerte der Instanzfelder berechnet? Beispiel:
+  `class Base { i32 a = 1; Base() { a = 5; } }`, `class Derived extends Base { i32 b = a + 1; Derived() { super(); } }`;
+  welchen Wert hat `new Derived().b`?
+  - A: Beim Erzeugen eines Objekts: zuerst der Konstruktor der Oberklasse (`super(…)`, mit Startwerten der
+    Oberklasse vor ihrem Rumpf), danach die Startwerte der eigenen Instanzfelder in der Reihenfolge im Quelltext,
+    danach der Rest des Rumpfs. `b` ist 6. **(Empfehlung; wie Java)**
+  - B: Alle Startwerte aller Instanzfelder (Oberklasse zuerst) werden berechnet, bevor ein Konstruktor läuft. `b` ist
+    2.
+- Teil 4 – Was darf im Startwert eines Instanzfelds stehen? Beispiele: `i32 c = this.a;`, `i32 d = compute();` (eine
+  Methode der Klasse), `i32 e = f + 1;` mit einem Feld `f`, das darunter steht.
+  - A: Jeder Ausdruck seines Typs, auch `this`, Methoden und andere Felder; ein Feld, dessen Startwert noch nicht
+    berechnet ist, hat dann seinen Wert ohne Startwert (Spec 10.1, F118). Alle drei sind gültig; `e` ist 1, wenn `f`
+    nach F118 A 0 ist. **(Empfehlung)**
+  - B: Wie A, aber ein Feld, das im Quelltext darunter steht, ist im Startwert ein Fehler (wie bei `static`-Feldern,
+    Spec 10.6). `c` und `d` sind gültig, `e` ist ein Fehler.
+  - C: Nur konstante Startwerte (Spec 10.6, *Constant starting values*); `c`, `d` und `e` sind Fehler.
+- Teil 5 – Dürfen Modifikatoren vor einem Konstruktor stehen, und wo ist ein Konstruktor sichtbar (auch der leere
+  Konstruktor einer Klasse ohne Konstruktor)? Beispiel: `export class P { P() { } }` im Modul `a`, und
+  `new a.P()` in einem anderen Modul (`a` ist ein Platzhalter für den Kurznamen des Moduls).
+  - A: Für Konstruktoren gilt die Tabelle aus Spec 10.2 (`protected P()`, `export P()`); der leere Konstruktor einer
+    Klasse ohne Konstruktor hat den Modifikator der Klasse. Das Beispiel ist ein Fehler (`P()` hat keinen
+    Modifikator), mit `export P() { }` gültig. **(Empfehlung; dieselbe Regel wie für Methoden)**
+  - B: Ein Konstruktor ist überall sichtbar, wo seine Klasse sichtbar ist; ein Modifikator vor einem Konstruktor ist
+    ein Fehler. Das Beispiel ist gültig.
+- Teil 6 – `super.m(…)` und `super.f`. Beispiele: `abstract class A2 { abstract fn f64 area(); }`,
+  `class B2 extends A2 { override fn f64 area() { return super.area(); } }`, und `i32 v = super.a;` in einem Rumpf von
+  `Derived`.
+  - A: `super.m(…)` mit einer abstrakten Methode `m` ist ein Fehler; `super.f` mit einem Feld ist ein Fehler, man
+    schreibt `f` oder `this.f`. Beide Beispiele sind Fehler. **(Empfehlung; Felder werden nicht überschrieben)**
+  - B: `super.m(…)` mit einer abstrakten Methode ist ein Fehler; `super.f` ist erlaubt und meint das Feld, das die
+    Oberklasse deklariert oder erbt. Das erste Beispiel ist ein Fehler, das zweite gültig.
+
+**F120 – Gleiche Namen in Klassen.** (Spec 10.1) F8 Teil b legt fest: Feld und Methode gleichen Namens in einer Klasse
+(auch geerbt, außer nicht sichtbar) sind ein Fehler. Die alte Spec 11.3 sagt, dass ein Parameter ein Feld gleichen
+Namens verdeckt. F94 betrifft nur lokale Namen untereinander und globale Namen, F66 nur importierte Namen.
+- Teil 1 – Darf eine Klasse ein Feld mit dem Namen eines sichtbaren geerbten Felds deklarieren? Beispiel:
+  `class Base { i32 size; }` und `class Sub extends Base { i32 size; }`.
+  - A: Nein, ein Fehler auf der Zeile des Felds in `Sub`, wie zwei Felder gleichen Namens in einer Klasse.
+    **(Empfehlung; ein Name bezeichnet in einem Objekt genau ein Feld)**
+  - B: Ja; in `Sub` bezeichnet `size` das eigene Feld, das geerbte ist nur über einen Ausdruck vom Typ `Base`
+    erreichbar (wie Java).
+- Teil 2 – Darf eine lokale Variable oder lokale Konstante den Namen eines Felds oder einer Methode ihrer Klasse haben?
+  Beispiel: `class K { i32 count; fn f() { i32 count = 1; count++; } }`.
+  - A: Ja; sie verdeckt das Feld bzw. die Methode in ihrem Gültigkeitsbereich wie ein Parameter (alte Spec 11.3), das
+    Mitglied bleibt über `this.` erreichbar. Im Beispiel erhöht `count++` die lokale Variable. **(Empfehlung; dieselbe
+    Regel wie für Parameter)**
+  - B: Nein, ein Fehler auf der Zeile der lokalen Deklaration.
+- Teil 3 – Darf ein Feld oder eine Methode den Namen einer globalen Konstante, einer Funktion, einer Klasse oder eines
+  Interfaces des eigenen Moduls haben? Beispiel: `const i32 MAX = 10;` und `class K { i32 MAX = 5; fn i32 g() { return
+  MAX; } }`.
+  - A: Ja; im Rumpf der Klasse verdeckt das Mitglied den Namen der obersten Ebene (Spec 11.1 sucht im `with`-Block
+    ebenfalls erst die Mitglieder, dann die globalen Namen). `g` gibt 5 zurück. **(Empfehlung)**
+  - B: Nein, ein Fehler auf der Zeile des Mitglieds.
+
+**F121 – `==` und `!=` bei Klassen- und Interface-Typen.** (Spec 4.1, 4.3, 10.1; ergänzt F87 Teil 2, das nur zwei
+verschiedene Typen betrifft) Spec 8.5 legt für `str` fest, dass `==` Adressen vergleicht; für Werte vom Typ einer Klasse
+oder eines Interfaces sagt die Spec nicht, was `==` und `!=` ergeben, auch nicht für `x == null`. Beispiel:
+`Shape a = new Circle(); Shape b = a; Shape d = new Circle();` und `a == b`, `a == d`, `a == null`.
+- A: `x == y` ist `true`, wenn beide auf dasselbe Objekt zeigen oder beide `null` sind, sonst `false`; `x != y` ist das
+  Gegenteil. `a == b` ist `true`, `a == d` und `a == null` sind `false`. **(Empfehlung; wie `str` in Spec 8.5 und wie
+  Java)**
+- B: Wie A für den Vergleich mit `null`; ein Vergleich zweier Werte, von denen keiner `null` ist, ist ein Fehler (der
+  Inhalt wird mit einer Methode verglichen). `a == b` und `a == d` sind Fehler.
+
+**F122 – Überschreiben und Interfaces.** (Spec 10.2, 10.3, 10.5) Die alte Spec 10.5 sagt nur: "An interface has only
+methods without bodies", "A non-abstract class implements every method of its interfaces, with `override`" und
+"`extends` only takes a class, `implements` only interfaces".
+- Teil 1 – Darf die überschreibende Methode einen anderen Modifikator aus Spec 10.2 haben als die überschriebene?
+  Beispiel: `class Base { export fn f() { } }` und `class Sub extends Base { override fn f() { } }`.
+  - A: Sie muss mindestens so weit sichtbar sein (keiner < `protected` < `export`); das Beispiel ist ein Fehler, mit
+    `export override fn f()` gültig. **(Empfehlung; ein Aufruf über den Typ `Base` erreicht sonst eine Methode, die
+    dort nicht sichtbar ist)**
+  - B: Sie muss genau denselben Modifikator haben; das Beispiel ist ein Fehler, auch `protected override fn f()` wäre
+    einer.
+  - C: Jeder Modifikator ist erlaubt; das Beispiel ist gültig.
+- Teil 2 – Modifikatoren vor Methoden eines Interfaces und die umsetzende Methode. Beispiel: im Modul `a`
+  `export interface I { fn run(); }` und `export class C implements I { override fn run() { } }`, im Modul `b`
+  `fn use(a.I x) { x.run(); }` (`a` ist ein Platzhalter für den Kurznamen des Moduls).
+  - A: Vor einer Methode eines Interfaces steht kein Modifikator (sonst ein Fehler); sie ist überall sichtbar, wo das
+    Interface sichtbar ist. Die umsetzende Methode muss `export` tragen. `x.run()` ist gültig, `C` ohne `export` vor
+    `run` ist ein Fehler. **(Empfehlung)**
+  - B: Für Methoden eines Interfaces gilt Spec 10.2 wie für Methoden einer Klasse; ohne Modifikator ist `run` nur im
+    Modul `a` sichtbar und `x.run()` im Modul `b` ein Fehler. Für die umsetzende Methode gilt Teil 1.
+- Teil 3 – Darf ein Interface andere Interfaces erweitern? Beispiel: `interface Shape2 extends Drawable { fn f64
+  area(); }`.
+  - A: Nein; `extends` und `implements` in der Deklaration eines Interfaces sind Fehler. **(Empfehlung; die alte Spec
+    nennt nur Klassen nach `extends`)**
+  - B: Ja, mit `extends` und einem oder mehreren Interfaces; eine Klasse, die `Shape2` umsetzt, hat auch `Drawable`
+    unter ihren Interfaces und setzt `draw` und `area` um.
+- Teil 4 – Zwei Interfaces einer Klasse mit einer Methode gleichen Namens und gleicher Parametertypen. Beispiele:
+  `interface I1 { fn i32 size(); }`, `interface I2 { fn i32 size(); }`, `interface I3 { fn f64 size(); }`; dazu
+  `class K1 implements I1, I2 { override fn i32 size() { return 1; } }` und `class K2 implements I1, I3 { … }`.
+  - A: Bei gleichem Rückgabetyp setzt eine Methode beide um (`K1` gültig); bei verschiedenem Rückgabetyp ist die Klasse
+    ein Fehler auf ihrer Zeile (`K2` ist ein Fehler). **(Empfehlung)**
+  - B: Beides ist ein Fehler auf der Zeile der Klasse.
+
+**F123 – Modifikatoren.** (Spec 10.8; Entwurf 3.2, Regel 2) Die alte Spec 10.8 nannte nur eine Reihenfolge
+(Sichtbarkeit → `static` oder `unsafe_static` → `synchronized` → `volatile` → `abstract` / `final` / `const` →
+`override`), aber keine Folge eines Verstoßes. Welche Modifikatoren vor welchen Deklarationen stehen dürfen, sagen
+Spec 10.1, 10.4, 10.6, 12.2 und 14 nur teilweise.
+- Teil 1 – Ist eine andere Reihenfolge ein Fehler? Beispiel: `static export i32 x;`, `override final fn f()`.
+  - A: Ja, ein Fehler auf der Zeile der Deklaration. **(Empfehlung; eine Schreibweise für jede Deklaration)**
+  - B: Nein, die Reihenfolge ist beliebig; die Liste in Spec 10.8 zeigt nur die übliche.
+- Teil 2 – Welche Modifikatoren dürfen vor welchen Deklarationen stehen, und welche Kombinationen sind erlaubt?
+  Beispiele: `export export fn f()`, `protected export fn f()`, `abstract final class K`, `final i32 x;`,
+  `abstract i32 y;`, `static class K`, `static K() { }`, `static override fn g()`.
+  - A: Ein Modifikator steht nur vor den Deklarationen, für die Spec 10.1, 10.2, 10.4, 10.6, 12.2 und 14 ihm eine
+    Bedeutung geben (`abstract` und `final` vor Klassen und Methoden, `const` vor Feldern, Variablen und globalen
+    Konstanten, `override` vor Methoden, `static` vor Feldern und Methoden); jeder Modifikator höchstens einmal,
+    höchstens eine Sichtbarkeit, höchstens einer von `abstract`, `final`, `const`, und `static` nicht zusammen mit
+    `override`. Jede andere Form ist ein Fehler; alle acht Beispiele sind Fehler. **(Empfehlung)**
+  - B: Wie A, aber ein Modifikator ohne Bedeutung an einer Stelle gibt nur eine Warnung und wird überlesen (`final i32
+    x;` ist dann ein gewöhnliches Feld); doppelte und widersprüchliche Modifikatoren bleiben Fehler.
+
+**F124 – Statische Initialisierung.** (Spec 10.6, 0.2 Fall 1; F36 A, F38 A, F60 Teil 2 A; Entwurf 6.4, *Lazy Statics*)
+Die alte Spec 10.6 nannte einen Startwert konstant, wenn er aus "literals, constants and operators on them" besteht,
+und zur Laufzeit berechnet, wenn er "a call, `new`, or a static field computed at runtime" benutzt. Spec 2 zählt
+`true`, `false` und `null` nicht zu den Literalen (sie sind Schlüsselwörter, Spec 2.3), und Spec 7.1 zählt Aufruf,
+`new` und Cast zu den Operatoren der Stufe 1. Spec 10.6 legt jetzt nur den gemeinsamen Kern fest (Ganzzahl-,
+Gleitkomma-, Zeichen- und String-Literale, globale Konstanten, Klammern und die Operatoren, die Spec 10.6 aufzählt:
+dieselben wie für eine Bedingung mit festem Wert in Spec 8.8); in jeder Option unten ist ein Startwert, der nicht konstant ist, zur Laufzeit berechnet.
+- Teil 1 – Welche Startwerte sind außerdem konstant? Beispiele (`Limits.MAX` ist `static const i32 MAX = 100;`,
+  `LIMIT` ist `static i32 LIMIT = 10;` derselben Klasse): `static bool v = false;`, `static Shape s = null;`,
+  `static i64 w = cast<i64>(7);`, `static i32 m = Limits.MAX + 1;`, `static i32 n = LIMIT + 1;`.
+  - A: Zusätzlich `true`, `false`, `null`, Casts und Felder mit `static const`, deren eigener Startwert konstant ist.
+    `v`, `s`, `w`, `m` sind konstant, `n` wird zur Laufzeit berechnet. **(Empfehlung; dieselbe Liste wie für globale
+    Konstanten in Spec 5.1 plus `const`-Felder, die die alte Spec als "constants" mitzählte)**
+  - B: Zusätzlich nur `true`, `false`, `null` und Casts; ein Feld macht den Startwert immer zur Laufzeit berechnet.
+    `v`, `s`, `w` sind konstant, `m` und `n` werden zur Laufzeit berechnet (`m` initialisiert `Limits`).
+  - C: Wie A, und zusätzlich ein `static`-Feld ohne `const`, dessen eigener Startwert konstant ist. Alle fünf sind
+    konstant.
+- Teil 2 – **Widerspruch in F36 A.** F36 A nennt als Beispiel `static i32 a = f();` vor `static i32 b = 5;`, `f` gibt
+  `b` zurück, "`a` ist dann 0". Nach der alten Spec 10.6 hat `b` mit dem konstanten Startwert `5` seinen Wert schon von
+  Anfang an; dann wäre `a` 5. F36 A legt nur fest, dass ein **noch nicht berechnetes** Feld seinen Nullwert hat.
+  - A: Ein Feld mit konstantem Startwert hat seinen Wert von Anfang an; `a` ist 5. Die Warnung aus F36 A gibt es nur,
+    wenn das gelesene Feld zur Laufzeit berechnet wird (z.B. `static i32 b = g();`). **(Empfehlung; die Warnung
+    steht dort, wo wirklich der Nullwert gelesen wird)**
+  - B: Alle `static`-Felder einer Klasse werden bei ihrer Initialisierung der Reihe nach gesetzt, auch die mit
+    konstantem Startwert; bis dahin haben sie ihren Nullwert. `a` ist 0, die Warnung gibt es bei jedem Feld darunter.
+    Die alte Regel "has its value from the start" gilt dann nur, solange die Klasse nicht initialisiert wird.
+  - C: `a` ist 5, die Warnung gibt es trotzdem bei jedem Feld darunter (Wortlaut von F36 A).
+- Teil 3 – Was gilt, wenn ein **anderer** Thread eine Stelle erreicht, die die Klasse initialisiert, während ihre
+  Felder gerade berechnet werden? Entwurf 6.4 beschreibt: Der Thread wartet; ergibt das Warten einen Kreis aus
+  Threads, ist das ein Laufzeitfehler. Entwurf 6.4 ist aber kein Sprachverhalten.
+  - A: Wie Entwurf 6.4: Der andere Thread wartet, bis die Initialisierung fertig ist; warten Threads im Kreis
+    aufeinander, hält das Programm mit einem Laufzeitfehler an (Spec 0.2, Fall 1). **(Empfehlung)**
+  - B: Undefiniertes Verhalten (ein Data Race nach F20).
+- Teil 4 – Welche weiteren Benutzungen initialisieren eine Klasse `K`? Festgelegt sind: ein `static`-Mitglied von `K`
+  wird von außerhalb des Rumpfs von `K` gelesen, zugewiesen oder aufgerufen; ein Objekt von `K` oder einer Unterklasse
+  wird erzeugt (F38 A). Offen sind: `&(K.s)` (Adresse eines `static`-Felds), `&(K.m)` (Zeiger auf eine statische
+  Methode), ein Aufruf einer statischen Methode von `K` über einen Funktionszeiger von außerhalb, und der Startwert
+  eines `unsafe_static`-Felds von `K`, der kein `static`-Feld von `K` liest (Entwurf 6.4: "Der Startwert eines
+  `unsafe_static`-Felds stößt die Initialisierung seiner eigenen Klasse an").
+  - A: `&(K.s)` und `&(K.m)` initialisieren `K` wie ein Lesen bzw. Aufruf; der Aufruf über einen Funktionszeiger
+    initialisiert `K` ebenfalls, bevor die Methode läuft; der Startwert eines `unsafe_static`-Felds von `K`
+    initialisiert `K` immer (wie Entwurf 6.4). **(Empfehlung; keine statische Methode läuft vor ihrer Klasse)**
+  - B: Nur die festgelegten Benutzungen und das Lesen eines `static`-Felds aus einem `unsafe_static`-Startwert
+    initialisieren; eine statische Methode, die über einen Funktionszeiger aufgerufen wird, kann dann noch
+    nicht berechnete Felder ihrer Klasse mit dem Nullwert lesen.
+
+**F125 – Typtests und Downcasts.** (Spec 10.7, 4.1; F48 C; alte Spec 10.7) Die alte Spec 10.7 legte fest: "`x
+instanceof T` is a `bool`: whether the object `x` is a `T`", Fehler bei einem Test, der nie wahr sein kann, die drei
+erlaubten Downcasts ("Any other downcast is a compile-time error") und `unsafe_cast` mit undefiniertem Verhalten, "If
+`x` is not a `T`". `s` ist in den Beispielen ein Parameter vom Typ `Shape`.
+- Teil 1 – `null`. Was ergeben `x instanceof T` und `unsafe_cast<T>(x)`, wenn `x` gleich `null` ist? Beispiel:
+  `Shape n = null;`, `bool b = n instanceof Circle;`, `Circle k = unsafe_cast<Circle>(n);`.
+  - A: `n instanceof Circle` ist `false`; `unsafe_cast<Circle>(n)` ist `null`. **(Empfehlung; wie Java, und der
+    Then-Block von `if (x instanceof T)` sieht nie `null`)**
+  - B: `false`; `unsafe_cast` auf `null` ist undefiniertes Verhalten ("`x` is not a `T`").
+- Teil 2 – Typtests und Casts mit Interfaces. Wann ist `x instanceof T` ein Fehler ("can never be true"), wenn `T` oder
+  der Typ von `x` ein Interface ist, und welche Casts mit einem Interface sind erlaubt, die weder Downcast (Spec 4.1)
+  noch Cast in ein Interface der Klasse sind? Beispiele (`Square` ist `final` und setzt `Drawable` nicht um, `Circle`
+  ist nicht `final` und setzt `Drawable` nicht um, `Sized` ist ein zweites Interface, `d` ein Parameter vom Typ
+  `Drawable`): `q instanceof Drawable` mit `Square q`, `ci instanceof Drawable` mit `Circle ci`, `d instanceof Sized`,
+  `cast<Sized>(d)`.
+  - A: Ein Test mit einem Interface ist nur ein Fehler, wenn die Klasse `final` ist und das Interface nicht unter ihren
+    Interfaces hat (bzw. wenn der Typ von `x` ein Interface und `T` eine solche `final`-Klasse ist). Casts zwischen
+    Klasse und Interface oder zwischen zwei Interfaces, die weder Downcast noch Cast in ein Interface der Klasse
+    sind, sind Fehler. `q instanceof Drawable` ist ein Fehler, `ci instanceof Drawable` und `d instanceof Sized` sind
+    gültig, `cast<Sized>(d)` ist ein Fehler. **(Empfehlung; wie Java bei `instanceof`, Casts nur mit Beweis)**
+  - B: Ein Test mit einem Interface ist nie ein Fehler; Casts wie in A. `q instanceof Drawable` ist gültig.
+- Teil 3 – Downcast-Beweis in den Fällen, die Spec 10.7 offen lässt: wenn `x` nach Spec 8.8 exposed ist, wenn eine
+  Bedingung, die Wege einschränken kann (Spec 8.8), auf dem Weg liegt, wenn in Fall 3 nicht jeder Weg durch dieselbe
+  Zuweisung `new T(…)` geht, und in einer `&&`-Kette. Beispiele:
+  (d1) `if (s instanceof Circle) { g(ref s); Circle k = cast<Circle>(s); }` (`g` ein Platzhalter für eine Funktion
+  mit Referenzparameter vom Typ `&Shape`),
+  (d2) `if (s instanceof Circle) { if (false) { s = new Square(); } Circle k = cast<Circle>(s); }`,
+  (d3) `Shape t; if (c) { t = new Circle(); } else { t = new Circle(); } Circle k = cast<Circle>(t);`,
+  (d4) `bool b = s instanceof Circle && c && cast<Circle>(s).radius > 1.0;`.
+  - A: Keiner dieser Fälle gilt als Beweis; alle vier Downcasts sind Fehler, man schreibt `unsafe_cast` oder prüft
+    erneut. **(Empfehlung; ein Downcast kann dann nie zur Laufzeit scheitern, und die Regel bleibt einfach)**
+  - B: (d1) ist ein Fehler, (d2) gültig (die Bedingung mit festem Wert `false` lässt den Weg nicht zu), (d3) gültig
+    (jeder Weg endet mit einer Zuweisung `new Circle(…)`), (d4) gültig (`(x instanceof T && c) && …`: der linke
+    Operand ist auf dem Weg dorthin `true`).
+- Teil 4 – Welche anderen Formen von `unsafe_cast<T>(x)` sind erlaubt? Beispiele: `unsafe_cast<Shape>(ci)` mit
+  `Circle ci` (in eine Oberklasse), `unsafe_cast<Shape>(s)` (derselbe Typ), `unsafe_cast<i64>(n)` mit `i32 n`.
+  - A: Nur die Form eines Downcasts; alle drei Beispiele sind Fehler. **(Empfehlung; für alles andere gibt es
+    `cast<T>(x)` oder keinen Cast)**
+  - B: Jeder Cast, den `cast<T>(x)` erlaubt, ist auch mit `unsafe_cast` erlaubt und bedeutet dasselbe.
+
+**F126 – Einzelheiten des `with`-Blocks.** (Spec 11, 11.1, 11.2) Die alte Spec 11 legte fest: "as if they were written
+in a method of the context object", die Reihenfolge der Namenssuche (lokale Variablen im Block, übergebene Namen,
+Felder und Methoden des Kontextobjekts, "globals (global constants and functions)"), und als Argumente "a variable
+(local, parameter or field of the surrounding context)", "a method of the surrounding context" und "a method call with
+arbitrary arguments – only together with `as`"; andere Ausdrücke sind Fehler. `n` ist in den Beispielen ein Feld vom
+Typ `N`, einer Klasse mit dem Feld `i32 size` und der Methode `fn grow()`.
+- Teil 1 – Was darf das Kontextobjekt sein, und wann wird es ausgewertet? Beispiele: `with this.n { … }`,
+  `with list[0] { … }`, `with (make()) { … }`, `with n() { … }`, und `with n { n2 = …; size = 1; }`, wenn im Block
+  über einen übergebenen Namen `n` einen anderen Wert bekommen könnte.
+  - A: Nur der Name einer lokalen Variable, eines Parameters oder eines Felds; die vier ersten Beispiele sind Fehler.
+    Das Kontextobjekt wird einmal ausgewertet, bevor der Block beginnt; jedes Mitglied im Block gehört zu diesem
+    Objekt. **(Empfehlung; "contextObject" steht in der alten Spec als Name, und der Block arbeitet mit einem Objekt)**
+  - B: Jeder Ausdruck vom Typ einer Klasse oder eines Interfaces, der nicht mit einer Argumentliste `( … )` endet
+    (sonst in Klammern); `with n() { … }` ist ein Fehler. Einmal ausgewertet wie in A.
+- Teil 2 – Mitglieder des Kontextobjekts, die nach Spec 10.2 an der Stelle des Blocks nicht sichtbar sind, und
+  statische Mitglieder seiner Klasse. Beispiel: `N` steht in einem anderen Modul, `size` hat keinen Modifikator;
+  `with n { size = 1; }`; und `N` hat `static i32 count`, `with n { count++; }`.
+  - A: Nicht sichtbare Mitglieder sind auch im Block nicht sichtbar (Spec 10.2 gilt an der Stelle des Blocks);
+    statische Mitglieder der Klasse sind im Block mit ihrem Namen allein erreichbar, wenn sie sichtbar sind.
+    `size = 1;` ist ein Fehler, `count++;` gültig. **(Empfehlung; ein `with`-Block soll die Sichtbarkeit nicht
+    umgehen)**
+  - B: Im Block ist jedes Mitglied der Klasse sichtbar, als stünden die Anweisungen in einer Methode der Klasse;
+    beide Beispiele sind gültig.
+- Teil 3 – Welche weiteren Namen sind im Block sichtbar? Beispiel: `with n { Counter k = new Counter(); m.f(); }`
+  (`Counter` eine Klasse des Moduls, `m` ein importiertes Modul mit der Funktion `f`).
+  - A: Alle Namen der obersten Ebene des Moduls (Klassen, Interfaces, globale Konstanten, Funktionen) und die Namen
+    importierter Module (Spec 12.3), nach den Mitgliedern des Kontextobjekts. Das Beispiel ist gültig.
+    **(Empfehlung; sonst könnte man im Block keine lokale Variable eines Klassentyps deklarieren)**
+  - B: Nur globale Konstanten und Funktionen, wie die alte Spec sie aufzählt; `Counter` und `m.f()` sind Fehler.
+- Teil 4 – Welche Argumente sind außerdem erlaubt? Beispiele: `with n(helper(1) as h)` (`helper` eine Funktion des
+  Moduls), `with n(Config.read() as r)` (statische Methode), `with n(o.get() as g)` (Methode über ein anderes Objekt
+  `o`), `with n(this.x)`, `with n(o.f)`, `with n(MAX)` (`MAX` eine globale Konstante).
+  - A: Jeder Aufruf mit Rückgabewert zählt als "method call" (mit `as`); als Variable zählt nur ein Name allein (lokale
+    Variable, Parameter, Feld der umgebenden Klasse, auch ein `static`-Feld); `this.x`, `o.f` und globale Konstanten
+    sind Fehler. Die drei ersten Beispiele sind gültig, die drei letzten Fehler. **(Empfehlung)**
+  - B: Nur Aufrufe von Methoden der umgebenden Klasse (`getStart(5)`), wie im Wortlaut "a method call"; die drei
+    ersten Beispiele sind Fehler, die drei letzten ebenso.
+- Teil 5 – Gleiche Namen im Block. Beispiele: `with n(x) { i32 x = 2; }`, `with n { i32 size = 2; }` (`size` ein Feld
+  von `N`), `with n(x, x) { }`, `with n(a as b, c as b) { }`.
+  - A: Eine lokale Deklaration mit dem Namen eines übergebenen Namens ist ein Fehler; eine mit dem Namen eines
+    Mitglieds des Kontextobjekts verdeckt es (Mitglied über `this.` erreichbar); ein Name zweimal unter den Argumenten
+    ist ein Fehler. Gültig ist nur das zweite Beispiel. **(Empfehlung)**
+  - B: Lokale Deklarationen verdecken beides; ein Name zweimal unter den Argumenten ist ein Fehler. Gültig sind die
+    ersten beiden Beispiele.
+- Teil 6 – Verschachtelte `with`-Blöcke und überladene Methoden als Argument. Beispiele: `with n { with m2 { grow(); } }`
+  (`grow` eine Methode von `N`, nicht von der Klasse von `m2`), `with n { with m2(size) { … } }`, und `with n(put) { put(1);
+  put(1, 2); }`, wenn die umgebende Klasse zwei Methoden `put` hat.
+  - A: Im inneren Block sind die Mitglieder des äußeren Kontextobjekts nicht sichtbar, können aber übergeben werden
+    wie Felder (`with m2(size)` gültig, `grow();` ein Fehler); ein übergebener Methodenname steht für alle Methoden
+    dieses Namens, und der Aufruf wählt nach Spec 5.4. Gültig sind das zweite und das dritte Beispiel.
+    **(Empfehlung)**
+  - B: Im inneren Block sind die Mitglieder des äußeren Kontextobjekts nach denen des inneren sichtbar (`grow();`
+    gültig); ein überladener Methodenname als Argument ist ein Fehler.

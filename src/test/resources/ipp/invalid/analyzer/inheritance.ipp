@@ -1,4 +1,4 @@
-// Inheritance rules (spec 10.x).
+// Inheritance rules (spec 10.3, 10.4, 10.5): override, final, abstract, extends and implements, cycles, super.
 // stage: M6
 abstract class Shape {
   abstract fn f64 area();
@@ -96,4 +96,32 @@ fn downcastIsNotImplicit() {
   Shape s = new Circle();
 // expect-error
   Circle c = s;
+}
+
+interface Runner {
+  fn run();
+}
+
+class RunnerWithoutOverride implements Runner {
+// expect-error
+  fn run() { }                           // implements Runner.run without override
+}
+
+abstract class WithBody {
+// expect-error
+  abstract fn f64 volume() { return 1.0; }
+}
+
+interface MethodWithBody {
+// expect-error
+  fn go() { }
+}
+
+class FinalOverride extends Shape {
+  final override fn f64 area() { return 1.0; }
+}
+
+class AgainOverride extends FinalOverride {
+// expect-error
+  override fn f64 area() { return 2.0; }
 }

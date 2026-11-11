@@ -171,6 +171,7 @@ to an owned array (section 8).
 | pattern                                            | 8.3     |
 | known (length), fixed at compile time              | 8.4     |
 | access, null on every path, null on a path         | 8.7     |
+| path, condition, condition with a fixed value, condition that may restrict paths, exposed | 8.8 |
 | pointer                                            | 9       |
 | field, method, constructor                         | 10.1    |
 | upcast                                             | 10.3    |
@@ -1419,7 +1420,8 @@ as the operand of `x++` and `x--` is not fixed yet, apart from these rules:
 - A constant must not stand there (section 5.1).
 - A local variable, a parameter, also a reference parameter (section 13.1), and a field may stand there, a field also
   when it is reached with `.` or `->`; inside a `with` block, so may a variable that is passed to the block, under its
-  name or under its `as` name (section 11.2).
+  name or under its `as` name (section 11.2). This does not hold for a constant (section 5.1; a field declared with
+  `const` is a constant, section 8.1) and an owned array (section 8.1): they must not stand there.
 - `@p` may stand there (section 9.1), and so may `p[i]` (section 9.2), where `p` is a placeholder for an expression
   of a pointer type and `i` for an expression of an integer type.
 - An element `a[i]` of an array may stand there (section 8.4), where `a` is a placeholder for an expression of an
@@ -2021,7 +2023,8 @@ In this example, `b` is a placeholder for a variable of type `u32`.
 
 This section says what arrays are (this introduction), which arrays own their memory (8.1), how `new` creates
 arrays (8.2), how a pattern fills an array (8.3), how elements and the length are reached (8.4), what a `str` is
-(8.5), how `delete` frees memory (8.6) and what holds for an access through `null` (8.7). The program manages its
+(8.5), how `delete` frees memory (8.6), what holds for an access through `null` (8.7) and what a path is in sections
+8.4, 8.6, 8.7 and 9.4 (8.8). The program manages its
 memory itself: memory that `new` takes is freed only by `delete`.
 
 - **array**: a sequence of values of one type. The values are the **elements** of the array, their type is its
@@ -2236,7 +2239,10 @@ i32[] z = {$0 - $39 = $};                        // error: a pattern needs a len
      because different paths pass through different assignments of `new T[N]` (`i32[] r = new i32[10];` and then
      `if (c) { r = new i32[3]; }` before `r[5]`) or because some paths pass through no such assignment (`i32[] r;` and
      then `if (c) { r = new i32[3]; }` before `r[5]`), where `c` is a placeholder – whether the length is known is not
-     fixed yet.
+     fixed yet. The paths in this case are those of section 8.8. In the cases that section 8.8 names for section 8.4
+     – the variable is exposed, a condition that may restrict paths lies on a path from the declaration of the
+     variable to the place, or no path from the declaration reaches the place – the sentences of this case before
+     this one do not apply, and whether the length is known is not fixed yet.
 
   A value is **fixed at compile time** when it is an integer literal, a global constant, or an expression that
   consists only of integer literals and global constants, combined with operators and parentheses. Whether an
@@ -2338,30 +2344,21 @@ that was created while the program runs.
   allowed.
 - **Warning.** In this paragraph, `y` is a placeholder for a local variable or a parameter, and `x` for the operand of
   a `delete x;`. A *copy* is the declaration of `y` with the starting value `x` or the statement `y = x;`. A *use* of
-  `y` is reaching a field, a method or an element through `y`, or applying `delete` to `y`. A *path* follows the
-  order in which the statements run; at each `if`, `while` and `for`, a path may go each way that the statement
-  offers, whatever value the condition has. A deferred statement (section 6.3) lies on a path at the place where it
-  runs, when its block is left. A *warning path* to a use of `y` is a path from the start of the function to this use
-  on which, in this order, a copy, a `delete x;` and this use lie, such that on this path
+  `y` is reaching a field, a method or an element through `y`, or applying `delete` to `y`. *Path*, *condition*,
+  *condition with a fixed value*, *condition that may restrict paths*, *the way that a value gives* and *exposed* have
+  the meaning of section 8.8. A *warning path* to a use of `y` is a path from the start of the function to this use on
+  which, in this order, a copy, a `delete x;` and this use lie, such that on this path
   - no statement `y = …;` stands between the copy and the use, and
   - no statement `x = …;` stands between the copy and the `delete x;`.
 
-  A *condition with a fixed value* is the condition of an `if`, a `while` or a `for` that consists only of literals,
-  global constants, casts, parentheses and operators applied to these, such as `true`, `false` and `1 == 1`, and the
-  empty condition of a `for`, which counts as `true` (section 6). The *other ways* in which a variable `v` gets a value
-  (`v` is a placeholder for `y` or for `x`) are:
-  - `v` is the argument for a reference parameter (section 13.1);
-  - a value is assigned through a pointer whose type is `@T`, where `T` is the type of `v` (`@p = …;` or `p[i] = …;`,
-    where `p` and `i` are placeholders), and `&v` stands anywhere in the function or `v` is a reference parameter;
-  - `delete y;` (only for `y`);
-  - the declaration of `v` (it lies between the two places only when it runs again, for example in a loop);
-  - a call, also inside an expression, when `v` is a reference parameter.
-
-  The following three rules hold for every use of `y` except those named at the end of this paragraph (fields, array
-  elements and `with` blocks):
-  - The compiler gives a warning at the use when there is a warning path to it on which every condition with a fixed
-    value leads the path the way that its value gives, on which `y` gets no value in one of the other ways between the
-    copy and the use, and on which `x` gets no value in one of the other ways between the copy and the `delete x;`.
+  The following three rules hold for every use of `y` except those named at the end of this paragraph (exposed
+  variables, fields, array elements and `with` blocks):
+  - The compiler gives a warning at the use when there is a warning path to it on which
+    - every condition that may restrict paths and lies on the warning path has a fixed value that this specification
+      fixes, and the warning path goes the way that this value gives;
+    - no `delete y;` stands between the copy and the use; and
+    - no declaration of `y` lies between the copy and the use, and no declaration of `x` between the copy and the
+      `delete x;` (a declaration lies there only when it runs again, for example in a loop).
   - The compiler gives no warning at the use when there is no warning path to it.
   - In every other case, whether the compiler gives a warning at the use is not fixed yet.
 
@@ -2374,14 +2371,20 @@ that was created while the program runs.
   Not fixed yet is:
   - whether other uses of `y` also give this warning, for example comparing it (`y == null`), copying it or reading
     `y.length`;
-  - which paths count when a warning path goes a way that a condition with a fixed value does not give, for example
-    whether `i32[] y = q; if (false) { delete q; } i32 v = y[0];` and
-    `i32[] y = q; delete q; while (true) { } i32 v = y[0];` give the warning (section 5.2 leaves the same question
-    open for the end of a function body);
-  - whether a value that `y` gets in one of the other ways between the copy and the use, or that `x` gets in one of
-    the other ways between the copy and the `delete x;`, counts like a statement `y = …;` or `x = …;`, for example
-    whether `i32[] y = q; delete q; g(y); i32 v = y[0];` gives the warning, where `g` is a placeholder for a
-    function whose parameter is a reference parameter of type `&i32[]`;
+  - which paths count when a warning path goes a way that a condition that may restrict paths does not give
+    (section 8.8), for example whether `i32[] y = q; if (false) { delete q; } i32 v = y[0];`,
+    `i32[] y = q; delete q; while (true) { } i32 v = y[0];` and `i32[] y = q; delete q; bool b = false && y[0] > 0;`
+    give the warning (section 5.2 leaves a similar question open for the end of a function body);
+  - whether `delete y;` between the copy and the use, a declaration of `y` between the copy and the use, or a
+    declaration of `x` between the copy and the `delete x;` counts like a statement `y = …;` or `x = …;`;
+  - whether and when the compiler gives the warning at a use of `y` when `y` is exposed, or when a variable is exposed
+    whose value `y` gets, as its starting value or with a statement `y = …;`, on a path from the start of the function
+    to the use: whether a value that such a variable gets as the argument for a reference parameter, through a
+    pointer, through a called function or through another thread counts like a statement `y = …;` or `x = …;`, and
+    whether a `delete`, a copy or a use in a called function or in another thread counts as a `delete x;`, a copy or a
+    use. Examples: `i32[] y = q; delete q; g(y); i32 v = y[0];`, where `g` is a placeholder for a function whose
+    parameter is a reference parameter of type `&i32[]`, and `i32[] y = q; delete q; set(&y); i32 v = y[0];`, where
+    `set` is a placeholder for a function that assigns a value through its parameter of type `@(i32[])`;
   - whether and when the compiler gives the warning at a use of `y` when, on a path from the start of the function to
     the use, `y` gets the value of a field or of an array element as its starting value or with a statement `y = …;`,
     and when two such expressions count as the same `x`: for example `a[i]` before and after `i = j;`, or `buf` and
@@ -2432,6 +2435,11 @@ An **access** through an expression is one of the following: a field or a method
 **Clarification:** For a local variable of a function pointer type, *declared without a starting value* counts for
 this rule, although section 5.1 does not yet fix the value of such a variable before the first assignment.
 
+The paths in this section are those of section 8.8. In the cases that section 8.8 names for this section – the
+variable is exposed, a condition that may restrict paths lies on a path from the declaration of the variable to the
+access, or no path from the declaration reaches the access – the two rules above about a local variable do not apply,
+and whether the access is an error is not fixed yet.
+
 Whether this error also applies to an access that stands inside the block of an `if` whose condition checks the
 variable against `null`, for example `@i32 p = null;` and then `if (p != null) { @p = 1; }`, where the block is never
 executed, is not fixed yet.
@@ -2455,6 +2463,71 @@ fn nulls(bool c) {
   s[0] = 1;                           // neither an error nor a warning: s is null only on some paths
 }
 ```
+
+### 8.8 Paths
+
+Sections 8.4, 8.6, 8.7 and 9.4 count paths through the body of a function. This section says what a path is in those
+sections and which questions about paths are not fixed yet.
+
+- **Path.** A *path* is an order in which the statements of the body run, from one place of the body to another,
+  counted as follows. At each `if`, `while` and `for`, a path may go each way that the statement offers, whatever
+  value the condition has. `goto`, `break`, `continue` and `return` lead where sections 5.2, 6, 6.1 and 6.2 say. A
+  deferred statement (section 6.3) lies on a path at the place where it runs, when its block is left. A statement
+  lies on a path with its whole expression, also with the right operand of `&&` and of `||` and with both branches of
+  the conditional operator. Only the statements of the function itself lie on a path: a call, `new` and `delete` are
+  parts of the statement that contains them, and the path goes on after them with the rest of that statement.
+- **Condition.** Here a *condition* is the condition of an `if`, a `while` or a `for`, the empty condition of a `for`
+  (it counts as `true`, section 6), the left operand of `&&` and of `||`, and the condition of the conditional
+  operator. *The way that a value gives* is: at `if`, `while` and `for`, the way that the statement takes with this
+  value; at `&&`, the way through the right operand for `true` and the way past it for `false`; at `||`, the way past
+  the right operand for `true` and the way through it for `false`; at the conditional operator, the way through the
+  first branch for `true` and through the second branch for `false`.
+- **Condition with a fixed value.** A condition has a *fixed value* when it is the empty condition of a `for`, or when
+  it consists only of integer literals, floating-point literals, character literals, `true`, `false`, global
+  constants whose type is an integer type, a floating-point type, `chr` or `bool`, casts `cast<T>(…)` (`T` is a
+  placeholder for a type), parentheses, and the operators unary `-`, `!`, `~`, `*`, `/`, `%`, `+`, `-`, `<<`, `>>`,
+  `<<<`, `>>>`, `&`, `|`, `^`, `<`, `<=`, `>`, `>=`, `==`, `!=`, `&&`, `||` and the conditional operator, applied to
+  these. A condition that contains anything else, for example a call, an index, `.`, `->`, `new`, `lambda`, `@`, the
+  prefix `&`, `instanceof`, a string literal or `null`, has no fixed value. The *value* of a condition with a fixed
+  value is the value that sections 3, 4 and 7 give it. When this specification does not fix that value, or when
+  computing it is undefined behaviour, the condition has no value that this specification fixes: for example
+  `7 / 2 == 3` (the result of `/` when the division does not come out even is not fixed yet, section 4.3),
+  `1 / 0 == 0` (undefined behaviour, section 4.3), and a condition with a global constant whose starting value is
+  part of a cycle (section 5.1).
+- **Condition that may restrict paths.** A condition *may restrict paths* when it has a fixed value, and also when no
+  call, no `new` and no `lambda` stands in it and, apart from the operand of the prefix `&`, no local variable other
+  than a local constant, no parameter and no field other than a field declared with `const` stands in it. Examples
+  of the second kind: `D` after `const bool D = true;` in the body, `PRIMES[0] == 2` and `PRIMES.length == 4` with a
+  global constant `PRIMES` that is an owned array, `null == null` and `"ab" == "ab"`.
+- **Exposed variable.** A local variable or a parameter `v` (`v` is a placeholder) is *exposed* in a function when `v`
+  is a reference parameter (section 13.1), when the prefix `&` is applied to `v` anywhere in the function, when `v` is
+  the argument for a reference parameter anywhere in the function, or when `v` is passed to a `with` block anywhere in
+  the function (section 11.2).
+
+**Clarification:** A variable that is not exposed gets a value only through the statements of the function itself: a
+called function, a constructor, a destructor and another thread have no name, no pointer and no reference parameter
+through which they reach it, and a lambda cannot see it (section 13.2).
+
+Not fixed yet is:
+- which paths count when a path goes a way that a condition that may restrict paths does not give: for a condition
+  with a fixed value whose value this specification fixes, the way that this value does not give; for every other
+  condition that may restrict paths, either way. This includes whether a path counts that goes through the right
+  operand of `&&` or `||`, or through a branch of the conditional operator, although the value of the left operand or
+  of the condition does not lead there.
+  Examples: `i32[] q = new i32[2]; if (true) { q = null; } q[0] = 1;` and `@i32 p = null; if (false) { p = &x; } @p = 1;`
+  (`x` is a placeholder for a variable of type `i32`);
+- whether a value that an exposed variable gets through a reference parameter, through a pointer, through a called
+  function, a constructor or a destructor, or through another thread, counts on a path, and with it what the rules of
+  sections 8.4, 8.6, 8.7 and 9.4 give for an exposed variable: for example whether `i32[] q; init(q); q[0] = 1;` is
+  an error, where `init` is a placeholder for a function whose parameter is a reference parameter of type `&i32[]`
+  and which assigns a new array to it;
+- what the rules of sections 8.4 and 8.7 give at a place that no path from the declaration of the variable reaches,
+  for example after `return;`.
+
+In sections 8.4, 8.7 and 9.4, the result for a local variable at a place is not fixed yet in each of these cases: the
+variable is exposed; a condition that may restrict paths lies on a path from the declaration of the variable to the
+place; no path from the declaration of the variable reaches the place. Section 8.6 says for its warning which results
+are fixed.
 
 ## 9. Pointers
 
@@ -2561,9 +2634,14 @@ The compiler gives a warning in each of these cases:
 2. **Possibly `null`.** There is an access (section 8.7) through a local variable of a pointer type or of a function
    pointer type that is null on some paths from its declaration to the access but not on every path (section 8.7),
    and no comparison of that variable with `null` stands before the access in the function, neither in the source
-   text nor on a path from the declaration to the access. Inside the block of an `if` whose condition is `p != null`,
+   text nor on a path from the declaration to the access, and the access is not one of the cases that section 8.8
+   names for this section (the variable is exposed, a condition that may restrict paths lies on a path from the
+   declaration to the access, or no path from the declaration reaches the access). The paths are those of section
+   8.8. Inside the block of an `if` whose condition is `p != null`,
    where `p` is a placeholder for the name of that variable, there is no warning. When the variable is null on every
    path, the access is an error instead (section 8.7). Not fixed yet is:
+   - whether the compiler gives this warning, or the error of section 8.7, in the cases that section 8.8 names for
+     this section;
    - whether the compiler gives this warning for an access through a local pointer variable that is null on some
      paths but not on every path, when a comparison of that variable with `null` stands before the access, in the
      source text or on a path from the declaration to the access, and the access is not inside the block of an `if`

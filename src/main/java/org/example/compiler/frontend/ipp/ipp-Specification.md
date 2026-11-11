@@ -2781,7 +2781,8 @@ which order modifiers stand (10.8).
   starting value (section 8.1).
 - Which value a field has that is declared without a starting value and whose type is an integer type, a
   floating-point type, `chr`, `bool`, a function pointer type, a type parameter or the type of a variable type list
-  (section 0.2) is not fixed yet.
+  (section 0.2) is not fixed yet. The only fixed case is the read of a static field through a method while the static
+  fields of its class are being computed: section 10.6 (*Reading through a method*) gives it its zero value.
 
 **Instance fields.** Not fixed yet is
 - when the starting values of the instance fields of an object are computed: before or after the constructor of the
@@ -2942,10 +2943,14 @@ class `C` is a **subclass** of each of its superclasses.
   Constructors and destructors are not inherited.
 - **Upcast.** A value whose type is a class may stand where one of its superclasses is expected, without a cast
   (section 4.1, exception 3).
-- **Calls.** A call of an instance method for an object runs the method of the actual class of the object: the
-  method that this class declares with the name and the parameter types of the call, or, when it declares none, the
-  one that it inherits. This holds also when the call is made through an expression whose type is a superclass or an
-  interface.
+- **Calls.** In this item, `m` is a placeholder for the instance method that a call names, and `C` for the actual
+  class of the object. Which method runs when `C` or a class between `C` and the class of `m` declares a method with
+  the name and the parameter types of `m` that does not override `m`, because `m` is not visible in it, is not fixed
+  yet (see the item after *Overriding*). In every other case the call runs the method that `C` has for `m`: among `m`
+  and the methods that override `m`, also through other overriding methods, the one that `C` declares, or, when `C`
+  declares none of them, the one that the nearest superclass of `C` declares. This holds also when the call is made
+  through an expression whose type is a superclass of `C`. Section 10.5 says what holds for a call through an
+  expression of an interface type.
 - **Overriding.** A method of a class **overrides** an inherited instance method when it has the same name and the
   same parameter types (section 5.4). Such a method must be marked `override`; otherwise it is an error. `override`
   before a method that overrides no inherited method and implements no method of an interface (section 10.5) is an
@@ -2953,7 +2958,8 @@ class `C` is a **subclass** of each of its superclasses.
   error.
 - Not fixed yet is what holds for a method of a subclass that has the name and the parameter types of a method of a
   superclass that is not visible in the subclass (section 10.2): whether it overrides that method, whether it must or
-  must not be marked `override`, and whether it is an error.
+  must not be marked `override`, whether it is an error, and which method a call of the method of the superclass runs
+  for an object of the subclass.
 - Whether the overriding method may have another modifier of section 10.2 than the method that it overrides is not
   fixed yet.
 - Section 10.4 says which methods cannot be overridden (`final`), section 10.6 says the same for static methods.
@@ -3118,8 +3124,10 @@ class Circle extends Shape implements Drawable, Sized { … }
   must have the same return type and be marked `override`; otherwise it is an error.
 - A class that is not abstract must declare or inherit a method that implements each method of its interfaces;
   otherwise it is an error, reported on the line of the class. An abstract class need not.
-- A call through an expression of an interface type runs the method of the actual class of the object (section
-  10.3).
+- A call of a method `m` of an interface through an expression of an interface type, where `m` is a placeholder,
+  runs the method of the actual class `C` of the object that implements `m`: the one that `C` declares, or, when `C`
+  declares none, the one that the nearest superclass of `C` declares. The cases that section 10.3 (*Calls*) and the
+  list below leave open stay open for such a call.
 
 Not fixed yet is
 - whether an interface may extend other interfaces (`interface A extends B`, where `A` and `B` are placeholders);
@@ -3240,9 +3248,10 @@ The following rules hold for static fields declared with `static`; *unsafe_stati
 `unsafe_static` fields.
 
 - **From the start.** A static field with a constant starting value has this value from the start of the program
-  until another value is assigned to it. The exceptions are a read through a method of its class while the static
-  fields of its class are being computed (*Reading through a method* below), and the direct read named under *Reading
-  in a starting value* below, which is not fixed yet. Section 10.1 says what is not fixed yet for a static field
+  until another value is assigned to it. The exceptions are a read, through a method of its class, from the
+  starting value of a static field that stands above it while the static fields of its class are being computed
+  (*Reading through a method* below), and the direct read named under *Reading in a starting value* below, which is
+  not fixed yet. Section 10.1 says what is not fixed yet for a static field
   without a starting value.
 - **Initialization of a class.** The static fields of a class `K` whose starting values are computed at runtime are
   computed together, in the order in which they stand in the body of `K`, when `K` is **initialized**. `K` is
@@ -3262,9 +3271,12 @@ The following rules hold for static fields declared with `static`; *unsafe_stati
   it may read in this way a static field of `K` with a constant starting value that stands below it, and which value
   it then reads, is not fixed yet (for example `static i32 a = b + 1;` above `static i32 b = 5;`).
 - **Reading through a method.** When the starting value of a static field of `K` reads a static field of `K` that is
-  declared with `static` and stands below it, and does so only through calls of methods of `K`, the field read has
-  its zero value (section 8) at that time, also when its starting value is a constant starting value. This is not a
-  runtime error (section 0.2).
+  declared with `static`, that stands below it and to which no value has been assigned yet while the static fields of
+  `K` are being computed, and does so only through calls of methods of `K`, the field read still has its zero value
+  (section 8) at that time, also when its starting value is a constant starting value. This is not a runtime error
+  (section 0.2). When a method has assigned a value to that field before, the read gives this value (section 6).
+  Which value such a field with a constant starting value has after the static fields of `K` are computed (the
+  assigned value or its starting value) is not fixed yet.
 - **Warning.** When the starting value of a static field of `K` calls a method of `K` directly, and the body of this
   method itself reads a static field of `K` that is declared with `static` and stands below the field, the compiler
   gives a warning on the line of the field. When the method reads the field only through a further method call, there

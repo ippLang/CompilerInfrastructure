@@ -2586,6 +2586,9 @@ Felds); ein Feld, das ein Array mit eigenem Speicher ist, hat Nullwerte (F24 A).
     `static`-Felder ebenfalls den Nullwert voraus)**
   - B: Das Lesen vor der ersten Zuweisung ist undefiniertes Verhalten; `i32 v = o.n;` ist undefiniertes Verhalten.
   - C: Ein Feld dieser Typen ohne Startwert ist ein Fehler; man schreibt `i32 n = 0;`. Die Klasse `K` ist ein Fehler.
+  - Für ein `static`-Feld, das über eine Methode gelesen wird, während die `static`-Felder seiner Klasse berechnet
+    werden, legt F36 A den Nullwert schon fest (Spec 10.6, *Reading through a method*). Option B gilt für diesen Fall
+    nicht; unter Option C kommt er nicht vor, weil es ein solches Feld ohne Startwert nicht gibt.
 - Teil 2 – Wert eines Felds ohne Startwert, dessen Typ ein Typparameter (`T item;` in `class Box<T>`) oder der Typ
   einer variablen Typliste (`A... args;`) ist (Spec 0.2, Generics; Spec 19 kommt in Aufgabe M0.9). Beispiel:
   `class Box<T> { T item; }`, danach `Box<i32> b = new Box<i32>(); i32 v = b.item;` und `Box<Shape> c = new
@@ -2714,19 +2717,28 @@ methods without bodies", "A non-abstract class implements every method of its in
   sichtbare Methoden; F8 Teil b regelt nur Feld und Methode gleichen Namens. Beispiel: im Modul `a`
   `export class Base { fn f() { } export fn call() { f(); } }`, im Modul `b` `class Sub extends a.Base { fn f() { } }`
   bzw. `class Sub2 extends a.Base { override fn f() { } }` (`a` ist ein Platzhalter für den Kurznamen des Moduls).
+  Spec 10.3 (*Calls*) lässt bis zur Antwort auch offen, welche Methode der Aufruf `f()` in `call()` für ein Objekt der
+  Unterklasse ausführt.
   - A: `Base.f` wird nicht geerbt und nicht überschrieben; `Sub.f` ist eine neue Methode, `override` davor ist ein
     Fehler. `Sub` ist gültig, `Sub2` ein Fehler; `call()` ruft für ein Objekt von `Sub` die Methode `Base.f`.
     **(Empfehlung; folgt "All visible fields and methods are inherited" und dem Gedanken von F8 Teil b)**
   - B: `Base.f` wird überschrieben wie eine sichtbare Methode, `override` ist Pflicht. `Sub` ist ein Fehler, `Sub2`
     gültig; `call()` ruft für ein Objekt von `Sub2` die Methode `Sub2.f`.
-  - C: Eine solche Methode ist ein Fehler, mit und ohne `override`. `Sub` und `Sub2` sind Fehler.
+  - C: Eine solche Methode ist ein Fehler, mit und ohne `override`. `Sub` und `Sub2` sind Fehler; ein Objekt einer
+    solchen Unterklasse gibt es also nicht, und die Frage, welche Methode `call()` für es ruft, stellt sich nicht.
 - Teil 6 – Eine geerbte Methode setzt eine Methode eines Interfaces um, das erst die Unterklasse nennt. Beispiel:
   `class Base { fn draw() { } }` und `class Sub extends Base implements Drawable { }`; `Base.draw` trägt kein
   `override`, weil `Base` `Drawable` nicht unter seinen Interfaces hat.
-  - A: Erlaubt: die geerbte Methode setzt `draw` um; `override` verlangt Spec 10.5 nur bei Methoden, die die Klasse
-    selbst deklariert. `Sub` ist gültig. **(Empfehlung; wie Java)**
-  - B: Ein Fehler auf der Zeile von `Sub`; `Sub` muss `override fn draw()` selbst deklarieren (z.B. mit
-    `super.draw();` im Rumpf).
+  Die alte Spec 10.5 sagte: "A non-abstract class implements every method of its interfaces, with `override`".
+  Dazu gehört die Frage nach dem Rückgabetyp der geerbten Methode, z.B. wenn `Base` `fn i32 draw()` hat und `Drawable`
+  `fn draw();`.
+  - A: Erlaubt: die geerbte Methode setzt `draw` um, ohne `override`; `Sub` ist gültig. Hat die geerbte Methode einen
+    anderen Rückgabetyp als die Methode des Interfaces (`fn i32 draw()`), ist `Sub` ein Fehler auf seiner Zeile.
+    Weicht vom alten Wortlaut "with `override`" ab. **(Empfehlung; wie Java)**
+  - B: Ein Fehler auf der Zeile von `Sub`, unabhängig vom Rückgabetyp der geerbten Methode; `Sub` muss
+    `override fn draw()` selbst deklarieren (z.B. mit `super.draw();` im Rumpf). Folgt dem alten Wortlaut. Hat
+    `Base.draw` einen anderen Rückgabetyp, kann `Sub` das nicht (Spec 10.3: gleicher Rückgabetyp beim Überschreiben)
+    und bleibt ein Fehler.
 
 **F123 – Modifikatoren.** (Spec 10.8; Entwurf 3.2, Regel 2) Die alte Spec 10.8 nannte nur eine Reihenfolge
 (Sichtbarkeit → `static` oder `unsafe_static` → `synchronized` → `volatile` → `abstract` / `final` / `const` →
@@ -2785,8 +2797,13 @@ dieselben wie für eine Bedingung mit festem Wert in Spec 8.8); in jeder Option 
   ein Feld mit konstantem Startwert, das darunter steht, **direkt** liest (mit seinem Namen allein oder über den Namen
   der Klasse, ohne Methode); dafür gibt es keine Antwort, und der alte Text allein ergibt einen anderen Wert als
   F36 A beim Lesen über eine Methode. Beispiel: `static i32 a = b + 1;` vor `static i32 b = 5;`.
-  - A: Erlaubt, `b` hat schon seinen Wert: `a` ist 6 (alte Spec 10.6). Über eine Methode liest derselbe Startwert
-    nach F36 A 0. **(Empfehlung; ändert keinen bisher festgelegten Satz)**
+  Für die Optionen B und C gibt es je einen weiteren Beleg: Die Frage F36 ging davon aus, dass "Spec 10.6 … einem
+  `static`-Feld nur das Lesen von Feldern **darüber**" erlaubt, und der Besitzer hat sie mit A beantwortet (stützt B).
+  Der Satz "Das Feld hat dann noch seinen Nullwert" aus F36 A lässt sich als Aussage über das Feld zu diesem Zeitpunkt
+  lesen, nicht nur über das Lesen über eine Methode; dann hätte `b` auch beim direkten Lesen 0 (stützt C).
+  - A: Erlaubt, `b` hat schon seinen Wert: `a` ist 6 (alte Spec 10.6). Der Wert von `b` hängt dann zur selben Zeit vom
+    Leseweg ab: 5 beim direkten Lesen, 0 beim Lesen über eine Methode nach F36 A. **(Empfehlung; folgt dem alten
+    Wortlaut für das direkte Lesen)**
   - B: Ein Fehler auf der Zeile von `a`, wie beim Lesen eines zur Laufzeit berechneten Felds darunter. Weicht vom
     alten Wortlaut ("may only read the runtime-computed … above") ab, nicht von F36 A.
   - C: Erlaubt, `b` hat noch seinen Nullwert: `a` ist 1, wie beim Lesen über eine Methode nach F36 A. Weicht vom
@@ -2821,6 +2838,16 @@ dieselben wie für eine Bedingung mit festem Wert in Spec 8.8); in jeder Option 
     weiter; `static`-Felder von `K`, die noch nicht berechnet sind, haben dabei ihren Nullwert wie nach F36 A. Beide
     Beispiele laufen, `S.inst` und `Base2.unit` zeigen danach auf das neue Objekt. **(Empfehlung; ein Objekt der
     eigenen Klasse in einem `static`-Feld ist ein übliches Muster)**
+- Teil 6 – Eine Methode weist während der Initialisierung von `K` einem `static`-Feld mit konstantem Startwert, das
+  weiter unten steht, einen Wert zu. Beispiel: `static i32 x = setE();` vor `static i32 e = 5;`, und `setE` führt
+  `e = 9; return 0;` aus. F36 A sagt "Das Feld hat dann **noch** seinen Nullwert" und setzt voraus, dass dem Feld vorher
+  nichts zugewiesen wurde; Spec 10.6 legt deshalb fest, dass ein Lesen nach der Zuweisung 9 ergibt (Spec 6). Offen ist,
+  welchen Wert `e` hat, nachdem die `static`-Felder von `K` berechnet sind.
+  - A: 9: Ein Feld mit konstantem Startwert wird bei der Initialisierung nicht noch einmal gesetzt; die Zuweisung
+    bleibt (alte Spec 10.6: "has its value from the start" und wird danach nur durch Zuweisungen geändert).
+  - B: 5: Die Initialisierung setzt `e` auf seinen Startwert, wenn sie seine Zeile erreicht, wie ein zur Laufzeit
+    berechnetes Feld; die Zuweisung durch `setE` geht verloren. **(Empfehlung; passt dazu, dass `e` nach F36 A vorher
+    noch seinen Nullwert hat, also erst an seiner Zeile seinen Wert bekommt)**
 
 **F125 – Typtests und Downcasts.** (Spec 10.7, 4.1; F48 C; alte Spec 10.7) Die alte Spec 10.7 legte fest: "`x
 instanceof T` is a `bool`: whether the object `x` is a `T`", Fehler bei einem Test, der nie wahr sein kann, die drei

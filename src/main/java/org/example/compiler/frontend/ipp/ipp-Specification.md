@@ -839,7 +839,7 @@ into a value of another type. Where this section requires the same type, the exc
 - A cast is allowed when `x` has an integer type or a floating-point type and `T` is another integer type or
   floating-point type. When `T` can hold the value of `x` exactly, the result is that value.
 - A cast whose `x` has the type of a class or of an interface and whose `T` is the type of a subclass of that
-  class or of a class that implements that interface is a **downcast**; section 10.7 says when it is allowed.
+  class or of a class that has that interface among its interfaces (section 10.5) is a **downcast**; section 10.7 says when it is allowed.
 - A cast whose `T` is a function pointer type and whose `x` is `&f`, where `f` is a placeholder for the name of a
   function, gives `&f` the target type `T`; section 13.3 says how this selects one of several functions with the
   name `f` (`cast<@fn i32 (i32)>(&square)`, where `square` is a placeholder for the name of a function).
@@ -1085,8 +1085,8 @@ fn pick(bool ok, i32 a, i32 b, i64 big, u32 u, str s) {
 
 ### 5.1 Variables and Constants
 
-A **local variable** is a variable that is declared in the body of a function, a method, a constructor or a lambda,
-or in the first part of a `for` head (section 6). A **local constant** is a constant that is declared there. A
+A **local variable** is a variable that is declared in the body of a function, a method, a constructor, a destructor
+or a lambda, or in the first part of a `for` head (section 6). A **local constant** is a constant that is declared there. A
 constant that is declared at the top level is a global constant (section 0.2).
 
 - The declaration of a variable consists of its type, its name, optionally `=` followed by its starting value, and
@@ -1384,8 +1384,8 @@ In this example, `Shape` and `Circle` are placeholders for a class and a subclas
 
 ## 6. Statements
 
-A **block** is `{`, any number of statements and `}`. The body of a function, of a method, of a constructor and of
-a lambda is a block, and so is each body of `if`, `else`, `while` and `for`. The statements are:
+A **block** is `{`, any number of statements and `}`. The body of a function, of a method, of a constructor, of a
+destructor and of a lambda is a block, and so is each body of `if`, `else`, `while` and `for`. The statements are:
 
 - the declaration of a local variable or local constant (section 5.1);
 - an assignment `x = y;` and a **compound assignment** such as `x += y;` (below), where `x` and `y` are placeholders for
@@ -1638,7 +1638,7 @@ its `defer` statement is reached, for example by a `return` above it, its deferr
 the program outside the deferred statement, and neither does a `return` in the body of a lambda (section 13.2)
 inside the deferred statement, because that `return` ends only the lambda. All three are allowed.
 
-**Clarification:** Every body of a function, a method, a constructor and a lambda is a block (section 6), and so is
+**Clarification:** Every body of a function, a method, a constructor, a destructor and a lambda is a block (section 6), and so is
 every body of `if`, `else`, `while`, `for`, every `with` block (section 11) and every `synchronized` block (section
 14.3). A `defer` statement directly in the body of a lambda becomes pending in that body and runs when that body is
 left, at each call of the lambda. A `defer` statement directly in a `with` block runs when the `with` block is left.
@@ -2766,8 +2766,8 @@ which order modifiers stand (10.8).
 - A field and a method with the same name in one class are an error, also when one of them is inherited (section
   10.3). An inherited field or method does not count when it is not visible in the class (section 10.2). The error is
   reported on the line of the declaration in the class, or of the later one when both are declared in the class.
-- Several methods of a class, and several constructors, may have the same name when their parameters differ (section
-  5.4).
+- Several methods of a class, together with the methods that it inherits, and several constructors of a class may
+  have the same name when their parameters differ (section 5.4 says this and how a call selects one of them).
 - Not fixed yet is whether a class may declare a field with the name of a field that it inherits, and whether a field
   or a method may have the name of a global constant, of a function, of a class or of an interface of its module.
 
@@ -2780,7 +2780,8 @@ which order modifiers stand (10.8).
 - Each element of a field that is an owned array has the zero value of its element type when the field has no
   starting value (section 8.1).
 - Which value a field has that is declared without a starting value and whose type is an integer type, a
-  floating-point type, `chr`, `bool` or a function pointer type is not fixed yet.
+  floating-point type, `chr`, `bool`, a function pointer type, a type parameter or the type of a variable type list
+  (section 0.2) is not fixed yet.
 
 **Instance fields.** Not fixed yet is
 - when the starting values of the instance fields of an object are computed: before or after the constructor of the
@@ -2949,8 +2950,10 @@ class `C` is a **subclass** of each of its superclasses.
   same parameter types (section 5.4). Such a method must be marked `override`; otherwise it is an error. `override`
   before a method that overrides no inherited method and implements no method of an interface (section 10.5) is an
   error. The overriding method must have the same return type as the method that it overrides; otherwise it is an
-  error. A method that is not inherited, because it is not visible in the subclass, is not overridden: a method with
-  its name and parameter types in the subclass is a new method, and `override` before it is an error.
+  error.
+- Not fixed yet is what holds for a method of a subclass that has the name and the parameter types of a method of a
+  superclass that is not visible in the subclass (section 10.2): whether it overrides that method, whether it must or
+  must not be marked `override`, and whether it is an error.
 - Whether the overriding method may have another modifier of section 10.2 than the method that it overrides is not
   fixed yet.
 - Section 10.4 says which methods cannot be overridden (`final`), section 10.6 says the same for static methods.
@@ -3027,7 +3030,7 @@ class Alone {
 | `abstract class Shape`         | an **abstract class**: `new Shape(…)` is an error; it may be extended           |
 | `abstract fn f64 area();`      | an **abstract method**: it has `;` instead of a body                            |
 | `final class Square`           | a class that cannot be extended                                                 |
-| `final override fn f64 area()` | a method that cannot be overridden                                              |
+| `final override fn f64 area()` | an overriding method that cannot be overridden again                            |
 
 - An abstract method must stand in an abstract class; otherwise it is an error, reported on the line of the class.
   An abstract method with a body is an error.
@@ -3035,17 +3038,18 @@ class Alone {
   Section 15 says what holds for `import_from`.
 - A class that is not abstract must override every abstract method that it inherits; otherwise it is an error,
   reported on the line of the class.
-- An abstract class may declare constructors; they run when a subclass calls them with `super(…)` (section 10.3).
+- An abstract class may declare constructors. Section 10.3 says how a constructor of a superclass is called and what
+  is not fixed yet about it.
 - `extends K` with a class `K` declared with `final` is an error.
-- A method declared with `final`, with or without `override`, cannot be overridden: a method that would override it
-  (section 10.3) is an error.
+- A method declared with `final override` cannot be overridden again: a method that would override it (section 10.3)
+  is an error. Whether `final` may stand before a method without `override`, and what it means there, is not fixed
+  yet.
 - Section 10.6 says that a static method cannot be abstract. Section 10.8 says what is not fixed yet about other
   combinations of modifiers.
 
 ```
 abstract class Shape {
   abstract fn f64 area();
-  final fn i32 id() { return 1; }
 }
 
 final class Square extends Shape {
@@ -3065,9 +3069,16 @@ class Missing extends Shape { }            // error: Missing does not override t
 
 class Bigger extends Square { }            // error: Square is final
 
-class OtherId extends Shape {
-  override fn f64 area() { return 1.0; }
-  override fn i32 id() { return 2; }       // error: Shape.id is final
+class Base {
+  fn f64 size() { return 1.0; }
+}
+
+class Middle extends Base {
+  final override fn f64 size() { return 2.0; }
+}
+
+class Last extends Middle {
+  override fn f64 size() { return 3.0; }   // error: Middle.size is final override
 }
 
 class NoBody {
@@ -3103,7 +3114,8 @@ class Circle extends Shape implements Drawable, Sized { … }
   an interface type is an object reference to an object whose class has this interface among its interfaces, or
   `null`.
 - A method of a class **implements** a method of one of its interfaces when it has the same name and the same
-  parameter types. It must have the same return type and be marked `override`; otherwise it is an error.
+  parameter types. A method that the class itself declares and that implements a method of one of its interfaces
+  must have the same return type and be marked `override`; otherwise it is an error.
 - A class that is not abstract must declare or inherit a method that implements each method of its interfaces;
   otherwise it is an error, reported on the line of the class. An abstract class need not.
 - A call through an expression of an interface type runs the method of the actual class of the object (section
@@ -3114,7 +3126,10 @@ Not fixed yet is
 - whether modifiers may stand before a method of an interface, where such a method is visible, and which modifier of
   section 10.2 the method that implements it may or must have;
 - what holds when two interfaces of a class have a method with the same name and the same parameter types, with the
-  same or with different return types.
+  same or with different return types;
+- what holds when the method that implements a method of an interface is inherited from a superclass that does not
+  have this interface among its interfaces, so that it is not marked `override` for it (for example `class Base { fn
+  draw() { } }` and `class Sub extends Base implements Drawable { }`, where `Base` and `Sub` are placeholders).
 
 ```
 abstract class Shape implements Drawable {
@@ -3140,7 +3155,8 @@ class ExtendsInterface extends Drawable { }             // error: extends takes 
 class ImplementsClass implements Square { }             // error: implements takes only interfaces
 ```
 
-In these examples, `Shape` and `Square` are the classes of the first example.
+In these examples, `Drawable` is the interface of the first example, and `Shape` and `Square` are the classes of
+the second example.
 
 ### 10.6 Static Members
 
@@ -3215,18 +3231,19 @@ fn reach(Wrong w) {
 only of integer literals, floating-point literals, character literals, string literals (section 2), global constants,
 parentheses and the operators unary `-`, `!`, `~`, `*`, `/`, `%`, `+`, `-`, `<<`, `>>`, `<<<`, `>>>`, `&`, `|`, `^`,
 `<`, `<=`, `>`, `>=`, `==`, `!=`, `&&`, `||` and the conditional operator, applied to these. Not fixed yet is whether a
-starting value is also a constant starting value when it contains `true`, `false`, `null`, a cast, a field declared
-with `const` or a static field whose own starting value is a constant starting value. A starting value that is not a
+starting value is also a constant starting value when it contains `true`, `false`, `null`, a cast, or a static field
+(with or without `const`) whose own starting value is a constant starting value. A starting value that is not a
 constant starting value is **computed at runtime**. A starting value with a call, `new` or a lambda, or with a static
-field without `const` whose starting value is computed at runtime, is never a constant starting value.
+field (with or without `const`) whose starting value is computed at runtime, is never a constant starting value.
 
 The following rules hold for static fields declared with `static`; *unsafe_static* below says what holds for
 `unsafe_static` fields.
 
 - **From the start.** A static field with a constant starting value has this value from the start of the program
-  until another value is assigned to it. The only exception that is not fixed yet is named under *Warning* below: a read through a method
-  of its class while the static fields of its class are being computed. Section 10.1 says what is not fixed yet for a
-  static field without a starting value.
+  until another value is assigned to it. The exceptions are a read through a method of its class while the static
+  fields of its class are being computed (*Reading through a method* below), and the direct read named under *Reading
+  in a starting value* below, which is not fixed yet. Section 10.1 says what is not fixed yet for a static field
+  without a starting value.
 - **Initialization of a class.** The static fields of a class `K` whose starting values are computed at runtime are
   computed together, in the order in which they stand in the body of `K`, when `K` is **initialized**. `K` is
   initialized directly before the first time that one of the following happens:
@@ -3241,23 +3258,27 @@ The following rules hold for static fields declared with `static`; *unsafe_stati
   computation of the starting value of an `unsafe_static` field of `K` that reads no static field of `K`.
 - **Reading in a starting value.** The starting value of a static field of `K` must not read, by its name alone or
   through the name of `K`, the field itself, nor a static field of `K` that is computed at runtime and stands below it
-  in the body of `K`; otherwise it is an error, reported on the line of the field whose starting value reads.
+  in the body of `K`; otherwise it is an error, reported on the line of the field whose starting value reads. Whether
+  it may read in this way a static field of `K` with a constant starting value that stands below it, and which value
+  it then reads, is not fixed yet (for example `static i32 a = b + 1;` above `static i32 b = 5;`).
 - **Reading through a method.** When the starting value of a static field of `K` reads a static field of `K` that is
-  computed at runtime and not yet computed, and does so only through calls of methods of `K`, the field read has its
-  zero value (section 8) at that time. This is not a runtime error (section 0.2).
+  declared with `static` and stands below it, and does so only through calls of methods of `K`, the field read has
+  its zero value (section 8) at that time, also when its starting value is a constant starting value. This is not a
+  runtime error (section 0.2).
 - **Warning.** When the starting value of a static field of `K` calls a method of `K` directly, and the body of this
-  method itself reads a static field of `K` that stands below the field and whose starting value is computed at
-  runtime, the compiler gives a warning on the line of the field. When the method reads the field only through a
-  further method call, there is no warning. When the field that the method reads stands below and has a constant
-  starting value, which value the method reads and whether the compiler gives the warning is not fixed yet.
+  method itself reads a static field of `K` that is declared with `static` and stands below the field, the compiler
+  gives a warning on the line of the field. When the method reads the field only through a further method call, there
+  is no warning.
 - **Cycles at compile time.** When static fields declared with `static` form a cycle in which the starting value of
   each field names the next field of the cycle directly (as `B.y` in `static i32 x = B.y + 1;`,
   where `B` and `y` are placeholders for a class and one of its static fields), it is an error, reported on the line
   of every field of the cycle.
-- **Cycles at runtime.** When, while the static fields of `K` are being computed, the same thread reaches a place
-  that the list under *Initialization of a class* names for `K` (case 1 or 2), the program stops with a runtime error
-  (section 0.2, case 1). What holds when another thread reaches such a place while the static fields of `K` are being
-  computed is not fixed yet.
+- **Cycles at runtime.** When, while the static fields of `K` are being computed, the same thread reaches a static
+  member of `K` from outside the body of `K` (case 1 of the list under *Initialization of a class*), the program stops
+  with a runtime error (section 0.2, case 1). Not fixed yet is what holds when, while the static fields of `K` are
+  being computed, the same thread creates an object of `K` or of a subclass of `K` with `new` (case 2), for example in
+  `static K one = new K();` in the body of `K`; and what holds when another thread reaches a place of case 1 or 2 for
+  `K` while the static fields of `K` are being computed.
 
 ```
 const i32 KB = 1024;
@@ -3278,12 +3299,15 @@ class Cache {
 }
 
 class Early {
-  static i32 a = readB();                  // warning: readB reads b, which stands below and is computed at runtime
+  static i32 a = readB();                  // warning: readB reads b, which stands below
   static i32 c = readBLater();             // no warning: b is read only through a further method
   static i32 b = compute();                // when a is computed, b still has its zero value 0, so a is 0
+  static i32 d = readE();                  // warning: readE reads e, which stands below; d is 0
+  static i32 e = 5;                        // a constant starting value, but read through readE above it is 0
 
   static fn i32 readB() { return b; }
   static fn i32 readBLater() { return readB(); }
+  static fn i32 readE() { return e; }
   static fn i32 compute() { return 7; }
 }
 ```

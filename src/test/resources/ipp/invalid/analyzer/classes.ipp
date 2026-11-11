@@ -3,7 +3,7 @@
 // new on an interface, and spec 5.2 in a method (missing return, type of the returned value).
 // stage: M6
 class Counter {
-  i32 value;
+  i32 value = 0;
 
   Counter() {
     value = 0;

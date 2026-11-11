@@ -11,7 +11,7 @@ the spec or the design, the spec or the design is right.
 moves these rules into the spec in stage `M0`; until then this file is their only source.
 
 Every `.ipp` file in this folder is run by `IppSourceFileTest`, except the files under `programs/` (see the
-section *Programs made of several modules*).
+section *Programs made of several modules*) and under `run/` (see the section *End-to-end programs*).
 
 | Folder                  | Meaning                                                                        |
 |-------------------------|--------------------------------------------------------------------------------|
@@ -21,6 +21,7 @@ section *Programs made of several modules*).
 | `invalid/parser/`       | Lexer and preprocessor must succeed; the parser must report the marked errors. |
 | `invalid/analyzer/`     | All earlier phases must succeed; the analyzer must report the marked errors.   |
 | `programs/`             | Programs made of several modules (not run yet, see below).                     |
+| `run/`                  | End-to-end programs that are translated and run (not run yet, see below).      |
 
 The phases run in this order: lexer, preprocessor, parser, analyzer. Every phase test compiles for the target
 `Target` = `win`, `Arch` = `x86_64` (spec 16.2; the target triple is `x86_64-pc-windows-msvc`), so that
@@ -291,6 +292,18 @@ work the same way, in any of the files of the program.
 These programs are **not run yet**: `IppSourceFileTest` checks single files, and the frontend works on one
 `SourceFile` at a time. The design (section 7) lets `IppSourceFileTest` take them in from stage `M7` on, once the
 frontend can load and analyze several modules together.
+
+## End-to-end programs
+
+The design (section 7) defines the folder `run/`: a file `run/<name>.ipp` is a program of one module, a folder
+`run/<name>/` a program of several modules. Such a program is translated into an executable file and run; its exit
+code and its standard output are compared with the markers `// expect-exit: <n>` and `// expect-output: <text>`, as
+section 7 of the design says (`<n>` and `<text>` are placeholders). The markers `// expect-error` and
+`// expect-warning` do not appear there, and warnings are not compared. Every file carries its `// stage:` line like
+every other `.ipp` file.
+
+These programs are **not run yet**: no test reads the folder `run/` until the end-to-end test framework exists
+(design, section 7: every end-to-end test runs from stage `M3` on).
 
 ## Phases that do not exist yet
 

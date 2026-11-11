@@ -1,4 +1,4 @@
-// Inheritance rules (spec 10.3, 10.4, 10.5): override, final, abstract, extends and implements, cycles, super.
+// Inheritance rules (spec 10.3, 10.4, 10.5); final before a method without override is not tested (F123 part 3).
 // stage: M6
 abstract class Shape {
   abstract fn f64 area();
@@ -7,7 +7,7 @@ abstract class Shape {
     return "shape";
   }
 
-  final fn i32 id() {
+  fn i32 id() {
     return 1;
   }
 }
@@ -33,9 +33,9 @@ class OverrideWithoutSuperMethod extends Shape {
   override fn f64 volume() { return 1.0; }
 }
 
-class OverrideFinalMethod extends Shape {
+class OverrideId extends Shape {
   override fn f64 area() { return 1.0; }
-// expect-error
+  // overrides Shape.id with the same return type: no error
   override fn i32 id() { return 2; }
 }
 

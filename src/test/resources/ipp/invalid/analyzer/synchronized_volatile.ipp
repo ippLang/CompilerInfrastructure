@@ -1,7 +1,7 @@
 // Rules for synchronized and volatile (spec 14).
 // stage: M11
 class Account {
-  i64 balance;
+  i64 balance = 0;
 // expect-error
   synchronized fn deposit(i64 amount) { }        // only variables and blocks – no synchronized methods
 // expect-error

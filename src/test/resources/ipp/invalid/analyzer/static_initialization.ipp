@@ -20,7 +20,7 @@ class Order {
   static i32 second = compute();
 // expect-error
   static i32 itself = itself + 1;
-  static i32 fine = LIMIT + 1;           // LIMIT has a constant starting value: no error
+  static i32 fine = second + 1;          // second stands above fine: no error
   static i32 LIMIT = 10;
 
   static fn i32 compute() { return 2; }
@@ -29,7 +29,7 @@ class Order {
 // --- unsafe_static ---
 
 class Log {
-  i32 lines;
+  i32 lines = 0;
   unsafe_static Log out = new Log();
 }
 
@@ -104,4 +104,14 @@ class C2 {
 class C3 {
 // expect-error
   static i32 z = C1.x + 1;
+}
+
+// --- reading through a method a field below with a constant starting value (F36 A) ---
+
+class EarlyConstant {
+// expect-warning
+  static i32 d = readE();                // readE itself reads e, which stands below: d is 0
+  static i32 e = 5;
+
+  static fn i32 readE() { return e; }
 }

@@ -1,4 +1,4 @@
-name: CI
+name: JUnit tests
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   test:
-    name: JUnit tests and coverage
+    name: JUnit tests
     runs-on: ubuntu-latest
     steps:
       - name: Check out
@@ -25,9 +25,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      # Runs the JUnit tests, writes the JaCoCo report and checks the 90 % coverage gate.
-      - name: Test and check coverage
-        run: ./gradlew check --no-daemon
+      - name: Run JUnit tests
+        run: ./gradlew test --no-daemon
 
       - name: Publish JUnit results
         if: always()
@@ -37,12 +36,10 @@ jobs:
           include_passed: false
           detailed_summary: true
 
-      - name: Upload test and coverage reports
+      - name: Upload test report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: reports
-          path: |
-            build/reports/tests/test
-            build/reports/jacoco/test
+          name: test-report
+          path: build/reports/tests/test
           if-no-files-found: ignore

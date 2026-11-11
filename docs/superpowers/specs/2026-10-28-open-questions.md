@@ -2586,9 +2586,12 @@ Felds); ein Feld, das ein Array mit eigenem Speicher ist, hat Nullwerte (F24 A).
     `static`-Felder ebenfalls den Nullwert voraus)**
   - B: Das Lesen vor der ersten Zuweisung ist undefiniertes Verhalten; `i32 v = o.n;` ist undefiniertes Verhalten.
   - C: Ein Feld dieser Typen ohne Startwert ist ein Fehler; man schreibt `i32 n = 0;`. Die Klasse `K` ist ein Fehler.
-  - Für ein `static`-Feld, das über eine Methode gelesen wird, während die `static`-Felder seiner Klasse berechnet
-    werden, legt F36 A den Nullwert schon fest (Spec 10.6, *Reading through a method*). Option B gilt für diesen Fall
-    nicht; unter Option C kommt er nicht vor, weil es ein solches Feld ohne Startwert nicht gibt.
+  - F36 A legt den Nullwert nur für diesen einen Fall fest (Spec 10.6, *Reading through a method*): Ein `static`-Feld
+    wird nur über Methoden seiner Klasse aus dem Startwert eines `static`-Felds gelesen, das über ihm steht, während
+    die `static`-Felder der Klasse berechnet werden und bevor ihm ein Wert zugewiesen wurde. Option B gilt für diesen
+    Fall nicht; unter Option C kommt er nicht vor, weil es ein solches Feld ohne Startwert nicht gibt. Jeder andere
+    Fall, auch das Lesen eines `static`-Felds ohne Startwert, das über dem lesenden Feld steht, bleibt bei Teil 1 mit
+    allen Optionen.
 - Teil 2 – Wert eines Felds ohne Startwert, dessen Typ ein Typparameter (`T item;` in `class Box<T>`) oder der Typ
   einer variablen Typliste (`A... args;`) ist (Spec 0.2, Generics; Spec 19 kommt in Aufgabe M0.9). Beispiel:
   `class Box<T> { T item; }`, danach `Box<i32> b = new Box<i32>(); i32 v = b.item;` und `Box<Shape> c = new
@@ -2839,15 +2842,20 @@ dieselben wie für eine Bedingung mit festem Wert in Spec 8.8); in jeder Option 
     Beispiele laufen, `S.inst` und `Base2.unit` zeigen danach auf das neue Objekt. **(Empfehlung; ein Objekt der
     eigenen Klasse in einem `static`-Feld ist ein übliches Muster)**
 - Teil 6 – Eine Methode weist während der Initialisierung von `K` einem `static`-Feld mit konstantem Startwert, das
-  weiter unten steht, einen Wert zu. Beispiel: `static i32 x = setE();` vor `static i32 e = 5;`, und `setE` führt
-  `e = 9; return 0;` aus. F36 A sagt "Das Feld hat dann **noch** seinen Nullwert" und setzt voraus, dass dem Feld vorher
-  nichts zugewiesen wurde; Spec 10.6 legt deshalb fest, dass ein Lesen nach der Zuweisung 9 ergibt (Spec 6). Offen ist,
-  welchen Wert `e` hat, nachdem die `static`-Felder von `K` berechnet sind.
-  - A: 9: Ein Feld mit konstantem Startwert wird bei der Initialisierung nicht noch einmal gesetzt; die Zuweisung
-    bleibt (alte Spec 10.6: "has its value from the start" und wird danach nur durch Zuweisungen geändert).
-  - B: 5: Die Initialisierung setzt `e` auf seinen Startwert, wenn sie seine Zeile erreicht, wie ein zur Laufzeit
-    berechnetes Feld; die Zuweisung durch `setE` geht verloren. **(Empfehlung; passt dazu, dass `e` nach F36 A vorher
-    noch seinen Nullwert hat, also erst an seiner Zeile seinen Wert bekommt)**
+  weiter unten steht, einen Wert zu, bevor die Berechnung seine Zeile erreicht hat. Beispiel:
+  `static i32 x = setE();` vor `static i32 e = 5;` vor `static i32 g = readE();`; `setE` führt `e = 9; return 0;` aus,
+  `readE` gibt `e` zurück. F36 A sagt "Das Feld hat dann **noch** seinen Nullwert" und setzt voraus, dass dem Feld
+  vorher nichts zugewiesen wurde. Spec 10.6 legt nur fest: Solange die Berechnung die Zeile von `e` noch nicht erreicht
+  hat, ergibt ein Lesen nach der Zuweisung 9 (Spec 6). Offen ist, welchen Wert `e` von dem Moment an hat, in dem die
+  Berechnung seine Zeile erreicht, also auch für `g` und nach der Initialisierung.
+  - A: Die Zuweisung bleibt; ein Feld mit konstantem Startwert wird an seiner Zeile nicht noch einmal gesetzt. `g` ist
+    9, und `e` ist nach der Initialisierung 9. (Spec 10.6, *From the start*, wie in Aufgabe M0.8 geschrieben: "has
+    this value from the start of the program until another value is assigned to it"; die alte Spec 10.6 sagte nur
+    "has its value from the start".)
+  - B: Die Initialisierung setzt `e` auf seinen Startwert, wenn sie seine Zeile erreicht, wie ein zur Laufzeit
+    berechnetes Feld; die Zuweisung durch `setE` geht verloren. `g` ist 5, und `e` ist nach der Initialisierung 5.
+    **(Empfehlung; passt dazu, dass `e` nach F36 A vorher noch seinen Nullwert hat, also erst an seiner Zeile seinen
+    Wert bekommt)**
 
 **F125 – Typtests und Downcasts.** (Spec 10.7, 4.1; F48 C; alte Spec 10.7) Die alte Spec 10.7 legte fest: "`x
 instanceof T` is a `bool`: whether the object `x` is a `T`", Fehler bei einem Test, der nie wahr sein kann, die drei

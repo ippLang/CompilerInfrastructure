@@ -2746,7 +2746,8 @@ which order modifiers stand (10.8).
   field and `m` for a method, are the field `f` of the object to which `o` points and a call of the method `m` for
   that object. Both are accesses in the sense of section 8.7; through `null` they are undefined behaviour. Section 9.1
   says the same for `p->f` and `p->m(…)` with a pointer `p`.
-- A call of an instance method for an object runs the method of the actual class of the object (section 10.3).
+- Section 10.3 (*Calls*) says which method a call of an instance method for an object runs, and names the case in
+  which this is not fixed yet.
 - `this` in the body of an instance method, of a constructor or of the destructor is an object reference to the
   object for which the method, constructor or destructor runs. Section 11.1 says what `this` is in a `with` block.
   `this` in the body of a function (section 5.2), of a static method (section 10.6) or of a lambda (section 13.2), and
@@ -2781,8 +2782,10 @@ which order modifiers stand (10.8).
   starting value (section 8.1).
 - Which value a field has that is declared without a starting value and whose type is an integer type, a
   floating-point type, `chr`, `bool`, a function pointer type, a type parameter or the type of a variable type list
-  (section 0.2) is not fixed yet. The only fixed case is the read of a static field through a method while the static
-  fields of its class are being computed: section 10.6 (*Reading through a method*) gives it its zero value.
+  (section 0.2) is not fixed yet. The only fixed case is the one that section 10.6 (*Reading through a method*) names:
+  a static field read, only through methods of its class, from the starting value of a static field that stands above
+  it, while the static fields of its class are being computed and before a value is assigned to it; it then still
+  has its zero value.
 
 **Instance fields.** Not fixed yet is
 - when the starting values of the instance fields of an object are computed: before or after the constructor of the
@@ -2945,12 +2948,12 @@ class `C` is a **subclass** of each of its superclasses.
   (section 4.1, exception 3).
 - **Calls.** In this item, `m` is a placeholder for the instance method that a call names, and `C` for the actual
   class of the object. Which method runs when `C` or a class between `C` and the class of `m` declares a method with
-  the name and the parameter types of `m` that does not override `m`, because `m` is not visible in it, is not fixed
-  yet (see the item after *Overriding*). In every other case the call runs the method that `C` has for `m`: among `m`
-  and the methods that override `m`, also through other overriding methods, the one that `C` declares, or, when `C`
-  declares none of them, the one that the nearest superclass of `C` declares. This holds also when the call is made
-  through an expression whose type is a superclass of `C`. Section 10.5 says what holds for a call through an
-  expression of an interface type.
+  the name and the parameter types of `m` while `m` is not visible in that class is not fixed yet (see the item after
+  *Overriding*). In every other case, except for `super.m(…)` (below), the call runs the method that `C` has for `m`:
+  among `m` and the methods that override `m`, also through other overriding methods, the one that `C` declares, or,
+  when `C` declares none of them, the one that the nearest superclass of `C` that declares one of them declares. This
+  holds also when the call is made through an expression whose type is a superclass of `C`. Section 10.5 says what
+  holds for a call through an expression of an interface type.
 - **Overriding.** A method of a class **overrides** an inherited instance method when it has the same name and the
   same parameter types (section 5.4). Such a method must be marked `override`; otherwise it is an error. `override`
   before a method that overrides no inherited method and implements no method of an interface (section 10.5) is an
@@ -3125,8 +3128,8 @@ class Circle extends Shape implements Drawable, Sized { … }
 - A class that is not abstract must declare or inherit a method that implements each method of its interfaces;
   otherwise it is an error, reported on the line of the class. An abstract class need not.
 - A call of a method `m` of an interface through an expression of an interface type, where `m` is a placeholder,
-  runs the method of the actual class `C` of the object that implements `m`: the one that `C` declares, or, when `C`
-  declares none, the one that the nearest superclass of `C` declares. The cases that section 10.3 (*Calls*) and the
+  runs, among the methods that implement `m`, the one that the actual class `C` of the object declares, or, when `C`
+  declares none, the one that the nearest superclass of `C` that declares such a method declares. The cases that section 10.3 (*Calls*) and the
   list below leave open stay open for such a call.
 
 Not fixed yet is
@@ -3248,11 +3251,15 @@ The following rules hold for static fields declared with `static`; *unsafe_stati
 `unsafe_static` fields.
 
 - **From the start.** A static field with a constant starting value has this value from the start of the program
-  until another value is assigned to it. The exceptions are a read, through a method of its class, from the
-  starting value of a static field that stands above it while the static fields of its class are being computed
-  (*Reading through a method* below), and the direct read named under *Reading in a starting value* below, which is
-  not fixed yet. Section 10.1 says what is not fixed yet for a static field
-  without a starting value.
+  until another value is assigned to it. There are three exceptions, all while the static fields of its class are
+  being computed:
+  - a read, through a method of its class, from the starting value of a static field that stands above it, before a
+    value is assigned to it (*Reading through a method* below);
+  - the direct read named under *Reading in a starting value* below, which is not fixed yet;
+  - a field to which a method has assigned a value before the computation reached its line: its value from the moment
+    the computation reaches its line is not fixed yet (*Reading through a method* below).
+
+  Section 10.1 says what is not fixed yet for a static field without a starting value.
 - **Initialization of a class.** The static fields of a class `K` whose starting values are computed at runtime are
   computed together, in the order in which they stand in the body of `K`, when `K` is **initialized**. `K` is
   initialized directly before the first time that one of the following happens:
@@ -3274,9 +3281,10 @@ The following rules hold for static fields declared with `static`; *unsafe_stati
   declared with `static`, that stands below it and to which no value has been assigned yet while the static fields of
   `K` are being computed, and does so only through calls of methods of `K`, the field read still has its zero value
   (section 8) at that time, also when its starting value is a constant starting value. This is not a runtime error
-  (section 0.2). When a method has assigned a value to that field before, the read gives this value (section 6).
-  Which value such a field with a constant starting value has after the static fields of `K` are computed (the
-  assigned value or its starting value) is not fixed yet.
+  (section 0.2). When a method has assigned a value to that field before, the read gives this value (section 6); this
+  holds as long as the computation has not reached the line of that field. When the field has a constant starting
+  value, which value it has from the moment the computation of the static fields of `K` reaches its line, also later
+  during this computation and after it (the assigned value or its starting value), is not fixed yet.
 - **Warning.** When the starting value of a static field of `K` calls a method of `K` directly, and the body of this
   method itself reads a static field of `K` that is declared with `static` and stands below the field, the compiler
   gives a warning on the line of the field. When the method reads the field only through a further method call, there

@@ -2,37 +2,73 @@
 
 > **Art dieses Dokuments:** Einstieg für jede Claude-Instanz (und jeden Menschen), die an diesem Projekt arbeitet.
 > Es legt **kein Sprachverhalten** fest. Es fasst die Arbeitsregeln des Besitzers und den Projektstand zusammen.
-> Widerspricht es einem der unten genannten Dokumente, gilt dieses Dokument nicht, sondern das genannte:
-> für die Sprache die Spec, für den Ablauf der Entwurf, für die Aufgaben der Arbeitsplan.
 >
-> Stand: 12.11.2026. Der Abschnitt *Projektstand* veraltet; maßgeblich ist danach `git log` und Teil 1 des Arbeitsplans.
+> **Vorrang:** Widerspricht dieses Dokument einem der in Abschnitt 1 genannten Dokumente, gilt das genannte: für
+> die Sprache die Spec, für den Ablauf der Entwurf, für die Aufgaben der Arbeitsplan. **Ausnahme:** Diese Regeln
+> sind spätere Anweisungen des Besitzers:
+> - die Regeln in Abschnitt 2.4;
+> - die Regeln in Abschnitt 2.5 und der ganze Abschnitt 3 *dieses* Dokuments (Arbeit zu zweit). Sie gelten auch
+>   dort, wo etwas anderes steht:
+>   - in Entwurf 3 (*Pushen*);
+>   - im Arbeitsplan unter *Vorgehen* ("in der Reihenfolge ihrer Nummern");
+>   - in Arbeitsplan Teil 2.1 ("nächste freie Nummer");
+>   - in Arbeitsplan Teil 3, *Globale Vorgaben* (Worktree, *Commits*);
+>   - in Aufgabe M0.13, Schritt 8;
+> - die Meldeform für Tests in Abschnitt 2.6.
+>
+> Sie gehen dem Entwurf und dem Arbeitsplan vor, bis sie dort eingetragen sind.
+>
+> **Stand:** 12.11.2026. Abschnitt 5 *Projektstand* gilt für diesen Tag, und jeder spätere Commit kann ihn überholen.
+> Für den Stand danach ist `git log` maßgeblich. Teil 1 des Arbeitsplans ist seit dem 02.11.2026 nicht nachgeführt
+> (dort steht noch "M0, nicht begonnen"). Er gilt erst wieder, wenn er aktualisiert ist.
 
 **Begriffe:**
-- *Besitzer*: der Eigentümer des Projekts. Er entwirft die Sprache und trifft jede Entscheidung über sie.
+- *Besitzer*: der Eigentümer des Repositorys. Er entwirft die Sprache und trifft **allein** jede Entscheidung über
+  sie. Ein anderer Mensch, für den du arbeitest, ist nicht der Besitzer. Er beantwortet keine Sprachfrage, und
+  seine Fragen gehen wie jede Lücke ins Fragen-Dokument (Abschnitt 2.1).
 - *Bauender*: wer den Compiler baut, also du (Claude) und deine Unteragenten.
 - *Etappe*: einer der Arbeitsabschnitte M0 bis M12 (Entwurf 5).
-- *Spec <Nummer>* meint einen Abschnitt der Spec, *Entwurf <Nummer>* einen Abschnitt des Entwurfs, *F<n>* die
-  Frage n im Fragen-Dokument (`<Nummer>` und `<n>` sind Platzhalter).
+- *Strang*: einer der zwei Arbeitsstränge aus Abschnitt 3.
+- Nummernangaben:
+  - *Spec <Nummer>* meint einen Abschnitt der Spec.
+  - *Entwurf <Nummer>* meint einen Abschnitt des Entwurfs.
+  - *F<n>* meint die Frage n im Fragen-Dokument.
+
+  Alle Angaben in spitzen Klammern, etwa `<Nummer>`, `<n>`, `<alt>`, `<neu>` oder `<Ordner>`, sind Platzhalter.
 
 ---
 
 ## 1. Worum es geht
 
 i++ ist eine Programmiersprache des Besitzers. Dieses Repository baut ihren **Referenz-Compiler** `ippc` in Java 21
-mit Gradle (Paket `org.example.compiler`). Er erzeugt x86-64-Code für Windows (COFF, eigener Linker), ohne fremde
-Werkzeuge.
+mit Gradle (Paket `org.example.compiler`).
+
+**Ziel:** Er übersetzt i++ in Windows-x86-64-Programme (`.exe`), mit eigenem COFF-Schreiber und eigenem Linker, ohne
+fremde Werkzeuge. **Derzeit** (Etappe M0) gibt es nur Lexer-Teile und Gerüstklassen. Der Compiler erzeugt noch
+keinen Code.
 
 | Dokument | Pfad | verbindlich für |
 |---|---|---|
 | **Spec** (englisch) | `src/main/java/org/example/compiler/frontend/ipp/ipp-Specification.md` | die Sprache. Allein sie legt fest, was i++ ist. |
-| **Entwurf** (deutsch) | `docs/superpowers/specs/2026-10-28-ipp-reference-compiler-design.md` | Ablauf, Etappen, Architektur, Tests, Schreibregeln (Abschnitt 3.2), Code-Stil (Abschnitt 9) |
-| **Fragen-Dokument** (deutsch) | `docs/superpowers/specs/2026-10-28-open-questions.md` | Fragen an den Besitzer und seine Antworten (F1 …, K1–K4) |
-| **Arbeitsplan** (deutsch) | `docs/superpowers/plans/2026-11-02-arbeitsplan.md` | Aufgaben je Etappe, offene Lücken (Teil 2.1), Zuordnung Spec → Tests (Teil 2.4) |
+| **Entwurf** (deutsch) | `docs/superpowers/specs/2026-10-28-ipp-reference-compiler-design.md` | Ablauf, Etappen, Architektur, Tests, Schreibregeln (Entwurf 3.2), Code-Stil (Entwurf 9) |
+| **Fragen-Dokument** (deutsch) | `docs/superpowers/specs/2026-10-28-open-questions.md` | Fragen an den Besitzer und seine Antworten (K1–K4, F1 …) |
+| **Arbeitsplan** (deutsch) | `docs/superpowers/plans/2026-11-02-arbeitsplan.md` | Aufgaben je Etappe, offene Lücken (Teil 2.1), verworfene Prüfer-Funde (Teil 2.2), Zuordnung Spec → Tests (Teil 2.4) |
 | **Test-README** (englisch) | `src/test/resources/ipp/README.md` | Aufbau der `.ipp`-Tests, Markierungen, Etappen |
-| **Leitfaden** (HTML, englisch) | `src/main/java/org/example/compiler/frontend/ipp/guide/*.html` | nichts; er erklärt nur und darf keine Regel enthalten, die nicht in der Spec steht |
+| **Leitfaden** (HTML, englisch) | `src/main/java/org/example/compiler/frontend/ipp/guide/*.html` | nichts. Er erklärt nur und darf keine Regel enthalten, die nicht in der Spec steht. |
 
-Lies vor jeder Arbeit mindestens die Kopfabschnitte von Entwurf und Arbeitsplan und den Abschnitt der Spec, den
-deine Aufgabe betrifft.
+**Vor jeder Arbeit liest du:**
+- den Kopf des Entwurfs (bis vor Entwurf 1);
+- Entwurf 3, 3.1, 3.2 und 5;
+- den Kopf und Teil 3, *Globale Vorgaben*, des Arbeitsplans;
+- die Test-README;
+- den Abschnitt der Spec, den deine Aufgabe betrifft.
+
+**Einrichten:**
+- Du brauchst JDK 21.
+- Programme (`.exe`) laufen nur unter Windows (Entwurf 3).
+- Die absoluten Pfade in Arbeitsplan Teil 3, *Globale Vorgaben*, gelten nur auf dem Rechner des Besitzers. Gemeint
+  ist: Gearbeitet wird nur in einem Checkout bzw. Worktree eines i++-Arbeitsbranches (Abschnitt 2.5), nie in einem
+  Checkout von `0-String-UTF8-UTF16-Numbers`.
 
 ---
 
@@ -42,20 +78,28 @@ deine Aufgabe betrifft.
 
 - Es gibt **keine Abweichung** von der Spec, auch keine gekennzeichnete. Ein Verhalten, das nur in Javadoc, im
   Entwurf oder im Leitfaden steht, zählt ebenfalls als Abweichung.
+  - **Ausnahme:** Entwurf 4 und die freigegebenen Zeilen aus Entwurf 4.1 sind Änderungsaufträge an die Spec.
+  - Gebaut wird davon nur, was schon in der Spec steht.
 - Widersprechen Test, Leitfaden oder Javadoc der Spec, wird das Gegenstück angepasst, nicht die Spec.
 - **Der Bauende entscheidet keine Sprachfrage.** Legt weder die Spec noch eine Antwort des Besitzers einen Fall
   eindeutig fest (Lücke oder Widerspruch), geschieht Folgendes:
-  1. Eine neue Frage `F<n>` (nächste freie Nummer) oder ein neuer Teil einer passenden Frage ins
-     Fragen-Dokument, mit neutralen Optionen, einer Empfehlung und **ohne Antwort**.
-  2. Eine Zeile im Arbeitsplan, Teil 2.1.
-  3. In der Spec ein Satz, dass der Fall *is not fixed yet*.
+  1. Eine neue Frage (Nummer nach Abschnitt 3) oder ein neuer Teil einer passenden Frage kommt ins
+     Fragen-Dokument. Sie hat neutrale Optionen, eine Empfehlung und **keine Antwort**.
+  2. Eine Zeile kommt in Arbeitsplan Teil 2.1.
+  3. Die Spec bekommt einen Satz, dass der Fall *is not fixed yet*.
   4. Kein Test erwartet etwas für den offenen Fall.
   5. Nichts, was davon abhängt, wird gebaut, bis die Antwort in der Spec steht.
 - Schreibe dem Besitzer nie mehr zu, als er beantwortet hat. Was du aus einer Antwort folgerst, kennzeichnest du
   als Folgerung des Bauenden.
 - Offene Fragen werden gesammelt und am Ende einer Etappe gemeinsam vorgelegt (K4 A). Nur eine Lücke, die die
   ganze Etappe aufhält, geht sofort an den Besitzer.
-- Interne Einzelheiten, die ein Programm nicht beobachten kann, darf der Bauende frei wählen (Entwurf 8).
+- Frei wählen darf der Bauende nur:
+  - die Punkte aus Entwurf 8;
+  - jede Einzelheit, die der Entwurf nicht festlegt, solange sich nichts von außen Sichtbares ändert.
+
+  Was Entwurf 6 festlegt, ist Vorgabe, auch die Klassennamen `ModuleLoader`, `PassManager`, `IrPrinter` und
+  `AsmPrinter`. Eine Abweichung von einer ausdrücklichen Aussage des Entwurfs braucht vorher die Zustimmung des
+  Besitzers.
 
 ### 2.2 Jeder Text hat genau eine Lesart
 
@@ -63,186 +107,341 @@ deine Aufgabe betrifft.
   eine andere Claude-Instanz, **nur auf eine Weise** lesbar sein.
 - Es gelten die Schreibregeln in Entwurf 3.2. Dazu gehören:
   - ein Begriff, eine Bedeutung;
-  - ein Token pro Backtick-Paar;
-  - `…` ist ein Platzhalter, `...` das Token `ELLIPSIS`;
+  - jedes einzelne Token in einem eigenen Backtick-Paar (`*`, `/`), ein zusammenhängendes Code-Stück wie
+    `x & 0xFF` in einem Paar;
+  - `…` (ein Zeichen) ist ein Platzhalter, `...` (drei Punkte) das Token `ELLIPSIS`;
   - kein "wie in C/Java" statt einer Regel;
   - Beispiel und Gegenbeispiel;
-  - *Klarstellung*/*Clarification*-Absätze.
-- Bevor ein geänderter Text gepusht wird, sucht ein frischer Prüfer ohne Kontext nach Stellen mit zwei Lesarten.
+  - *Klarstellung*- bzw. *Clarification*-Absätze.
+- **Prüfung von Texten:** Vor jedem Commit, der einen solchen Text ändert, liest ihn ein neu gestarteter Prüfer
+  ohne Kontext (Entwurf 3.2, *Prüfung*; Arbeitsplan Teil 3, *Prüfung pro Aufgabe*).
+  - Er bekommt jede geänderte Datei vollständig, dazu die Spec und den ganzen Entwurf.
+  - Verworfene Funde kommen mit Begründung in Arbeitsplan Teil 2.2.
 
 ### 2.3 Arbeitsweise (subagent-gesteuert)
 
-- Ablauf je Aufgabe: Implementer-Unteragent → nur lesender Prüfer-Unteragent → Korrekturrunden (an denselben
-  Implementer) → eingegrenzte Nachprüfung durch einen **neuen** Prüfer.
-- Nach höchstens fünf Korrekturrunden wird der Besitzer gefragt, wie es weitergeht.
-- Prüfer bekommen die vollständigen Dateien, keine Zusammenfassung der Sitzung.
-- Ein Prüfer meldet Funde als Critical, Important oder Minor, mit `datei:zeile` und einem Vorschlag. Der Vorschlag
-  für eine Lücke heißt immer "neue Frage / not fixed yet", nie eine Entscheidung.
+- **Ablauf je Aufgabe:**
+  1. Ein Implementer-Unteragent schreibt.
+  2. Ein nur lesender Prüfer-Unteragent prüft.
+  3. Meldet der Prüfer Funde, folgt eine Korrekturrunde durch denselben Implementer.
+  4. Danach prüft ein **neuer** Prüfer nur die Änderungen dieser Runde (`<alt>..<neu>`).
+
+  Die Schritte 3 und 4 wiederholen sich, bis eine Nachprüfung keinen Fund mehr meldet.
+- Bisherige Praxis: Nach fünf Korrekturrunden wird der Besitzer gefragt, wie es weitergeht. In M0.7 hat er
+  daraufhin die Runden 6 bis 9 erlaubt und die Restfunde nach M0.13 übertragen lassen.
+- Prüfer bekommen die vollständigen Dateien, keine Zusammenfassung der Sitzung. Ein Prüfer meldet jeden Fund
+  - als Critical, Important oder Minor;
+  - mit `datei:zeile`;
+  - mit einem Vorschlag. Der Vorschlag für eine Lücke heißt immer "neue Frage / not fixed yet", nie eine
+    Entscheidung.
+- **Prüfung am Ende einer Etappe** (Entwurf 3.1, Punkt 4):
+  - Mindestens zwei voneinander unabhängige Unteragenten prüfen.
+  - Eine Etappe mit offenen Abweichungen gilt nicht als fertig.
 - **Nach jeder Etappe** beginnt die nächste in einer **frischen Sitzung**. Sie bekommt eine in sich
   abgeschlossene Etappen-Beschreibung mit:
-  - Ziel aus Entwurf 5;
+  - dem Ziel aus Entwurf 5;
   - diesen Regeln;
   - den Orten der Dokumente;
   - den offenen Fragen dieser Etappe;
   - den Überträgen aus früheren Etappen.
-- **Pause-Protokoll:** Sagt der Besitzer "Pause", beendet jeder Agent nur seinen laufenden Schritt, committet
-  einen Stand mit grünem `./gradlew test` (oder nichts) und schreibt auf, was erledigt ist, was offen ist und wo
-  es weitergeht. Danach wird nichts Neues gestartet.
+- **Pause-Protokoll:** Sagt der Besitzer "Pause", beendet jeder Agent nur seinen laufenden Schritt.
+  - Schlägt dann kein Test in `./gradlew test` fehl, committet er den Stand. Sonst committet er nichts.
+  - In beiden Fällen schreibt er auf, was erledigt ist, was offen ist und wo es weitergeht: in seine Antwort und,
+    falls vorhanden, in den lokalen Ledger (Abschnitt 6).
+  - Danach startet er nichts Neues.
 - Mit dem Besitzer wird **deutsch** gesprochen. Spec, Leitfaden und Kommentare in Testdateien sind englisch,
-  Arbeitsdokumente deutsch.
+  Arbeitsdokumente deutsch, Commit-Nachrichten englisch.
 
 ### 2.4 Verbote
 
-- **Nie etwas in einem Browser oder GUI-Programm öffnen** (`start`, `explorer`, `open`, Testberichte unter
-  `build/reports/`). Testergebnisse kommen aus der Konsole oder aus `build/test-results/test/*.xml`.
-- **Keine `.html`/`.htm`-Hilfsdateien schreiben.** Eine vorhandene `.html`-Datei nur über ein eigenes Skript ändern
-  (z.B. Python), nicht mit einem Edit/Write-Werkzeug. Beides öffnet sonst in der Desktop-App eine
+- **Nie etwas in einem Browser oder GUI-Programm öffnen**, etwa mit `start`, `explorer` oder `open`, auch keine
+  Testberichte unter `build/reports/`. Testergebnisse kommen aus der Konsole oder aus
+  `build/test-results/test/*.xml`.
+- **Keine `.html`- oder `.htm`-Hilfsdateien schreiben.** Eine vorhandene `.html`-Datei wird nur über ein eigenes
+  Skript geändert (z.B. Python), nicht mit einem Edit/Write-Werkzeug. Beides öffnet sonst in der Desktop-App eine
   Browser-Vorschau, die den Besitzer stört.
-- **Den Leitfaden nur auf Anfrage ändern.** Bis der Besitzer ausdrücklich ein Leitfaden-Update verlangt, ändert
-  niemand die `.html`-Seiten. Implementer listen stattdessen die Stellen auf, die nicht mehr zur Spec passen.
-  Prüfer werten ein fehlendes Leitfaden-Update nicht als Fund.
+- **Den Leitfaden nur auf Anfrage ändern** (Anweisung des Besitzers vom 11.11.2026).
+  - Bis der Besitzer ausdrücklich ein Leitfaden-Update verlangt, ändert niemand die `.html`-Seiten. Das setzt
+    Schritt 3 der M0-Aufgaben und die Leitfaden-Prüfung in M0.13 aus.
+  - Implementer listen stattdessen die Stellen auf, die nicht mehr zur Spec passen (Abschnitt 5.3).
+  - Prüfer werten ein fehlendes Leitfaden-Update nicht als Fund.
 - **Kein `./gradlew test` bei reinen HTML-Änderungen.** Kein Test liest den Leitfaden.
-- Unteragenten führen nur Skripte aus, die sie selbst geschrieben haben, und legen diese in ihrem eigenen
-  Arbeitsordner ab, nicht im Repository.
-- Nie `git stash`, `git reset`, `git rebase`, Branch-Wechsel oder `--force`.
+- Unteragenten führen nur diese Befehle aus:
+  - `./gradlew`;
+  - lesende `git`-Befehle;
+  - `git add` und `git commit` auf dem eigenen Arbeitsbranch;
+  - Skripte, die sie selbst geschrieben haben. Diese Skripte liegen außerhalb des Repositorys (z.B. im temporären
+    Ordner der Sitzung).
+
+  `git fetch`, `git merge`, `git push`, `git worktree` und Pull Requests führt nur die Hauptsitzung des Strangs aus.
+- Nie `git stash`, `git reset`, `git rebase` oder `--force`.
 - Erzeugte Dokumente (z.B. der Leitfaden) gehören ins Projekt, neben die zugehörigen Dateien. Nichts wird
   unaufgefordert extern veröffentlicht.
 
 ### 2.5 Branches, Commits, Push
 
-- Gearbeitet wird auf dem Branch **`ipp-reference`**. Auf dem Branch des Besitzers `0-String-UTF8-UTF16-Numbers`
-  wird nichts geändert. Änderungen von dort werden nur übernommen, wenn der Besitzer es verlangt (Entwurf 3).
-- Eine Aufgabe ergibt einen Commit (oder wenige), lokal. Die Commit-Nachricht folgt dem Muster
-  `Spec <Abschnitte>: <Thema> (M0)` und endet mit der Zeile
+- **`ipp-reference`** ist der gemeinsame Branch des Referenz-Compilers. Auf dem Branch des Besitzers
+  `0-String-UTF8-UTF16-Numbers` wird nichts geändert. Änderungen von dort werden nur übernommen, wenn der Besitzer
+  es verlangt (Entwurf 3).
+- **Arbeitsbranches** (Entscheidung des Besitzers vom 12.11.2026):
+  - Jeder Strang (Abschnitt 3) arbeitet auf einem eigenen Branch, der von `ipp-reference` abzweigt.
+  - Eine Aufgabe kommt erst per Pull Request mit Merge-Commit nach `ipp-reference`, wenn ihre letzte Nachprüfung
+    keinen Fund mehr meldet. Kein Squash, kein Rebase.
+  - Auf den eigenen Arbeitsbranch darf jederzeit gepusht werden, nie mit `--force`.
+  - Direkt nach `ipp-reference` wird nur ein Commit gepusht, der weder die Spec noch Tests noch Code ändert (also
+    nur `CLAUDE.md`, Entwurf, Arbeitsplan oder eine README). Dafür gilt:
+    - Seine Prüfung nach Abschnitt 2.2 ist abgeschlossen.
+    - Sein einziger Vorgänger ist `origin/ipp-reference`.
+    - Gepusht wird er mit `git push origin <Commit>:ipp-reference`.
+
+    Alles andere kommt per Pull Request.
+- **Ablauf eines Pull Requests:**
+  1. `git fetch`, `git merge origin/ipp-reference`, dann `./gradlew test --rerun-tasks`. Kein Test darf
+     fehlschlagen.
+  2. `git push origin <Arbeitsbranch>`, dann einen Pull Request mit Basis `ipp-reference` öffnen, nie `main`. Die
+     Beschreibung nennt:
+     - die Aufgabe;
+     - ihre Commits;
+     - jede Spec-Änderung außerhalb der eigenen Spalte (Abschnitt 3).
+  3. `junit-tests.yml` muss grün sein. `coverage.yml` schlägt in M0 erwartungsgemäß fehl und hält den Merge nicht
+     auf (Abschnitt 5).
+  4. Gemergt wird mit Merge-Commit, und zwar durch den Besitzer.
+  5. Die nächste Aufgabe beginnt erst nach diesem Merge, damit jeder Pull Request nur die Commits seiner Aufgabe
+     enthält.
+- **Einrichten eines Arbeitsbranches:** Erlaubt sind `git fetch` und dann
+  `git worktree add <Ordner> -b <Branch> origin/ipp-reference` (oder `git clone` und `git switch -c <Branch>
+  origin/ipp-reference`). Danach wechselt man in diesem Checkout nicht mehr den Branch.
+- **Neuen Stand von `ipp-reference` holen:** `git fetch` und `git merge origin/ipp-reference` in den eigenen
+  Arbeitsbranch.
+  - **Fügen beide Seiten nur Zeilen hinzu** (neue Fragen, neue Gruppen, neue Zeilen in Arbeitsplan Teil 2.1 oder
+    2.4), bleiben die Zeilen beider Seiten erhalten. Die Zeilen von `origin/ipp-reference` stehen zuerst.
+  - **Ändern beide Seiten dieselbe Stelle**, also denselben Satz, dieselbe Tabellenzeile oder dieselbe Code-Stelle
+    in irgendeiner Datei, bricht der Strang den Merge mit `git merge --abort` ab und fragt den Besitzer.
+  - **Löst ein Merge-Commit einen Konflikt in einem Text nach Abschnitt 2.2**, wird er vor dem Push nach
+    Abschnitt 2.2 geprüft.
+- **Commits:** Eine Aufgabe ergibt einen Commit oder wenige. Commit-Nachrichten:
+  - Spec-Aufgaben: `Spec <Abschnitte>: <Thema> (M<n>)`.
+  - Korrekturrunden: `Spec <Abschnitte>: <Thema>, fix round <k> (review of <alt>..<neu>) (M<n>)`.
+  - Andere Commits beginnen mit dem Bereich: `Tests:`, `Guide:`, `CI:`, `CLAUDE.md:`.
+
+  Jede Nachricht endet mit der Co-Authored-By-Zeile, die deine Umgebung für Commits vorgibt; bisher war das
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Pushen** nach `origin/ipp-reference` erst, wenn eine Etappe fertig ist (Entwurf 3, *Pushen*; Entwurf 3.1,
-  Punkt 4). Nie einen anderen Branch, nie mit `--force`.
-- Ein Commit, der nur Texte ändert, darf früher gepusht werden, wenn vor ihm kein ungepushter Commit liegt, der
-  Code oder Tests ändert.
 
 ### 2.6 Tests ehrlich melden
 
-- `./gradlew test` läuft seriell, immer nur ein Gradle-Lauf zur selben Zeit.
+- Starte nie zwei Gradle-Läufe gleichzeitig, auch nicht in Unteragenten. Warte, bis ein Lauf beendet ist.
 - Ein Ergebnis wird als **"N ausgeführt / M übersprungen / K fehlgeschlagen"** gemeldet, nie nur als "grün".
-  - **Warum:** Jede `.ipp`-Testdatei trägt eine Etappe (`// stage: M<n>`), Java-Tests ggf. `@Stage("M<n>")`.
-    Tests einer späteren Etappe als der aktuellen (`src/test/resources/ipp/current-stage.txt`) werden
+  N zählt nur die Tests, die wirklich gelaufen sind, ohne die übersprungenen. N + M ist die Gesamtzahl, die Gradle
+  meldet.
+- Für einen echten Lauf benutzt du `--rerun-tasks`. Sonst meldet Gradle evtl. `UP-TO-DATE` mit alten Zahlen.
+- **Warum "grün" wenig sagt:** Jede `.ipp`-Testdatei trägt eine Etappe (`// stage: M<n>`), ein Java-Test ggf.
+  `@Stage("M<n>")`.
+  - Tests einer späteren Etappe als der aktuellen (`src/test/resources/ipp/current-stage.txt`) werden
     übersprungen.
-  - In M0 laufen deshalb nur die Tests des Testgerüsts; alle Compiler-Tests werden übersprungen.
-  - "Grün" sagt in M0 also nichts über den Compiler.
-- Für einen echten Lauf `--rerun-tasks` benutzen; sonst meldet Gradle evtl. `UP-TO-DATE` mit alten Zahlen.
+  - **Ausnahme** (Entwurf 5): Ab M1 läuft die Lexer-Phase für jede `.ipp`-Datei, ab M2 auch die
+    Präprozessor-Phase, egal welche Etappe die Datei hat.
+  - In M0 laufen nur `StagesTest` (14 Tests) und `ListDiagnosticReporterTest` (3 Tests), zusammen 17.
+  - Übersprungen werden in M0:
+    - die `.ipp`-Phasen-Tests aus `IppSourceFileTest`. Die Klasse hat kein `@Stage`, aber jede `.ipp`-Datei hat
+      eine Etappe ab M1.
+    - `IppLexerTest` und `IppLexerTokenTest`, beide mit `@Stage("M1")`.
 
 ---
 
-## 3. Etappen (Entwurf 5)
+## 3. Arbeit zu zweit (Entscheidung des Besitzers vom 12.11.2026)
+
+Der Rest von M0 ist auf zwei Stränge aufgeteilt. Jeder Strang arbeitet seine Aufgaben nach Abschnitt 2.3 ab und
+bringt jede fertige Aufgabe per Pull Request nach `ipp-reference` (Abschnitt 2.5).
+
+| Strang | Aufgaben (Arbeitsplan Teil 3) | Spec-Abschnitte, die der Strang ändert | Nummern neuer Fragen | Arbeitsbranch |
+|---|---|---|---|---|
+| **A** (Sitzung des Besitzers) | M0.8 Klassen (zu Ende führen), M0.9 Generics, M0.11 Funktionen und Threads | 10, 11, neu 19, 13, 14 | F127 bis F199 | `ipp-m0-a` |
+| **B** (zweite Person) | M0.10 Module, M0.12 Rest | 12; 5.1 (oberste Ebene), 15, 16, 18, neu 20 | F200 bis F299 | `ipp-m0-b` |
+
+**Regeln für die Zusammenarbeit:**
+- **Fragenummern:**
+  - Jeder Strang vergibt neue Fragen nur aus seinem Bereich, in aufsteigender Reihenfolge. Das ersetzt für M0 die
+    Regel "nächste freie Nummer".
+  - Ein neuer *Teil* einer bestehenden Frage behält deren Nummer.
+  - Neue Fragen aus M0.13, auch zu den Überträgen in Abschnitt 5.2, bekommen Nummern ab F300, in aufsteigender
+    Reihenfolge.
+- **Gruppen im Fragen-Dokument:**
+  - Strang A schreibt neue Fragen zu M0.8 an das Ende von Gruppe Q. Er legt Gruppe R (M0.9) und Gruppe S (M0.11)
+    an.
+  - Strang B legt Gruppe T (M0.10) und Gruppe U (M0.12) an.
+  - Jede neue Gruppe steht am Ende des Dokuments. Ihre Überschrift hat die Form
+    `## <Buchstabe> – Nachfragen beim Schreiben von Spec <Abschnitte> (M0.<n>)`.
+- **Spec-Abschnitte anderer Stränge:**
+  - Ein Strang ändert Spec-Abschnitte außerhalb seiner Spalte (z.B. Spec 0, 4.1, 6) nur, soweit seine Aufgabe es
+    verlangt.
+  - Jede solche Änderung nennt er in der Beschreibung seines Pull Requests.
+- **Arbeitsplan:** Zeilen in Teil 2.1 und 2.4 werden nur hinzugefügt oder in der eigenen Aufgabe geändert.
+- **Abhängigkeiten:**
+  - Strang B beginnt auf dem Stand von `origin/ipp-reference`. Dort ist M0.8 noch nicht fertig geprüft.
+  - Strang B ändert Spec 10, 11, 13, 14 und 19 nicht.
+  - Strang A ändert Spec 12, 15, 16, 18 und 20 nicht.
+  - Spec 17 bleibt in M0 ganz unverändert (Arbeitsplan Teil 3, *Globale Vorgaben*).
+  - Verlangt eine Aufgabe eine Änderung in einem dieser gesperrten Abschnitte, ändert der Strang ihn nicht. Er
+    fragt den Besitzer.
+- **Strang B und der Besitzer:**
+  - Wo dieses Dokument sagt, dass der Besitzer gefragt wird, schreibt Claude in Strang B die Frage in seine
+    Antwort an seinen Menschen.
+  - Dieser leitet sie an den Besitzer weiter.
+  - Am betroffenen Punkt geht es erst nach der Antwort des Besitzers weiter.
+  - Sagt der Mensch von Strang B "Pause", gilt das Pause-Protokoll aus Abschnitt 2.3 ebenso.
+- **Überträge je Strang:**
+  - A: Spec 10.6 braucht die Ausnahme `&(K.m)` (in M0.11).
+  - B: `programs/valid/geometry` widerspricht Spec 10.2 (in M0.10).
+  - B: Nach Spec 5.1 besteht der Startwert einer globalen Konstante nur aus *literals*, globalen Konstanten,
+    Casts, Klammern und Operatoren. `true`, `false` und `null` sind aber Schlüsselwörter (Spec 2.3), keine
+    *literals* (in M0.12, Spec 5.1, oberste Ebene).
+- **M0.13** beginnt, wenn beide Stränge alle ihre Aufgaben in `ipp-reference` gemergt haben. Wer M0.13 durchführt,
+  legt der Besitzer fest.
+  - M0.13 umfasst die acht Schritte aus Arbeitsplan Teil 3, Aufgabe M0.13. Dazu gehören:
+    - die Etappen-Prüfung durch mindestens zwei unabhängige Unteragenten;
+    - das Vorlegen aller offenen Fragen beider Stränge.
+  - Die Arbeit entsteht auf einem eigenen Arbeitsbranch `ipp-m0-13`. Er zweigt nach dem letzten Merge beider
+    Stränge von `origin/ipp-reference` ab.
+  - Statt Schritt 8 (`git push origin ipp-reference`) kommt das Ergebnis per Pull Request nach Abschnitt 2.5 nach
+    `ipp-reference`.
+- **Ab M1** wird die Aufteilung neu festgelegt.
+
+---
+
+## 4. Etappen (Kurzfassung von Entwurf 5)
+
+Die Tabelle ist eine Kurzfassung. Für die Etappe einer Testdatei und für das Fertig-Kriterium gilt allein die
+Tabelle in Entwurf 5.
 
 | Etappe | Inhalt |
 |---|---|
-| **M0** | Texte: Antworten des Besitzers und Entwurf 4/4.1 in Spec, Tests und Leitfaden; Etappen im Testgerüst; neue Token-Arten. Kaum Code. |
+| **M0** | Texte: Antworten des Besitzers sowie Entwurf 4 und 4.1 in Spec, Tests und Leitfaden; Etappen im Testgerüst; neue Token-Arten. Kaum Code. |
 | M1 | Lexer vollständig |
 | M2 | Präprozessor |
 | M3 | Durchstich: `fn i64 main() { return 42; }` wird eine `.exe` mit Exit-Code 42 |
-| M4 | Ausdrücke, Zahltypen, Casts, Variablen, Kontrollfluss, `goto`, Funktionen, Überladen |
-| M5 | Arrays, `str`, `print`, Pointer, `new`/`delete` für Arrays, `defer`, `import X from <std/…>;` |
-| M6 | Klassen, Vererbung, Interfaces, `static`, Downcasts, `with` |
-| M7 | Module, Pakete, Importe, Re-Export |
-| M8 | Generics |
-| M9 | Referenzparameter, Lambdas, Funktions- und Methodenzeiger |
-| M10 | `DLL_PATH`, `import_from` |
-| M11 | Threads, `synchronized`, `volatile` |
+| M4 | Ausdrücke, Zahltypen, Casts, Variablen, Konstanten, Kontrollfluss, Labels und `goto`, Funktionen, Überladen |
+| M5 | Arrays, `u8[]`, `str`, `print`, `println`, Pointer, `main(argc, argv)`, `new` und `delete` für Arrays, `defer`, `import X from <std/…>;` ohne `export` (`X` ist ein Platzhalter für den Namen einer Deklaration) |
+| M6 | Klassen: Felder, Methoden, Konstruktor, Destruktor, Vererbung, virtuelle Aufrufe, Interfaces, `static` und `unsafe_static`, Downcasts, `instanceof`, `with` |
+| M7 | Module, Pakete, Sichtbarkeit, die übrigen Importe, Import-Zyklen, Re-Export |
+| M8 | Generics mit Einschränkungen und variablen Typlisten |
+| M9 | Referenzparameter und `ref`, Lambdas, Funktions- und Methodenzeiger |
+| M10 | `DLL_PATH`, `import_from` für beliebige DLLs, Ersetzen der vorläufigen `kernel32`-Hilfsfunktionen |
+| M11 | Threads, `synchronized`, `volatile`, threadsichere lazy Statics |
 | M12 | Optimierungen `-O1`/`-O2`, restliche Warnungen, Aufräumen |
 
-M0 ist in die Aufgaben M0.1 bis M0.13 geteilt (Arbeitsplan, Teil 3).
+M0 ist in die Aufgaben M0.1 bis M0.13 geteilt (Arbeitsplan, Teil 3). Die Aufgaben M0.2, M0.3 und M0.5 bis M0.12
+haben je Spec-Kapitel dieselben Schritte:
 
-Die Aufgaben M0.2, M0.3 und M0.5–M0.12 haben je Spec-Kapitel dieselben Schritte:
-1. Spec schreiben.
-2. Tests schreiben.
-3. (Leitfaden, derzeit ausgesetzt.)
-4. Zeilen in Teil 2.4 eintragen.
-5. `./gradlew test`.
-6. Prüfen.
-7. Commit.
-
-M0.13 umfasst:
-- die Schlussprüfung;
-- das Vorlegen aller offenen Fragen beim Besitzer;
-- den Push.
+| Schritt | Inhalt |
+|---|---|
+| 1 | Spec schreiben |
+| 2 | Tests schreiben |
+| 3 | Leitfaden anpassen (derzeit ausgesetzt, Abschnitt 2.4) |
+| 4 | Zeilen in Arbeitsplan Teil 2.4 eintragen |
+| 5 | `./gradlew test` |
+| 6 | Prüfen |
+| 7 | Commit |
 
 ---
 
-## 4. Projektstand (12.11.2026)
+## 5. Projektstand (12.11.2026)
 
 - **Aktuelle Etappe:** M0 (`current-stage.txt` = `M0`).
-- **Fertig:** M0.1 bis M0.7. M0.7 (Speicher, Spec 6.3, 8, 9) ist abgeschlossen. Ein Teil der Prüffunde der letzten
-  Runde wurde nach M0.13 übertragen (siehe unten).
-- **In Arbeit: M0.8** (Klassen, Spec 10 und 11), Commits `0d3bcfa`, `cd057d7`, `1c6621d`, `70d51b3`.
-  - Drei Korrekturrunden sind erledigt.
-  - Als Nächstes kommt eine frische, eingegrenzte Nachprüfung von `1c6621d..70d51b3`.
-  - Bis zur Grenze von fünf Korrekturrunden bleiben noch die Runden 4 und 5.
-- **Danach:** M0.9 (Generics, neu Spec 19), M0.10 (Module), M0.11 (Funktionen, Threads), M0.12 (Rest, neu Spec 20),
-  M0.13 (Abschluss). Danach beginnt M1 in einer frischen Sitzung.
-- **Push:** `origin/ipp-reference` steht auf `4c3b129` (CI-Workflows), also einschließlich des Zwischenstands von
-  M0.8. Weitere Pushes folgen der Regel in Abschnitt 2.5.
-- **Tests (Stand `70d51b3`):** 400 ausgeführt / 383 übersprungen / 0 fehlgeschlagen.
-- **CI:** Zwei GitHub-Actions-Workflows unter `.github/workflows/`:
+- **Fertig:** M0.1 bis M0.7. M0.7 (Speicher, Spec 6.3, 8, 9) ist abgeschlossen. Restfunde seiner letzten Prüfung
+  stehen in Abschnitt 5.2.
+- **In Arbeit:** M0.8 (Klassen, Spec 10 und 11), Strang A. Es gibt vier Commits:
+  - `0d3bcfa`: Umsetzung;
+  - `cd057d7`, `1c6621d`, `70d51b3`: Korrekturrunden 1 bis 3.
+
+  Als Nächstes kommt eine frische, eingegrenzte Nachprüfung von `1c6621d..70d51b3`.
+- **Push:** `origin/ipp-reference` enthält am 12.11.2026 die CI-Workflows (`4c3b129`) und darauf den Commit, der
+  dieses Dokument einführt.
+  - Damit liegt auch der noch nicht fertig geprüfte Stand von M0.8 (bis `70d51b3`) auf `ipp-reference`. Strang A
+    führt M0.8 auf `ipp-m0-a` zu Ende.
+  - Strang B richtet seinen Arbeitsbranch erst ein, wenn dieses Dokument auf `origin/ipp-reference` liegt.
+  - Maßgeblich ist danach `git log origin/ipp-reference`.
+- **Tests (Stand `70d51b3`):** 17 ausgeführt / 383 übersprungen / 0 fehlgeschlagen (400 insgesamt).
+- **CI:** Zwei GitHub-Actions-Workflows unter `.github/workflows/`, beide laufen bei jedem Push und Pull Request:
   - `junit-tests.yml` führt `./gradlew test` aus.
-  - `coverage.yml` führt JaCoCo aus, mit einer Grenze von 90 % abgedeckten Instruktionen.
+  - `coverage.yml` führt JaCoCo aus. Die Grenze liegt bei 90 % abgedeckten Instruktionen.
 
-  Die Grenze ist auf Wunsch des Besitzers sofort scharf. Bei derzeit 5,8 % Abdeckung schlägt `coverage.yml`
-  fehl, bis der Compiler gebaut ist. Das ist bekannt und gewollt.
-- **Leitfaden-Update ausgesetzt:** Die Stellen, an denen der Leitfaden nicht mehr zur Spec passt, werden für ein
-  späteres Update gesammelt. Betroffen sind vor allem:
-  - `classes.html`: Konstruktoren und `super`, Reihenfolge der Modifikatoren, statische Initialisierung,
-    Downcasts mit `cast<T>(x)`, `return` im `with`-Block, fehlender Abschnitt zu Destruktoren;
-  - `arrays.html` und `pointers.html`: Fälle von Spec 8.8 *Paths*;
-  - `statements.html`: Ausnahme für `const` und Arrays mit eigenem Speicher auf der linken Seite;
-  - `reference.html`.
+  Der Besitzer hat JaCoCo am 11.11.2026 ausdrücklich verlangt. Das ist keine Erlaubnis für weitere Plugins oder
+  Abhängigkeiten. Die Grenze ist auf seinen Wunsch sofort scharf: Bei derzeit 5,8 % Abdeckung schlägt
+  `coverage.yml` fehl, bis der Compiler gebaut ist. Das ist bekannt und gewollt.
 
-### 4.1 Offene Fragen an den Besitzer
+### 5.1 Offene Fragen an den Besitzer
 
-Offen (ohne Antwort):
-- F72, F74, F84–F110, F112–F126;
-- F111: beantwortet sind Teil 3 und 4, offen sind die Teile 1, 2, 5 und 6.
+**Offen (ohne Antwort):**
+- F72, F74;
+- F84 bis F101. F90 ist mit F89 zusammengelegt und hat keinen eigenen Inhalt.
+- F103 bis F110;
+- F112 bis F126.
 
-Gruppen im Fragen-Dokument:
+**F111** ist teilweise beantwortet: Teil 3 und 4 sind beantwortet, die Teile 1, 2, 5 und 6 sind offen.
+
+Die offenen Fragen der letzten beiden Gruppen im Fragen-Dokument:
 - **P** (F103–F116): Speicher, `defer`, Pfade;
 - **Q** (F117–F126): Klassen.
 
-**Vor M4 müssen beantwortet sein:** F85, F86, F88, F97, F98.
+**Fragen, die Teile von M4 zurückhalten** (Arbeitsplan Teil 2.1): F85, F86, F87, F88, F91, F93, F94, F95 Teil 1,
+F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die Antwort in der Spec steht.
 
-### 4.2 Überträge nach M0.13 (aus der letzten Prüfung von M0.7)
+### 5.2 Überträge nach M0.13 (aus der letzten Prüfung von M0.7)
 
-- **Spec 8.8:** Ein Pfad läuft nach jedem Aufruf weiter, auch nach einem, der nie zurückkehrt. Dafür fehlt eine
-  Quelle. Es braucht eine Frage und den Satz *not fixed yet*.
-- **Reichweite der Fälle aus 8.8:** zwei Lesarten (eng: Spec 8.4 Fall 2 / 9.4 Warnung 2; weit: Spec 8.8, F95
-  Teil 2, F116). Betroffen sind `pointer_warnings.ipp:55`/`:60` und Spec 8.4 Fall 1.
-- **Wertabhängige Wege:** "Goes the way this value gives" ist bei `&&`, `||` und `?:` unklar.
-- **Variablen und Threads:** Eine nicht freigegebene Variable gegenüber einem Argument von `new Thread(…)` ist
-  unklar.
-- **F95 und F116 nachschärfen:** F95 (d) bietet für Spec 8.4 keine echte Wahl. F116 Teil 1 B: Konstruktor und
-  Destruktor als Aufruf. F116 Teil 2: Es fehlt eine Option, bei der ein anderer Thread zählt.
-- **Weitere Funde:**
-  - Spec 5.1 erlaubt als Startwert globaler Konstanten nur *literals*. `true`, `false` und `null` sind aber
-    Schlüsselwörter.
-  - `programs/valid/geometry` widerspricht Spec 10.2 (M0.10).
-  - Spec 10.6 braucht die Ausnahme `&(K.m)` (M0.11).
+- **Spec 8.8, Aufrufe:** Ein Pfad läuft nach jedem Aufruf weiter, auch nach einem, der nie zurückkehrt. Dafür
+  fehlt eine Quelle. Das braucht eine Frage und *not fixed yet*.
+- **Spec 8.8, Reichweite der Fälle:** Es gibt zwei Lesarten.
+  - Eng: Spec 8.4 Fall 2 und Spec 9.4 Warnung 2.
+  - Weit: Spec 8.8, F95 Teil 2, F116.
+  - Betroffen sind `pointer_warnings.ipp:55`, `pointer_warnings.ipp:60` und Spec 8.4 Fall 1.
+- **Wertabhängige Wege:** Der Begriff *the way that a value gives* (Spec 8.8, Punkt *Condition*) ist bei `&&`,
+  `||` und beim Bedingungsoperator `c ? a : b` unklar.
+- **Threads:** Unklar ist das Verhältnis einer nicht freigegebenen Variable zu einem Argument von `new Thread(…)`.
+- **F95 und F116 nachschärfen:**
+  - F95 (d) bietet für Spec 8.4 keine echte Wahl.
+  - F116 Teil 1 B: Konstruktor und Destruktor als Aufruf.
+  - F116 Teil 2: Es fehlt eine Option, bei der ein anderer Thread zählt.
+
+### 5.3 Leitfaden-Stellen, die nicht mehr zur Spec passen (für das spätere Update)
+
+- `classes.html`:
+  - "as if in a method": Zeilen ~36, ~272;
+  - Methodenaufrufe und `super`: ~81, ~113–124, ~132, ~171;
+  - `final` ohne `override`: ~139–142;
+  - Reihenfolge der Modifikatoren: ~146;
+  - Interfaces: ~159–165;
+  - statische Felder und Initialisierung (F36 A, F124): ~171–219;
+  - Downcasts: ~243–262;
+  - `return` im `with`-Block: ~320–330;
+  - es fehlt ein Abschnitt zu Destruktoren und zu F8 Teil b.
+- `reference.html`: ~63–70, ~106–108.
+- `arrays.html`: ~126, ~156–163, ~175. Es fehlen die Fälle aus Spec 8.8.
+- `pointers.html`: ~178, ~185. Es fehlen die Fälle aus Spec 8.8.
+- `statements.html`: ~48. Es fehlt die Ausnahme für `const` und Arrays mit eigenem Speicher auf der linken Seite.
+- Zu Spec 8.8 *Paths* gibt es im Leitfaden noch nichts.
 
 ---
 
-## 5. Praktisches
+## 6. Praktisches
 
-- Bauen und testen: `./gradlew test` (Ergebnisse in `build/test-results/test/*.xml`); mit Abdeckungsprüfung
-  `./gradlew check`.
-- Code-Stil (Entwurf 9):
+- **Bauen und testen:** `./gradlew test`. Die Ergebnisse stehen in `build/test-results/test/*.xml`. Mit
+  Abdeckungsprüfung: `./gradlew check`; das schlägt derzeit wegen der 90-%-Grenze erwartungsgemäß fehl
+  (Abschnitt 5).
+- **Code-Stil** (Entwurf 9):
   - 2 Leerzeichen Einrückung;
   - `if(` ohne Leerzeichen;
   - `else` auf neuer Zeile;
   - Javadoc deutsch.
-- Keine neue Abhängigkeit (Entwurf 2/3). JUnit-Version aus `build.gradle` (`junit-bom:6.0.0`) bleibt. JaCoCo ist
-  ein Gradle-Plugin, keine Bibliotheksabhängigkeit.
-- Testdateien:
-  - Jede `.ipp`-Datei trägt `// stage: M<n>` und nennt im Kopf die Spec-Abschnitte, die sie prüft.
-  - Fehler werden mit `// expect-error` markiert, Warnungen mit `// expect-warning`.
-  - Es gilt die Folgefehler-Regel des Parsers (Test-README, *Where an error is reported*).
-  - Programme unter `run/` erwarten einen Exit-Code (`expect-exit`).
-- Der lokale Fortschritts-Ledger (`.superpowers/`) ist git-ignoriert und nicht im Repository. Maßgeblich für
-  andere sind `git log`, Teil 1 des Arbeitsplans und dieses Dokument.
+- **Abhängigkeiten:** Es kommt keine neue Abhängigkeit hinzu (Entwurf 2, Anti-Ziele, und Entwurf 3). Die
+  JUnit-Version aus `build.gradle` (`junit-bom:6.0.0`) bleibt.
+- **Testdateien:**
+  - Jede `.ipp`-Datei trägt `// stage: M<n>` und nennt im Kopfkommentar die Spec-Abschnitte, die sie prüft.
+  - Eine Zeile `// expect-error` bzw. `// expect-warning` markiert die **nächste** Zeile (Test-README, *Markers*).
+  - Wo eine Meldung steht, regelt bis M0.12 die Test-README, Abschnitt *Where an error is reported*.
+  - Die Folgefehler-Regel des Parsers (nach einem Syntaxfehler bis einschließlich zum nächsten `;` oder bis vor
+    das nächste `}` überspringen) steht bisher nur in Entwurf 6.2. Sie kommt in M0.12 in Spec 20 und in die README.
+  - Programme unter `run/` prüfen den Exit-Code mit `// expect-exit: <n>`. Fehlt die Markierung, wird 0 erwartet.
+    Die Standardausgabe prüfen sie mit `// expect-output: <text>` (Entwurf 7).
+- **Lokaler Ledger:** Der Fortschritts-Ledger (`.superpowers/`, mit Aufgabenbeschreibungen, Prüfberichten und Diffs)
+  ist git-ignoriert und nur auf dem Rechner seines Strangs vorhanden. Maßgeblich für andere sind `git log`, die
+  Pull Requests und dieses Dokument. Jeder Strang darf einen eigenen Ledger unter `.superpowers/` führen.

@@ -2783,9 +2783,9 @@ which order modifiers stand (10.8).
 - Which value a field has that is declared without a starting value and whose type is an integer type, a
   floating-point type, `chr`, `bool`, a function pointer type, a type parameter or the type of a variable type list
   (section 0.2) is not fixed yet. The only fixed case is the one that section 10.6 (*Reading through a method*) names:
-  a static field read, only through methods of its class, from the starting value of a static field that stands above
-  it, while the static fields of its class are being computed and before a value is assigned to it; it then still
-  has its zero value.
+  a field declared with `static` that is read, only through methods of its class, from the starting value of a static
+  field that stands above it, while the static fields of its class are being computed and before a value is assigned
+  to it; it then still has its zero value.
 
 **Instance fields.** Not fixed yet is
 - when the starting values of the instance fields of an object are computed: before or after the constructor of the
@@ -3251,13 +3251,14 @@ The following rules hold for static fields declared with `static`; *unsafe_stati
 `unsafe_static` fields.
 
 - **From the start.** A static field with a constant starting value has this value from the start of the program
-  until another value is assigned to it. There are three exceptions, all while the static fields of its class are
-  being computed:
-  - a read, through a method of its class, from the starting value of a static field that stands above it, before a
-    value is assigned to it (*Reading through a method* below);
+  until another value is assigned to it. There are three exceptions; each of them starts while the static fields of its
+  class are being computed:
+  - a read, only through methods of its class, from the starting value of a static field that stands above it, before
+    a value is assigned to it (*Reading through a method* below);
   - the direct read named under *Reading in a starting value* below, which is not fixed yet;
-  - a field to which a method has assigned a value before the computation reached its line: its value from the moment
-    the computation reaches its line is not fixed yet (*Reading through a method* below).
+  - a field to which a value is assigned, in any way, before the computation reaches its line: its value from the
+    moment the computation reaches its line, also after the computation, is not fixed yet (*Assignment before the
+    line* below).
 
   Section 10.1 says what is not fixed yet for a static field without a starting value.
 - **Initialization of a class.** The static fields of a class `K` whose starting values are computed at runtime are
@@ -3281,10 +3282,13 @@ The following rules hold for static fields declared with `static`; *unsafe_stati
   declared with `static`, that stands below it and to which no value has been assigned yet while the static fields of
   `K` are being computed, and does so only through calls of methods of `K`, the field read still has its zero value
   (section 8) at that time, also when its starting value is a constant starting value. This is not a runtime error
-  (section 0.2). When a method has assigned a value to that field before, the read gives this value (section 6); this
-  holds as long as the computation has not reached the line of that field. When the field has a constant starting
-  value, which value it has from the moment the computation of the static fields of `K` reaches its line, also later
-  during this computation and after it (the assigned value or its starting value), is not fixed yet.
+  (section 0.2). When a value has been assigned to that field before, in any way, the read gives this value (section
+  6).
+- **Assignment before the line.** When, while the static fields of `K` are being computed, a value is assigned to a
+  static field of `K` that is declared with `static` and has a constant starting value, before the computation reaches
+  the line of that field, which value the field has from the moment the computation reaches its line, also later
+  during this computation and after it (the assigned value or its starting value), is not fixed yet. This holds for
+  every way of assigning the value, for example by a method of `K`, by a lambda or through a pointer.
 - **Warning.** When the starting value of a static field of `K` calls a method of `K` directly, and the body of this
   method itself reads a static field of `K` that is declared with `static` and stands below the field, the compiler
   gives a warning on the line of the field. When the method reads the field only through a further method call, there

@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 11.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F126 sind beantwortet** (28.10. bis 05.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F126 sind offen (von F111 sind Teil 3 und Teil 4 am 09.11.2026 beantwortet); F90 ist mit F89 zusammengelegt.
+Stand: 13.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F126 sind beantwortet** (28.10. bis 05.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F126 sind offen (von F111 sind Teil 3 und Teil 4 am 09.11.2026 beantwortet, von F124 Teil 6 am 13.11.2026); F90 ist mit F89 zusammengelegt.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -2543,7 +2543,8 @@ vom Typ `i32[]`, wo nichts anderes steht.
 
 **Klarstellung:** F117 bis F126 sind in Aufgabe M0.8 entstanden, als Spec 10 (Klassen) und Spec 11 (`with`-Block) nach
 Entwurf 3.2 geschrieben und die Antworten F8 Teil b, F23 A, F36 A, F38 A, F48 C und F60 Teil 2 A eingetragen wurden.
-Die Spec enthält zu jeder dieser Fragen einen Satz "… is not fixed yet" (Spec 0.1), aber keine Entscheidung. In den
+Die Spec enthält zu jeder dieser Fragen einen Satz "… is not fixed yet" (Spec 0.1), aber keine Entscheidung; seit der
+Antwort vom 13.11.2026 enthält Spec 10.6 die Entscheidung zu F124 Teil 6. In den
 Beispielen sind `Shape` eine Klasse, `Circle` und `Square` zwei Unterklassen von `Shape`, von denen keine eine
 Unterklasse der anderen ist, `Drawable` ein Interface und `c` ein Parameter vom Typ `bool`, wo nichts anderes steht.
 
@@ -2842,18 +2843,19 @@ dieselben wie für eine Bedingung mit festem Wert in Spec 8.8); in jeder Option 
     Beispiele laufen, `S.inst` und `Base2.unit` zeigen danach auf das neue Objekt. **(Empfehlung; ein Objekt der
     eigenen Klasse in einem `static`-Feld ist ein übliches Muster)**
 - Teil 6 – Während der Initialisierung von `K` wird einem mit `static` deklarierten Feld mit konstantem Startwert, das
-  weiter unten steht, ein Wert zugewiesen, bevor die Berechnung seine Zeile erreicht hat: durch eine Methode von `K`,
-  durch ein Lambda oder über einen Zeiger. Beispiele (`K`, `setE`, `readE`, `poke` sind Platzhalter):
+  weiter unten steht, im selben Thread ein Wert zugewiesen, bevor die Berechnung seine Zeile erreicht hat, auf
+  irgendeinem Weg, zum Beispiel durch eine Methode von `K`, durch ein Lambda, über einen Zeiger oder über einen
+  Referenzparameter. Beispiele (`K`, `setE`, `readE`, `addrE`, `poke` sind Platzhalter):
   (w1) `static i32 x = setE();` vor `static i32 e = 5;` vor `static i32 g = readE();`; `setE` ist eine Methode von `K`
   und führt `e = 9; return 0;` aus, `readE` gibt `e` zurück;
   (w2) wie (w1), aber `x` ist `static i32 x = setter();` mit `static @fn i32 () setter = lambda i32 () { K.e = 9;
   return 0; };` darüber;
-  (w3) wie (w1), aber mit `static @i32 pe = &(K.e);` darüber und `static i32 x = poke(pe);`, wobei die Funktion `fn i32
-  poke(@i32 p) { @p = 9; return 0; }` außerhalb von `K` steht.
+  (w3) wie (w1), aber `x` ist `static i32 x = poke(addrE());` mit der Methode `static fn @i32 addrE() { return &e; }`
+  von `K` und der Funktion `fn i32 poke(@i32 p) { @p = 9; return 0; }` außerhalb von `K`.
   F36 A sagt "Das Feld hat dann **noch** seinen Nullwert" und setzt voraus, dass dem Feld vorher nichts zugewiesen
-  wurde. Spec 10.6 legt nur fest: Liest der Startwert eines Felds über `e` das Feld `e` nach der Zuweisung nur über
-  Methoden von `K`, ergibt das 9 (Spec 6). Ein direktes Lesen bleibt bei Teil 2. Offen ist, welchen Wert `e` von dem
-  Moment an hat, in dem die Berechnung seine Zeile erreicht, also auch für `g` und nach der Initialisierung.
+  wurde. Fest war vor der Antwort: Bevor die Berechnung die Zeile von `e` erreicht, ergibt im selben Thread jedes Lesen
+  nach der Zuweisung 9 (Spec 6), außer einem direkten Lesen (Teil 2). Offen war, welchen Wert `e` von dem Moment an
+  hat, in dem die Berechnung seine Zeile erreicht, also auch für `g` und nach der Initialisierung.
   - A: Die Zuweisung bleibt; ein Feld mit konstantem Startwert wird an seiner Zeile nicht noch einmal gesetzt. Gilt
     für jeden Weg der Zuweisung: In (w1), (w2) und (w3) ist `g` 9, und `e` ist nach der Initialisierung 9. (Spec 10.6,
     *From the start*, wie in Aufgabe M0.8 geschrieben: "has this value from the start of the program until another
@@ -2862,8 +2864,48 @@ dieselben wie für eine Bedingung mit festem Wert in Spec 8.8); in jeder Option 
     berechnetes Feld; die Zuweisung geht verloren. Gilt für jeden Weg der Zuweisung: In (w1), (w2) und (w3) ist `g`
     5, und `e` ist nach der Initialisierung 5. **(Empfehlung; passt dazu, dass `e` nach F36 A vorher noch seinen
     Nullwert hat, also erst an seiner Zeile seinen Wert bekommt)**
-  - C: B bei einer Zuweisung durch eine Methode von `K`, A bei jedem anderen Weg. In (w1) ist `g` 5 und `e` danach 5,
-    in (w2) und (w3) ist `g` 9 und `e` danach 9.
+  - C: B, wenn die Anweisung, die zuweist, im Rumpf einer Methode von `K` steht und das Feld mit seinem Namen allein
+    oder über den Namen von `K` nennt; A bei jedem anderen Weg (auch bei einer Methode von `K`, die über einen Zeiger
+    oder einen Referenzparameter zuweist). In (w1) ist `g` 5 und `e` danach 5, in (w2) und (w3) ist `g` 9 und `e`
+    danach 9.
+
+  **Antwort (13.11.2026):** B. Vorgelegt war Option B so: Die Zeile `static i32 e = 5;` setzt `e` auf seinen Startwert
+  5 zurück, also sind `e` und `g` 5, für jeden Weg, auf dem der frühere Wert geschrieben wurde (Methode, Lambda,
+  Zeiger).
+- Teil 7 – Einem mit `static` deklarierten Feld mit konstantem Startwert wird ein Wert zugewiesen, **bevor** die
+  Berechnung der `static`-Felder seiner Klasse beginnt. Das kann nur geschehen, wenn eine Benutzung die Klasse nicht
+  initialisiert, z.B. `&(K.e)` unter Teil 4, Option B. Beispiel (`K`, `compute` sind Platzhalter):
+  `class K { static i32 x = compute(); static i32 e = 5; static fn i32 compute() { return 1; } }` und
+  `fn i64 main() { @i32 p = &(K.e); @p = 9; i32 v = K.x; return cast<i64>(K.e); }`. `K.x` initialisiert `K`, die
+  Berechnung erreicht dabei die Zeile von `e`. Offen ist der Wert von `e` ab diesem Moment, bis ihm wieder etwas
+  zugewiesen wird.
+  - A: Wie Teil 6 B: Die Zeile setzt `e` auf seinen Startwert; das Programm endet mit Exit-Code 5. **(Empfehlung;
+    dieselbe Regel für jede Zuweisung vor der Zeile)**
+  - B: Die Zuweisung bleibt, weil sie vor dem Beginn der Berechnung geschah; das Programm endet mit Exit-Code 9.
+- Teil 8 – Ein **anderer** Thread weist einem mit `static` deklarierten Feld mit konstantem Startwert einen Wert zu,
+  während die `static`-Felder seiner Klasse berechnet werden, bevor die Berechnung seine Zeile erreicht. Beispiel:
+  Der Startwert `static i32 x = startWriter();` startet einen Thread, der über einen Zeiger 9 in `e` schreibt, und
+  wartet mit `join()` auf ihn (Spec 14.1); darunter steht `static i32 e = 5;`. Dazu gehört F20 C: Ein Data Race ist
+  undefiniertes Verhalten; ob ein solcher Schreibvorgang mit dem Erreichen der Zeile geordnet ist, legt Spec 14 fest.
+  Offen ist der Wert von `e` ab der Zeile, und welchen Wert ein Lesen über Methoden vor der Zeile ergibt.
+  - A: Wie Teil 6 B, wenn der Schreibvorgang vor dem Erreichen der Zeile geordnet ist (im Beispiel durch `join()`):
+    Die Zeile setzt `e` auf 5, ein Lesen davor ergibt 9. Ohne festgelegte Reihenfolge ist es ein Data Race nach F20 C,
+    also undefiniertes Verhalten. **(Empfehlung; eine Regel für jeden Thread, F20 C für den Rest)**
+  - B: Jeder Schreibvorgang eines anderen Threads auf ein solches Feld während der Berechnung ist undefiniertes
+    Verhalten, auch mit festgelegter Reihenfolge.
+- Teil 9 – Was ergibt ein Lesen eines mit `static` deklarierten Felds mit konstantem Startwert während der Berechnung
+  der `static`-Felder seiner Klasse, bevor die Berechnung seine Zeile erreicht hat und bevor ihm ein Wert zugewiesen
+  wurde, wenn das Lesen weder direkt (Teil 2) noch nur über Methoden von `K` geschieht (Spec 10.6: eine Methode von
+  `K` nennt das Feld mit seinem Namen; dafür legt F36 A den Nullwert fest)? Beispiele: über einen Zeiger, in einem
+  Lambda, in einer Funktion außerhalb von `K` oder in einer Methode von `K`, die das Feld über einen Zeiger liest:
+  `fn i32 peek(@i32 p) { return @p; }` und `class K { static i32 y = peek(addrE()); static i32 z = readE(); static i32
+  e = 5; static fn @i32 addrE() { return &e; } static fn i32 readE() { return e; } }`. Nach F36 A ist `z` 0. Bis zur
+  Fix-Runde 5 von M0.8 hätte die alte Regel "has its value from the start" für `y` 5 ergeben, zur selben Zeit wie 0
+  für `z`; deshalb ist der Fall jetzt offen.
+  - A: Der Startwert: `y` ist 5 (alte Spec 10.6, "has its value from the start"). Der Wert von `e` hängt dann zur
+    selben Zeit vom Leseweg ab.
+  - B: Der Nullwert: `y` ist 0, wie beim Lesen über Methoden nach F36 A; das Feld bekommt seinen Startwert erst an
+    seiner Zeile, wie nach Teil 6 B. **(Empfehlung; ein Feld hat zu einer Zeit nur einen Wert)**
 
 **F125 – Typtests und Downcasts.** (Spec 10.7, 4.1; F48 C; alte Spec 10.7) Die alte Spec 10.7 legte fest: "`x
 instanceof T` is a `bool`: whether the object `x` is a `T`", Fehler bei einem Test, der nie wahr sein kann, die drei

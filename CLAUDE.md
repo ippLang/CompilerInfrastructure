@@ -379,6 +379,9 @@ haben je Spec-Kapitel dieselben Schritte:
 
 **F111** ist teilweise beantwortet: Teil 3 und 4 sind beantwortet, die Teile 1, 2, 5 und 6 sind offen.
 
+**F124** ist teilweise beantwortet: Teil 6 ist am 13.11.2026 mit B beantwortet und steht in Spec 10.6 (*Writing
+before the line*). Die Teile 1 bis 5 und die neuen Teile 7, 8 und 9 (Fix-Runde 5 von M0.8) sind offen.
+
 Die offenen Fragen der letzten beiden Gruppen im Fragen-Dokument:
 - **P** (F103–F116): Speicher, `defer`, Pfade;
 - **Q** (F117–F126): Klassen.
@@ -410,7 +413,9 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
   - `final` ohne `override`: ~139–142;
   - Reihenfolge der Modifikatoren: ~146;
   - Interfaces: ~159–165;
-  - statische Felder und Initialisierung (F36 A, F124): ~171–219;
+  - statische Felder und Initialisierung (F36 A, F124): ~171–219, besonders ~196–216 ("never reads a static field
+    before it has its value", "constant expression"; es fehlen Lesen über Methoden mit Nullwert, das Zurücksetzen an
+    der Zeile nach F124 Teil 6 B und die offenen Teile 2, 5, 7, 8 und 9);
   - Downcasts: ~243–262;
   - `return` im `with`-Block: ~320–330;
   - es fehlt ein Abschnitt zu Destruktoren und zu F8 Teil b.

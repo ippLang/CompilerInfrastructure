@@ -5,7 +5,7 @@
 const i32 KB = 1024;
 
 class Config {
-  static i32 bufferSize = 4 * KB;        // constant starting value: has its value from the start
+  static i32 bufferSize = 4 * KB;        // constant starting value: set when the computation reaches this line
   static bool verbose = false;
   static str name = "ipp";
   static i32 port = readPort();          // computed at runtime, when Config is initialized

@@ -1,7 +1,8 @@
 // A field of an integer type, a floating-point type, chr, bool or a function pointer type needs a starting value; an
 // instance field, a static field and an unsafe_static field without one are an error on the line of the field
 // (spec 10.1, Fields without a starting value; F118 part 1 C). Fields of a class type, of a pointer type and owned
-// arrays need none. chr is left out because files with chr have the stage M12 until F72 is answered.
+// arrays need none. chr is left out because files with chr have the stage M12 until F72 is answered; the function
+// pointer type is in field_without_starting_value_function_pointer.ipp (stage M9).
 // stage: M6
 
 class K {
@@ -11,8 +12,6 @@ class K {
   f64 x;
 // expect-error
   bool b;
-// expect-error
-  @fn i32 () f;
 // expect-error
   static i32 count;
 // expect-error

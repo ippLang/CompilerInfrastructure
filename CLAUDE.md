@@ -382,8 +382,9 @@ haben je Spec-Kapitel dieselben Schritte:
 
 **Statische Initialisierung:** Am 16.11.2026 hat der Besitzer das `static`-Verhalten neu angegangen und den Entwurf
 `docs/superpowers/specs/2026-11-16-static-initialization-design.md` freigegeben (Klasse wird bei der ersten Benutzung
-initialisiert, andere Threads warten, neues Schlüsselwort `unsynced`). Spec 2.3, 10.1, 10.6, 10.8, 13.2 und 14.1 sind
-danach angepasst; die Punkte von Spec 10.6 *Initialization* heißen jetzt *Terms*, *Initialization of a class*, *Order
+initialisiert, andere Threads warten, neues Schlüsselwort `unsynced`). Spec 0.2, 2.3, 10.1, 10.2, 10.6, 10.8, 13.2 und
+14.1 sind danach angepasst; Spec 0.2 und 2.3 liegen außerhalb der Spalte von Strang A (Abschnitt 3) und gehören in die
+Beschreibung des Pull Requests; die Punkte von Spec 10.6 *Initialization* heißen jetzt *Terms*, *Initialization of a class*, *Order
 and starting value*, *Reading before the line*, *Warnings*, *Other threads*, *Objects of the class during
 initialization*, *unsynced*, *Cycles at compile time*, *Cycles at runtime*; *unsafe_static* enthält jetzt auch
 *Constant starting values*.
@@ -393,10 +394,10 @@ Funktionszeigertyps braucht einen Startwert). Teil 2 (Typparameter) ist offen un
 
 **F124** ist teilweise beantwortet:
 - Teil 6 am 13.11.2026 mit B; Teil 9 (B) und Teil 11 (A) am 16.11.2026 ("Jeder Weg").
-- Teil 2 (B), 3 (A, aber Threads, die im Kreis warten, hängen), 4 (A), 5 (B), 8 (A), 10 (B), 12 (C) und 13 (A) am
-  16.11.2026 (Gespräch und Freigabe des Entwurfs). Teil 7 und 14 entfallen nach Teil 4 A.
-- Offen sind Teil 1, der Rest von Teil 4 (`unsafe_static`-Startwert ohne Benutzung der Klasse) und die am 16.11.2026
-  neuen Teile 15 bis 19.
+- Teil 2 (B), 3 (A, aber Threads, die im Kreis warten, hängen), 4 (A), 5 (B), 8 (A, soweit vorgelegt: nur `join()`),
+  10 (B), 12 (C) und 13 (A) am 16.11.2026 (Gespräch und Freigabe des Entwurfs). Teil 7 und 14 entfallen nach Teil 4 A.
+- Offen sind Teil 1, der Rest von Teil 4 (ob ein `unsafe_static`-Startwert, der kein `static`-Feld seiner Klasse
+  liest, die Klasse initialisiert) und die am 16.11.2026 neuen Teile 15 bis 20.
 
 **F127** ist am 16.11.2026 mit A beantwortet (mit Freigabe des Entwurfs).
 

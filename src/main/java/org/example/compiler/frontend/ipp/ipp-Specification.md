@@ -2789,9 +2789,9 @@ which order modifiers stand (10.8).
 - Which value a field has that is declared without a starting value and whose type is a type parameter or the type
   of a variable type list (section 0.2) is not fixed yet, and so is whether such a declaration is an error.
 
-**Clarification:** A static field without a starting value does not get a value when the initialization of its class
-reaches its line (section 10.6, *Order and starting value*); for a pointer type or a type whose values are object
-references, it stays `null` until a value is assigned to it, as the second item says.
+**Clarification:** A static field without a starting value gets no value from the initialization of its class
+(section 10.6, *Order and starting value* computes only starting values); for a pointer type or a type whose values
+are object references, it stays `null` until a value is assigned to it, as the second item says.
 
 **Instance fields.** Not fixed yet is
 - when the starting values of the instance fields of an object are computed: before or after the constructor of the
@@ -2880,7 +2880,7 @@ class Wrong {
   fn size() { }                 // error: a field and a method with the same name
   const i32 LIMIT;              // error: a field declared with const needs a starting value
   i32 count;                    // error: a field of type i32 needs a starting value
-  static bool ready;             // error: a static field of type bool needs a starting value
+  static bool ready;            // error: a static field of type bool needs a starting value
   ~Wrong(i32 x) { }             // error: a destructor has no parameters
   ~Other() { }                  // error: the name after ~ is not the name of the class
 }
@@ -2899,11 +2899,11 @@ In these examples, `Counter` is the class of the first example.
 A member is **visible** at a place when it may be named there. Naming a field or a method at a place where it is not
 visible is an error. Where a field or a method is visible depends on its modifier:
 
-| Written as             | Visible in                                                                              |
-|------------------------|-----------------------------------------------------------------------------------------|
-| `f64 cache;`           | the module of the class                                                                 |
-| `protected f64 area;`  | every module of the package of the class (section 12.1), and the body of every subclass (section 10.3), also of a subclass in another package |
-| `export f64 x;`        | every module                                                                            |
+| Written as                   | Visible in                                                                        |
+|------------------------------|-----------------------------------------------------------------------------------|
+| `f64 cache = 0.0;`           | the module of the class                                                           |
+| `protected f64 area = 0.0;`  | every module of the package of the class (section 12.1), and the body of every subclass (section 10.3), also of a subclass in another package |
+| `export f64 x = 0.0;`        | every module                                                                      |
 
 The same holds for methods: `fn f64 cache()`, `protected fn f64 area()` and `export fn f64 x()`. There is no
 modifier that makes a member visible only in its class.
@@ -3263,18 +3263,19 @@ The rules of this part hold for static fields declared with `static`; *unsafe_st
     2. a call of a static method that `K` declares, where the method is named in one of the three ways of item 1;
     3. the creation of an object of `K` or of a subclass of `K` with `new` (section 10.1);
     4. `&` applied to a static field that `K` declares with `static` or to a static method that `K` declares, where
-       the field or the method is named in one of the three ways of item 1, as in `&(K.e)` and `&(K.m)` (sections 7.2
-       and 13.3; `m` is a placeholder for the name of the method).
+       the field or the method is named in one of the three ways of item 1, as in `&(K.e)` and `&(K.s)` (sections 7.2
+       and 13.3; `s` is a placeholder for the name of a static method).
 
-    Nothing else is a use of `K`. In particular, a read or a write through a pointer or through a reference parameter
-    and a call through a function pointer are not uses: they do not name `K` or the member. Whether `&(K.m)` with an
-    instance method `m` of `K` (section 13.3) is a use of `K` is not fixed yet.
+    Apart from the case left open at the end of this paragraph, nothing else is a use of `K`. In particular, a read or
+    a write through a pointer or through a reference parameter and a call through a function pointer are not uses:
+    they do not name `K` or the member. Whether `&(K.m)` with an instance method `m` of `K` (section 13.3) is a use of
+    `K` is not fixed yet.
   - The thread in which the initialization of `K` runs is **the same thread**; every other thread is **another
     thread**. `K` is **being initialized** from the moment its initialization begins until the moment it ends.
-- **Initialization of a class.** `K` is **initialized** at its first use (*Terms*): its initialization begins
-  directly before that use, and the use takes effect after the initialization has ended. Creating an object initializes
-  first the topmost superclass of the class of the object whose initialization has not begun, then the classes below
-  it, down to the class of the object.
+- **Initialization of a class.** Except in the case that *unsafe_static* below leaves open, `K` is **initialized** at
+  its first use (*Terms*): its initialization begins directly before that use, and the use takes effect after the
+  initialization has ended. Creating an object initializes first the topmost superclass of the class of the object
+  whose initialization has not begun, then the classes below it, down to the class of the object.
   - The initialization of `K` begins at most once.
   - A use of `K` in the same thread while `K` is being initialized does not begin the initialization again. When the
     use stands in the body of `K`, it takes effect at once. When it stands outside the body of `K`, *Cycles at
@@ -3282,8 +3283,8 @@ The rules of this part hold for static fields declared with `static`; *unsafe_st
   - *Other threads* says what holds for a use of `K` in another thread while `K` is being initialized, and *unsynced*
     what holds for a class declared with `unsynced`.
   - A use of `K` after its initialization has ended takes effect at once.
-  - *unsafe_static* says what is not fixed yet about the computation of the starting value of an `unsafe_static`
-    field.
+  - *unsafe_static* says what is not fixed yet about the uses of `K` in the starting value of an `unsafe_static` field
+    of `K`; this item does not decide that case.
 - **Order and starting value.** The initialization of `K` computes the starting values of the static fields that `K`
   declares with `static`, one after the other, in the order in which they stand in the body of `K`, from the top down;
   after the last one it ends. The computation **reaches the line** of a field when it begins to compute the starting
@@ -3296,13 +3297,13 @@ The rules of this part hold for static fields declared with `static`; *unsafe_st
     computed.
   - Section 10.1 says which fields must have a starting value and what holds for a field without a starting value.
 - **Reading before the line.** In this item, `f` is a placeholder for a static field that `K` declares with `static`.
-  - **Direct read.** A read of `f` that stands in the starting value of a static field of `K`, outside the body of
-    every lambda, and names `f` by its name alone, through the name of `K` or through the name of a subclass of `K`,
-    is a **direct read**. A starting value must not directly read its own field, nor a field `f` that stands below its
-    own field in the body of `K`; otherwise it is an error, reported on the line of the field whose starting value
-    reads. This holds whatever starting value `f` has, also when `f` has none and also when a value has been written to
-    `f` before. A read in the body of a lambda that stands in a starting value is not a direct read, also when the
-    lambda runs while `K` is being initialized.
+  - **Direct read.** A read of `f` that stands in the starting value of a static field that `K` declares with
+    `static`, outside the body of every lambda, and names `f` by its name alone, through the name of `K` or through
+    the name of a subclass of `K`, is a **direct read**. A starting value must not directly read its own field, nor a
+    field `f` that stands below its own field in the body of `K`; otherwise it is an error, reported on the line of the
+    field whose starting value reads. This holds whatever starting value `f` has, also when `f` has none and also when
+    a value has been written to `f` before. A read in the body of a lambda that stands in a starting value is not a
+    direct read, also when the lambda runs while `K` is being initialized.
   - **Zero value.** When `f` has a starting value, every other read of `f` in the same thread before the line of `f`,
     before a value is written to `f`, gives the zero value of the type of `f` (section 8). This holds whatever way the
     read takes, for example only through calls of methods of `K`, through a pointer or a reference parameter, in the
@@ -3329,10 +3330,11 @@ The rules of this part hold for static fields declared with `static`; *unsafe_st
     only through a function pointer. A read or a write through a pointer or a reference parameter is not found.
 
   The compiler gives these warnings:
-  - **Below.** When the search finds a read of a field that stands below `g` in the body of `K`, the compiler gives a
-    warning on the line of `g`. This holds also when the read stands in the body of a lambda that is called through a
-    function pointer (`y` in the example below). Not fixed yet is whether it holds when the read stands only in the
-    body of a lambda that is the whole starting value of `g` (`getB` in the example below).
+  - **Below.** Except in the case left open at the end of this sub-item, when the search finds a read of a field that
+    stands below `g` in the body of `K`, the compiler gives a warning on the line of `g`. This holds also when the read
+    stands in the body of a lambda that is called through a function pointer (`y` in the example below). Not fixed
+    yet is whether it holds when the read stands only in the body of a lambda that is the whole starting value of `g`
+    (`getB` in the example below).
   - **The field itself.** When the starting value of `g` calls a method of `K` directly and the body of that method
     itself reads `g`, outside the body of every lambda, the compiler gives a warning on the line of `g`. Whether it
     gives a warning when the search finds a read of `g` in another place (in the body of a further method or in the
@@ -3342,18 +3344,26 @@ The rules of this part hold for static fields declared with `static`; *unsafe_st
     initialization of `K` has ended; then its use takes effect, and every value that a static field of `K` has when
     the initialization ends is visible to it. This holds also when the use stands in the body of `K`. It does not hold
     for an unsynced class (*unsynced* below).
-  - **Waiting in a circle.** When threads wait for each other in a circle, none of them goes on and the program does
-    not end by itself; this is not a runtime error (section 0.2). Example: the starting value of a static field of `K`
+  - **Waiting in a circle.** When threads wait for each other in a circle and at least one of them waits for the
+    initialization of a class (*Waiting*), none of them goes on and the program does not end by itself; this is not a
+    runtime error (section 0.2). Example: the starting value of a static field of `K`
     starts a thread whose function uses `K`, and then waits for that thread with `join()` (section 14.1). The thread
     waits for the initialization of `K`, and the initialization of `K` waits for the thread.
-  - **Writing without a use.** Another thread can write a value to `f` without a use of `K`, for example through a
-    pointer that it got from a starting value; it does not wait then. When this write is ordered before the moment at
-    which `f` gets its value (section 14), for example because the same thread waits for the other thread with
-    `join()` after the write and before that moment, the write counts as a value written to `f` in the same thread:
-    *Reading before the line* holds for it, and `f` gets its value when the computation of its starting value ends.
-    Otherwise the rules for threads hold for the write (section 14), and the moment at which `f` gets its value counts
-    as a write of the same thread. When `f` is not declared `synchronized`, these two writes are a data race, which is
-    undefined behaviour.
+  - **Writing without a use.** This sub-item holds when another thread writes a value to `f` without a use of `K`,
+    for example through a pointer that it got from a starting value, while `K` is being initialized and before `f`
+    gets its value. The other thread does not wait then.
+    - When the same thread waits for the other thread with `join()` (section 14.1) after the write and before `f` gets
+      its value, the write counts as a value written to `f` in the same thread: *Reading before the line* holds for
+      it, and `f` gets its value when the computation of its starting value ends.
+    - Not fixed yet is what holds when the write reaches the same thread before `f` gets its value in another way
+      than through `join()`, for example when the other thread writes to a `volatile` variable after the write and the
+      same thread reads the value written there (section 14.2).
+    - In every other case, the moment at which `f` gets its value counts as a write of the same thread. When `f` is not
+      declared `synchronized`, the write of the other thread and this write are a data race, which is undefined
+      behaviour.
+
+    A write of another thread to `f` after `f` has got its value is not covered by this sub-item; section 14 holds
+    for it.
   - **Reading without a use.** Which value a read of `f` gives that another thread performs without a use of `K`, for
     example through a pointer, while `K` is being initialized and before `f` gets its value, is not fixed yet.
 - **Objects of the class during initialization.** When the same thread creates an object of `K` or of a subclass of
@@ -3541,12 +3551,14 @@ class Registry {
 - When the starting value of an `unsafe_static` field reads a static field declared with `static`, also one of its
   own class, the class of that field is initialized first when it is not yet initialized. The starting value
   therefore reads the computed value. A read in the body of a lambda that stands in the starting value is not such a
-  read of the starting value: it is a use (*Initialization*, *Terms*) when the lambda runs, and initializes the class
-  of the field at that moment, as *Initialization of a class* says.
-- A use of a class `K` (*Initialization*, *Terms*) in the starting value of an `unsafe_static` field initializes `K`
-  as *Initialization of a class* says. Whether the computation of the starting value of an `unsafe_static` field of
-  `K` initializes `K` also when the starting value contains no use of `K` is not fixed yet; an example is
-  `unsafe_static i32 limit = 10;` in a class `K` that declares static fields with `static`.
+  read of the starting value: when the lambda runs, the read is a use (*Initialization*, *Terms*), and *Initialization
+  of a class* says what holds, except in the case that the next item leaves open.
+- Whether the computation of the starting value of an `unsafe_static` field of a class `K` initializes `K` when the
+  starting value reads no static field of `K` that is declared with `static` is not fixed yet. This holds also when the
+  starting value uses `K` in another way (*Initialization*, *Terms*), for example by calling a static method of `K` or
+  by creating an object of `K` with `new`, and when only a lambda that runs during the computation uses `K`. An
+  example without any use of `K` is `unsafe_static i32 limit = 10;` in a class `K` that declares static fields with
+  `static`. A use of another class in the starting value initializes that class as *Initialization of a class* says.
 - `unsafe_static` stands only before a field: before a method or a local variable, and together with `static`, it is
   an error.
 - **Constant starting values.** A starting value is a **constant starting value** when it consists only of integer
@@ -3945,8 +3957,9 @@ lambda (&i8 total, i8 step) { total += step; }
 - The same rules as for functions apply: every parameter has a name, and a lambda with a
   return type needs a `return` with a value on every path.
 - A lambda gets values only through its parameters. It cannot see the local variables or
-  `this` of the code around it, only global declarations and, when it stands in the body of a class or of a subclass
-  that inherits a static member of that class, this static member by its name alone (section 10.6, *Reaching*).
+  `this` of the code around it, only global declarations and, when it stands in the body of a class `K` or of a
+  subclass of `K` that inherits a static member of `K`, that static member of `K` by its name alone (section 10.6,
+  *Reaching*; `K` is a placeholder for the name of a class).
 - The value of a lambda is a function pointer (13.3).
 
 ### 13.3 Function Pointers

@@ -1,5 +1,5 @@
-// Feature: how static fields get their values: constant starting values, starting values computed at runtime when
-// the class is initialized, unsafe_static fields and their order (spec 10.6)
+// Feature: how static fields get their values when their class is initialized (constant starting values and
+// starting values computed at runtime alike), unsafe_static fields and their order (spec 10.6)
 // stage: M6
 
 const i32 KB = 1024;

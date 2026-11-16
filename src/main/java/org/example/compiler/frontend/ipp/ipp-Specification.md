@@ -3255,8 +3255,8 @@ The following rules hold for static fields declared with `static`; *unsafe_stati
 `unsafe_static` fields.
 
 - **From the start.** A static field of `K` that is declared with `static` and has a constant starting value has this
-  value from the start of the program until a value is written to it. In this item and in *Reading through a method*
-  and *Writing before the line* below, a value is **written** to a field when the field is the left side of an
+  value from the start of the program until a value is written to it. In this item and in the items after it up to
+  and including *Warning* below, a value is **written** to a field when the field is the left side of an
   assignment or of a compound assignment or the operand of `++` or `--` (section 6), in any way: by its name, through
   a pointer or through a reference parameter, in a method of `K`, in a lambda, in a function outside `K` or in a mix
   of these. In the same items, **the same thread** is the thread that computes the static fields of `K`, and
@@ -3266,7 +3266,8 @@ The following rules hold for static fields declared with `static`; *unsafe_stati
      other thread writes to the field before the computation reaches the line of the field; when another thread
      writes to it before that moment, which value the read gives is not fixed yet (*Reading through a method* below).
   2. While the static fields of `K` are being computed, a direct read from the starting value of a static field that
-     stands above the field: not fixed yet (*Reading in a starting value* below).
+     stands above the field: not fixed yet (*Reading in a starting value* below; whether a read in the body of a
+     lambda that stands in that starting value is such a direct read is not fixed yet either).
   3. While the static fields of `K` are being computed and before the computation reaches the line of the field, every
      other read before a value is written to the field, for example through a pointer, in a lambda (also in a lambda
      in the body of a method of `K`), in a function outside `K`, in a method of `K` that reads the field through a
@@ -3281,7 +3282,12 @@ The following rules hold for static fields declared with `static`; *unsafe_stati
      when, in addition, a value is written to the field in the same thread while they are being computed, before the
      computation reaches its line (*Writing before the line* below).
 
-  Section 10.1 says what is not fixed yet for a static field without a starting value.
+  When another thread writes to the field before the computation reaches its line, which value a read of the field
+  gives while the static fields of `K` are being computed, before the computation reaches its line, is not fixed yet,
+  whatever way the read takes; exceptions 1 to 3 and the rule of this item fix nothing for such a read (*Another
+  thread before the line* below). Section 10.1 says what is not fixed yet for a static field without a starting
+  value, and *Other reads before the line* below says it for a static field whose starting value is computed at
+  runtime.
 - **Initialization of a class.** The static fields of a class `K` whose starting values are computed at runtime are
   computed together, in the order in which they stand in the body of `K`, when `K` is **initialized**. `K` is
   initialized directly before the first time that one of the following happens:
@@ -3298,7 +3304,11 @@ The following rules hold for static fields declared with `static`; *unsafe_stati
   through the name of `K`, the field itself, nor a static field of `K` that is computed at runtime and stands below it
   in the body of `K`; otherwise it is an error, reported on the line of the field whose starting value reads. Whether
   it may read in this way a static field of `K` with a constant starting value that stands below it, and which value
-  it then reads, is not fixed yet (for example `static i32 a = b + 1;` above `static i32 b = 5;`).
+  it then reads, is not fixed yet (for example `static i32 a = b + 1;` above `static i32 b = 5;`). Not fixed yet is also
+  whether this item holds for a read that stands in the body of a lambda in the starting value, that is, whether such
+  a read is a read of the starting value. Examples, where `y`, `run`, `getB`, `b` and `compute` are placeholders:
+  `return K.b;` in `static i32 y = run(lambda i32 () { return K.b; });` above `static i32 b = compute();`, and in
+  `static @fn i32 () getB = lambda i32 () { return K.b; };` above the same `b`.
 - **Reading through a method.** A starting value reads a field *only through methods of `K`* when a chain of calls
   leads from the starting value to a method of `K` whose body reads the field by its name alone or through the name of
   `K`, and these conditions hold:
@@ -3309,7 +3319,10 @@ The following rules hold for static fields declared with `static`; *unsafe_stati
     in the starting value or in the body of a method of `K`: a read in the body of such a lambda is executed by the
     lambda, not by the body of the method (section 13.2). Which value such a read gives while the static fields of `K`
     are being computed, before the computation reaches the line of the field and before a value is written to the
-    field, is not fixed yet (for a field with a constant starting value, this is exception 3 of *From the start*).
+    field, is not fixed yet: for a field with a constant starting value, this is exception 3 of *From the start*; for a
+    field whose starting value is computed at runtime, *Other reads before the line* below; for a field without a
+    starting value, section 10.1. For a lambda in the starting value, *Reading in a starting value* above says what is
+    not fixed yet in addition.
 
   While the static fields of `K` are being computed, when the starting value of a static field of `K` reads in this way
   a static field of `K` that is declared with `static` and stands below it:
@@ -3319,8 +3332,22 @@ The following rules hold for static fields declared with `static`; *unsafe_stati
   - When a value has been written to that field before in the same thread and no other thread writes to it before the
     computation reaches its line, the read gives the value that was written last (section 6).
   - When another thread writes to that field before the computation reaches its line, which value the read gives is
-    not fixed yet. This holds whether that write happens before the computation begins or while the static fields of
-    `K` are being computed, and whether it happens before or after the read.
+    not fixed yet (*Another thread before the line* below).
+- **Other reads before the line.** Let `r` be a placeholder for a static field of `K` that is declared with `static`
+  and whose starting value is computed at runtime. While the static fields of `K` are being computed, before the
+  computation reaches the line of `r` and before a value is written to `r`, which value a read of `r` gives is not
+  fixed yet when the read is neither a read only through methods of `K` (*Reading through a method*) nor a read that
+  *Reading in a starting value* makes an error: for example a read through a pointer, in a lambda in the body of a
+  method of `K`, in a function outside `K`, or in a method of `K` that is called through a function pointer. For a
+  read in the body of a lambda in a starting value, *Reading in a starting value* says in addition that it is not
+  fixed yet whether the read is an error.
+- **Another thread before the line.** Let `f` be a placeholder for a static field of `K` that is declared with
+  `static`. When another thread writes to `f` before the computation of the static fields of `K` reaches the line of
+  `f`, which value a read of `f` gives while they are being computed, before the computation reaches the line of
+  `f`, is not fixed yet. This holds for every way of reading, whether that write happens before the computation
+  begins or while the static fields of `K` are being computed, and whether it happens before or after the read. For a
+  field with a constant starting value, exception 5 of *From the start* and *Writing before the line* say what is not
+  fixed yet from the line on.
 - **Writing before the line.** Let `f` be a placeholder for a static field of `K` that is declared with `static` and
   has a constant starting value. When a value is written to `f` (*From the start*) in the same thread while the static
   fields of `K` are being computed, before the computation reaches the line of `f`, and no value is written to `f`

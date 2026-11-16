@@ -2590,10 +2590,13 @@ Felds); ein Feld, das ein Array mit eigenem Speicher ist, hat Nullwerte (F24 A).
   - F36 A legt den Nullwert nur für diesen einen Fall fest (Spec 10.6, *Reading through a method*): Ein mit `static`
     deklariertes Feld wird nur über Methoden seiner Klasse aus dem Startwert eines `static`-Felds gelesen, das über ihm steht, während
     die `static`-Felder der Klasse berechnet werden und bevor ihm ein Wert zugewiesen wurde, und kein anderer Thread
-    schreibt vor der Zeile des Felds in das Feld (sonst F124 Teil 8). Option B gilt für diesen
-    Fall nicht; unter Option C kommt er nicht vor, weil es ein solches Feld ohne Startwert nicht gibt. Jeder andere
-    Fall, auch das Lesen eines `static`-Felds ohne Startwert, das über dem lesenden Feld steht, bleibt bei Teil 1 mit
-    allen Optionen.
+    schreibt vor der Zeile des Felds in das Feld. Option B gilt für diesen Fall nicht; unter Option C kommt er nicht
+    vor, weil es ein solches Feld ohne Startwert nicht gibt. Jeder andere Fall bleibt bei Teil 1 mit allen Optionen,
+    auch das Lesen eines `static`-Felds ohne Startwert, das über dem lesenden Feld steht, jedes Lesen eines solchen
+    Felds vor seiner Zeile auf einem anderen Weg (Zeiger, Lambda, Funktion außerhalb der Klasse) und jedes Lesen eines
+    solchen Felds, in das ein anderer Thread vor seiner Zeile schreibt (dafür gilt Teil 1 zusammen mit F20 C; F124
+    Teil 8 und Teil 11 gelten für ein Feld ohne Startwert nicht). (Die letzten beiden Fälle in Fix-Runde 7 von M0.8
+    ausdrücklich genannt.)
 - Teil 2 – Wert eines Felds ohne Startwert, dessen Typ ein Typparameter (`T item;` in `class Box<T>`) oder der Typ
   einer variablen Typliste (`A... args;`) ist (Spec 0.2, Generics; Spec 19 kommt in Aufgabe M0.9). Beispiel:
   `class Box<T> { T item; }`, danach `Box<i32> b = new Box<i32>(); i32 v = b.item;` und `Box<Shape> c = new
@@ -2801,7 +2804,9 @@ dieselben wie für eine Bedingung mit festem Wert in Spec 8.8); in jeder Option 
   konstantem Startwert, und die Warnung gilt für jedes solche Feld darunter. Offen ist, was gilt, wenn ein Startwert
   ein Feld mit konstantem Startwert, das darunter steht, **direkt** liest (mit seinem Namen allein oder über den Namen
   der Klasse, ohne Methode); dafür gibt es keine Antwort, und der alte Text allein ergibt einen anderen Wert als
-  F36 A beim Lesen über eine Methode. Beispiel: `static i32 a = b + 1;` vor `static i32 b = 5;`.
+  F36 A beim Lesen über eine Methode. Beispiel: `static i32 a = b + 1;` vor `static i32 b = 5;`. (In Fix-Runde 7 von
+  M0.8 ergänzt:) Teil 2 meint nur ein Lesen, das außerhalb jedes Lambdas im Startwert steht. Ob ein Lesen im Rumpf
+  eines Lambdas, das im Startwert steht, ein solches direktes Lesen ist, fragt Teil 10.
   Für die Optionen B und C gibt es je einen weiteren Beleg: Die Frage F36 ging davon aus, dass "Spec 10.6 … einem
   `static`-Feld nur das Lesen von Feldern **darüber**" erlaubt, und der Besitzer hat sie mit A beantwortet (stützt B).
   Der Satz "Das Feld hat dann noch seinen Nullwert" aus F36 A lässt sich als Aussage über das Feld zu diesem Zeitpunkt
@@ -2871,9 +2876,12 @@ dieselben wie für eine Bedingung mit festem Wert in Spec 8.8); in jeder Option 
     anderen Weg (auch bei einer Methode von `K`, die über einen Zeiger oder einen Referenzparameter zuweist). In (w1)
     ist `g` 5 und `e` danach 5, in (w2) und (w3) ist `g` 9 und `e` danach 9.
 
-  **Antwort (13.11.2026):** B. Vorgelegt war Option B so: Die Zeile `static i32 e = 5;` setzt `e` auf seinen Startwert
-  5 zurück, also sind `e` und `g` 5, für jeden Weg, auf dem der frühere Wert geschrieben wurde (Methode, Lambda,
-  Zeiger).
+  **Antwort (13.11.2026):** B. Vorgelegt war Option B so: "B: Die Zeile setzt `e` auf 5 zurück, also sind `e` und `g`
+  5 (empfohlen)" (Wortlaut siehe *Klarstellung* unten). Dass B für jeden Weg gilt, auf dem der frühere Wert geschrieben
+  wurde (Methode, Lambda, Zeiger), ist eine Lesart der Hauptsitzung (des Bauenden) aus den vorgelegten Optionen: Option
+  C ("B bei einer Methode, A bei Lambda oder Zeiger") war die Alternative, die B auf Methoden beschränkt hätte. Es ist
+  kein Wortlaut des Besitzers. (In Fix-Runde 7 von M0.8 so gekennzeichnet; bis dahin stand die Lesart als Teil der
+  vorgelegten Option B da.)
 
   **Klarstellung (Fix-Runde 6 von M0.8):** Dem Besitzer wurde Teil 6 am 13.11.2026 im Chat in einer kürzeren Fassung
   vorgelegt, nicht im Wortlaut oben. Das vorgelegte Beispiel war:
@@ -2885,7 +2893,7 @@ dieselben wie für eine Bedingung mit festem Wert in Spec 8.8); in jeder Option 
   }
   ```
   Die vorgelegten Optionen waren: A: Die 9 bleibt. B: Die Zeile setzt `e` auf 5 zurück, also sind `e` und `g` 5
-  (Empfehlung). C: B bei einer Methode, A bei Lambda oder Zeiger.
+  (empfohlen; B war im Chat als Empfehlung gekennzeichnet). C: B bei einer Methode, A bei Lambda oder Zeiger.
   - Das vorgelegte Beispiel hat nur einen Thread. Die Eingrenzung "im selben Thread" im Kopf von Teil 6 hat die
     Hauptsitzung (der Bauende) in Fix-Runde 5 von M0.8 vorgenommen, nach Fund I2 der Nachprüfung 4. Sie ist keine
     Entscheidung des Besitzers.
@@ -2915,10 +2923,12 @@ dieselben wie für eine Bedingung mit festem Wert in Spec 8.8); in jeder Option 
   `synchronized`/`volatile` und Option C ergänzt) Ein **anderer** Thread als der, der die `static`-Felder von `K`
   berechnet, weist einem mit `static` deklarierten Feld von `K` einen Wert zu, bevor die Berechnung seine Zeile
   erreicht: während der Berechnung oder schon vor ihrem Beginn. Für (2) und (3) unten geht es um ein Feld mit
-  konstantem Startwert; für (1) um jedes solche Feld, also auch um eines mit zur Laufzeit berechnetem Startwert oder
-  ohne Startwert (F118). Schreibt der andere Thread über den Namen (`K.e = 9;`), gilt zuerst Teil 3. Offen ist:
-  (1) welchen Wert ein Lesen vor der Zeile ergibt, nur über Methoden von `K` (Spec 10.6, *Reading through a method*)
-  oder auf einem der Wege aus Teil 9, auch wenn das Lesen vor dem Schreibvorgang des anderen Threads liegt;
+  konstantem Startwert; für (1) um ein Feld mit konstantem oder mit zur Laufzeit berechnetem Startwert (in Fix-Runde 7
+  von M0.8 eingegrenzt: ein Feld ohne Startwert gehört mit F20 C zu F118 Teil 1). Schreibt der andere Thread über den
+  Namen (`K.e = 9;`), gilt zuerst Teil 3. Offen ist:
+  (1) welchen Wert ein Lesen vor der Zeile ergibt, auf jedem Weg (nur über Methoden von `K`, Spec 10.6, *Reading
+  through a method*, oder auf einem der Wege aus Teil 9, 10 und 11), auch wenn das Lesen vor dem Schreibvorgang des
+  anderen Threads liegt;
   (2) welchen Wert das Feld von dem Moment an hat, in dem die Berechnung seine Zeile erreicht, bis ihm wieder etwas
   zugewiesen wird;
   (3) beides auch im **Mischfall**: Der rechnende Thread weist dem Feld zusätzlich während der Berechnung vor seiner
@@ -2927,8 +2937,11 @@ dieselben wie für eine Bedingung mit festem Wert in Spec 8.8); in jeder Option 
   Dazu gehört F20 C: Ein Data Race ist undefiniertes Verhalten. Ein Zugriff auf eine `synchronized`-Variable ist nie
   Teil eines Data Race; bei einer `volatile`-Variable ist es nur dann ein Data Race, wenn beide Zugriffe schreiben.
   Wann ein Schreibvorgang eines anderen Threads vor einem Zugriff geordnet ist (etwa durch `join()`), legt Spec 14
-  noch nicht fest (F20 C; Aufgabe M0.11). Die Optionen sagen "geordnet" in diesem Sinn, und die Beispiele nehmen an,
-  dass `join()` ordnet. Die Thread-API ist nur skizziert (Spec 14.1; noch nicht festgelegt, Spec 18).
+  noch nicht fest (F20 C; Aufgabe M0.11). Die Optionen sagen "geordnet" in diesem Sinn. Die Beispiele nehmen an, dass
+  `join()` ordnet (alles, was der andere Thread getan hat, ist vor jedem Zugriff nach `join()` geordnet) und dass ein
+  Zugriff vor dem Start eines Threads vor jedem Zugriff dieses Threads geordnet ist (in Fix-Runde 7 von M0.8 ergänzt).
+  Die Thread-API ist nur skizziert (Spec 14.1; noch nicht festgelegt, Spec 18); der `import` von `Thread` aus dem
+  Modul `std.thread` ist in den Beispielen weggelassen.
   Beispiele (`K`, `startWriter`, `readE`, `setE`, `r`, `g`, `w`, `x` sind Platzhalter):
   ```
   class K {
@@ -2947,17 +2960,21 @@ dieselben wie für eine Bedingung mit festem Wert in Spec 8.8); in jeder Option 
   (t8a) die Klasse wie oben (geordnet, während der Berechnung);
   (t8b) wie (t8a), aber ohne `t.join();` (nicht geordnet), mit `e` als `static i32 e = 5;`, als
   `static synchronized i32 e = 5;` oder als `static volatile i32 e = 5;`;
-  (t8c) wie (t8a), aber `r` steht über `x` (das Lesen liegt vor dem Schreiben und ist davor geordnet);
+  (t8c) wie (t8a), aber `r` steht über `x` (das Lesen liegt vor dem Start des Threads und ist damit vor dem Schreiben
+  geordnet);
   (t8d) Mischfall: wie (t8a), aber zwischen `x` und `r` steht `static i32 w = setE();` mit der Methode
   `static fn i32 setE() { e = 7; return 0; }`;
   (t8e) vor dem Beginn (nur möglich, wenn `&(K.e)` die Klasse nicht initialisiert, z.B. unter Teil 4 B): die Klasse
   ohne `x` und `startWriter`, und `fn i64 main() { Thread t = new Thread(lambda (@i32 p) { @p = 9; }, &(K.e));
   t.join(); i32 v = K.r; return cast<i64>(K.g); }`.
   - A: Ein Schreibvorgang des anderen Threads, der vor einem Zugriff des rechnenden Threads geordnet ist, zählt für
-    diesen Zugriff wie ein Schreiben im selben Thread. Ein Lesen ergibt den zuletzt geschriebenen Wert; ohne
-    Schreiben davor ergibt ein Lesen nur über Methoden den Nullwert (F36 A) und ein Lesen auf einem Weg aus Teil 9
-    den Wert nach der Antwort zu Teil 9. Für den Wert ab der Zeile gilt bei einem Schreiben während der Berechnung
-    Teil 6 B (die Zeile setzt den Startwert), bei einem Schreiben vor dem Beginn die Antwort zu Teil 7. Ohne
+    diesen Zugriff wie ein Schreiben im selben Thread. Ein Lesen ergibt den zuletzt geschriebenen Wert. Ohne
+    Schreiben davor ergibt ein Lesen nur über Methoden den Nullwert (F36 A); ein Lesen auf einem anderen Weg ergibt
+    den Wert nach der Antwort zu Teil 9 (Feld mit konstantem Startwert) bzw. Teil 11 (Feld mit zur Laufzeit
+    berechnetem Startwert), bei einem Lambda im Startwert zuerst nach der Antwort zu Teil 10. Für den Wert ab der
+    Zeile gilt bei einem Feld mit konstantem Startwert und einem Schreiben während der Berechnung Teil 6 B (die Zeile
+    setzt den Startwert), bei einem Schreiben vor dem Beginn die Antwort zu Teil 7; ein Feld mit zur Laufzeit
+    berechnetem Startwert bekommt an seiner Zeile seinen berechneten Wert (Spec 10.6). Ohne
     festgelegte Reihenfolge gilt F20 C, und das Setzen an der Zeile zählt dabei als Schreiben des rechnenden Threads:
     Bei einem Feld ohne `synchronized` und `volatile` ist das ein Data Race, also undefiniertes Verhalten. Bei einem
     `synchronized`-Feld ist es keines: Ein Lesen ergibt den Wert des zeitlich letzten Schreibens davor, und ab der
@@ -2966,23 +2983,26 @@ dieselben wie für eine Bedingung mit festem Wert in Spec 8.8); in jeder Option 
     Werte: (t8a) `r` 9, `g` 5. (t8b) ohne Modifikator undefiniert; mit `synchronized` ist `r` 0 oder 9 und `g` 5 oder
     9, je nach zeitlicher Reihenfolge; mit `volatile` undefiniert. (t8c) `r` 0, `g` 5. (t8d) `r` 7, `g` 5. (t8e) `r`
     9; `g` 5 unter Teil 7 A, 9 unter Teil 7 B. **(Empfehlung; eine Regel für jeden Thread, F20 C für den Rest)**
-  - B: Jeder Schreibvorgang eines anderen Threads auf ein solches Feld während der Berechnung, bevor die Berechnung
-    seine Zeile erreicht, ist undefiniertes Verhalten, auch geordnet und auch bei `synchronized` und `volatile`. Für
-    einen Schreibvorgang vor dem Beginn der Berechnung gilt dasselbe wie in A. Werte: (t8a), (t8b), (t8c) und (t8d)
-    undefiniert; (t8e) wie in A.
-  - C: Die Zuweisung bleibt: Ein Schreibvorgang des anderen Threads, der vor dem Erreichen der Zeile geordnet ist,
-    wird an der Zeile nicht überschrieben; das Feld behält ab der Zeile den zuletzt geschriebenen Wert, auch im
-    Mischfall. Ein Lesen vor der Zeile wie in A. Ohne festgelegte Reihenfolge wie in A. Werte: (t8a) `r` 9, `g` 9.
-    (t8b) wie in A. (t8c) `r` 0, `g` 9. (t8d) `r` 7, `g` 7. (t8e) `r` 9, `g` 9.
-- Teil 9 – (in Fix-Runde 6 von M0.8 um das Lambda im Rumpf einer Methode, den Aufruf über einen Funktionszeiger und die
-  Warnung ergänzt) Was ergibt ein Lesen eines mit `static` deklarierten Felds mit konstantem Startwert während der
+  - B: Jeder Schreibvorgang eines anderen Threads auf ein Feld mit konstantem Startwert während der Berechnung, bevor
+    die Berechnung seine Zeile erreicht, ist undefiniertes Verhalten, auch geordnet und auch bei `synchronized` und
+    `volatile`. Für einen Schreibvorgang vor dem Beginn der Berechnung und für ein Feld mit zur Laufzeit berechnetem
+    Startwert gilt dasselbe wie in A. Werte: (t8a), (t8b), (t8c) und (t8d) undefiniert; (t8e) wie in A.
+  - C: Die Zuweisung bleibt: Ein Schreibvorgang des anderen Threads auf ein Feld mit konstantem Startwert, der vor dem
+    Erreichen der Zeile geordnet ist, wird an der Zeile nicht überschrieben; das Feld behält ab der Zeile den zuletzt
+    geschriebenen Wert, auch im Mischfall. Ein Lesen vor der Zeile wie in A. Ohne festgelegte Reihenfolge und für ein
+    Feld mit zur Laufzeit berechnetem Startwert wie in A. Werte: (t8a) `r` 9, `g` 9. (t8b) wie in A. (t8c) `r` 0,
+    `g` 9. (t8d) `r` 7, `g` 7. (t8e) `r` 9, `g` 9.
+- Teil 9 – (in Fix-Runde 6 von M0.8 um das Lambda im Rumpf einer Methode und den Aufruf über einen Funktionszeiger
+  ergänzt) Was ergibt ein Lesen eines mit `static` deklarierten Felds mit konstantem Startwert während der
   Berechnung der `static`-Felder seiner Klasse, bevor die Berechnung seine Zeile erreicht hat und bevor ihm ein Wert
   zugewiesen wurde, wenn das Lesen weder direkt (Teil 2) noch nur über Methoden von `K` geschieht? Nur über Methoden
   von `K` liest ein Startwert nach Spec 10.6 (*Reading through a method*), wenn eine Kette von Aufrufen, die Methoden
   von `K` nennen (nicht über einen Funktionszeiger) und nicht im Rumpf eines Lambdas stehen, zu einer Methode von `K`
   führt, deren Rumpf selbst das Feld mit seinem Namen allein oder über den Namen von `K` liest, nicht in einem Lambda
   darin; dafür legt F36 A den Nullwert fest. Teil 9 betrifft den Fall, dass kein anderer Thread vor der Zeile in das
-  Feld schreibt; schreibt einer, gehört das Lesen zu Teil 8. Beispiele: über einen Zeiger, in einem Lambda (auch in
+  Feld schreibt; schreibt einer, gehört das Lesen zu Teil 8. Ein Lesen im Rumpf eines Lambdas, das im Startwert steht,
+  gehört nur dann zu Teil 9, wenn es nach der Antwort zu Teil 10 kein Lesen des Startwerts ist (in Fix-Runde 7 von M0.8
+  ergänzt). Beispiele: über einen Zeiger, in einem Lambda (auch in
   einem Lambda im Rumpf einer Methode von `K`), in einer Funktion außerhalb von `K`, in einer Methode von `K`, die das
   Feld über einen Zeiger liest, oder in einer Methode von `K`, die über einen Funktionszeiger aufgerufen wird:
   `fn i32 peek(@i32 p) { return @p; }` und `class K { static i32 y = peek(addrE()); static i32 z = readE(); static i32
@@ -3000,16 +3020,76 @@ dieselben wie für eine Bedingung mit festem Wert in Spec 8.8); in jeder Option 
     }
   }
   ```
-  Bei einem Lambda im Rumpf einer Methode, die der Startwert direkt aufruft, ist außerdem offen, ob es eine Warnung
-  gibt (Spec 10.6, *Warning*). Offen ist das Lesen in einem Lambda im Rumpf einer Methode auch bei einem Feld mit zur
-  Laufzeit berechnetem Startwert, das unter dem lesenden Feld steht (Spec 10.6, *Reading through a method*); in
-  beiden Optionen hat ein solches Feld vor seiner Zeile noch keinen Startwert, und das Lesen ergibt seinen Nullwert,
-  wie beim Lesen nur über Methoden nach F36 A. Die Warnung gilt dafür wie unten in der jeweiligen Option.
+  Ob es bei `v` eine Warnung gibt, fragt Teil 12; ein Feld mit zur Laufzeit berechnetem Startwert fragt Teil 11 (beides
+  in Fix-Runde 7 von M0.8 aus Teil 9 herausgelöst).
   - A: Der Startwert: `y` ist 5, `v` ist 5 (alte Spec 10.6, "has its value from the start"). Der Wert von `e` hängt
-    dann zur selben Zeit vom Leseweg ab. Keine Warnung auf der Zeile von `v`.
+    dann zur selben Zeit vom Leseweg ab.
   - B: Der Nullwert: `y` ist 0, `v` ist 0, wie beim Lesen über Methoden nach F36 A; vor seiner Zeile ergibt jedes
-    Lesen des Felds, dem noch nichts zugewiesen wurde, den Nullwert. Eine Warnung auf der Zeile von `v`, wie bei einem
-    Lesen im Rumpf der Methode selbst. **(Empfehlung; ein Feld hat zu einer Zeit nur einen Wert)**
+    Lesen des Felds auf einem der Wege dieses Teils, dem noch nichts zugewiesen wurde, den Nullwert. Das direkte Lesen
+    bleibt bei Teil 2. **(Empfehlung; ein Feld hat zu einer Zeit nur einen Wert)**
+- Teil 10 – (neu in Fix-Runde 7 von M0.8) Ist ein Lesen im Rumpf eines Lambdas, das im Startwert eines `static`-Felds
+  steht, ein Lesen dieses Startwerts? Spec 10.6 (*Reading in a starting value*) macht es zum Fehler, wenn der
+  Startwert mit dem Namen allein oder über den Namen von `K` das eigene Feld oder ein zur Laufzeit berechnetes Feld
+  darunter liest, und lässt für ein Feld mit konstantem Startwert darunter offen, ob das erlaubt ist (Teil 2). Spec
+  10.6 (*Reading through a method*) sagt, ein Lesen im Rumpf eines Lambdas führt das Lambda aus. Beides zusammen hat
+  zwei Lesarten. Beispiele (`K`, `y`, `getB`, `u`, `b`, `e`, `run`, `compute` sind Platzhalter; das Lambda nennt die
+  Felder über `K`, damit die Beispiele nicht von F127 abhängen):
+  ```
+  class K {
+    static i32 y = run(lambda i32 () { return K.b; });   // läuft während der Berechnung, vor der Zeile von b
+    static @fn i32 () getB = lambda i32 () { return K.b; };   // wird hier nicht aufgerufen
+    static i32 u = run(lambda i32 () { return K.e; });   // e hat einen konstanten Startwert
+    static i32 b = compute();
+    static i32 e = 5;
+    static fn i32 run(@fn i32 () f) { return f(); }
+    static fn i32 compute() { return 7; }
+  }
+  ```
+  - A: Ja. Das Lesen zählt als Lesen des Startwerts, wie wenn `K.b` bzw. `K.e` außerhalb des Lambdas stünde. `y` und
+    `getB` sind Fehler auf ihrer Zeile (zur Laufzeit berechnetes Feld darunter), auch `getB`, obwohl das Lambda dort
+    nicht während der Berechnung läuft. Für `u` gilt die Antwort zu Teil 2.
+  - B: Nein. Das Lesen gehört zum Lambda, nicht zum Startwert; *Reading in a starting value* gilt dafür nicht, und
+    es gibt keinen Fehler. `getB` ist gültig, und ein Aufruf des Lambdas aus `K.getB` nach der Initialisierung
+    ergibt 7. Läuft das Lambda
+    während der Berechnung vor der Zeile des gelesenen Felds, gilt für den Wert Teil 11 (`y`, zur Laufzeit
+    berechnetes Feld) bzw. Teil 9 (`u`, Feld mit konstantem Startwert). **(Empfehlung; ein Lambda läuft oft erst nach
+    der Initialisierung, und ein Fehler träfe auch solche Lambdas wie `getB`)**
+- Teil 11 – (neu in Fix-Runde 7 von M0.8) Was ergibt ein Lesen eines mit `static` deklarierten Felds mit zur Laufzeit
+  berechnetem Startwert während der Berechnung der `static`-Felder seiner Klasse, bevor die Berechnung seine Zeile
+  erreicht hat und bevor ihm ein Wert zugewiesen wurde, wenn das Lesen weder nur über Methoden von `K` geschieht
+  (F36 A: Nullwert) noch ein Fehler nach Spec 10.6 (*Reading in a starting value*) ist? Wege: über einen Zeiger, in
+  einem Lambda im Rumpf einer Methode von `K`, in einem Lambda im Startwert (nur unter Teil 10 B), in einer Funktion
+  außerhalb von `K` oder in einer Methode von `K`, die über einen Funktionszeiger aufgerufen wird. Kein anderer Thread
+  schreibt vor der Zeile in das Feld (sonst Teil 8). Ein Feld ohne Startwert gehört zu F118 Teil 1. Beispiel (`M`,
+  `y`, `w`, `b`, `addrB`, `viaLambda`, `compute`, `r` sind Platzhalter; `peek` wie in Teil 9):
+  ```
+  class M {
+    static i32 y = peek(addrB());        // über einen Zeiger
+    static i32 w = viaLambda();          // in einem Lambda im Rumpf einer Methode
+    static i32 b = compute();
+    static fn @i32 addrB() { return &b; }
+    static fn i32 viaLambda() {
+      @fn i32 () r = lambda i32 () { return M.b; };
+      return r();
+    }
+    static fn i32 compute() { return 7; }
+  }
+  ```
+  - A: Der Nullwert, wie beim Lesen nur über Methoden nach F36 A: `y` und `w` sind 0. **(Empfehlung; dann hat ein
+    Feld vor seiner Zeile für jeden Leseweg denselben Wert)**
+  - B: Undefiniertes Verhalten, wie ein Lesen vor der ersten Zuweisung nach F118 Teil 1, Option B: `y` und `w` sind
+    undefiniert.
+- Teil 12 – (neu in Fix-Runde 7 von M0.8, aus Teil 9 herausgelöst) Gibt es eine Warnung, wenn der Startwert eines
+  `static`-Felds eine Methode von `K` direkt aufruft und ein Lambda im Rumpf dieser Methode ein mit `static`
+  deklariertes Feld von `K` liest, das unter dem Feld steht? Spec 10.6 (*Warning*) warnt nur, wenn der Rumpf der
+  Methode selbst liest (F36 A: "der Compiler warnt, wenn er es direkt sieht"). Beispiele: `v` in `class L` (Teil 9,
+  Feld mit konstantem Startwert) und `w` in `class M` (Teil 11, Feld mit zur Laufzeit berechnetem Startwert).
+  - A: Keine Warnung, weder bei `v` noch bei `w`.
+  - B: Eine Warnung auf der Zeile des lesenden Felds, wie bei einem Lesen im Rumpf der Methode selbst, bei `v` und bei
+    `w`.
+  - C: Eine Warnung genau dann, wenn das Lesen nach den Antworten zu Teil 9 bzw. Teil 11 den Nullwert ergibt. Unter
+    Teil 9 B gibt es eine bei `v`, unter Teil 9 A keine; unter Teil 11 A gibt es eine bei `w`, unter Teil 11 B
+    keine. **(Empfehlung; die Warnung aus F36 A warnt vor dem Nullwert)**
 
 **F125 – Typtests und Downcasts.** (Spec 10.7, 4.1; F48 C; alte Spec 10.7) Die alte Spec 10.7 legte fest: "`x
 instanceof T` is a `bool`: whether the object `x` is a `T`", Fehler bei einem Test, der nie wahr sein kann, die drei
@@ -3117,7 +3197,9 @@ Quelltext im Rumpf von `K`. Ein `static`-Mitglied von `K` ist weder eine lokale 
 Deklaration der obersten Ebene; was "global declarations" umfasst, sagt die Spec nicht. Damit hat der Text zwei
 Lesarten. In beiden Lesarten erreicht ein Lambda ein `static`-Mitglied über den Namen der Klasse, als `K.e` oder
 `K.get()`: `K` ist auf der obersten Ebene deklariert (Spec 0.2, 5.1), und Spec 10.6 erlaubt diesen Weg überall.
-Beispiele im Fragen-Dokument, die nicht von F127 abhängen sollen, schreiben deshalb `K.e` (F124 Teil 6 (w2), Teil 9).
+Beispiele im Fragen-Dokument, die nicht von F127 abhängen sollen, nennen das Mitglied deshalb über den Namen der
+Klasse (`K.e` in F124 Teil 6 (w2) und Teil 10, `L.e` in Teil 9, `M.b` in Teil 11); die Beispiele von F127 selbst und
+das Beispiel in Spec 10.6 *Reaching* schreiben absichtlich `e` allein.
 Beispiel (`K`, `S`, `e`, `get`, `viaSub`, `r`, `q` sind Platzhalter):
 ```
 class K {

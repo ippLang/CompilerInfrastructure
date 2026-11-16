@@ -1,7 +1,7 @@
 // End-to-end test: while the static fields of a class are being computed, a read through a pointer of a static field
 // before its line, before a value is written to it, gives its zero value, both for a field with a constant starting
-// value and for a field whose starting value is computed at runtime (spec 10.6, Reading before the line; F124 part 9 B
-// and part 11 A). y and z are 0 and e is 5 afterwards, so main returns 0 * 100 + 0 * 10 + 5.
+// value and for a field whose starting value is computed at runtime (spec 10.6, Reading before the line, Zero value;
+// F124 part 9 B and part 11 A). y and z are 0 and e is 5 afterwards, so main returns 0 * 100 + 0 * 10 + 5.
 // stage: M6
 // expect-exit: 5
 

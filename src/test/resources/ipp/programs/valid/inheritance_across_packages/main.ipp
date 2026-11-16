@@ -3,7 +3,7 @@
 import shapes.shape;
 
 class Square extends shape.Shape {           // exported class: allowed everywhere
-  f64 side;
+  f64 side = 0.0;
 
   Square(f64 s) {
     super("square");

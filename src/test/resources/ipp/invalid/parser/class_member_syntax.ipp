@@ -20,7 +20,7 @@ class Ok4 { }
 interface WithDestructor { ~WithDestructor() { } }
 class Ok5 { }
 // expect-error
-interface WithField { i32 x; }
+interface WithField { i32 x = 0; }
 class Ok6 { }
 // expect-error
 class ConstField { const i32 LIMIT; }

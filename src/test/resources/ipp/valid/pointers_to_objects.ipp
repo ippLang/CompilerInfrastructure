@@ -10,7 +10,7 @@ class Counter {
 }
 
 class Node {
-  i32 value;
+  i32 value = 0;
   @Node next;
 
   Node(i32 v) {

@@ -28,7 +28,7 @@ abstract class Shape implements Drawable {
 }
 
 class Circle extends Shape implements Sized {
-  f64 radius;
+  f64 radius = 0.0;
 
   Circle(f64 r) {
     super("circle");                       // calls the constructor of Shape
@@ -49,7 +49,7 @@ class Circle extends Shape implements Sized {
 }
 
 final class Square extends Shape {         // no class may extend Square
-  f64 side;
+  f64 side = 0.0;
 
   Square(f64 s) {
     super("square");

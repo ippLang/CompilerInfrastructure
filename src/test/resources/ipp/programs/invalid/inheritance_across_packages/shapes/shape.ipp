@@ -1,8 +1,8 @@
 // Module shapes.shape – package shapes
 // stage: M7
 export class Shape {
-  protected f64 area;
-  f64 cache;
+  protected f64 area = 0.0;
+  f64 cache = 0.0;
 
   Shape() {
     area = 0.0;
@@ -11,5 +11,5 @@ export class Shape {
 }
 
 protected class Outline {
-  f64 width;
+  f64 width = 0.0;
 }

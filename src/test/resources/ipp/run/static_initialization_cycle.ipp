@@ -1,6 +1,6 @@
 // End-to-end test: a cycle in the initialization of static fields that goes through calls cannot be seen at compile
-// time and stops the program with a runtime error, exit code 70 (spec 10.6, Cycles at runtime; spec 0.2, runtime
-// error, case 1).
+// time: B uses A outside the body of A while A is being initialized in the same thread, which stops the program with
+// a runtime error, exit code 70 (spec 10.6, Cycles at runtime; spec 0.2, runtime error, case 1).
 // stage: M6
 // expect-exit: 70
 
@@ -10,7 +10,7 @@ class A {
 }
 
 class B {
-  static i32 b = A.get();          // reaches A while the static fields of A are being computed
+  static i32 b = A.get();          // a use of A outside the body of A while A is being initialized
   static fn i32 get() { return 2; }
 }
 

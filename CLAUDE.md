@@ -375,23 +375,38 @@ haben je Spec-Kapitel dieselben Schritte:
 - F72, F74;
 - F84 bis F101. F90 ist mit F89 zusammengelegt und hat keinen eigenen Inhalt.
 - F103 bis F110;
-- F112 bis F123, F125 bis F127. F127 ist in Fix-Runde 6 von M0.8 entstanden.
+- F112 bis F117, F119 bis F123, F125, F126. F123 hat seit dem 16.11.2026 einen neuen Teil 4 (Stellung von
+  `unsynced` unter den Modifikatoren).
 
 **F111** ist teilweise beantwortet: Teil 3 und 4 sind beantwortet, die Teile 1, 2, 5 und 6 sind offen.
 
+**Statische Initialisierung:** Am 16.11.2026 hat der Besitzer das `static`-Verhalten neu angegangen und den Entwurf
+`docs/superpowers/specs/2026-11-16-static-initialization-design.md` freigegeben (Klasse wird bei der ersten Benutzung
+initialisiert, andere Threads warten, neues Schlüsselwort `unsynced`). Spec 2.3, 10.1, 10.6, 10.8, 13.2 und 14.1 sind
+danach angepasst; die Punkte von Spec 10.6 *Initialization* heißen jetzt *Terms*, *Initialization of a class*, *Order
+and starting value*, *Reading before the line*, *Warnings*, *Other threads*, *Objects of the class during
+initialization*, *unsynced*, *Cycles at compile time*, *Cycles at runtime*; *unsafe_static* enthält jetzt auch
+*Constant starting values*.
+
+**F118** ist teilweise beantwortet: Teil 1 am 16.11.2026 mit C (ein Feld eines Zahltyps, `chr`, `bool` oder eines
+Funktionszeigertyps braucht einen Startwert). Teil 2 (Typparameter) ist offen und gehört zu M0.9.
+
 **F124** ist teilweise beantwortet:
-- Teil 6 ist am 13.11.2026 mit B beantwortet und steht in Spec 10.6 (*Writing before the line*).
-- Teil 9 (B) und Teil 11 (A) sind am 16.11.2026 beantwortet ("Jeder Weg": jedes Lesen im selben Thread vor der Zeile
-  und vor einem Schreiben ergibt den Nullwert) und stehen in Spec 10.6 (*Reading before the line*).
-- Offen sind die Teile 1 bis 5, 7, 8, 10 und 12 bis 14 (7 bis 9 neu in Fix-Runde 5 von M0.8; 10 bis 12 neu in
-  Fix-Runde 7; 13 und 14 neu in Fix-Runde 8).
+- Teil 6 am 13.11.2026 mit B; Teil 9 (B) und Teil 11 (A) am 16.11.2026 ("Jeder Weg").
+- Teil 2 (B), 3 (A, aber Threads, die im Kreis warten, hängen), 4 (A), 5 (B), 8 (A), 10 (B), 12 (C) und 13 (A) am
+  16.11.2026 (Gespräch und Freigabe des Entwurfs). Teil 7 und 14 entfallen nach Teil 4 A.
+- Offen sind Teil 1, der Rest von Teil 4 (`unsafe_static`-Startwert ohne Benutzung der Klasse) und die am 16.11.2026
+  neuen Teile 15 bis 19.
+
+**F127** ist am 16.11.2026 mit A beantwortet (mit Freigabe des Entwurfs).
 
 **F36** (beantwortet am 30.10.2026 mit A) hat der Besitzer am 16.11.2026 bestätigt: Ein Feld, das über eine Methode
-vor seiner Zeile gelesen wird, ergibt den Nullwert.
+vor seiner Zeile gelesen wird, ergibt den Nullwert. Nach dem Entwurf vom 16.11.2026 gilt das auf jedem Weg außer dem
+direkten Lesen (Fehler), und die Warnung folgt F124 Teil 12 C.
 
 Die offenen Fragen der letzten beiden Gruppen im Fragen-Dokument:
 - **P** (F103–F116): Speicher, `defer`, Pfade;
-- **Q** (F117–F127): Klassen.
+- **Q** (F117–F127): Klassen und statische Initialisierung.
 
 **Fragen, die Teile von M4 zurückhalten** (Arbeitsplan Teil 2.1): F85, F86, F87, F88, F91, F93, F94, F95 Teil 1,
 F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die Antwort in der Spec steht.
@@ -420,20 +435,28 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
   - `final` ohne `override`: ~139–142;
   - Reihenfolge der Modifikatoren: ~146;
   - Interfaces: ~159–165;
-  - statische Felder und Initialisierung (F36 A, F124): ~171–219, besonders ~196–216 ("never reads a static field
-    before it has its value", "constant expression"; es fehlen Lesen über Methoden mit Nullwert, das Zurücksetzen an
-    der Zeile nach F124 Teil 6 B, der Nullwert auf jedem Leseweg nach F124 Teil 9 B und 11 A und die offenen Teile 2,
-    4, 5, 7, 8, 10 und 12 bis 14);
-  - `static`-Mitglied mit dem Namen allein in einem Lambda im Rumpf seiner Klasse (F127 offen): fehlt;
+  - statische Felder und Initialisierung (F36 A, F124, Entwurf vom 16.11.2026): ~171–219, besonders ~196–216
+    ("never reads a static field before it has its value", "constant expression"); es fehlen die Initialisierung bei
+    der ersten Benutzung (auch `&(K.e)`), der Nullwert auf jedem Leseweg vor der Zeile, der Fehler beim direkten
+    Lesen eines Felds darunter, das Setzen an der Zeile nach einem Schreiben, die Warnungen in jeder Tiefe und mit
+    Lambdas, das Warten anderer Threads (Kreis: das Programm hängt), das Singleton, `unsynced` und die offenen Teile 1,
+    4 (Rest) und 15 bis 19;
+  - Felder ohne Startwert (F118 Teil 1 C): ~41 (`i32 value;`), ~97 (`f64 radius;`), ~174 (`i32 value;`);
+  - Reihenfolge der Modifikatoren: ~192 nennt `unsynced` nicht;
+  - `static`-Mitglied mit dem Namen allein in einem Lambda im Rumpf seiner Klasse (F127 A): fehlt;
   - Downcasts: ~243–262;
   - `return` im `with`-Block: ~320–330;
   - es fehlt ein Abschnitt zu Destruktoren und zu F8 Teil b.
-- `reference.html`: ~63–70, ~106–108.
+- `reference.html`: ~63–70, ~106–108; es fehlt eine Zeile für `unsynced` (bei ~62).
+- `basics.html`: ~110, in der Tabelle der Schlüsselwörter fehlt `unsynced`.
+- `threads.html`: ~125 (`protected static synchronized volatile i64 count;` ohne Startwert, F118 Teil 1 C); es fehlen
+  das Warten auf die Initialisierung einer Klasse und `unsynced` (Spec 10.6, *Other threads*, *unsynced*; Spec 14.1).
+- `modules.html`: ~62–63 (`f64 x;`, `f64 y;` ohne Startwert, F118 Teil 1 C).
 - `arrays.html`: ~126, ~156–163, ~175. Es fehlen die Fälle aus Spec 8.8.
-- `pointers.html`: ~178, ~185. Es fehlen die Fälle aus Spec 8.8.
+- `pointers.html`: ~178, ~185. Es fehlen die Fälle aus Spec 8.8. ~217 (`i32 value;` ohne Startwert, F118 Teil 1 C).
 - `statements.html`: ~48. Es fehlt die Ausnahme für `const` und Arrays mit eigenem Speicher auf der linken Seite.
-- `variables.html`: ~153 (Lambdas). Es fehlt, dass offen ist, ob ein Lambda im Rumpf einer Klasse ein
-  `static`-Mitglied mit seinem Namen allein nennen darf (F127).
+- `variables.html`: ~153 (Lambdas). Es fehlt, dass ein Lambda im Rumpf einer Klasse ein `static`-Mitglied mit
+  seinem Namen allein nennen darf (F127 A).
 - Zu Spec 8.8 *Paths* gibt es im Leitfaden noch nichts.
 
 ---

@@ -257,8 +257,11 @@ Each item names a case and the line on which the diagnostic of that case is repo
 - an inheritance cycle: on the line of every class in the cycle
 - a cycle between static fields (direct references or `unsafe_static(…)` lists): on the line of every field in
   the cycle
-- a static field that reads a later, not constant static field of its own class: on the line of the field that
-  reads
+- a static field whose starting value directly reads the field itself or a static field of its own class that is
+  declared with `static` and stands below it (spec 10.6, *Direct read*): on the line of the field that reads
+- a field without a starting value whose type needs one (spec 10.1): on the line of the field
+- a class that is not declared `unsynced` but extends an `unsynced` class or names an `unsynced` interface after
+  `implements` (spec 10.6, *unsynced*): on the line of that class
 - an `#ifdef`, `#ifndef` or `#switch-start` that is never closed: on the line that opens it
 - a macro defined twice: on the line of the second `#define`
 - a missing `return` in a lambda: on the line of `lambda`

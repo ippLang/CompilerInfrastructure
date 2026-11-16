@@ -1,6 +1,6 @@
-// End-to-end test: a starting value that reads, only through a method of its class, a static field that is computed
-// at runtime and not yet computed reads its zero value; this is not a runtime error (spec 10.6, Reading through a
-// method; spec 0.2, runtime error, second clarification; F36 A).
+// End-to-end test: a starting value that reads, through a method of its class, a static field that is computed at
+// runtime and not yet computed reads its zero value; this is not a runtime error (spec 10.6, Reading before the line,
+// Zero value; spec 0.2, runtime error, second clarification; F36 A).
 // stage: M6
 // expect-exit: 0
 

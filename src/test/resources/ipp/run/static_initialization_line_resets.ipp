@@ -1,6 +1,6 @@
-// End-to-end test: a value that a method of the class writes, in the same thread, to a static field with a constant
-// starting value while the static fields are being computed and before the line of that field is replaced by the
-// starting value when the computation reaches that line (spec 10.6, Writing before the line; F124 part 6 B).
+// End-to-end test: a value that a method of the class writes, in the same thread, to a static field while the static
+// fields are being computed and before the line of that field is replaced by the starting value when the field gets
+// its value (spec 10.6, Order and starting value; F124 part 6 B).
 // e and g are both 5, so main returns 5 * 10 + 5.
 // stage: M6
 // expect-exit: 55

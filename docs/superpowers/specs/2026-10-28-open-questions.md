@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 16.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F127 sind beantwortet** (28.10. bis 05.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F127 sind offen (von F111 sind Teil 3 und Teil 4 am 09.11.2026 beantwortet, von F124 Teil 6 am 13.11.2026 und Teil 9 und 11 am 16.11.2026); F90 ist mit F89 zusammengelegt.
+Stand: 16.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F126 sind beantwortet** (28.10. bis 16.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F126 sind offen oder teilweise offen (von F111 sind Teil 3 und Teil 4 am 09.11.2026 beantwortet; von F118 Teil 1 am 16.11.2026; von F124 Teil 6 am 13.11.2026 und die Teile 2 bis 5 und 8 bis 13 am 16.11.2026, Teil 7 und 14 entfallen); F127 ist am 16.11.2026 beantwortet; F90 ist mit F89 zusammengelegt.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -810,6 +810,12 @@ unten steht. Die Warnung steht auf der Zeile dieses Startwerts. Beispiel: `stati
 gibt `e` zurück). Der Besitzer schrieb zuerst: "g liest e und e ist noch nicht gesetzt, das heißt der wert von g kann
 nicht vorhersagbar". Auf den Hinweis, dass das F36 A widerspricht (Nullwert, festgelegtes Verhalten, Warnung),
 antwortete er: "ok, dann mach doch g zu 0 damit es garantiert bleibt." F36 A gilt damit unverändert.
+
+**Ergänzt mit Freigabe des Entwurfs vom 16.11.2026** (`2026-11-16-static-initialization-design.md`, Abschnitt 4.3
+und 4.4): Der Nullwert gilt vor der Zeile des Felds auf jedem Leseweg außer dem direkten Lesen mit dem Namen im
+Startwert; das direkte Lesen ist nach F124 Teil 2 B ein Fehler. Gewarnt wird nach F124 Teil 12 C nicht nur bei einem
+direkten Aufruf (wie in der Rückfrage zu F36), sondern über jede Kette von Aufrufen von Methoden der Klasse, mit
+Lambdas. Spec 10.6 (*Reading before the line*, *Warnings*) enthält beides.
 
 **F37 – Aufteilen der Kommandozeile unter Windows.** (Spec 5.3; Entwurf 6.9) Der Laufzeit-Einstieg holt die
 Kommandozeile mit `GetCommandLineW` und teilt sie in `argv` auf. `CommandLineToArgvW` liegt in `shell32.dll` und
@@ -2550,7 +2556,9 @@ vom Typ `i32[]`, wo nichts anderes steht.
 Spec 11 (`with`-Block) nach Entwurf 3.2 geschrieben und die Antworten F8 Teil b, F23 A, F36 A, F38 A, F48 C und F60 Teil 2 A eingetragen wurden.
 Die Spec enthält zu jeder dieser Fragen einen Satz "… is not fixed yet" (Spec 0.1), aber keine Entscheidung; seit der
 Antwort vom 13.11.2026 enthält Spec 10.6 die Entscheidung zu F124 Teil 6, seit der Antwort vom 16.11.2026 die zu Teil 9
-und 11. In den
+und 11, und seit der Freigabe des Entwurfs vom 16.11.2026 (`2026-11-16-static-initialization-design.md`) die
+Antworten zu F36 (ergänzt), F118 Teil 1, F124 Teil 2 bis 5, 8, 10, 12 und 13 und F127; F124 Teil 15 bis 19 und F123
+Teil 4 sind dabei neu entstanden. In den
 Beispielen sind `Shape` eine Klasse, `Circle` und `Square` zwei Unterklassen von `Shape`, von denen keine eine
 Unterklasse der anderen ist, `Drawable` ein Interface und `c` ein Parameter vom Typ `bool`, wo nichts anderes steht.
 
@@ -2613,6 +2621,22 @@ Felds); ein Feld, das ein Array mit eigenem Speicher ist, hat Nullwerte (F24 A).
     **(Empfehlung; folgt der Monomorphisierung, jede Belegung ist eine eigene Klasse)**
   - B: Ein solches Feld ohne Startwert ist ein Fehler; es bekommt seinen Wert nur über einen Startwert. `class Box<T>
     { T item; }` ist ein Fehler.
+  - **Klarstellung (16.11.2026, nach der Antwort zu Teil 1):** Nach Teil 1 C gibt es kein Feld ohne Startwert vom
+    Typ einer Ganzzahl, eines Gleitkommatyps, `chr`, `bool` oder eines Funktionszeigertyps; ein solches Feld ist ein
+    Fehler. Option A heißt deshalb jetzt: Für ein Typargument, dessen Werte object references sind, und für einen
+    Zeigertyp hat das Feld den Wert `null` (`w` ist `null`); eine Belegung mit einem Typ aus Teil 1 ist ein Fehler wie
+    `i32 item;` nach Teil 1 C, gemeldet auf der Zeile, auf der die Belegung steht (`Box<i32>` ist ein Fehler, die
+    Zeile mit `v` gibt es dann nicht). Die Empfehlung bleibt bei A. Eine weitere Option kam hinzu:
+  - C: (am 16.11.2026 ergänzt) Wie A, aber eine Belegung mit einem Typ aus Teil 1 ist erlaubt, und das Feld hat dann
+    den Nullwert dieses Typs (Spec 8): `v` ist 0, `w` ist `null`.
+
+  **Antwort zu Teil 1 (16.11.2026, im Chat):** C. Vorgelegt war (nach dem Protokoll der Hauptsitzung): Ein Feld ohne
+  Startwert vom Typ einer Ganzzahl, eines Gleitkommatyps, `chr`, `bool` oder eines Funktionszeigertyps
+  (`static i32 c; i32 n; bool b; @fn i32 () f;`) wird vor der ersten Zuweisung gelesen. "A: der Nullwert
+  (empfohlen); B: undefiniertes Verhalten; C: ein solches Feld braucht einen Startwert, `i32 n;` ist ein Fehler."
+  Der Entwurf vom 16.11.2026 (Abschnitt 4.2) hält fest, dass das für `static`-Felder und für Instanzfelder gilt. Dass
+  es auch für ein `unsafe_static`-Feld gilt, ist eine Folgerung des Bauenden: Spec 10.1 nennt auch ein solches Feld
+  ein *static field*. Teil 2 ist offen und gehört zu Aufgabe M0.9 (Entwurf vom 16.11.2026, Abschnitt 5).
 
 **F119 – Konstruktoren, `super` und Instanzfelder.** (Spec 10.1, 10.2, 10.3) Die alte Spec sagte nur: "`super(…)`
 calls the constructor of the superclass; only inside a constructor", "`super.m()` calls the superclass version of
@@ -2642,8 +2666,10 @@ calls the constructor of the superclass; only inside a constructor", "`super.m()
 - Teil 4 – Was darf im Startwert eines Instanzfelds stehen? Beispiele: `i32 c = this.a;`, `i32 d = compute();` (eine
   Methode der Klasse), `i32 e = f + 1;` mit einem Feld `f`, das darunter steht.
   - A: Jeder Ausdruck seines Typs, auch `this`, Methoden und andere Felder; ein Feld, dessen Startwert noch nicht
-    berechnet ist, hat dann seinen Wert ohne Startwert (Spec 10.1, F118). Alle drei sind gültig; `e` ist 1, wenn `f`
-    nach F118 A 0 ist. **(Empfehlung)**
+    berechnet ist, hat dann den Nullwert seines Typs (Spec 8). Alle drei sind gültig; `e` ist 1. **(Empfehlung)**
+    (Am 16.11.2026 nach der Antwort zu F118 Teil 1 genauer gefasst. Vorher hieß es: "hat dann seinen Wert ohne
+    Startwert (Spec 10.1, F118) … `e` ist 1, wenn `f` nach F118 A 0 ist". Nach F118 Teil 1 C hat ein Feld vom Typ
+    `i32` immer einen Startwert, also gibt es keinen "Wert ohne Startwert" mehr, auf den A verweisen könnte.)
   - B: Wie A, aber ein Feld, das im Quelltext darunter steht, ist im Startwert ein Fehler (wie bei `static`-Feldern,
     Spec 10.6). `c` und `d` sind gültig, `e` ist ein Fehler.
   - C: Nur konstante Startwerte (Spec 10.6, *Constant starting values*); `c`, `d` und `e` sind Fehler.
@@ -2667,13 +2693,15 @@ calls the constructor of the superclass; only inside a constructor", "`super.m()
 (auch geerbt, außer nicht sichtbar) sind ein Fehler. Die alte Spec 11.3 sagt, dass ein Parameter ein Feld gleichen
 Namens verdeckt. F94 betrifft nur lokale Namen untereinander und globale Namen, F66 nur importierte Namen.
 - Teil 1 – Darf eine Klasse ein Feld mit dem Namen eines sichtbaren geerbten Felds deklarieren? Beispiel:
-  `class Base { i32 size; }` und `class Sub extends Base { i32 size; }`.
+  `class Base { i32 size = 0; }` und `class Sub extends Base { i32 size = 0; }` (Startwerte am 16.11.2026 nach F118
+  Teil 1 C ergänzt).
   - A: Nein, ein Fehler auf der Zeile des Felds in `Sub`, wie zwei Felder gleichen Namens in einer Klasse.
     **(Empfehlung; ein Name bezeichnet in einem Objekt genau ein Feld)**
   - B: Ja; in `Sub` bezeichnet `size` das eigene Feld, das geerbte ist nur über einen Ausdruck vom Typ `Base`
     erreichbar (wie Java).
 - Teil 2 – Darf eine lokale Variable oder lokale Konstante den Namen eines Felds oder einer Methode ihrer Klasse haben?
-  Beispiel: `class K { i32 count; fn f() { i32 count = 1; count++; } }`.
+  Beispiel: `class K { i32 count = 0; fn f() { i32 count = 1; count++; } }` (Startwert von `count` am 16.11.2026 nach
+  F118 Teil 1 C ergänzt).
   - A: Ja; sie verdeckt das Feld bzw. die Methode in ihrem Gültigkeitsbereich wie ein Parameter (alte Spec 11.3), das
     Mitglied bleibt über `this.` erreichbar. Im Beispiel erhöht `count++` die lokale Variable. **(Empfehlung; dieselbe
     Regel wie für Parameter)**
@@ -2759,12 +2787,14 @@ methods without bodies", "A non-abstract class implements every method of its in
 (Sichtbarkeit → `static` oder `unsafe_static` → `synchronized` → `volatile` → `abstract` / `final` / `const` →
 `override`), aber keine Folge eines Verstoßes. Welche Modifikatoren vor welchen Deklarationen stehen dürfen, sagen
 Spec 10.1, 10.4, 10.6, 12.2 und 14 nur teilweise.
-- Teil 1 – Ist eine andere Reihenfolge ein Fehler? Beispiel: `static export i32 x;`, `override final fn f()`.
+- Teil 1 – Ist eine andere Reihenfolge ein Fehler? Beispiel: `static export i32 x = 0;`, `override final fn f()`
+  (Startwert am 16.11.2026 nach F118 Teil 1 C ergänzt).
   - A: Ja, ein Fehler auf der Zeile der Deklaration. **(Empfehlung; eine Schreibweise für jede Deklaration)**
   - B: Nein, die Reihenfolge ist beliebig; die Liste in Spec 10.8 zeigt nur die übliche.
 - Teil 2 – Welche Modifikatoren dürfen vor welchen Deklarationen stehen, und welche Kombinationen sind erlaubt?
-  Beispiele: `export export fn f()`, `protected export fn f()`, `abstract final class K`, `final i32 x;`,
-  `abstract i32 y;`, `static class K`, `static K() { }`, `static override fn g()`.
+  Beispiele: `export export fn f()`, `protected export fn f()`, `abstract final class K`, `final i32 x = 0;`,
+  `abstract i32 y = 0;`, `static class K`, `static K() { }`, `static override fn g()` (Startwerte am 16.11.2026 nach
+  F118 Teil 1 C ergänzt).
   - A: Ein Modifikator steht nur vor den Deklarationen, für die Spec 10.1, 10.2, 10.4, 10.6, 12.2 und 14 ihm eine
     Bedeutung geben (`abstract` und `final` vor Klassen und Methoden, `final` vor einer Methode ohne `override` nach
     Teil 3, `const` vor Feldern, Variablen und globalen
@@ -2772,7 +2802,12 @@ Spec 10.1, 10.4, 10.6, 12.2 und 14 nur teilweise.
     höchstens eine Sichtbarkeit, höchstens einer von `abstract`, `final`, `const`, und `static` nicht zusammen mit
     `override`. Jede andere Form ist ein Fehler; alle acht Beispiele sind Fehler. **(Empfehlung)**
   - B: Wie A, aber ein Modifikator ohne Bedeutung an einer Stelle gibt nur eine Warnung und wird überlesen (`final i32
-    x;` ist dann ein gewöhnliches Feld); doppelte und widersprüchliche Modifikatoren bleiben Fehler.
+    x = 0;` ist dann ein gewöhnliches Feld); doppelte und widersprüchliche Modifikatoren bleiben Fehler.
+  - **Klarstellung (16.11.2026):** Seit dem Entwurf vom 16.11.2026 (`2026-11-16-static-initialization-design.md`,
+    Abschnitt 4.7) gibt es den Modifikator `unsynced`. Er hat eine Bedeutung vor `class` und vor `interface`, auch
+    zusammen mit `abstract` oder `final` (Spec 10.6, *unsynced*). Teil 2 gilt auch für ihn: Unter A ist `unsynced` vor
+    einer anderen Deklaration (z.B. `unsynced static i32 x = 0;` oder `unsynced fn f()`) und doppelt geschrieben ein
+    Fehler, unter B gibt `unsynced` vor einer anderen Deklaration eine Warnung.
 - Teil 3 – `final` vor einer Methode ohne `override`. Die alte Spec 10.4 kannte nur `final override fn f64 area()`
   ("cannot be overridden again"). Beispiel: `class Base { final fn i32 id() { return 1; } }` und
   `class Sub extends Base { override fn i32 id() { return 2; } }`.
@@ -2781,6 +2816,22 @@ Spec 10.1, 10.4, 10.6, 12.2 und 14 nur teilweise.
     veränderbar)**
   - B: Ein Fehler; `final` steht vor einer Methode nur zusammen mit `override`. `Base` ist ein Fehler auf der Zeile von
     `final fn i32 id()`.
+- Teil 4 – (neu am 16.11.2026, beim Eintragen des Entwurfs zur statischen Initialisierung) Wo steht `unsynced` in der
+  Reihenfolge der Modifikatoren? Der Entwurf vom 16.11.2026 (Abschnitt 4.7) legt fest, dass `unsynced` vor `class`
+  und vor `interface` steht und mit `abstract` und `final` zusammen stehen darf; seine Beispiele zeigen `unsynced`
+  nur allein vor `class` bzw. `interface` (`unsynced class Config { … }`, `unsynced interface Plugin { … }`). Die
+  Reihenfolge in Spec 10.8 nennt `unsynced` nicht. Beispiele (`Plugin` und `Audio` sind Platzhalter):
+  `export unsynced abstract class Plugin { }` und `export abstract unsynced class Plugin { }`, ebenso
+  `unsynced final class Audio { }` und `final unsynced class Audio { }`.
+  - A: `unsynced` steht direkt nach der Sichtbarkeit, an der Stelle von `static` und `unsafe_static` (Stelle 2 in
+    Spec 10.8), also vor `abstract` und `final`: `export unsynced abstract class Plugin { }` und
+    `unsynced final class Audio { }` halten die Reihenfolge ein, die beiden anderen Beispiele nicht. **(Empfehlung;
+    die Modifikatoren, die die Initialisierung betreffen, stehen an einer Stelle)**
+  - B: `unsynced` steht als letzter Modifikator direkt vor `class` bzw. `interface`, also nach `abstract` und
+    `final`: `export abstract unsynced class Plugin { }` und `final unsynced class Audio { }` halten die Reihenfolge
+    ein, die beiden anderen Beispiele nicht.
+
+  Ob ein Verstoß gegen die Reihenfolge ein Fehler ist, fragt Teil 1.
 
 **F124 – Statische Initialisierung.** (Spec 10.6, 0.2 Fall 1; F36 A, F38 A, F60 Teil 2 A; Entwurf 6.4, *Lazy Statics*)
 Die alte Spec 10.6 nannte einen Startwert konstant, wenn er aus "literals, constants and operators on them" besteht,
@@ -2789,6 +2840,15 @@ und zur Laufzeit berechnet, wenn er "a call, `new`, or a static field computed a
 `new` und Cast zu den Operatoren der Stufe 1. Spec 10.6 legt jetzt nur den gemeinsamen Kern fest (Ganzzahl-,
 Gleitkomma-, Zeichen- und String-Literale, globale Konstanten, Klammern und die Operatoren, die Spec 10.6 aufzählt:
 dieselben wie für eine Bedingung mit festem Wert in Spec 8.8); in jeder Option unten ist ein Startwert, der nicht konstant ist, zur Laufzeit berechnet.
+
+**Klarstellung (16.11.2026):** Am 16.11.2026 hat der Besitzer das `static`-Verhalten neu angegangen und den Entwurf
+`2026-11-16-static-initialization-design.md` freigegeben (im Folgenden *Entwurf vom 16.11.2026*). Die Antworten unten
+mit diesem Datum kommen aus dem Gespräch dazu bzw. aus der Freigabe; Spec 10.6 (*Initialization*) ist danach neu
+gegliedert. Die Fragetexte der Teile nennen Punkte von Spec 10.6 in der Fassung, in der die Teile entstanden sind (z.B.
+*Reading in a starting value*, *Reading through a method*, *Writing before the line*, *Warning*, *From the start*).
+Diese Punkte gibt es in der neuen Spec 10.6 nicht mehr; die Antwortzeilen nennen die neuen Punkte. Mehrere Antworten
+wurden im Chat mit kürzeren Fragen gegeben, als hier stehen; dann steht unter der Antwort die vorgelegte Fassung nach
+dem Protokoll der Hauptsitzung. Die Teile 15 bis 19 sind beim Eintragen der Antworten neu entstanden und offen.
 - Teil 1 – Welche Startwerte sind außerdem konstant? Beispiele (`Limits.MAX` ist `static const i32 MAX = 100;`,
   `LIMIT` ist `static i32 LIMIT = 10;` derselben Klasse): `static bool v = false;`, `static Shape s = null;`,
   `static i64 w = cast<i64>(7);`, `static i32 m = Limits.MAX + 1;`, `static i32 n = LIMIT + 1;`.
@@ -2799,6 +2859,15 @@ dieselben wie für eine Bedingung mit festem Wert in Spec 8.8); in jeder Option 
     `v`, `s`, `w` sind konstant, `m` und `n` werden zur Laufzeit berechnet (`m` initialisiert `Limits`).
   - C: Wie A, und zusätzlich ein `static`-Feld ohne `const`, dessen eigener Startwert konstant ist. Alle fünf sind
     konstant.
+
+  **Befund (16.11.2026, Prüfung nach Entwurf vom 16.11.2026, Abschnitt 5):** Teil 1 bleibt offen. Nach den Antworten
+  vom 16.11.2026 ändert der Unterschied zwischen konstantem und zur Laufzeit berechnetem Startwert kein Verhalten
+  eines mit `static` deklarierten Felds mehr: Jedes solche Feld bekommt seinen Wert, wenn die Initialisierung seiner
+  Klasse seine Zeile erreicht, vorher ergibt ein Lesen auf jedem Weg außer dem direkten den Nullwert, und das direkte
+  Lesen eines Felds darunter ist immer ein Fehler (Teil 2 B). Der Unterschied wirkt nur noch auf die Warnung bei
+  einem `unsafe_static`-Feld mit konstantem Startwert (Spec 10.6, *unsafe_static*) und in Option C von F119 Teil 4.
+  Gestrichen ist nichts; Spec 10.6 definiert den Begriff jetzt unter *unsafe_static*, Punkt *Constant starting
+  values*.
 - Teil 2 – **F36 A und die alte Spec 10.6.** F36 A (mit der Rückfrage): "Das Feld hat dann noch seinen Nullwert (`0`,
   `null` …)"; "Der Startwert eines `static`-Felds ruft direkt eine Methode derselben Klasse auf, und diese Methode
   liest ein `static`-Feld, das weiter unten steht. Die Warnung steht auf der Zeile dieses Startwerts. Beispiel:
@@ -2832,12 +2901,34 @@ dieselben wie für eine Bedingung mit festem Wert in Spec 8.8); in jeder Option 
     `a` ist 10). Weicht vom alten Wortlaut ("has its value from the start") ab, nicht von F36 A. **(Empfehlung; in
     Fix-Runde 8 von A auf C geändert: nach der Antwort zu Teil 9 und 11 hat ein Feld vor seiner Zeile dann auf jedem
     Leseweg denselben Wert)**
+
+  **Antwort (16.11.2026, im Chat):** B. Vorgelegt war (nach dem Protokoll der Hauptsitzung):
+  `static i32 a = b + 1; static i32 b = 5;` – "A: erlaubt, `a` ist 6; B: ein Compilerfehler auf der Zeile von `a`,
+  wie 'illegal forward reference' in Java (empfohlen); C: erlaubt, `a` ist 1, mit Warnung". Im Chat war B empfohlen,
+  nicht C wie hier. Spec 10.6 (*Reading before the line*, Punkt *Direct read*) macht jedes direkte Lesen des eigenen
+  Felds und eines mit `static` deklarierten Felds darunter zum Fehler, mit jedem Startwert, auch nach einem Schreiben.
 - Teil 3 – Was gilt, wenn ein **anderer** Thread eine Stelle erreicht, die die Klasse initialisiert, während ihre
   Felder gerade berechnet werden? Entwurf 6.4 beschreibt: Der Thread wartet; ergibt das Warten einen Kreis aus
   Threads, ist das ein Laufzeitfehler. Entwurf 6.4 ist aber kein Sprachverhalten.
   - A: Wie Entwurf 6.4: Der andere Thread wartet, bis die Initialisierung fertig ist; warten Threads im Kreis
     aufeinander, hält das Programm mit einem Laufzeitfehler an (Spec 0.2, Fall 1). **(Empfehlung)**
   - B: Undefiniertes Verhalten (ein Data Race nach F20).
+
+  **Antwort (16.11.2026, im Chat):** A für das Warten, aber abweichend von A: Warten Threads im Kreis aufeinander,
+  hängt das Programm; es hält nicht mit einem Laufzeitfehler an. Vorgelegt war in zwei Schritten (nach dem Protokoll
+  der Hauptsitzung):
+  1. "Was passiert, wenn ein anderer Thread `K` benutzt, während `K` initialisiert wird?" – "A: Thread 2 wartet, bis
+     `K` fertig initialisiert ist, danach ist `e` 5 (wie Java; hängt, wenn die Initialisierung mit `join()` auf
+     Thread 2 wartet) (empfohlen); B: kein Warten, Thread 2 sieht die aktuellen Werte, ungeordnet ein Data Race
+     (F20 C); C: Exit-Code 70". Antwort: A. Diese Frage war im Chat als "Teil 8" bezeichnet; inhaltlich ist sie
+     Teil 3. Mit ihr wurde der Sonderfall aus Teil 8 vorgelegt (siehe dort).
+  2. "Die Initialisierung von `K` wartet mit `join()` auf Thread 2, und Thread 2 wartet auf `K`." – "A: Das Programm
+     hängt für immer, wie in Java; B: Die Laufzeit erkennt den Kreis, Exit-Code 70 (Entwurf 6.4) (empfohlen)".
+     Antwort: "1 A", also A.
+
+  Spec 10.6 (*Other threads*, Punkte *Waiting* und *Waiting in a circle*) und Spec 0.2 (*runtime error*,
+  Klarstellung) enthalten das. Für eine mit `unsynced` deklarierte Klasse gilt das Warten nicht (Entwurf vom
+  16.11.2026, Abschnitt 4.7; Spec 10.6, *unsynced*).
 - Teil 4 – Welche weiteren Benutzungen initialisieren eine Klasse `K`? Festgelegt sind: ein `static`-Mitglied von `K`
   wird von außerhalb des Rumpfs von `K` gelesen, zugewiesen oder aufgerufen; ein Objekt von `K` oder einer Unterklasse
   wird erzeugt (F38 A). Offen sind: `&(K.s)` (Adresse eines `static`-Felds), `&(K.m)` (Zeiger auf eine statische
@@ -2854,6 +2945,24 @@ dieselben wie für eine Bedingung mit festem Wert in Spec 8.8); in jeder Option 
     initialisieren; eine statische Methode, die über einen Funktionszeiger aufgerufen wird, kann dann noch
     nicht berechnete Felder ihrer Klasse mit dem Nullwert lesen. Während der Berechnung von `K` ist eine solche
     Benutzung kein Laufzeitfehler.
+
+  **Antwort (16.11.2026, im Chat):** A, in dieser vorgelegten Fassung (nach dem Protokoll der Hauptsitzung): "Was zählt
+  als erste Benutzung?" mit dem Beispiel `class K { static i32 e = 5; static fn i32 get() { return e; } }` und einem
+  `main`, das `&(K.e)` und `&(K.get)` nimmt und `@p` liest. "A: Jede Nennung von `K` oder eines Mitglieds
+  initialisiert `K`: `K.e` lesen oder schreiben, `K.get()` aufrufen, `new K()`, und auch `&(K.e)` und `&(K.get)`; `v`
+  ist 5; Teil 7 und 14 entfallen (empfohlen). B: Nur Lesen, Schreiben, Aufruf und `new`, nicht das Nehmen eines
+  Zeigers; `v` ist 0." Dabei wurde dem Besitzer gesagt (er hat nicht widersprochen), dass eine Benutzung von `K` von
+  außerhalb des Rumpfs von `K` im selben Thread während der Initialisierung von `K` das Programm wie bisher mit
+  Exit-Code 70 anhält. Spec 10.6 (*Terms*, *Initialization of a class*, *Cycles at runtime*) enthält das.
+  - Ein Aufruf über einen Funktionszeiger nennt weder `K` noch ein Mitglied und ist deshalb keine Benutzung; der
+    Entwurf vom 16.11.2026 (Abschnitt 4.3) nennt ihn als Leseweg, der den Nullwert ergibt.
+  - Offen bleibt (Entwurf vom 16.11.2026, Abschnitt 5): ob die Berechnung des Startwerts eines `unsafe_static`-Felds
+    von `K` die Initialisierung von `K` anstößt, wenn der Startwert `K` nicht benutzt (z.B.
+    `unsafe_static i32 limit = 10;`). Benutzt der Startwert `K`, etwa durch den Aufruf einer statischen Methode von
+    `K`, initialisiert diese Benutzung `K` nach der Antwort A ("jede Nennung"); das ist eine Folgerung des Bauenden
+    aus dem vorgelegten Wortlaut. Die Optionen A und B oben bleiben für den offenen Rest bestehen: A heißt dort, die
+    Berechnung initialisiert `K` immer; B heißt, sie initialisiert `K` nur über eine Benutzung.
+  - Ob `&(K.m)` mit einer Instanzmethode `m` eine Benutzung ist, deckt die Antwort nicht; das fragt Teil 18.
 - Teil 5 – Ein Objekt von `K` oder einer Unterklasse von `K` wird erzeugt, während die `static`-Felder von `K` im
   selben Thread berechnet werden. Beispiele: `class S { static S inst = make(); static fn S make() { return new S(); } }`
   und `abstract class Base2 { static Base2 unit = new Sub2(); }` mit `class Sub2 extends Base2 { }` (`S`, `Base2`,
@@ -2866,6 +2975,16 @@ dieselben wie für eine Bedingung mit festem Wert in Spec 8.8); in jeder Option 
     weiter; `static`-Felder von `K`, die noch nicht berechnet sind, haben dabei ihren Nullwert wie nach F36 A. Beide
     Beispiele laufen, `S.inst` und `Base2.unit` zeigen danach auf das neue Objekt. **(Empfehlung; ein Objekt der
     eigenen Klasse in einem `static`-Feld ist ein übliches Muster)**
+
+  **Antwort (16.11.2026, im Chat):** B. Vorgelegt war das Beispiel
+  `class S { static S inst = make(); static fn S make() { return new S(); } }`. Der Besitzer schrieb zuerst: "So
+  schreibt man kein Singleton … unendliche Rekursion … Stack overflow"; das war keine Antwort. Nach der Erklärung,
+  dass die Initialisierung genau einmal läuft und `new S()` sie nicht neu startet, antwortete er: "warte ich habe dich
+  falsch verstanden bei dem Singleton Option 2 B nehme ich." Option B hieß dort: `new S()` während der
+  Initialisierung von `S` im selben Thread ist erlaubt, `S.inst` zeigt danach auf das Objekt, Felder, deren Zeile noch
+  nicht erreicht ist, haben den Nullwert. Spec 10.6 (*Objects of the class during initialization*) enthält das für ein
+  `new`, das im Rumpf der Klasse steht, wie in beiden Beispielen dieses Teils. Ob dasselbe für ein `new` außerhalb
+  des Rumpfs gilt, fragt Teil 15.
 - Teil 6 – (Kopf in Fix-Runde 5 von M0.8 nach dem Vorlegen umformuliert, siehe *Klarstellung* unter der Antwort)
   Während der Initialisierung von `K` wird einem mit `static` deklarierten Feld mit konstantem Startwert, das
   weiter unten steht, im selben Thread ein Wert zugewiesen, bevor die Berechnung seine Zeile erreicht hat, auf
@@ -2937,6 +3056,10 @@ dieselben wie für eine Bedingung mit festem Wert in Spec 8.8); in jeder Option 
     5. **(Empfehlung; dieselbe Regel für jede Zuweisung vor der Zeile)**
   - B: Die Zeile setzt `e` nicht, wenn ihm vor dem Beginn der Berechnung ein Wert zugewiesen wurde; `e` behält den
     zuletzt zugewiesenen Wert, auch im Mischfall. (t7a) endet mit Exit-Code 9, (t7b) mit Exit-Code 7.
+
+  **Entfällt nach Teil 4 A (16.11.2026).** Jede Benutzung von `K`, auch `&(K.e)`, initialisiert `K`; vor dem Beginn
+  der Initialisierung kann deshalb niemand einem mit `static` deklarierten Feld von `K` einen Wert zuweisen. So stand
+  es in der vorgelegten Option A von Teil 4 ("Teil 7 und 14 entfallen").
 - Teil 8 – (in Fix-Runde 6 von M0.8 um das Schreiben vor dem Beginn, das Lesen vor einem Schreiben, den Mischfall,
   `synchronized`/`volatile` und Option C ergänzt) Ein **anderer** Thread als der, der die `static`-Felder von `K`
   berechnet, weist einem mit `static` deklarierten Feld von `K` einen Wert zu, bevor die Berechnung seine Zeile
@@ -3015,6 +3138,21 @@ dieselben wie für eine Bedingung mit festem Wert in Spec 8.8); in jeder Option 
     geschriebenen Wert, auch im Mischfall. Ein Lesen vor der Zeile wie in A. Ohne festgelegte Reihenfolge und für ein
     Feld mit zur Laufzeit berechnetem Startwert wie in A. Werte: (t8a) `r` 9, `g` 9. (t8b) wie in A. (t8c) `r` 0,
     `g` 9. (t8d) `r` 7, `g` 7. (t8e) `r` 9, `g` 9. (t8f) wie in A.
+
+  **Antwort (16.11.2026):** A, mit Freigabe des Entwurfs vom 16.11.2026 (Abschnitt 4.5). Vorgelegt war im Chat,
+  zusammen mit der Frage, die inhaltlich Teil 3 ist (siehe dort), dieser Sonderfall (nach dem Protokoll der
+  Hauptsitzung): Ein anderer Thread bekommt einen Zeiger auf das Feld und schreibt, ohne `K` zu nennen; ist das
+  Schreiben durch `join()` geordnet, gilt es wie ein Schreiben im selben Thread (die Zeile setzt den Startwert), sonst
+  ist es ein Data Race; dazu die Frage "Passt das so?". Der Besitzer hat mit A auf die Frage zu Teil 3 geantwortet
+  und dem Sonderfall nicht widersprochen; mit der Freigabe des Entwurfs gilt er als seine Antwort. Der Entwurf sagt:
+  "Ist sein Schreiben durch join() vor der Zeile des Felds geordnet, zählt es wie ein Schreiben im selben Thread: Die
+  Zeile setzt den Startwert. Sonst gelten die Thread-Regeln: ein Data Race nach F20 C." Spec 10.6 (*Other threads*,
+  Punkt *Writing without a use*) enthält das; dort steht "geordnet (section 14), zum Beispiel durch `join()`", wie in
+  Option A dieses Teils.
+  - Schreibt der andere Thread über eine Benutzung von `K` (z.B. `K.e = 9;`), wartet er nach Teil 3.
+  - (t8e) entfällt nach Teil 4 A, wie Teil 7. (t8f) ist nach Teil 2 B ein Fehler.
+  - Welchen Wert ein Lesen ergibt, das der andere Thread ohne Benutzung von `K` ausführt (z.B. über einen Zeiger),
+    deckt die Antwort nicht; das fragt Teil 17.
 - Teil 9 – (in Fix-Runde 6 von M0.8 um das Lambda im Rumpf einer Methode und den Aufruf über einen Funktionszeiger
   ergänzt) Was ergibt ein Lesen eines mit `static` deklarierten Felds mit konstantem Startwert während der
   Berechnung der `static`-Felder seiner Klasse, bevor die Berechnung seine Zeile erreicht hat und bevor ihm ein Wert
@@ -3113,6 +3251,19 @@ dieselben wie für eine Bedingung mit festem Wert in Spec 8.8); in jeder Option 
     im Lambda nicht für die Reihenfolge, und eine Klasse wird erst initialisiert, wenn das Lambda läuft und sie nach
     den gewöhnlichen Regeln erreicht. **(Empfehlung; ein Lambda läuft oft erst nach der Initialisierung, und ein Fehler
     träfe auch solche Lambdas wie `getB`)**
+
+  **Antwort (16.11.2026, im Chat):** B. Vorgelegt war (nach dem Protokoll der Hauptsitzung): `getB` = ein Lambda, das
+  `K.b` liest und später läuft, und `y = run(…)` mit einem Lambda, das `K.b` liest und sofort läuft, beide über
+  `static i32 b = 5;`. "A: zählt als direktes Lesen, beide sind Compilerfehler; B: ein Lambda ist ein Umweg wie eine
+  Methode: `getB` ist gültig (später 5), `y` ist 0, weil das Lambda vor der Zeile von `b` läuft, mit Warnung
+  (empfohlen); dieselbe Entscheidung für die Zyklus-Erkennung: Namen nur in Lambdas ergeben keinen Zyklusfehler beim
+  Übersetzen, ein Zyklus zur Laufzeit hält mit Exit-Code 70 an." Der Entwurf vom 16.11.2026 (Abschnitt 4.3) sagt:
+  "Ein Lambda ist ein Umweg und kein direktes Lesen, auch wenn es im Startwert steht" und "Für die Zyklus-Erkennung
+  beim Übersetzen zählen Namen in Lambdas nicht". Spec 10.6 (*Reading before the line*, *Cycles at compile time*)
+  enthält das. `unsafe_static` war im Chat nicht genannt. Dass ein Name im Lambda auch für die Reihenfolge der
+  `unsafe_static`-Felder nicht zählt und ein Lesen im Lambda kein Lesen des `unsafe_static`-Startwerts ist (Spec
+  10.6, *unsafe_static*), ist eine Folgerung des Bauenden aus diesen beiden allgemeinen Sätzen: Ein Zyklus der
+  `unsafe_static`-Reihenfolge ist ein Fehler beim Übersetzen, also eine Zyklus-Erkennung beim Übersetzen.
 - Teil 11 – (neu in Fix-Runde 7 von M0.8) Was ergibt ein Lesen eines mit `static` deklarierten Felds mit zur Laufzeit
   berechnetem Startwert während der Berechnung der `static`-Felder seiner Klasse, bevor die Berechnung seine Zeile
   erreicht hat und bevor ihm ein Wert zugewiesen wurde, wenn das Lesen weder nur über Methoden von `K` geschieht
@@ -3162,6 +3313,20 @@ dieselben wie für eine Bedingung mit festem Wert in Spec 8.8); in jeder Option 
   - C: Eine Warnung auf der Zeile des lesenden Felds in (1) und in (2): bei `v`, `w`, `y` und `u`. **(Empfehlung; in
     beiden Fällen steht das Lesen im Quelltext des Startwerts bzw. der direkt aufgerufenen Methode, und es ergibt den
     Nullwert, vor dem F36 A warnt)**
+
+  **Antwort (16.11.2026, im Chat):** C, in dieser vorgelegten Fassung (nach dem Protokoll der Hauptsitzung): `v1 =
+  getE()` (die Methode liest `e`), `v2 = viaLambda()` (die Methode ruft ein Lambda, das `e` liest), `v3 = outer()` (die
+  Methode ruft eine weitere Methode, die `e` liest), alle über `static i32 e = 5;`, alle 0. "A: nur (1); B: (1) und
+  (2); C: (1), (2) und (3): Der Compiler folgt allen Aufrufen innerhalb von `K` in jeder Tiefe, Lambdas eingeschlossen;
+  keine Warnung über Zeiger oder Funktionen außerhalb von `K` (empfohlen)." Die Warnung für ein Lambda im Startwert,
+  das vor der Zeile läuft (`y` und `u` aus Teil 10), stand in der vorgelegten Option B von Teil 10. Spec 10.6
+  (*Warnings*) enthält das. Damit warnt der Compiler auch bei einem Lesen über eine weitere Methode (`c` im Beispiel
+  von Spec 10.6); das ändert die Rückfrage zu F36 ("ruft direkt eine Methode") für die Warnung.
+  - Ob es eine Warnung gibt, wenn das Lambda der ganze Startwert ist und während der Initialisierung nicht läuft
+    (`getB` aus Teil 10), deckt die Antwort nicht: Im Chat hieß es bei Teil 10 B nur "`getB` ist gültig (später 5)",
+    die Warnung war nur für `y` genannt. Das fragt Teil 19.
+  - Ob es eine Warnung gibt, wenn ein Startwert sein eigenes Feld auf einem anderen Weg als über eine direkt
+    aufgerufene Methode liest, fragt Teil 16.
 - Teil 13 – (neu in Fix-Runde 8 von M0.8) Was ergibt ein Lesen eines mit `static` deklarierten Felds mit zur Laufzeit
   berechnetem Startwert im selben Thread, während sein **eigener** Startwert berechnet wird und bevor ihm ein Wert
   geschrieben wurde, wenn das Lesen kein Fehler nach Spec 10.6 (*Reading in a starting value*) ist? Spec 10.6 legt den
@@ -3188,6 +3353,15 @@ dieselben wie für eine Bedingung mit festem Wert in Spec 8.8); in jeder Option 
   - B: Undefiniertes Verhalten: `a`, `c` und `y` sind undefiniert. Warnung wie in A.
   - C: Ein Laufzeitfehler (Spec 0.2, Fall 1): Das Programm hält mit Exit-Code 70 an, sobald ein solches Lesen
     geschieht. Keine Warnung.
+
+  **Antwort (16.11.2026):** A, mit Freigabe des Entwurfs vom 16.11.2026 (Abschnitt 4.3: "Ein Feld liest sich über
+  eine Methode selbst, während sein eigener Startwert berechnet wird. Beispiel: `static i32 a = getA();`, wobei
+  `getA()` `a` zurückgibt. Das ergibt 0, mit Warnung."). Im Chat war der Vorschlag so gezeigt (nach dem Protokoll der
+  Hauptsitzung): "Lesen des eigenen Felds über eine Methode während der eigenen Berechnung = 0 mit Warnung"; der
+  Besitzer hat nicht widersprochen. Spec 10.6 (*Reading before the line*, Punkt *Zero value*; *Warnings*, Punkt *The
+  field itself*) enthält das: `a`, `c` und `y` sind 0, eine Warnung gibt es bei `a`. Ob es bei `y` (Lesen in einem
+  Lambda) und bei einem Lesen über eine weitere Methode eine Warnung gibt, deckt Option A nicht eindeutig; das fragt
+  Teil 16. `c` liest über einen Zeiger; dafür gibt es nach Teil 12 C keine Warnung.
 - Teil 14 – (neu in Fix-Runde 8 von M0.8) Welchen Wert hat ein mit `static` deklariertes Feld mit konstantem
   Startwert, **bevor** die Berechnung der `static`-Felder seiner Klasse beginnt und bevor ihm ein Wert geschrieben
   wurde? Ein Lesen ist dann nur möglich, wenn
@@ -3203,6 +3377,146 @@ dieselben wie für eine Bedingung mit festem Wert in Spec 8.8); in jeder Option 
   - B: Der Nullwert: Das Programm endet mit Exit-Code 0. Das Feld hat vor seiner Zeile immer 0 und bekommt seinen
     Startwert erst, wenn die Berechnung seine Zeile erreicht. **(Empfehlung; ein Wert für die ganze Zeit vor der
     Zeile; passt dazu, dass der Startwert erst an der Zeile gespeichert wird)**
+
+  **Entfällt nach Teil 4 A (16.11.2026).** Jede Benutzung von `K`, auch `&(K.e)`, initialisiert `K`; vor dem Beginn
+  der Initialisierung kann deshalb niemand ein mit `static` deklariertes Feld von `K` lesen. So stand es in der
+  vorgelegten Option A von Teil 4 ("Teil 7 und 14 entfallen").
+- Teil 15 – (neu am 16.11.2026, beim Eintragen des Entwurfs vom 16.11.2026) Ein Objekt von `K` oder einer
+  Unterklasse von `K` wird mit `new` erzeugt, während `K` im selben Thread initialisiert wird, und das `new` steht
+  **außerhalb** des Rumpfs von `K`. Der Entwurf vom 16.11.2026 sagt in Abschnitt 4.1: "Benutzt derselbe Thread K von
+  außerhalb des Rumpfs von K, während K initialisiert wird, hält das Programm mit Exit-Code 70 an"; `new K()` und
+  `new` einer Unterklasse sind dort Benutzungen. In Abschnitt 4.6 (Antwort zu Teil 5) sagt er: "Wird ein Objekt von K
+  erzeugt, während K im selben Thread initialisiert wird, ist das erlaubt", mit einem Beispiel, in dem das `new` im
+  Rumpf von `K` steht. Für ein `new` außerhalb des Rumpfs gelten beide Sätze, und sie ergeben Verschiedenes.
+  Spec 10.6 legt nur den Fall im Rumpf fest (*Objects of the class during initialization*). Beispiel (`K`, `make`,
+  `inst`, `Base2`, `Sub2`, `Factory`, `makeSub`, `unit` sind Platzhalter):
+  ```
+  fn K make() { return new K(); }                     // steht außerhalb des Rumpfs von K
+
+  class K {
+    static K inst = make();
+  }
+
+  abstract class Base2 {
+    static Base2 unit = Factory.makeSub();
+  }
+
+  class Sub2 extends Base2 { }
+
+  class Factory {
+    static fn Base2 makeSub() { return new Sub2(); }  // steht außerhalb des Rumpfs von Base2
+  }
+
+  fn i64 main() {
+    K k = K.inst;
+    Base2 b = Base2.unit;
+    return 0;
+  }
+  ```
+  - A: Wie jede andere Benutzung von außerhalb des Rumpfs (Abschnitt 4.1): Das Programm hält mit einem Laufzeitfehler
+    an (Exit-Code 70), schon bei `K.inst`. Abschnitt 4.6 gilt nur für ein `new` im Rumpf von `K`. **(Empfehlung; eine
+    Regel für jede Benutzung von außerhalb, und das Beispiel aus Teil 5 steht im Rumpf)**
+  - B: Wie im Rumpf (Abschnitt 4.6): Die Objekte werden erzeugt, die Initialisierung von `K` bzw. `Base2` beginnt
+    nicht neu, `K.inst` und `Base2.unit` zeigen danach auf die neuen Objekte. Das Programm endet mit Exit-Code 0.
+- Teil 16 – (neu am 16.11.2026) Gibt es eine Warnung, wenn ein Startwert sein **eigenes** Feld auf einem anderen Weg
+  liest als über eine direkt aufgerufene Methode? Nach Teil 13 A ergibt ein solches Lesen den Nullwert, und es gibt
+  eine Warnung, "wenn der Startwert eine Methode direkt aufruft, deren Rumpf selbst das Feld liest". Nach Teil 12 C
+  folgt der Compiler für ein Feld **darunter** allen Aufrufen von Methoden der Klasse in jeder Tiefe, Lambdas
+  eingeschlossen; für das eigene Feld sagt Teil 12 nichts. Teil 13 A nennt die Warnung nur für den direkten Aufruf und
+  verweist dabei auf die Warnregel der Spec, die seit Teil 12 C weiter reicht. Beispiel (`K`, `a`, `y`, `outer`,
+  `getA`, `run` sind Platzhalter):
+  ```
+  class K {
+    static i32 a = outer();                              // liest a über eine weitere Methode
+    static i32 y = run(lambda i32 () { return K.y; });   // liest y in einem Lambda
+    static fn i32 outer() { return getA(); }
+    static fn i32 getA() { return a; }
+    static fn i32 run(@fn i32 () f) { return f(); }
+  }
+  ```
+  In beiden Optionen sind `a` und `y` 0 (Teil 13 A).
+  - A: Eine Warnung auf der Zeile von `a` und auf der Zeile von `y`: Für das eigene Feld sucht der Compiler wie für
+    ein Feld darunter (Teil 12 C). **(Empfehlung; dieselbe Suche für jedes Feld, das vor seiner Zeile gelesen wird)**
+  - B: Keine Warnung bei `a` und `y`: Für das eigene Feld warnt der Compiler nur, wenn der Startwert eine Methode
+    direkt aufruft, deren Rumpf selbst das Feld liest (Wortlaut von Teil 13 A).
+- Teil 17 – (neu am 16.11.2026) Welchen Wert ergibt ein Lesen, das ein **anderer** Thread ohne Benutzung von `K` (z.B.
+  über einen Zeiger) ausführt, während `K` initialisiert wird und bevor das gelesene Feld seinen Wert bekommt? Der
+  Entwurf vom 16.11.2026 regelt in Abschnitt 4.5 nur das Schreiben eines anderen Threads über einen Zeiger (Teil 8 A:
+  durch `join()` geordnet wie im selben Thread, sonst ein Data Race nach F20 C) und in Abschnitt 4.3 das Lesen im
+  selben Thread. Wie in Teil 8 ist die Thread-API nur skizziert (Spec 14.1, Spec 18), und der `import` von `Thread`
+  ist weggelassen; "geordnet" ist wie in Teil 8 gemeint. Beispiel (`K`, `r`, `x`, `e`, `startReader`, `t`, `p`, `out`
+  sind Platzhalter):
+  ```
+  class K {
+    static i32 r = 0;
+    static i32 x = startReader();
+    static i32 e = 5;
+    static fn i32 startReader() {
+      Thread t = new Thread(lambda (@i32 p, @i32 out) { @out = @p; }, &e, &r);   // der andere Thread liest e
+      t.join();
+      return r;                                                                  // was der andere Thread gelesen hat
+    }
+  }
+
+  fn i64 main() {
+    return cast<i64>(K.x);
+  }
+  ```
+  - A: Wie ein Lesen im selben Thread, wenn das Lesen geordnet ist: Ist es vor dem Moment geordnet, in dem `e` seinen
+    Wert bekommt (im Beispiel durch `t.join()`), ergibt es den Nullwert bzw. den Wert, den der rechnende Thread zuletzt
+    vorher geschrieben hat. Ohne festgelegte Reihenfolge gelten die Thread-Regeln, und der Moment, in dem `e` seinen
+    Wert bekommt, zählt als Schreiben des rechnenden Threads: bei einem Feld ohne `synchronized` und ohne `volatile`
+    ist das ein Data Race, also undefiniertes Verhalten (F20 C). Im Beispiel ist `x` 0, das Programm endet mit
+    Exit-Code 0. **(Empfehlung; dieselbe Regel wie für das Schreiben ohne Benutzung nach Teil 8 A)**
+  - B: Undefiniertes Verhalten, auch wenn das Lesen geordnet ist: Ein anderer Thread darf ein Feld von `K` vor dessen
+    Zeile nicht ohne Benutzung von `K` lesen. Im Beispiel ist das Programm undefiniert.
+- Teil 18 – (neu am 16.11.2026) Ist `&(K.m)` mit einer **Instanzmethode** `m` (F9 A: ein Zeiger, dessen erster
+  Parameter vom Typ `K` ist) eine Benutzung, die `K` initialisiert? Teil 4 A nennt `&(K.e)` und `&(K.get)` mit einer
+  statischen Methode `get`; die Frage zu Teil 4 betraf nur Zeiger auf statische Methoden. Beispiel (`Log`, `order`,
+  `K`, `e`, `get`, `mark`, `p`, `k` sind Platzhalter):
+  ```
+  class Log {
+    static i32 order = 0;
+  }
+
+  class K {
+    static i32 e = mark();
+    fn i32 get() { return 1; }
+    static fn i32 mark() { Log.order = Log.order * 10 + 1; return 7; }
+  }
+
+  fn i64 main() {
+    @fn i32 (K) p = &(K.get);                // ein Zeiger auf die Instanzmethode get
+    Log.order = Log.order * 10 + 2;
+    K k = new K();
+    return cast<i64>(Log.order);
+  }
+  ```
+  - A: Ja, wie `&(K.m)` mit einer statischen Methode: `&(K.get)` initialisiert `K`, `mark` läuft vor der Zeile mit
+    `* 10 + 2`. Das Programm endet mit Exit-Code 12. **(Empfehlung; Teil 4 A: "jede Nennung von `K` oder eines
+    Mitglieds")**
+  - B: Nein. Ein solcher Zeiger lässt sich nur mit einem Objekt aufrufen, und das Erzeugen des Objekts initialisiert
+    `K`. Hier initialisiert erst `new K()` die Klasse; das Programm endet mit Exit-Code 21.
+- Teil 19 – (neu am 16.11.2026) Gibt es eine Warnung, wenn ein Lambda, das der **ganze** Startwert eines Felds ist,
+  ein Feld darunter liest? Ein solches Lambda wird während der Initialisierung nicht aufgerufen, nur gespeichert. Im
+  Chat hieß es bei Teil 10 B: "`getB` ist gültig (später 5), `y` ist 0 …, mit Warnung"; eine Warnung bei `getB` war
+  nicht genannt. Teil 12 C ("der Compiler folgt allen Aufrufen innerhalb von `K` in jeder Tiefe, Lambdas
+  eingeschlossen") lässt sich so lesen, dass er jedes Lambda im Quelltext durchsucht. Beispiel (`K`, `getB`, `y`, `b`,
+  `run` sind Platzhalter):
+  ```
+  class K {
+    static @fn i32 () getB = lambda i32 () { return K.b; };   // läuft während der Initialisierung nicht
+    static i32 y = run(lambda i32 () { return K.b; });        // läuft vor der Zeile von b: Warnung (Teil 10 B, 12 C)
+    static i32 b = 5;
+    static fn i32 run(@fn i32 () f) { return f(); }
+  }
+  ```
+  In beiden Optionen ist `getB` gültig, ein Aufruf nach der Initialisierung ergibt 5, und `y` ist 0 mit Warnung.
+  - A: Eine Warnung auch auf der Zeile von `getB`: Der Compiler durchsucht jedes Lambda im Startwert, ob es während
+    der Initialisierung läuft oder nicht; das weiß er beim Übersetzen im Allgemeinen nicht. **(Empfehlung; eine
+    einfache Regel, wie für ein Lambda im Rumpf einer Methode nach Teil 12 C)**
+  - B: Keine Warnung bei `getB`: Ein Lambda, das der ganze Startwert eines Felds ist, durchsucht der Compiler nicht;
+    jedes andere Lambda im durchsuchten Quelltext zählt nach Teil 12 C.
 
 **F125 – Typtests und Downcasts.** (Spec 10.7, 4.1; F48 C; alte Spec 10.7) Die alte Spec 10.7 legte fest: "`x
 instanceof T` is a `bool`: whether the object `x` is a `T`", Fehler bei einem Test, der nie wahr sein kann, die drei
@@ -3338,3 +3652,10 @@ class S extends K {
   über den Namen der Klasse, als `K.e`. In beiden Beispielen ist `return e;` ein Fehler, weil der Name `e` an dieser
   Stelle keine Deklaration nennt (Spec 5.1). Gibt es auf der obersten Ebene eine Deklaration mit dem Namen `e`, meint
   der Name im Lambda diese.
+
+**Antwort (16.11.2026):** A, mit Freigabe des Entwurfs vom 16.11.2026 (Abschnitt 4.3: "Ein Lambda innerhalb von `K`
+darf ein `static`-Feld mit Namen allein nennen, also `e` statt `K.e`."). Im Chat war A als Vorschlag gezeigt; der
+Besitzer hat nicht widersprochen. Vor der Freigabe wurde ihm dieses Beispiel gezeigt:
+`static fn i32 viaLambda() { @fn i32 () r = lambda i32 () { return e; }; return r(); }` in `class K`, und
+`return e;` ist dort gültig. Spec 10.6 (*Reaching*) und Spec 13.2 enthalten das, wie Option A es sagt, auch für eine
+Unterklasse, die das Mitglied erbt, und für ein `static`-Mitglied, das eine Methode ist.

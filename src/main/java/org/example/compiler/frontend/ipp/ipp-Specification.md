@@ -131,9 +131,11 @@ to an owned array (section 8).
   error is not an error in the sense of *is an error* (0.1): the compiler translates the program, and the
   runtime error happens only when the running program reaches such a case.
 
-  **Clarification:** When the starting value of a `static` field reads a `static` field of its own class that
-  is not computed yet, and it does so only through calls of methods of its own class, that is not a cycle in the
-  sense of case 1 and not a runtime error (section 10.6).
+  **Clarification:** Section 10.6 (*Cycles at runtime*) says which cases are case 1. When a `static` field is
+  read before it gets its value (section 10.6, *Reading before the line*) and the read is not a use of its class
+  outside the body of that class (section 10.6, *Terms*), that is not a cycle in the sense of case 1 and not a
+  runtime error. Threads that wait for each other in a circle while classes are being initialized (section 10.6,
+  *Other threads*) are not a runtime error either: the program does not end by itself.
 
   **Clarification:** Case 4 covers only writes that a built-in function or a function of the standard library
   performs, however that function performs them, also when it calls a function bound with `import_from` for the
@@ -178,7 +180,7 @@ to an owned array (section 8).
 | superclass, subclass, inheritance cycle, inherited, override, upcast | 10.3 |
 | abstract class, abstract method                    | 10.4    |
 | interface, interfaces of a class, implement        | 10.5    |
-| constant starting value, computed at runtime, initialized (class) | 10.6 |
+| constant starting value, computed at runtime, initialized (class), use (of a class), being initialized, unsynced class, unsynced interface | 10.6 |
 | type test, downcast                                | 10.7    |
 | `with` block, context object                       | 11      |
 | lambda                                             | 13.2    |
@@ -384,7 +386,7 @@ restrict where a keyword may stand.
 | declarations          | `fn`, `const`                                                                                          |
 | statements            | `return`, `if`, `else`, `while`, `for`, `break`, `continue`, `goto`, `defer`                           |
 | values                | `true`, `false`, `null`                                                                                |
-| classes and objects   | `class`, `new`, `delete`, `this`, `with`, `as`, `extends`, `implements`, `interface`, `abstract`, `final`, `override`, `super`, `static`, `unsafe_static` |
+| classes and objects   | `class`, `new`, `delete`, `this`, `with`, `as`, `extends`, `implements`, `interface`, `abstract`, `final`, `override`, `super`, `static`, `unsafe_static`, `unsynced` |
 | casts and type tests  | `cast`, `unsafe_cast`, `instanceof`                                                                    |
 | modules               | `import`, `export`, `protected`                                                                        |
 | functions and threads | `ref`, `lambda`, `synchronized`, `volatile`                                                            |
@@ -2712,11 +2714,11 @@ which order modifiers stand (10.8).
 
 - A **class** is declared with the keyword `class`, its name, optionally `extends` with one class (section 10.3),
   optionally `implements` with interfaces (section 10.5), and its body: `{`, any number of member declarations, `}`.
-  Modifiers may stand before `class` (sections 10.4 and 12.2).
+  Modifiers may stand before `class` (sections 10.4, 10.6 (*unsynced*) and 12.2).
 - A **member** of a class is a field, a method, a constructor or the destructor that is declared directly in the body
   of the class. Section 15 says what `import_from` declares in a class.
 - A **field** is a variable that is declared directly in the body of a class: its type, its name, optionally `=`
-  followed by its starting value, and `;`, as in `i32 value;` and `f64 x = 0.0;`. A field declared with `static` or
+  followed by its starting value, and `;`, as in `Counter owner;` and `f64 x = 0.0;`. A field declared with `static` or
   `unsafe_static` is a **static field** (section 10.6). Every other field is an **instance field**: each object of the
   class has its own instance field.
 - A field declared with `const` is a constant (section 5.1). It must have a starting value; otherwise it is an error.
@@ -2774,19 +2776,22 @@ which order modifiers stand (10.8).
 
 **Fields without a starting value.**
 
+- An instance field or a static field (also an `unsafe_static` field) whose type is an integer type, a
+  floating-point type, `chr`, `bool` or a function pointer type must have a starting value; a declaration without a
+  starting value, as in `i32 n;`, is an error, reported on the line of the field. Section 5.1 says what holds for a
+  local variable.
 - An instance field or a static field that is declared without a starting value and whose type is a pointer type or
   a type whose values are object references (section 0.2: a class, an interface, `str` or an array type written
   without a length) is `null` until a value is assigned to it (sections 8.1 and 9.3 say the same for a field of a
   pointer type and for a field of an array type).
 - Each element of a field that is an owned array has the zero value of its element type when the field has no
   starting value (section 8.1).
-- Which value a field has that is declared without a starting value and whose type is an integer type, a
-  floating-point type, `chr`, `bool`, a function pointer type, a type parameter or the type of a variable type list
-  (section 0.2) is not fixed yet. The only fixed case is the one that section 10.6 (*Reading before the line*) names:
-  a field declared with `static` that is read in the same thread, only through methods of its class, from the
-  starting value of a static field that stands above it, while the static fields of its class are being computed and
-  before a value is written to it (*written* and *the same thread* as defined in section 10.6, *Terms*), when no other
-  thread writes to it before the computation reaches its line; it then still has its zero value.
+- Which value a field has that is declared without a starting value and whose type is a type parameter or the type
+  of a variable type list (section 0.2) is not fixed yet, and so is whether such a declaration is an error.
+
+**Clarification:** A static field without a starting value does not get a value when the initialization of its class
+reaches its line (section 10.6, *Order and starting value*); for a pointer type or a type whose values are object
+references, it stays `null` until a value is assigned to it, as the second item says.
 
 **Instance fields.** Not fixed yet is
 - when the starting values of the instance fields of an object are computed: before or after the constructor of the
@@ -2822,7 +2827,7 @@ fields point (section 8: memory that `new` takes is freed only by `delete`). A d
 
 ```
 class Counter {
-  i32 value;                    // an instance field
+  i32 value = 0;                // an instance field
   static i32 created = 0;       // a static field (section 10.6)
   @i32 marker = null;
 
@@ -2870,10 +2875,12 @@ interface Shape {
 }
 
 class Wrong {
-  i32 size;
-  f64 size;                     // error: a second field size in the same class
+  i32 size = 0;
+  f64 size = 0.0;               // error: a second field size in the same class
   fn size() { }                 // error: a field and a method with the same name
   const i32 LIMIT;              // error: a field declared with const needs a starting value
+  i32 count;                    // error: a field of type i32 needs a starting value
+  static bool ready;             // error: a static field of type bool needs a starting value
   ~Wrong(i32 x) { }             // error: a destructor has no parameters
   ~Other() { }                  // error: the name after ~ is not the name of the class
 }
@@ -2908,8 +2915,8 @@ section 10.5 says what is not fixed yet for the methods of an interface.
 ```
 // module shapes.shape (package shapes)
 export class Shape {
-  f64 cache;                    // visible only in the module shapes.shape
-  protected f64 area;           // visible in the package shapes and in every subclass
+  f64 cache = 0.0;              // visible only in the module shapes.shape
+  protected f64 area = 0.0;     // visible in the package shapes and in every subclass
   export str name;              // visible everywhere
 }
 
@@ -2985,7 +2992,7 @@ class Shape {
 }
 
 class Circle extends Shape {
-  f64 radius;
+  f64 radius = 0.0;
 
   Circle(f64 r) {
     radius = r;
@@ -3160,7 +3167,7 @@ fn use() {
 Counterexamples, each a separate declaration:
 
 ```
-interface WithField { i32 x; }                          // error: a field in an interface
+interface WithField { i32 x = 0; }                      // error: a field in an interface
 class Lazy implements Drawable { }                      // error: Lazy does not implement draw
 class NoOverride implements Drawable { fn draw() { } }  // error: draw implements Drawable.draw without override
 class ExtendsInterface extends Drawable { }             // error: extends takes only a class
@@ -3175,10 +3182,10 @@ the second example.
 - A static field exists once for its class, not once for each object. A static method is called without an object.
 - **Reaching.** Outside the body of its class, a static member is reached only through the name of the class, as in
   `Counter.created` and `Counter.howMany()`, or through the name of a subclass that inherits it (section 10.3). In
-  the body of its class, and in the body of a subclass that inherits it, its name may also stand alone. Whether its
-  name may also stand alone in the body of a lambda that stands in the body of its class or of such a subclass is not
-  fixed yet (section 13.2: a lambda sees only global declarations); for example `return e;` in
-  `lambda i32 () { return e; }` in the body of a class `K` with a static field `e`, where `K` and `e` are placeholders.
+  the body of its class, and in the body of a subclass that inherits it, its name may also stand alone. This holds
+  also in the body of a lambda that stands in the body of its class or of such a subclass (section 13.2): for example
+  `return e;` in `lambda i32 () { return e; }` in the body of a class `K` with a static field `e`, where `K` and `e`
+  are placeholders.
 - Reaching a static member through an object is an error: `c.created` and `this.created` are errors when `created` is
   a static field. Reaching an instance member through the name of a class is an error: `Counter.value` is an error
   when `value` is an instance field. The only exception is the operand of `&` in `&(K.m)`, where `K` is a placeholder
@@ -3242,159 +3249,167 @@ fn reach(Wrong w) {
 
 #### Initialization
 
-**Constant starting values.** The starting value of a static field is a **constant starting value** when it consists
-only of integer literals, floating-point literals, character literals, string literals (section 2), global constants,
-parentheses and the operators unary `-`, `!`, `~`, `*`, `/`, `%`, `+`, `-`, `<<`, `>>`, `<<<`, `>>>`, `&`, `|`, `^`,
-`<`, `<=`, `>`, `>=`, `==`, `!=`, `&&`, `||` and the conditional operator, applied to these. Not fixed yet is whether a
-starting value is also a constant starting value when it contains `true`, `false`, `null`, a cast, or a static field
-(with or without `const`) whose own starting value is a constant starting value. A starting value that is not a
-constant starting value is **computed at runtime**. A starting value with a call, `new` or a lambda, or with a static
-field (with or without `const`) whose starting value is computed at runtime, is never a constant starting value.
+The rules of this part hold for static fields declared with `static`; *unsafe_static* below says what holds for
+`unsafe_static` fields. In this part, `K` is a placeholder for the name of a class.
 
-The following rules hold for static fields declared with `static`; *unsafe_static* below says what holds for
-`unsafe_static` fields.
+- **Terms.**
+  - A value is **written** to a field when the field is the left side of an assignment or of a compound assignment or
+    the operand of `++` or `--` (section 6), in any way: by its name, through a pointer or through a reference
+    parameter, in a method of `K`, in a lambda, in a function outside `K` or in a mix of these.
+  - A **use** of `K` is one of the following, wherever it stands, also in the body of `K`:
+    1. a read of a static field that `K` declares with `static`, or a value written to it, where the field is named
+       through the name of `K` (as in `K.e`, where `e` is a placeholder for the name of the field), through the name
+       of a subclass of `K` that inherits it, or by its name alone (*Reaching* above);
+    2. a call of a static method that `K` declares, where the method is named in one of the three ways of item 1;
+    3. the creation of an object of `K` or of a subclass of `K` with `new` (section 10.1);
+    4. `&` applied to a static field that `K` declares with `static` or to a static method that `K` declares, where
+       the field or the method is named in one of the three ways of item 1, as in `&(K.e)` and `&(K.m)` (sections 7.2
+       and 13.3; `m` is a placeholder for the name of the method).
 
-- **Terms.** In this item and in the items after it up to and including *Cycles at runtime* below, a value is
-  **written** to a field when the field is the left side of an assignment or of a compound assignment or the operand
-  of `++` or `--` (section 6), in any way: by its name, through a pointer or through a reference parameter, in a
-  method of `K`, in a lambda, in a function outside `K` or in a mix of these. In the same items, **the same thread**
-  is the thread that computes the static fields of `K`, and **another thread** is every other thread.
-- **Fields with a constant starting value.** Let `c` be a placeholder for a static field of `K` that is declared with
-  `static` and has a constant starting value.
-  - Which value `c` has before the computation of the static fields of `K` begins, as long as no value has been
-    written to it, is not fixed yet. A read of `c` at that time can happen only if a use does not initialize `K`
-    (*Initialization of a class*).
-  - While the static fields of `K` are being computed, before the computation reaches the line of `c`, a read of `c`
-    gives what *Reading in a starting value*, *Reading before the line* and *Another thread before the line* below
-    say.
-  - From the moment the computation reaches the line of `c`, `c` has its starting value until a value is written to
-    it, when no value was written to `c` before that moment. When a value was written to `c` before that moment,
-    *Writing before the line* below says what holds.
-
-  Section 10.1 says what holds for a static field without a starting value.
-- **Initialization of a class.** The static fields of a class `K` whose starting values are computed at runtime are
-  computed together, in the order in which they stand in the body of `K`, when `K` is **initialized**. `K` is
-  initialized directly before the first time that one of the following happens:
-  1. code outside the body of `K` reaches a static member that `K` declares: it reads or assigns a static field of
-     `K` or calls a static method of `K`, through the name of `K` or through the name of a subclass of `K`;
-  2. an object of `K` or of a subclass of `K` is created with `new`. Creating an object initializes first the
-     topmost superclass that is not yet initialized, then the classes below it, down to the class of the object.
-
-  Reaching a static member of `K` in the body of `K` does not initialize `K`. Whether other uses
-  initialize `K` too is not fixed yet, for example `&(K.s)` with a static field `s`, `&(K.m)` with a static method
-  `m` (section 13.3), a call of a static method of `K` through a function pointer from outside the body of `K`, or the
-  computation of the starting value of an `unsafe_static` field of `K` that reads no static field of `K`.
-- **Reading in a starting value.** The starting value of a static field of `K` must not read, by its name alone or
-  through the name of `K`, the field itself, nor a static field of `K` that is computed at runtime and stands below it
-  in the body of `K`; otherwise it is an error, reported on the line of the field whose starting value reads. A read of
-  a static field of `K` that stands in a starting value, outside the body of every lambda, and names the field by its
-  name alone or through the name of `K` is a **direct read**. Whether a starting value may directly read a static field of `K` with a constant starting value that stands below it, and
-  which value it then reads, is not fixed yet, also after a value has been written to that field (for example
-  `static i32 a = b + 1;` above `static i32 b = 5;`). Not fixed yet is also whether a read that stands in the body of
-  a lambda in the starting value is a direct read, so that this item holds for it. Examples, where `y`, `run`,
-  `getB`, `b` and `compute` are placeholders: `return K.b;` in `static i32 y = run(lambda i32 () { return K.b; });`
-  above `static i32 b = compute();`, and in `static @fn i32 () getB = lambda i32 () { return K.b; };` above the same
-  `b`.
-- **Reading through a method.** A starting value reads a field *only through methods of `K`* when a chain of calls
-  leads from the starting value to a method of `K` whose body reads the field by its name alone or through the name of
-  `K`, and these conditions hold:
-  - every call of the chain names a method of `K`; a call through a function pointer does not count;
-  - the first call of the chain stands in the starting value, and every further call stands in the body of the method
-    that the call before it calls;
-  - neither a call of the chain nor the read stands in the body of a lambda. This holds also for a lambda that stands
-    in the starting value or in the body of a method of `K`: a read in the body of such a lambda is executed by the
-    lambda, not by the body of the method (section 13.2).
-
-  *Reading before the line* and *Warning* below use this term.
-- **Reading before the line.** Let `r` be a placeholder for a static field of `K` that is declared with `static`.
-  While the static fields of `K` are being computed, a read of `r` in the same thread, before the computation reaches
-  the line of `r` and before a value is written to `r`, gives the zero value of the type of `r` (section 8), also when
-  the starting value of `r` is a constant starting value. This is not a runtime error (section 0.2). When `r` has a
-  starting value (a constant one or one computed at runtime), this holds for every way of reading that the list below
-  does not name, for example a read only through methods of `K` (*Reading through a method*), a read through a pointer
-  or a reference parameter, in a lambda in the body of a method of `K`, in a function outside `K`, or in a method of
-  `K` that is called through a function pointer. When `r` has no starting value, it holds only for a read only through
-  methods of `K` from the starting value of a static field that stands above `r` (section 10.1 says what is not fixed
-  yet for every other way).
-
-  After a value has been written to `r` in the same thread, a read of `r` in the same thread before the computation
-  reaches the line of `r` gives the value that was written last (section 6), for every way of reading that the list
-  below does not name.
-
-  Neither of the two rules of this item covers these reads:
-  - a read when another thread writes to `r` before the computation reaches the line of `r` (*Another thread before
-    the line*);
-  - a direct read (*Reading in a starting value*);
-  - a read in the body of a lambda that stands in a starting value, when it is a direct read; whether it is, is not
-    fixed yet (*Reading in a starting value*);
-  - a read while the starting value of `r` itself is being computed, before a value is written to `r` (*Reading in
-    its own starting value*).
-
-  When the read is code outside the body of `K` that reaches `r` through the name of `K` or of a subclass of `K`, the
-  program stops instead (*Cycles at runtime*). For a use of `K` from outside the body of `K` for which *Initialization
-  of a class* leaves open whether it initializes `K`, for example `&(K.s)` or a call of a method of `K` through a
-  function pointer, *Cycles at runtime* leaves open whether it stops the program; this item gives the value of the
-  read only when the program does not stop before it.
-- **Reading in its own starting value.** Let `r` be a placeholder for a static field of `K` that is declared with
-  `static` and whose starting value is computed at runtime. Which value a read of `r` in the same thread gives while
-  the starting value of `r` itself is being computed, before a value is written to `r`, when the read is not an error
-  under *Reading in a starting value*, is not fixed yet, whatever way the read takes; whether there is a warning then
-  is not fixed yet either. Examples, where `a`, `getA`, `c`, `addrC` and `peek` are placeholders and `peek` is the
-  function `fn i32 peek(@i32 p) { return @p; }` outside `K`: `static i32 a = getA();` with the method `static fn i32 getA() { return a; }`, and
-  `static i32 c = peek(addrC());` with the method `static fn @i32 addrC() { return &c; }`.
-- **Another thread before the line.** Let `f` be a placeholder for a static field of `K` that is declared with
-  `static`. When another thread writes to `f` before the computation of the static fields of `K` reaches the line of
-  `f`, which value a read of `f` gives while they are being computed, before the computation reaches the line of
-  `f`, is not fixed yet. This holds for every way of reading, also for a direct read, whether that write happens
-  before the computation begins or while the static fields of `K` are being computed, and whether it happens before
-  or after the read. For a field with a constant starting value, *Writing before the line* says what is not fixed yet
-  from the line on.
-- **Writing before the line.** Let `f` be a placeholder for a static field of `K` that is declared with `static` and
-  has a constant starting value. When a value is written to `f` (*Terms*) in the same thread while the static fields
-  of `K` are being computed, before the computation reaches the line of `f`, and no value is written to `f` before the
-  computation begins, nor by another thread before the computation reaches the line of `f`, the computation sets `f`
-  to its starting value when it reaches the line of `f`. From then on, `f` has its starting value until a value is
-  written to it again. This holds for every way of writing named under *Terms*. Not fixed yet is which value `f` has
-  from the moment the computation reaches its line, until a value is written to it again, when a value was written to
-  `f` before the computation of the static fields of `K` began (this can happen only if a use does not initialize
-  `K`, see *Initialization of a class*), or by another thread while they are being computed, before the computation
-  reaches the line of `f`. This holds also when, in addition, a value was written to `f` in the same thread while they
-  are being computed, before the computation reaches the line of `f`.
-- **Warning.** When the starting value of a static field of `K` calls a method of `K` directly, and the body of this
-  method itself reads a static field of `K` that is declared with `static` and stands below the field, the compiler
-  gives a warning on the line of the field. When the method reads the field only through a further method call, there
-  is no warning. Not fixed yet is whether there is a warning in these cases:
-  - the read stands in the body of a lambda that stands in the body of this method (such a read is not a read only
-    through methods of `K`, see *Reading through a method*);
-  - the read stands in the body of a lambda that stands in the starting value itself, reads a static field of `K`
-    that is declared with `static` and stands below the field, and is not a direct read (*Reading in a starting
-    value*).
-- **Cycles at compile time.** When static fields declared with `static` form a cycle in which the starting value of
-  each field names the next field of the cycle directly (as `B.y` in `static i32 x = B.y + 1;`,
-  where `B` and `y` are placeholders for a class and one of its static fields), it is an error, reported on the line
-  of every field of the cycle. Whether a name in the body of a lambda that stands in a starting value counts as named
-  directly is not fixed yet. Example, where `P`, `Q`, `f`, `y` and `call` are placeholders and `call` is the function
-  `fn i32 call(@fn i32 () g) { return g(); }`: `Q.y` in `static @fn i32 () f = lambda i32 () { return Q.y; };` in a
-  class `P`, together with `static i32 y = call(P.f);` in a class `Q`.
-- **Cycles at runtime.** When, while the static fields of `K` are being computed, the same thread reaches a static
-  member of `K` from outside the body of `K` (case 1 of the list under *Initialization of a class*), the program stops
-  with a runtime error (section 0.2, case 1). Not fixed yet is
-  - what holds when, while the static fields of `K` are being computed, the same thread creates an object of `K` or of
-    a subclass of `K` with `new` (case 2), for example in `static K one = new K();` in the body of `K`;
-  - what holds when, while the static fields of `K` are being computed, the same thread uses `K` from outside the body
-    of `K` in one of the ways for which *Initialization of a class* leaves open whether they initialize `K`, for
-    example a call of a static method of `K` through a function pointer;
-  - what holds when another thread reaches a place of case 1 or 2 for `K` while the static fields of `K` are being
+    Nothing else is a use of `K`. In particular, a read or a write through a pointer or through a reference parameter
+    and a call through a function pointer are not uses: they do not name `K` or the member. Whether `&(K.m)` with an
+    instance method `m` of `K` (section 13.3) is a use of `K` is not fixed yet.
+  - The thread in which the initialization of `K` runs is **the same thread**; every other thread is **another
+    thread**. `K` is **being initialized** from the moment its initialization begins until the moment it ends.
+- **Initialization of a class.** `K` is **initialized** at its first use (*Terms*): its initialization begins
+  directly before that use, and the use takes effect after the initialization has ended. Creating an object initializes
+  first the topmost superclass of the class of the object whose initialization has not begun, then the classes below
+  it, down to the class of the object.
+  - The initialization of `K` begins at most once.
+  - A use of `K` in the same thread while `K` is being initialized does not begin the initialization again. When the
+    use stands in the body of `K`, it takes effect at once. When it stands outside the body of `K`, *Cycles at
+    runtime* says what holds. The body of a subclass of `K` is outside the body of `K`.
+  - *Other threads* says what holds for a use of `K` in another thread while `K` is being initialized, and *unsynced*
+    what holds for a class declared with `unsynced`.
+  - A use of `K` after its initialization has ended takes effect at once.
+  - *unsafe_static* says what is not fixed yet about the computation of the starting value of an `unsafe_static`
+    field.
+- **Order and starting value.** The initialization of `K` computes the starting values of the static fields that `K`
+  declares with `static`, one after the other, in the order in which they stand in the body of `K`, from the top down;
+  after the last one it ends. The computation **reaches the line** of a field when it begins to compute the starting
+  value of that field.
+  - A field with a starting value **gets its value** when the computation of its starting value ends: from that
+    moment the field has this value, also when a value was written to it before in the same thread (*Other threads*
+    says what holds for a write in another thread). It keeps this value until a value is written to it.
+  - **Before the line** of a field `f` with a starting value means: in the same thread, while `K` is being
+    initialized, before `f` gets its value. This includes the time in which the starting value of `f` itself is being
     computed.
+  - Section 10.1 says which fields must have a starting value and what holds for a field without a starting value.
+- **Reading before the line.** In this item, `f` is a placeholder for a static field that `K` declares with `static`.
+  - **Direct read.** A read of `f` that stands in the starting value of a static field of `K`, outside the body of
+    every lambda, and names `f` by its name alone, through the name of `K` or through the name of a subclass of `K`,
+    is a **direct read**. A starting value must not directly read its own field, nor a field `f` that stands below its
+    own field in the body of `K`; otherwise it is an error, reported on the line of the field whose starting value
+    reads. This holds whatever starting value `f` has, also when `f` has none and also when a value has been written to
+    `f` before. A read in the body of a lambda that stands in a starting value is not a direct read, also when the
+    lambda runs while `K` is being initialized.
+  - **Zero value.** When `f` has a starting value, every other read of `f` in the same thread before the line of `f`,
+    before a value is written to `f`, gives the zero value of the type of `f` (section 8). This holds whatever way the
+    read takes, for example only through calls of methods of `K`, through a pointer or a reference parameter, in the
+    body of a lambda (also of a lambda that stands in a starting value), in a function outside `K`, or in a method of
+    `K` that is called through a function pointer. It holds for a constant starting value and for a starting value
+    computed at runtime (both defined under *unsafe_static* below), and also while the starting value of `f` itself is
+    being computed. It is not a runtime error (section 0.2).
+  - **After a write.** After a value has been written to `f` in the same thread before the line of `f`, a read of `f`
+    in the same thread before the line of `f` gives the value that was written last (section 6).
+  - When the read is a use of `K` outside the body of `K`, for example `K.f` in a function outside `K`, the program
+    stops instead (*Cycles at runtime*).
+  - Section 10.1 says which value a field without a starting value has. *Other threads* says what holds for a write
+    to `f` and a read of `f` in another thread.
+- **Warnings.** In this item, `g` is a placeholder for a static field that `K` declares with `static`. The compiler
+  searches the starting value of `g` for reads, in this way:
+  - It searches the starting value, including the bodies of the lambdas that stand in it.
+  - At each call that it finds and that names a method that `K` declares (a static method named as in item 2 of the
+    list under *Terms*, or an instance method), it also searches the body of that method, including the bodies of the
+    lambdas that stand in it, and so on, at any depth.
+  - It finds a read of a static field `f` that `K` declares with `static` at each name of `f` (alone, through the name
+    of `K` or through the name of a subclass of `K`) that it finds and that is neither the operand of `&` nor the left
+    side of `=`.
+  - It does not search the body of a function, of a method that `K` does not declare, or of a method that is called
+    only through a function pointer. A read or a write through a pointer or a reference parameter is not found.
+
+  The compiler gives these warnings:
+  - **Below.** When the search finds a read of a field that stands below `g` in the body of `K`, the compiler gives a
+    warning on the line of `g`. This holds also when the read stands in the body of a lambda that is called through a
+    function pointer (`y` in the example below). Not fixed yet is whether it holds when the read stands only in the
+    body of a lambda that is the whole starting value of `g` (`getB` in the example below).
+  - **The field itself.** When the starting value of `g` calls a method of `K` directly and the body of that method
+    itself reads `g`, outside the body of every lambda, the compiler gives a warning on the line of `g`. Whether it
+    gives a warning when the search finds a read of `g` in another place (in the body of a further method or in the
+    body of a lambda) is not fixed yet.
+- **Other threads.** In this item, `f` is a placeholder for a static field that `K` declares with `static`.
+  - **Waiting.** When another thread uses `K` (*Terms*) while `K` is being initialized, it waits until the
+    initialization of `K` has ended; then its use takes effect, and every value that a static field of `K` has when
+    the initialization ends is visible to it. This holds also when the use stands in the body of `K`. It does not hold
+    for an unsynced class (*unsynced* below).
+  - **Waiting in a circle.** When threads wait for each other in a circle, none of them goes on and the program does
+    not end by itself; this is not a runtime error (section 0.2). Example: the starting value of a static field of `K`
+    starts a thread whose function uses `K`, and then waits for that thread with `join()` (section 14.1). The thread
+    waits for the initialization of `K`, and the initialization of `K` waits for the thread.
+  - **Writing without a use.** Another thread can write a value to `f` without a use of `K`, for example through a
+    pointer that it got from a starting value; it does not wait then. When this write is ordered before the moment at
+    which `f` gets its value (section 14), for example because the same thread waits for the other thread with
+    `join()` after the write and before that moment, the write counts as a value written to `f` in the same thread:
+    *Reading before the line* holds for it, and `f` gets its value when the computation of its starting value ends.
+    Otherwise the rules for threads hold for the write (section 14), and the moment at which `f` gets its value counts
+    as a write of the same thread. When `f` is not declared `synchronized`, these two writes are a data race, which is
+    undefined behaviour.
+  - **Reading without a use.** Which value a read of `f` gives that another thread performs without a use of `K`, for
+    example through a pointer, while `K` is being initialized and before `f` gets its value, is not fixed yet.
+- **Objects of the class during initialization.** When the same thread creates an object of `K` or of a subclass of
+  `K` with `new` while `K` is being initialized, and this `new` stands in the body of `K`, this is allowed: the
+  initialization of `K` does not begin again (*Initialization of a class*), the object is created, and the
+  computation of the starting values goes on afterwards. A read of a static field of `K` before its line then gives
+  what *Reading before the line* says. Example, where `S`, `inst` and `make` are placeholders: in
+  `class S { static S inst = make(); static fn S make() { return new S(); } }`, `S.inst` points to the new object
+  after the initialization of `S`. Not fixed yet is whether the same holds when this `new` stands outside the body of
+  `K`, or whether the program then stops as *Cycles at runtime* says.
+- **unsynced.**
+  - `unsynced` stands before `class` or `interface` in the declaration of a class or of an interface. A class declared
+    with `unsynced` is an **unsynced class**, an interface declared with `unsynced` an **unsynced interface**.
+    `unsynced` may stand together with `abstract` and together with `final`. Section 10.8 says what is not fixed yet
+    about its place among the modifiers and about `unsynced` before other declarations.
+  - An unsynced class is initialized as every other class (all items of this part), with one exception: *Waiting*
+    under *Other threads* does not hold for it, and another thread does not wait for it. When another thread uses an
+    unsynced class `K` while `K` is being initialized, the behaviour is undefined (a data race); this includes the case
+    that two threads begin the initialization of `K` at the same time.
+  - A class that extends an unsynced class (`extends`, section 10.3) must itself be declared with `unsynced`;
+    otherwise it is an error, reported on the line of that class. A class that names an unsynced interface after
+    `implements` (section 10.5) must itself be declared with `unsynced`; otherwise it is an error, reported on the line
+    of that class.
+  - An unsynced class may extend a class that is not declared with `unsynced`. When several classes are initialized
+    one after the other, for example when an object is created (*Initialization of a class*), each class is initialized
+    in its own way: a class without `unsynced` as *Other threads* says, an unsynced class without waiting.
+  - `unsynced` before a class that declares no static field with `static` is allowed and changes nothing in the
+    initialization of that class; there is no error and no warning for it. The rules about `extends` and `implements`
+    above hold for such a class too.
+  - `unsynced` changes nothing for `unsafe_static` fields (*unsafe_static* below).
+
+  **Clarification:** `unsynced` is meant for a class that the program uses in only one thread until its
+  initialization has ended. It saves the waiting of *Other threads*; the program itself must make sure that no other
+  thread uses the class earlier.
+- **Cycles at compile time.** When static fields declared with `static` form a cycle in which the starting value of
+  each field names the next field of the cycle directly (as `B.y` in `static i32 x = B.y + 1;`, where `B` and `y` are
+  placeholders for a class and one of its static fields), it is an error, reported on the line of every field of the
+  cycle. A name in the body of a lambda that stands in a starting value does not name a field directly. Example, where
+  `P`, `Q`, `f`, `y` and `call` are placeholders and `call` is the function `fn i32 call(@fn i32 () g) { return g(); }`:
+  `Q.y` in `static @fn i32 () f = lambda i32 () { return Q.y; };` in a class `P`, together with
+  `static i32 y = call(P.f);` in a class `Q`, is not an error; when `Q` is initialized, the program stops as *Cycles at
+  runtime* says.
+- **Cycles at runtime.** When, while `K` is being initialized, the same thread uses `K` outside the body of `K`
+  (*Terms*), the program stops with a runtime error (section 0.2, case 1). This holds also for a use in the body of a
+  lambda that stands outside the body of `K`. Not fixed yet is whether it holds when the use creates an object of `K`
+  or of a subclass of `K` with `new` (*Objects of the class during initialization*). A call of a method of `K` through
+  a function pointer is not a use (*Terms*) and does not stop the program.
 
 ```
 const i32 KB = 1024;
 
 class Config {
-  static i32 bufferSize = 4 * KB;          // a constant starting value: set when the computation reaches this line
-  static str name = "ipp";                 // a constant starting value
-  static i32 port = readPort();            // computed at runtime, when Config is initialized
-  static i32 backlog = port / 100;         // computed at runtime, after port: port stands above it
+  static i32 bufferSize = 4 * KB;          // gets its value when the computation reaches this line
+  static str name = "ipp";
+  static i32 port = readPort();            // computed when Config is initialized
+  static i32 backlog = port / 100;         // port stands above backlog and has its value already
 
   static fn i32 readPort() {
     return 8080;
@@ -3402,15 +3417,15 @@ class Config {
 }
 
 class Cache {
-  static i32 capacity = Config.port * 2;   // initializes Config first, if it is not yet initialized
+  static i32 capacity = Config.port * 2;   // a use of Config: initializes Config first, if that has not begun
 }
 
 class Early {
-  static i32 a = readB();                  // warning: readB reads b, which stands below
-  static i32 c = readBLater();             // no warning: b is read only through a further method
-  static i32 b = compute();                // when a is computed, b still has its zero value 0, so a is 0
+  static i32 a = readB();                  // warning: readB reads b, which stands below; a is 0
+  static i32 c = readBLater();             // warning: b is read through a further method; c is 0
+  static i32 b = compute();
   static i32 d = readE();                  // warning: readE reads e, which stands below; d is 0
-  static i32 e = 5;                        // a constant starting value, but read through readE above it is 0
+  static i32 e = 5;                        // a constant starting value, but read before its line it is 0
 
   static fn i32 readB() { return b; }
   static fn i32 readBLater() { return readB(); }
@@ -3418,13 +3433,34 @@ class Early {
   static fn i32 compute() { return 7; }
 }
 
+class Lambdas {
+  static @fn i32 () getB = lambda i32 () { return Lambdas.b; };   // a call after the initialization gives 5
+  static i32 y = run(lambda i32 () { return b; });                // warning; the lambda runs before b's line: 0
+  static i32 b = 5;
+
+  static fn i32 run(@fn i32 () f) { return f(); }
+}
+
 class Late {
   static i32 x = setH();                   // writes 9 to h before the line of h
-  static i32 h = 5;                        // the computation sets h to its starting value 5 here
+  static i32 h = 5;                        // h gets its starting value 5 here
   static i32 k = readH();                  // 5
 
   static fn i32 setH() { h = 9; return 0; }
   static fn i32 readH() { return h; }
+}
+
+class S {
+  static S inst = make();                  // allowed: S.inst points to the new object afterwards
+  static i32 count = 1;                    // 0 while make() runs, 1 afterwards
+
+  static fn S make() { return new S(); }
+}
+
+class Base { }
+
+unsynced class Fast extends Base {         // Base is initialized with waiting, Fast without
+  static i32 port = Config.port + 1;
 }
 ```
 
@@ -3432,12 +3468,12 @@ The runtime cycle in the following program cannot be seen at compile time, becau
 
 ```
 class A {
-  static i32 a = B.get();                  // reaches B from outside: initializes B
+  static i32 a = B.get();                  // a use of B outside the body of B: initializes B
   static fn i32 get() { return 1; }
 }
 
 class B {
-  static i32 b = A.get();                  // reaches A while A is being initialized
+  static i32 b = A.get();                  // a use of A outside the body of A while A is being initialized
   static fn i32 get() { return 2; }
 }
 
@@ -3459,10 +3495,24 @@ class Q {
 }
 
 class Order {
-  static i32 first = second + 1;           // error: second is computed at runtime and stands below
+  static i32 first = second + 1;           // error: a direct read of second, which stands below
+  static i32 early = LIMIT * 2;            // error: a direct read of LIMIT, which stands below
   static i32 second = compute();
-  static i32 itself = itself + 1;          // error: the field reads itself
+  static i32 itself = itself + 1;          // error: a direct read of the field itself
+  static i32 LIMIT = 10;
+
   static fn i32 compute() { return 2; }
+}
+
+unsynced class Quick { }
+class Slow extends Quick { }               // error: Quick is unsynced, so Slow must be declared with unsynced
+
+unsynced interface Plugin {
+  fn run();
+}
+
+class Audio implements Plugin {            // error: Plugin is unsynced, so Audio must be declared with unsynced
+  override fn run() { }
 }
 ```
 
@@ -3479,8 +3529,8 @@ class Registry {
   checks whether the field is already computed.
 - **Order.** The `unsafe_static` fields of a module are computed in the order in which they stand in the module, with
   two exceptions: a field whose starting value names another `unsafe_static` field directly is computed after that
-  field (whether a name in the body of a lambda that stands in the starting value counts as named directly is not
-  fixed yet); and a field written `unsafe_static(L1, L2) …`, where `L1` and `L2` are placeholders for class names, is
+  field (a name in the body of a lambda that stands in the starting value does not name a field directly); and a
+  field written `unsafe_static(L1, L2) …`, where `L1` and `L2` are placeholders for class names, is
   computed after all `unsafe_static` fields of the classes in the list. The list is `(`, one or more class names
   separated by `,`, and `)`; a class of another module is written as in a type (section 12.3). An entry that is not
   the name of a class is an error.
@@ -3490,12 +3540,29 @@ class Registry {
   `unsafe_static` field before it is computed is undefined behaviour.
 - When the starting value of an `unsafe_static` field reads a static field declared with `static`, also one of its
   own class, the class of that field is initialized first when it is not yet initialized. The starting value
-  therefore reads the computed value. Whether a read in the body of a lambda that stands in the starting value counts
-  as such a read of the starting value is not fixed yet.
+  therefore reads the computed value. A read in the body of a lambda that stands in the starting value is not such a
+  read of the starting value: it is a use (*Initialization*, *Terms*) when the lambda runs, and initializes the class
+  of the field at that moment, as *Initialization of a class* says.
+- A use of a class `K` (*Initialization*, *Terms*) in the starting value of an `unsafe_static` field initializes `K`
+  as *Initialization of a class* says. Whether the computation of the starting value of an `unsafe_static` field of
+  `K` initializes `K` also when the starting value contains no use of `K` is not fixed yet; an example is
+  `unsafe_static i32 limit = 10;` in a class `K` that declares static fields with `static`.
 - `unsafe_static` stands only before a field: before a method or a local variable, and together with `static`, it is
   an error.
+- **Constant starting values.** A starting value is a **constant starting value** when it consists only of integer
+  literals, floating-point literals, character literals, string literals (section 2), global constants, parentheses
+  and the operators unary `-`, `!`, `~`, `*`, `/`, `%`, `+`, `-`, `<<`, `>>`, `<<<`, `>>>`, `&`, `|`, `^`, `<`, `<=`,
+  `>`, `>=`, `==`, `!=`, `&&`, `||` and the conditional operator, applied to these. Not fixed yet is whether a
+  starting value is also a constant starting value when it contains `true`, `false`, `null`, a cast, or a static field
+  (with or without `const`) whose own starting value is a constant starting value. A starting value that is not a
+  constant starting value is **computed at runtime**. A starting value with a call, `new` or a lambda, or with a static
+  field (with or without `const`) whose starting value is computed at runtime, is never a constant starting value.
 - An `unsafe_static` field with a constant starting value gives a warning. In the cases that *Constant starting
   values* leaves open, whether this warning is given is not fixed yet either.
+
+**Clarification:** Apart from this warning, nothing in section 10.6 depends on whether a starting value is a constant
+starting value or computed at runtime: a static field declared with `static` gets its value as *Order and starting
+value* says in both cases.
 
 ```
 class Log {
@@ -3641,14 +3708,16 @@ The modifiers of a declaration stand in this order:
 6. `override` (section 10.3).
 
 Examples: `export final override fn f64 area()`, `export static const i32 MAX = 100;`,
-`protected static synchronized volatile i64 count;`.
+`protected static synchronized volatile i64 count = 0;`.
 
 Not fixed yet is
-- whether modifiers in another order, as in `static export i32 x;`, are an error;
+- whether modifiers in another order, as in `static export i32 x = 0;`, are an error;
+- where `unsynced` (section 10.6) stands in this order, for example `export unsynced abstract class K` or
+  `export abstract unsynced class K`, where `K` is a placeholder;
 - which modifiers may stand before which declarations, and which combinations are allowed, beyond what sections
   10.1, 10.4, 10.6, 12.2 and 14 say: for example a modifier written twice, `protected` together with `export`,
   `abstract` together with `final`, `final` or `abstract` before a field, `static` before a class or a constructor,
-  `static` together with `override`.
+  `static` together with `override`, `unsynced` before a declaration that is neither a class nor an interface.
 
 ## 11. `with` Block
 
@@ -3876,9 +3945,8 @@ lambda (&i8 total, i8 step) { total += step; }
 - The same rules as for functions apply: every parameter has a name, and a lambda with a
   return type needs a `return` with a value on every path.
 - A lambda gets values only through its parameters. It cannot see the local variables or
-  `this` of the code around it, only global declarations. Whether it sees a static member of a class by its name
-  alone when it stands in the body of that class or of a subclass that inherits the member is not fixed yet
-  (section 10.6, *Reaching*).
+  `this` of the code around it, only global declarations and, when it stands in the body of a class or of a subclass
+  that inherits a static member of that class, this static member by its name alone (section 10.6, *Reaching*).
 - The value of a lambda is a function pointer (13.3).
 
 ### 13.3 Function Pointers
@@ -3948,6 +4016,10 @@ Thread t = new Thread(lambda (&i32 counter, i32 step) { counter += step; }, tota
 t.join();
 ```
 The exact API of the standard library is not specified yet (section 18).
+
+When a thread uses a class while another thread initializes it, it waits until the initialization has ended, unless
+the class is declared with `unsynced`; section 10.6 (*Other threads* and *unsynced*) says the details, also what holds
+for threads that wait for each other in a circle.
 
 ### 14.2 synchronized and volatile Variables
 | Declaration                   | Reading                      | Writing, `++`, `+=`           |

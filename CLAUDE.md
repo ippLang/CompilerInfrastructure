@@ -375,16 +375,17 @@ haben je Spec-Kapitel dieselben Schritte:
 - F72, F74;
 - F84 bis F101. F90 ist mit F89 zusammengelegt und hat keinen eigenen Inhalt.
 - F103 bis F110;
-- F112 bis F126.
+- F112 bis F123, F125 bis F127. F127 ist in Fix-Runde 6 von M0.8 entstanden.
 
 **F111** ist teilweise beantwortet: Teil 3 und 4 sind beantwortet, die Teile 1, 2, 5 und 6 sind offen.
 
 **F124** ist teilweise beantwortet: Teil 6 ist am 13.11.2026 mit B beantwortet und steht in Spec 10.6 (*Writing
-before the line*). Die Teile 1 bis 5 und die neuen Teile 7, 8 und 9 (Fix-Runde 5 von M0.8) sind offen.
+before the line*). Die Teile 1 bis 5 und die Teile 7, 8 und 9 (neu in Fix-Runde 5 von M0.8, ergänzt in Fix-Runde 6)
+sind offen.
 
 Die offenen Fragen der letzten beiden Gruppen im Fragen-Dokument:
 - **P** (F103–F116): Speicher, `defer`, Pfade;
-- **Q** (F117–F126): Klassen.
+- **Q** (F117–F127): Klassen.
 
 **Fragen, die Teile von M4 zurückhalten** (Arbeitsplan Teil 2.1): F85, F86, F87, F88, F91, F93, F94, F95 Teil 1,
 F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die Antwort in der Spec steht.
@@ -416,6 +417,7 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
   - statische Felder und Initialisierung (F36 A, F124): ~171–219, besonders ~196–216 ("never reads a static field
     before it has its value", "constant expression"; es fehlen Lesen über Methoden mit Nullwert, das Zurücksetzen an
     der Zeile nach F124 Teil 6 B und die offenen Teile 2, 5, 7, 8 und 9);
+  - `static`-Mitglied mit dem Namen allein in einem Lambda im Rumpf seiner Klasse (F127 offen): fehlt;
   - Downcasts: ~243–262;
   - `return` im `with`-Block: ~320–330;
   - es fehlt ein Abschnitt zu Destruktoren und zu F8 Teil b.
@@ -423,6 +425,8 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
 - `arrays.html`: ~126, ~156–163, ~175. Es fehlen die Fälle aus Spec 8.8.
 - `pointers.html`: ~178, ~185. Es fehlen die Fälle aus Spec 8.8.
 - `statements.html`: ~48. Es fehlt die Ausnahme für `const` und Arrays mit eigenem Speicher auf der linken Seite.
+- `variables.html`: ~153 (Lambdas). Es fehlt, dass offen ist, ob ein Lambda im Rumpf einer Klasse ein
+  `static`-Mitglied mit seinem Namen allein nennen darf (F127).
 - Zu Spec 8.8 *Paths* gibt es im Leitfaden noch nichts.
 
 ---

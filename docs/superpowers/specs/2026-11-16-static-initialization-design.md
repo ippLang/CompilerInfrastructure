@@ -177,8 +177,9 @@ Diese Punkte waren nicht Teil des Gesprächs. Sie bleiben offene Fragen mit "not
   Bei der Überarbeitung ist zu prüfen, ob der Unterschied zwischen konstant und zur Laufzeit berechnet nach
   Abschnitt 4 überhaupt noch ein Verhalten ändert. Ändert er keines mehr, wird das als Befund an den Besitzer
   gemeldet. Gestrichen wird dabei nichts.
-- **F124 Teil 4, Rest:** Stößt der Startwert eines `unsafe_static`-Felds von `K`, der kein `static`-Feld von `K`
-  liest, die Initialisierung von `K` an?
+- ~~**F124 Teil 4, Rest:** Stößt der Startwert eines `unsafe_static`-Felds von `K`, der kein `static`-Feld von `K`
+  liest, die Initialisierung von `K` an?~~ Beantwortet am 17.11.2026 (Fragen-Dokument, F124 Teil 4, Antwort zum
+  offenen Rest mit den Nachfragen); kein offener Punkt mehr.
 - **F118 Teil 2:** Welchen Wert hat ein Feld vom Typ eines Typparameters ohne Startwert (`T item;`)? Das gehört zu
   den Generics, Aufgabe M0.9.
 

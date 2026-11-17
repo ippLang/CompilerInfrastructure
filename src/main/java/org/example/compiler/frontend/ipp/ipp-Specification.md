@@ -3543,11 +3543,12 @@ class Registries {
   `u`. The compiler searches the starting value of `u` for uses of `K` (*Initialization*, *Terms*) in the way in which
   *Warnings* searches a starting value for reads: in the starting value itself, in the bodies of the lambdas that
   stand in it, and in the body of each method that `K` declares and that a call found by the search names, with the
-  lambdas in it, at any depth. A read of a static field of `K` in the starting value itself, as in
-  `unsafe_static i32 x = K.e + 1;`, is such a use too. When the search finds a use of `K`:
-  - the compiler gives a warning. When the found use stands on the line of `u`, the warning is reported on that line.
-    On which line it is reported when the found use stands on another line, for example in the body of a method of
-    `K`, is not fixed yet.
+  lambdas in it, at any depth. A read of a static field that `K` declares with `static` (item 1 under *Terms*) in the
+  starting value itself, as in `unsafe_static i32 x = K.e + 1;`, is such a use too. When the search finds a use of
+  `K`:
+  - the compiler gives a warning. When at least one found use stands on the line of `u`, the warning is reported on
+    that line. On which line it is reported when every found use stands on another line, for example in the body of a
+    method of `K`, is not fixed yet.
   - `u` counts as a static field declared with `static` in every rule of section 10.6: it is not computed before
     `main`, but while `K` is being initialized, when the computation reaches its line (*Order and starting value*),
     and the rules of *Initialization* hold for it. The warning for a constant starting value below does not hold for

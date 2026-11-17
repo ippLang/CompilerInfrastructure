@@ -135,7 +135,8 @@ keinen Code.
   - Kleine Funde, die **nur** Texte offener Fragen betreffen (Kopf, Beispiele und Optionen eines offenen Teils im
     Fragen-Dokument, Zeilen in Arbeitsplan Teil 2.1), lösen keine eigene Runde aus. Sie gehen als Übertrag nach
     M0.13 und stehen im Ledger.
-  - Erzeugt ein offener Teil Runde um Runde neue Funde, legt der Controller ihn dem Besitzer früher vor.
+- **Vorgehen des Controllers** (Vorschlag des Controllers, keine Entscheidung des Besitzers): Erzeugt ein offener
+  Teil Runde um Runde neue Funde, legt der Controller ihn dem Besitzer früher vor.
 - **Mechanische Prüfung:** Der Implementer lässt am Ende jeder Runde `m0check.py` aus dem Ordner `tools/` des
   Ledgers laufen und hängt die Ausgabe an seinen Bericht. Das Skript prüft Tests, die Marken zu Arbeitsplan Teil
   2.4, Zeilenlänge, Strangregeln, `.idea/`, die Commit-E-Mail und Firmenbegriffe, und schreibt die Diff-Datei. Der

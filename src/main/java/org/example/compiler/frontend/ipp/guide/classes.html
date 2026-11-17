@@ -256,7 +256,7 @@ unsynced interface Plugin {
   fn run();
 }
 
-unsynced class Audio implements Plugin {  // declares no static field: unsynced changes nothing here
+unsynced class Audio implements Plugin {  // no static field: unsynced changes nothing in its initialization, but Plugin requires it
   override fn run() { }
 }</code></pre>
   <ul>

@@ -3048,13 +3048,19 @@ in der ersten Korrekturrunde, Teil 21 und 22 am 17.11.2026). Der Rest von Teil 4
       static" (Warnung, `x` wird `static` und bei der Initialisierung von `K` an seiner Zeile berechnet; die Regel gilt
       ohne Ausnahme für jede sichtbare Benutzung; empfohlen) und "Nein, wie bisher". Gewählte vorgelegte Option: "Ja,
       auch static (Empfehlung)" (17.11.2026).
+    - Nachfrage zum Fall (r1) nach Prüfung 6 von M0.8 (17.11.2026), sinngemäß: Initialisiert die Berechnung des
+      Startwerts eines `unsafe_static`-Felds von `K`, der `K` gar nicht benutzt, die Klasse `K` trotzdem? Vorgelegt
+      mit dem Beispiel in Fassung (r1) (`Log`, `K` mit `e = mark()` und `unsafe_static i32 limit = 10;`, `Sub`,
+      `main`). Optionen (nach `progress.md` wörtlich): "A: Nein (Empfehlung)" mit "K wird erst bei `K.e` in main
+      initialisiert, Exit-Code 213. Passt zu deinem Entwurf vom 16.11. ("unsafe_static kennt gar keine
+      Initialisierung der Klasse"). Die Spec bleibt so; der Entwurf vom 28.10. (6.4) wird angepasst." und "B: Ja, wie
+      Entwurf 6.4: K schon vor main initialisiert, Exit-Code 123; Spec bekommt Ausnahme". Gewählte vorgelegte Option:
+      "A: Nein (Empfehlung)" (17.11.2026).
 
     Spec 10.6 (*unsafe_static*, Punkt *Use of its own class*) enthält das. Im Beispiel werden `twice` (r2) und `s`
-    (r3) zu `static`-Feldern mit Warnung; `limit` (r1) bleibt ein `unsafe_static`-Feld. Alle drei Fassungen enden mit
-    Exit-Code 213. Folgerungen des Bauenden, keine Aussagen des Besitzers:
-    - Ein Startwert, dessen Berechnung keine Benutzung von `K` ausführt (wie `limit`), initialisiert `K` nicht; das
-      folgt aus Spec 10.6 (*Initialization of a class*: `K` wird bei seiner ersten Benutzung initialisiert), nachdem
-      der Besitzer Option A nicht gewählt hat.
+    (r3) zu `static`-Feldern mit Warnung; `limit` (r1) bleibt ein `unsafe_static`-Feld, und seine Berechnung
+    initialisiert `K` nicht (Nachfrage zu (r1), Option A). Alle drei Fassungen enden mit Exit-Code 213. Folgerungen
+    des Bauenden, keine Aussagen des Besitzers:
     - Ein so entstandenes `static`-Feld zählt in jeder Regel von Spec 10.6 als mit `static` deklariert (aus "Der
       Compiler macht … aus dem unsafe_static ein static"); deshalb gilt die Warnung für einen konstanten Startwert
       eines `unsafe_static`-Felds für es nicht.

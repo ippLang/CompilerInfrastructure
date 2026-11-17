@@ -129,6 +129,21 @@ keinen Code.
   Die Schritte 3 und 4 wiederholen sich, bis eine Nachprüfung keinen Fund mehr meldet.
 - Bisherige Praxis: Nach fünf Korrekturrunden wird der Besitzer gefragt, wie es weitergeht. In M0.7 hat er
   daraufhin die Runden 6 bis 9 erlaubt und die Restfunde nach M0.13 übertragen lassen.
+- **Schwere der Funde** (Entscheidung des Besitzers vom 17.11.2026):
+  - Kritische und wichtige Funde lösen eine Korrekturrunde aus, ebenso kleine Funde in festen Regeln (Spec
+    außerhalb von *not fixed yet*-Sätzen, Tests, Antwortzeilen).
+  - Kleine Funde, die **nur** Texte offener Fragen betreffen (Kopf, Beispiele und Optionen eines offenen Teils im
+    Fragen-Dokument, Zeilen in Arbeitsplan Teil 2.1), lösen keine eigene Runde aus. Sie gehen als Übertrag nach
+    M0.13 und stehen im Ledger.
+  - Erzeugt ein offener Teil Runde um Runde neue Funde, legt der Controller ihn dem Besitzer früher vor.
+- **Mechanische Prüfung:** Der Implementer lässt am Ende jeder Runde `m0check.py` aus dem Ordner `tools/` des
+  Ledgers laufen und hängt die Ausgabe an seinen Bericht. Das Skript prüft Tests, die Marken zu Arbeitsplan Teil
+  2.4, Zeilenlänge, Strangregeln, `.idea/`, die Commit-E-Mail und Firmenbegriffe, und schreibt die Diff-Datei. Der
+  Prüfer bekommt die Ausgabe und wiederholt diese Prüfungen nicht. Der Ledger ist lokal; ein Strang ohne diese
+  Dateien bittet den Besitzer um eine Kopie.
+- **Kurzregeln und Vorlagen:** Korrekturrunden und Nachprüfungen lesen statt dieser ganzen Datei
+  `tools/rules-digest.md` im Ledger. Die Aufträge folgen den Vorlagen in `tools/prompts/`. Die erste Prüfung einer
+  Aufgabe liest diese Datei vollständig.
 - Prüfer bekommen die vollständigen Dateien, keine Zusammenfassung der Sitzung. Ein Prüfer meldet jeden Fund
   - als Critical, Important oder Minor;
   - mit `datei:zeile`;
@@ -172,6 +187,8 @@ keinen Code.
   - `git add` und `git commit` auf dem eigenen Arbeitsbranch;
   - Skripte, die sie selbst geschrieben haben. Diese Skripte liegen außerhalb des Repositorys (z.B. im temporären
     Ordner der Sitzung).
+  - die Skripte im Ordner `tools/` des Ledgers, die der Controller dort ablegt, z.B. `m0check.py` (Entscheidung
+    des Besitzers vom 17.11.2026).
 
   `git fetch`, `git merge`, `git push`, `git worktree` und Pull Requests führt nur die Hauptsitzung des Strangs aus.
 - Nie `git stash`, `git reset`, `git rebase` oder `--force`.

@@ -2932,7 +2932,7 @@ in der ersten Korrekturrunde).
      ihr wurde der Sonderfall aus Teil 8 vorgelegt (siehe dort).
   2. Die Initialisierung von `K` wartet mit `join()` auf Thread 2, und Thread 2 wartet auf `K`. Der Entwurf vom
      16.11.2026 (Abschnitt 4.5) hält fest: gezeigt war "A: Das Programm hängt für immer, wie in Java" gegen "B:
-     Exit-Code 70 wie Entwurf 6.4"; B war empfohlen. Antwort: "1 A", also A.
+     Exit-Code 70 wie Entwurf 6.4"; nach dem Protokoll der Hauptsitzung war B empfohlen. Antwort: "1 A", also A.
 
   Spec 10.6 (*Other threads*, Punkte *Waiting* und *Waiting in a circle*) und Spec 0.2 (*runtime error*,
   Klarstellung) enthalten das. Für eine mit `unsynced` deklarierte Klasse gilt das Warten nicht (Entwurf vom
@@ -2971,12 +2971,13 @@ in der ersten Korrekturrunde).
     `unsafe_static`-Felds von K, der kein static-Feld von K liest, die Initialisierung von K an?"; am 16.11.2026 beim
     Eintragen genauer gefasst): Initialisiert die Berechnung des Startwerts eines `unsafe_static`-Felds von `K` die
     Klasse `K`, wenn der Startwert kein mit `static` deklariertes Feld von `K` liest? Dazu gehört auch ein Startwert,
-    der `K` auf andere Weise benutzt (Aufruf einer statischen Methode von `K`, `new K()`, ein Lambda, das während der
-    Berechnung läuft und `K` benutzt). Der vorgelegte Wortlaut von A ("jede Nennung") würde einen solchen Aufruf
-    decken; der Entwurf nennt den Fall aber in Abschnitt 5 als offen, deshalb bittet dieser Teil um Bestätigung. Das
-    Lesen eines `static`-Felds von `K` im Startwert initialisiert `K` in jeder Option (Spec 10.6, *unsafe_static*).
-    Beispiel (`Log`, `order`, `K`, `e`, `limit`, `twice`, `mark`, `twiceOf` sind Platzhalter), in zwei Fassungen: (r1)
-    `K` enthält nur das Feld `limit`, (r2) nur das Feld `twice`:
+    der `K` auf andere Weise benutzt (Aufruf einer statischen Methode von `K`, `new K()` oder `new` einer Unterklasse
+    von `K`, ein Lambda, das während der Berechnung läuft und `K` benutzt). Die vorgelegte Option A (sinngemäß: jede
+    Nennung von `K` oder eines Mitglieds initialisiert `K`) würde einen solchen Aufruf decken; der Entwurf nennt den
+    Fall aber in Abschnitt 5 als offen. Dieser Teil fragt deshalb, ob Teil 4 A auch hier gilt. Das Lesen eines
+    `static`-Felds von `K` im Startwert initialisiert `K` in jeder Option (Spec 10.6, *unsafe_static*). Beispiel
+    (`Log`, `order`, `K`, `e`, `limit`, `twice`, `mark`, `twiceOf` sind Platzhalter), in zwei Fassungen: (r1) ohne die
+    Zeile von `twice`, (r2) ohne die Zeile von `limit`:
     ```
     class Log {
       static i32 order = 0;
@@ -3001,7 +3002,8 @@ in der ersten Korrekturrunde).
     - B: Nur eine Benutzung nach Spec 10.6 (*Terms*) im Startwert initialisiert `K`, wie überall sonst. (r1) endet mit
       Exit-Code 21, (r2) mit 12. **(Empfehlung; dieselbe Regel für jede Benutzung, Entwurf 4.1)**
     - C: Nur das Lesen eines `static`-Felds von `K` im Startwert initialisiert `K`; ein Aufruf einer statischen
-      Methode, `new K()` und ein Lambda tun es dort nicht. (r1) und (r2) enden mit Exit-Code 21.
+      Methode, `new K()`, `new` einer Unterklasse von `K` und ein Lambda tun es dort nicht. (r1) und (r2) enden mit
+      Exit-Code 21.
 - Teil 5 – Ein Objekt von `K` oder einer Unterklasse von `K` wird erzeugt, während die `static`-Felder von `K` im
   selben Thread berechnet werden. Beispiele: `class S { static S inst = make(); static fn S make() { return new S(); } }`
   und `abstract class Base2 { static Base2 unit = new Sub2(); }` mit `class Sub2 extends Base2 { }` (`S`, `Base2`,
@@ -3513,9 +3515,10 @@ in der ersten Korrekturrunde).
     Zeile nicht ohne Benutzung von `K` lesen. Im Beispiel ist das Programm undefiniert.
 - Teil 18 – (neu am 16.11.2026) Ist `&(K.m)` mit einer **Instanzmethode** `m` (F9 A: ein Zeiger, dessen erster Parameter
   vom Typ `K` ist) eine Benutzung, die `K` initialisiert? Teil 4 A nennt `&(K.e)` und `&(K.get)` mit einer statischen
-  Methode `get`; die Frage zu Teil 4 betraf nur Zeiger auf statische Methoden. Der vorgelegte Wortlaut von Teil 4 A
-  ("jede Nennung von `K` oder eines Mitglieds") würde eine Instanzmethode decken; der Entwurf vom 16.11.2026 (Abschnitt
-  4.1) nennt `&(K.m)` aber direkt nach dem Aufruf einer statischen Methode. Dieser Teil bittet deshalb um Bestätigung.
+  Methode `get`; die Frage zu Teil 4 betraf nur Zeiger auf statische Methoden. Die vorgelegte Option A von Teil 4
+  (sinngemäß: jede Nennung von `K` oder eines Mitglieds initialisiert `K`) würde eine Instanzmethode decken; der
+  Entwurf vom 16.11.2026 benutzt in Abschnitt 4.1 den Platzhalter `m` aber zuvor für eine statische Methode
+  (`K.m()`). Dieser Teil fragt deshalb, ob Teil 4 A auch für eine Instanzmethode gilt.
   Beispiel (`Log`, `order`, `K`, `e`, `get`, `mark`, `p`, `k` sind Platzhalter):
   ```
   class Log {
@@ -3536,8 +3539,8 @@ in der ersten Korrekturrunde).
   }
   ```
   - A: Ja, wie `&(K.m)` mit einer statischen Methode: `&(K.get)` initialisiert `K`, `mark` läuft vor der Zeile mit
-    `* 10 + 2`. Das Programm endet mit Exit-Code 12. **(Empfehlung; Teil 4 A: "jede Nennung von `K` oder eines
-    Mitglieds")**
+    `* 10 + 2`. Das Programm endet mit Exit-Code 12. **(Empfehlung; Teil 4 A, sinngemäß: jede Nennung von `K` oder
+    eines Mitglieds)**
   - B: Nein. Ein solcher Zeiger lässt sich nur mit einem Objekt aufrufen, und das Erzeugen des Objekts initialisiert
     `K`. Hier initialisiert erst `new K()` die Klasse; das Programm endet mit Exit-Code 21.
 - Teil 19 – (neu am 16.11.2026) Gibt es eine Warnung, wenn ein Lambda, das der **ganze** Startwert eines Felds ist,
@@ -3562,12 +3565,15 @@ in der ersten Korrekturrunde).
     jedes andere Lambda im durchsuchten Quelltext zählt nach Teil 12 C.
 - Teil 20 – (neu am 16.11.2026, erste Korrekturrunde des Eintragens) Ein **anderer** Thread schreibt ohne Benutzung
   von `K` (z.B. über einen Zeiger) in ein `static`-Feld `e` von `K`, während `K` initialisiert wird und bevor `e`
-  seinen Wert bekommt. Das Schreiben erreicht den rechnenden Thread vor diesem Moment, aber nicht über `join()`, sondern
-  auf anderem Weg, z.B. über eine `volatile`-Variable (Spec 14.2: "Everything a thread wrote before writing a
-  `volatile` variable is visible to another thread once it has read that value"). Teil 8 A legt nur den Fall mit
-  `join()` fest: Das Schreiben zählt wie ein Schreiben im selben Thread, und `e` bekommt danach seinen Startwert. Ohne
-  `join()` sagt der Entwurf vom 16.11.2026 (Abschnitt 4.5) nur "Sonst gelten die Thread-Regeln: ein Data Race nach
-  F20 C"; wann zwei Zugriffe verschiedener Threads geordnet sind, legt Spec 14 noch nicht fest (F20 C; Aufgabe M0.11).
+  seinen Wert bekommt. Der rechnende Thread wartet nicht mit `join()` auf den anderen Thread, aber eine Regel von Spec
+  14 macht ihm das Schreiben vor diesem Moment sichtbar. Spec 14.2 legt das für `volatile` fest: "Everything a thread
+  wrote before writing a `volatile` variable is visible to another thread once it has read that value". Im Beispiel
+  folgt das deshalb schon jetzt aus Spec 14.2. Welche weiteren Regeln ein Schreiben so sichtbar machen (z.B. für
+  `synchronized`), legt Spec 14 noch nicht fest (F20 C; Aufgabe M0.11); solange keine Regel von Spec 14 das Schreiben
+  sichtbar macht, ist es nach Spec 10.6 (*Writing without a use*) in jeder Option ein Data Race. Teil 8 A legt nur
+  den Fall mit `join()` fest: Das Schreiben zählt wie ein Schreiben im selben Thread, und `e` bekommt danach seinen
+  Startwert. Ohne `join()` sagt der Entwurf vom 16.11.2026 (Abschnitt 4.5) nur "Sonst gelten die Thread-Regeln: ein
+  Data Race nach F20 C".
   Wie in Teil 8 ist die Thread-API nur skizziert (Spec 14.1, Spec 18), und der `import` von `Thread` ist weggelassen.
   Beispiel (`Flag`, `done`, `K`, `x`, `r`, `e`, `startWriter`, `readE`, `t`, `p` sind Platzhalter):
   ```
@@ -3591,13 +3597,13 @@ in der ersten Korrekturrunde).
     return cast<i64>(K.r * 10 + K.e);
   }
   ```
-  - A: Wie bei `join()`: Erreicht das Schreiben den rechnenden Thread vor dem Moment, in dem `e` seinen Wert bekommt,
-    auf einem Weg, den Spec 14 als geordnet festlegt (hier über die `volatile`-Variable), zählt es wie ein Schreiben im
-    selben Thread. `r` ist 9, `e` danach 5; das Programm endet mit Exit-Code 95. **(Empfehlung; eine Regel für jede
-    Übergabe, die Spec 14 als geordnet festlegt; welche das sind, legt Aufgabe M0.11 mit F20 C fest)**
-  - B: Nur `join()` ordnet in diesem Sinn. Jede andere Übergabe ist ein Data Race zwischen dem Schreiben des anderen
-    Threads und dem Moment, in dem `e` seinen Wert bekommt (F20 C), also undefiniertes Verhalten; das Programm im
-    Beispiel ist undefiniert.
+  - A: Wie bei `join()`: Macht eine Regel von Spec 14 das Schreiben dem rechnenden Thread vor dem Moment sichtbar, in
+    dem `e` seinen Wert bekommt (hier Spec 14.2 über die `volatile`-Variable), zählt es wie ein Schreiben im selben
+    Thread. `r` ist 9, `e` danach 5; das Programm endet mit Exit-Code 95. **(Empfehlung; eine Regel für jede Übergabe,
+    die Spec 14 sichtbar macht)**
+  - B: Nur `join()` zählt in diesem Sinn. Jede andere Übergabe ist ein Data Race zwischen dem Schreiben des anderen
+    Threads und dem Moment, in dem `e` seinen Wert bekommt (F20 C), also undefiniertes Verhalten, auch wenn eine Regel
+    von Spec 14 das Schreiben sichtbar macht; das Programm im Beispiel ist undefiniert.
 
 **F125 – Typtests und Downcasts.** (Spec 10.7, 4.1; F48 C; alte Spec 10.7) Die alte Spec 10.7 legte fest: "`x
 instanceof T` is a `bool`: whether the object `x` is a `T`", Fehler bei einem Test, der nie wahr sein kann, die drei

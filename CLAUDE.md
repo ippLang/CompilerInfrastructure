@@ -384,10 +384,10 @@ haben je Spec-Kapitel dieselben Schritte:
 `docs/superpowers/specs/2026-11-16-static-initialization-design.md` freigegeben (Klasse wird bei der ersten Benutzung
 initialisiert, andere Threads warten, neues Schlüsselwort `unsynced`). Spec 0.2, 2.3, 10.1, 10.2, 10.6, 10.8, 13.2 und
 14.1 sind danach angepasst; Spec 0.2 und 2.3 liegen außerhalb der Spalte von Strang A (Abschnitt 3) und gehören in die
-Beschreibung des Pull Requests; die Punkte von Spec 10.6 *Initialization* heißen jetzt *Terms*, *Initialization of a class*, *Order
-and starting value*, *Reading before the line*, *Warnings*, *Other threads*, *Objects of the class during
-initialization*, *unsynced*, *Cycles at compile time*, *Cycles at runtime*; *unsafe_static* enthält jetzt auch
-*Constant starting values*.
+Beschreibung des Pull Requests; die Punkte von Spec 10.6 *Initialization* heißen jetzt *Terms*, *Initialization of a
+class*, *Order and starting value*, *Reading before the line*, *Warnings*, *Other threads*, *Objects of the class during
+initialization*, *unsynced*, *Cycles at compile time*, *Cycles at runtime*; *unsafe_static* enthält jetzt auch *Constant
+starting values*.
 
 **F118** ist teilweise beantwortet: Teil 1 am 16.11.2026 mit C (ein Feld eines Zahltyps, `chr`, `bool` oder eines
 Funktionszeigertyps braucht einen Startwert). Teil 2 (Typparameter) ist offen und gehört zu M0.9.

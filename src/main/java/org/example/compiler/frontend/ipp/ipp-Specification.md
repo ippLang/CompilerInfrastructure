@@ -3355,12 +3355,13 @@ The rules of this part hold for static fields declared with `static`; *unsafe_st
     - When the same thread waits for the other thread with `join()` (section 14.1) after the write and before `f` gets
       its value, the write counts as a value written to `f` in the same thread: *Reading before the line* holds for
       it, and `f` gets its value when the computation of its starting value ends.
-    - Not fixed yet is what holds when the write reaches the same thread before `f` gets its value in another way
-      than through `join()`, for example when the other thread writes to a `volatile` variable after the write and the
-      same thread reads the value written there (section 14.2).
-    - In every other case, the moment at which `f` gets its value counts as a write of the same thread. When `f` is not
-      declared `synchronized`, the write of the other thread and this write are a data race, which is undefined
-      behaviour.
+    - Not fixed yet is what holds when the same thread does not wait in this way, but a rule of section 14 makes the
+      write visible to the same thread before `f` gets its value, for example section 14.2 when the other thread
+      writes to a `volatile` variable after the write and the same thread reads the value written there before `f`
+      gets its value.
+    - When neither of the two items above applies, the moment at which `f` gets its value counts as a write of the
+      same thread. When `f` is not declared `synchronized`, the write of the other thread and this write are a data
+      race, which is undefined behaviour.
 
     A write of another thread to `f` after `f` has got its value is not covered by this sub-item; section 14 holds
     for it.
@@ -3556,9 +3557,11 @@ class Registry {
 - Whether the computation of the starting value of an `unsafe_static` field of a class `K` initializes `K` when the
   starting value reads no static field of `K` that is declared with `static` is not fixed yet. This holds also when the
   starting value uses `K` in another way (*Initialization*, *Terms*), for example by calling a static method of `K` or
-  by creating an object of `K` with `new`, and when only a lambda that runs during the computation uses `K`. An
-  example without any use of `K` is `unsafe_static i32 limit = 10;` in a class `K` that declares static fields with
-  `static`. A use of another class in the starting value initializes that class as *Initialization of a class* says.
+  by creating an object of `K` or of a subclass of `K` with `new`, and when only a lambda that runs during the
+  computation uses `K`. An example without any use of `K` is `unsafe_static i32 limit = 10;` in a class `K` that
+  declares static fields with `static`. A use of a class other than `K` in the starting value initializes that class
+  as *Initialization of a class* says; when that use is also a use of `K` (`new` of a subclass of `K`), whether and
+  when it initializes `K` and the subclass is part of the case that is not fixed yet.
 - `unsafe_static` stands only before a field: before a method or a local variable, and together with `static`, it is
   an error.
 - **Constant starting values.** A starting value is a **constant starting value** when it consists only of integer

@@ -3559,9 +3559,10 @@ class Registry {
   starting value uses `K` in another way (*Initialization*, *Terms*), for example by calling a static method of `K` or
   by creating an object of `K` or of a subclass of `K` with `new`, and when only a lambda that runs during the
   computation uses `K`. An example without any use of `K` is `unsafe_static i32 limit = 10;` in a class `K` that
-  declares static fields with `static`. A use of a class other than `K` in the starting value initializes that class
-  as *Initialization of a class* says; when that use is also a use of `K` (`new` of a subclass of `K`), whether and
-  when it initializes `K` and the subclass is part of the case that is not fixed yet.
+  declares static fields with `static`. A use of a class other than `K` in the starting value that is not also a use
+  of `K` initializes that class as *Initialization of a class* says. When the use is also a use of `K`, for example
+  `new` of a subclass of `K`, or `new K()` when `K` has a superclass, which classes it initializes and when is part of
+  the case that is not fixed yet.
 - `unsafe_static` stands only before a field: before a method or a local variable, and together with `static`, it is
   an error.
 - **Constant starting values.** A starting value is a **constant starting value** when it consists only of integer

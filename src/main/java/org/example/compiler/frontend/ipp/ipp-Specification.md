@@ -3249,7 +3249,8 @@ fn reach(Wrong w) {
 
 #### Initialization
 
-The rules of this part hold for static fields declared with `static`; *unsafe_static* below says what holds for
+The rules of this part hold for static fields declared with `static`, and for the `unsafe_static` fields that
+*unsafe_static* below (*Use of its own class*) counts as such fields; *unsafe_static* says what holds for the other
 `unsafe_static` fields. In this part, `K` is a placeholder for the name of a class.
 
 - **Terms.**
@@ -3272,10 +3273,10 @@ The rules of this part hold for static fields declared with `static`; *unsafe_st
     `K` is not fixed yet.
   - The thread in which the initialization of `K` runs is **the same thread**; every other thread is **another
     thread**. `K` is **being initialized** from the moment its initialization begins until the moment it ends.
-- **Initialization of a class.** Except in the case that *unsafe_static* below leaves open, `K` is **initialized** at
-  its first use (*Terms*): its initialization begins directly before that use, and the use takes effect after the
-  initialization has ended. Creating an object initializes first the topmost superclass of the class of the object
-  whose initialization has not begun, then the classes below it, down to the class of the object.
+- **Initialization of a class.** `K` is **initialized** at its first use (*Terms*): its initialization begins
+  directly before that use, and the use takes effect after the initialization has ended. Creating an object
+  initializes first the topmost superclass of the class of the object whose initialization has not begun, then the
+  classes below it, down to the class of the object.
   - The initialization of `K` begins at most once.
   - A use of `K` in the same thread while `K` is being initialized does not begin the initialization again. When the
     use stands in the body of `K`, it takes effect at once. When it stands outside the body of `K`, *Cycles at
@@ -3283,8 +3284,8 @@ The rules of this part hold for static fields declared with `static`; *unsafe_st
   - *Other threads* says what holds for a use of `K` in another thread while `K` is being initialized, and *unsynced*
     what holds for a class declared with `unsynced`.
   - A use of `K` after its initialization has ended takes effect at once.
-  - *unsafe_static* says what is not fixed yet about the uses of `K` during the computation of the starting value of
-    an `unsafe_static` field of `K`; this item does not decide that case.
+  - *unsafe_static* (*Use of its own class*) says what holds when the starting value of an `unsafe_static` field of
+    `K` uses `K`.
 - **Order and starting value.** The initialization of `K` computes the starting values of the static fields that `K`
   declares with `static`, one after the other, in the order in which they stand in the body of `K`, from the top down;
   after the last one it ends. The computation **reaches the line** of a field when it begins to compute the starting
@@ -3394,7 +3395,7 @@ The rules of this part hold for static fields declared with `static`; *unsafe_st
   - `unsynced` before a class that declares no static field with `static` is allowed and changes nothing in the
     initialization of that class; there is no error and no warning for it. The rules about `extends` and `implements`
     above hold for such a class too.
-  - `unsynced` changes nothing for `unsafe_static` fields (*unsafe_static* below).
+  - `unsynced` changes nothing for `unsafe_static` fields that are computed before `main` (*unsafe_static* below).
 
   **Clarification:** `unsynced` is meant for a class that the program uses in only one thread until its
   initialization has ended. It saves the waiting of *Other threads*; the program itself must make sure that no other
@@ -3530,43 +3531,48 @@ class Audio implements Plugin {            // error: Plugin is unsynced, so Audi
 #### unsafe_static
 
 ```
-class Registry {
-  unsafe_static(Log, Config) Registry instance = create();
+class Registries {
+  unsafe_static(Log, Config) Registry instance = Registry.create();
 }
 ```
 
-- `unsafe_static` stands before a field in place of `static`; the field is a static field. Its starting value is
-  computed before `main` starts. Reading or assigning an `unsafe_static` field never initializes its class and never
-  checks whether the field is already computed.
-- **Order.** The `unsafe_static` fields of a module are computed in the order in which they stand in the module, with
-  two exceptions: a field whose starting value names another `unsafe_static` field directly is computed after that
-  field (a name in the body of a lambda that stands in the starting value does not name a field directly); and a
-  field written `unsafe_static(L1, L2) …`, where `L1` and `L2` are placeholders for class names, is
-  computed after all `unsafe_static` fields of the classes in the list. The list is `(`, one or more class names
+- `unsafe_static` stands before a field in place of `static`; the field is a static field. Except in the case of
+  *Use of its own class* below, its starting value is computed before `main` starts, and reading or assigning an
+  `unsafe_static` field never initializes its class and never checks whether the field is already computed.
+- **Use of its own class.** In this item, `K` is a placeholder for the class that declares an `unsafe_static` field
+  `u`. The compiler searches the starting value of `u` for uses of `K` (*Initialization*, *Terms*) in the way in which
+  *Warnings* searches a starting value for reads: in the starting value itself, in the bodies of the lambdas that
+  stand in it, and in the body of each method that `K` declares and that a call found by the search names, with the
+  lambdas in it, at any depth. A read of a static field of `K` in the starting value itself, as in
+  `unsafe_static i32 x = K.e + 1;`, is such a use too. When the search finds a use of `K`:
+  - the compiler gives a warning. When the found use stands on the line of `u`, the warning is reported on that line.
+    On which line it is reported when the found use stands on another line, for example in the body of a method of
+    `K`, is not fixed yet.
+  - `u` counts as a static field declared with `static` in every rule of section 10.6: it is not computed before
+    `main`, but while `K` is being initialized, when the computation reaches its line (*Order and starting value*),
+    and the rules of *Initialization* hold for it. The warning for a constant starting value below does not hold for
+    it. What holds for a list `(L1, L2)` after `unsafe_static` in the declaration of such a field is not fixed yet.
+
+  A use of `K` that the search does not find, for example in a function outside `K` or in a method of `K` that is
+  called through a function pointer, does not change `u`; when it is executed during the computation of the starting
+  value, it initializes `K` as *Initialization of a class* says. When the computation of the starting value of `u`
+  executes no use of `K`, as in `unsafe_static i32 limit = 10;`, it does not initialize `K`.
+- **Order.** The `unsafe_static` fields of a module that are computed before `main` are computed in the order in
+  which they stand in the module, with two exceptions: a field whose starting value names another such field directly
+  is computed after that field (a name in the body of a lambda that stands in the starting value does not name a
+  field directly); and a field written `unsafe_static(L1, L2) …`, where `L1` and `L2` are placeholders for class
+  names, is computed after all such fields of the classes in the list. The list is `(`, one or more class names
   separated by `,`, and `)`; a class of another module is written as in a type (section 12.3). An entry that is not
   the name of a class is an error.
 - When these rules form a cycle, also when a list names the class of its own field, it is an error, reported on the
   line of every field of the cycle.
 - Any order that these rules do not fix, especially between fields of different modules, is unspecified. Reading an
   `unsafe_static` field before it is computed is undefined behaviour.
-- When the starting value of an `unsafe_static` field reads a static field declared with `static` and the read stands
-  in the starting value itself, outside the body of every lambda, the class of that field is initialized first when it
-  is not yet initialized, also when it is the class of the `unsafe_static` field. The starting value therefore reads
-  the computed value. A read in the body of a lambda that stands in the starting value, and a read in the body of a
-  method or of a function that is called during the computation of the starting value, is not such a read of the
-  starting value: it is a use (*Initialization*, *Terms*) when it is executed, and *Initialization of a class* says
-  what holds, except in the case that the next item leaves open.
-- In this item, `K` is a placeholder for the class of an `unsafe_static` field. Whether the computation of the
-  starting value of this field initializes `K` when the starting value itself, outside the body of every lambda, reads
-  no static field of `K` that is declared with `static` is not fixed yet. This holds also when the computation uses
-  `K` in another way (*Initialization*, *Terms*): in the starting value itself, for example by calling a static method
-  of `K` or by creating an object of `K` or of a subclass of `K` with `new`; in the body of a lambda that runs during
-  the computation; or in the body of a method or of a function that is called during the computation, also by
-  reading a static field of `K` there. An example without any use of `K` is `unsafe_static i32 limit = 10;` in a class
-  `K` that declares static fields with `static`. A use of a class other than `K` during the computation that is not
-  also a use of `K` initializes that class as *Initialization of a class* says. When the use is also a use of `K`, for
-  example `new` of a subclass of `K`, or `new K()` when `K` has a superclass, which classes it initializes and when is
-  part of the case that is not fixed yet.
+- A use of another class `L` in the starting value of an `unsafe_static` field that is computed before `main`, for
+  example a read of a static field of `L` that is declared with `static`, initializes `L` as *Initialization of a
+  class* says, directly before that use when the initialization of `L` has not begun. The starting value therefore
+  reads the computed value. A read through a pointer or a reference parameter is not a use (*Initialization*,
+  *Terms*).
 - `unsafe_static` stands only before a field: before a method or a local variable, and together with `static`, it is
   an error.
 - **Constant starting values.** A starting value is a **constant starting value** when it consists only of integer
@@ -3585,23 +3591,34 @@ starting value or computed at runtime: a static field declared with `static` get
 value* says in both cases.
 
 ```
-class Log {
+class Entry {
   i32 lines = 0;
-  unsafe_static Log out = new Log();               // computed before main
+}
+
+class Log {
+  unsafe_static Entry out = new Entry();           // computed before main: the starting value does not use Log
 }
 
 class Registry {
   i32 count = 0;
-  unsafe_static(Log) Registry instance = create(); // after all unsafe_static fields of Log
 
   static fn Registry create() {
-    Log.out.lines++;                               // a dependency hidden in a call: hence (Log)
+    Log.out.lines++;                               // a dependency hidden in a call
     return new Registry();
   }
 }
 
+class Registries {
+  unsafe_static(Log) Registry instance = Registry.create();   // after all unsafe_static fields of Log: hence (Log)
+}
+
 class Plugins {
-  unsafe_static i32 first = Registry.instance.count;   // names Registry.instance directly: computed after it
+  unsafe_static i32 first = Registries.instance.count;   // names Registries.instance directly: computed after it
+}
+
+class Counter {
+  static i32 start = 3;
+  unsafe_static Counter one = new Counter();       // warning: uses Counter; computed when Counter is initialized
 }
 ```
 

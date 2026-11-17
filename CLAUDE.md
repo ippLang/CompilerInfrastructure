@@ -396,8 +396,10 @@ Funktionszeigertyps braucht einen Startwert). Teil 2 (Typparameter) ist offen un
 - Teil 6 am 13.11.2026 mit B; Teil 9 (B) und Teil 11 (A) am 16.11.2026 ("Jeder Weg").
 - Teil 2 (B), 3 (A, aber Threads, die im Kreis warten, hängen), 4 (A), 5 (B), 8 (A, soweit vorgelegt: nur `join()`),
   10 (B), 12 (C) und 13 (A) am 16.11.2026 (Gespräch und Freigabe des Entwurfs). Teil 7 und 14 entfallen nach Teil 4 A.
-- Offen sind Teil 1, der Rest von Teil 4 (ob ein `unsafe_static`-Startwert, der kein `static`-Feld seiner Klasse
-  liest, die Klasse initialisiert) und die am 16.11.2026 neuen Teile 15 bis 20.
+- Der Rest von Teil 4 ist am 17.11.2026 mit einer eigenen Regel des Besitzers beantwortet: Benutzt der Startwert
+  eines `unsafe_static`-Felds sichtbar seine eigene Klasse, gibt es eine Warnung, und das Feld wird ein
+  `static`-Feld (Spec 10.6, *unsafe_static*, *Use of its own class*).
+- Offen sind Teil 1 und die neuen Teile 15 bis 22 (15 bis 20 vom 16.11.2026, 21 und 22 vom 17.11.2026).
 
 **F127** ist am 16.11.2026 mit A beantwortet (mit Freigabe des Entwurfs).
 
@@ -440,8 +442,13 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
     ("never reads a static field before it has its value", "constant expression"); es fehlen die Initialisierung bei
     der ersten Benutzung (auch `&(K.e)`), der Nullwert auf jedem Leseweg vor der Zeile, der Fehler beim direkten
     Lesen eines Felds darunter, das Setzen an der Zeile nach einem Schreiben, die Warnungen in jeder Tiefe und mit
-    Lambdas, das Warten anderer Threads (Kreis: das Programm hängt), das Singleton, `unsynced` und die offenen Teile 1,
-    4 (Rest) und 15 bis 19;
+    Lambdas, das Warten anderer Threads (Kreis: das Programm hängt), das Singleton, `unsynced` und die offenen Teile 1
+    und 15 bis 22;
+  - `unsafe_static` (~218–239): ~238 ("Reading a normal `static` field from the starting value of an `unsafe_static`
+    field is always safe") gilt nicht mehr für die eigene Klasse; es fehlt, dass ein Startwert, der die eigene Klasse
+    benutzt, eine Warnung gibt und das Feld zu einem `static`-Feld macht (F124 Teil 4, Antwort vom 17.11.2026); das
+    Beispiel ~221 (`unsafe_static Log out = new Log();` in `Log`) und ~225 (`create()` in `Registry`) benutzen die
+    eigene Klasse;
   - Felder ohne Startwert (F118 Teil 1 C): ~41 (`i32 value;`), ~97 (`f64 radius;`), ~174 (`i32 value;`);
   - Reihenfolge der Modifikatoren: ~192 nennt `unsynced` nicht;
   - `static`-Mitglied mit dem Namen allein in einem Lambda im Rumpf seiner Klasse (F127 A): fehlt;

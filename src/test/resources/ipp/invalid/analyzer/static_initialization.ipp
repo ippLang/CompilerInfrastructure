@@ -1,5 +1,5 @@
-// Rules for initializing static fields (spec 10.6): cycles of directly named fields, a direct read of the field
-// itself or of a field below, the warnings (F36 A, F60 part 2 A, F124 part 12 C), and unsafe_static.
+// Rules for initializing static fields (spec 10.6): cycles of directly named fields, direct reads, the warnings
+// (F36 A, F60 part 2 A, F124 part 12 C), unsafe_static fields that do not use their own class (spec 10.6).
 // stage: M6
 
 // --- static: cycles and order ---
@@ -27,10 +27,10 @@ class Order {
 }
 
 // --- unsafe_static ---
-
+class Entry { i32 lines = 0; }
 class Log {
-  i32 lines = 0;
-  unsafe_static Log out = new Log();
+  // the starting value of out does not use Log, so out is computed before main
+  unsafe_static Entry out = new Entry();
 }
 
 class Lists {

@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 16.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F126 sind beantwortet** (28.10. bis 16.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F126 sind offen oder teilweise offen (von F111 sind Teil 3 und Teil 4 am 09.11.2026 beantwortet; von F118 Teil 1 am 16.11.2026; von F124 Teil 6 am 13.11.2026 und die Teile 2 bis 5 und 8 bis 13 am 16.11.2026, Teil 7 und 14 entfallen); F127 ist am 16.11.2026 beantwortet; F90 ist mit F89 zusammengelegt.
+Stand: 17.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F126 sind beantwortet** (28.10. bis 17.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F126 sind offen oder teilweise offen (von F111 sind Teil 3 und Teil 4 am 09.11.2026 beantwortet; von F118 Teil 1 am 16.11.2026; von F124 Teil 6 am 13.11.2026, die Teile 2 bis 5 und 8 bis 13 am 16.11.2026 und der Rest von Teil 4 am 17.11.2026, Teil 7 und 14 entfallen); F127 ist am 16.11.2026 beantwortet; F90 ist mit F89 zusammengelegt.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -2558,8 +2558,8 @@ Spec 11 (`with`-Block) nach Entwurf 3.2 geschrieben und die Antworten F8 Teil b,
 Die Spec enthält zu jeder dieser Fragen einen Satz "… is not fixed yet" (Spec 0.1), aber keine Entscheidung; seit der
 Antwort vom 13.11.2026 enthält Spec 10.6 die Entscheidung zu F124 Teil 6, seit der Antwort vom 16.11.2026 die zu Teil 9
 und 11, und seit der Freigabe des Entwurfs vom 16.11.2026 (`2026-11-16-static-initialization-design.md`) die
-Antworten zu F36 (ergänzt), F118 Teil 1, F124 Teil 2 bis 5, 8, 10, 12 und 13 und F127; F124 Teil 15 bis 20 und F123
-Teil 4 sind dabei neu entstanden. In den
+Antworten zu F36 (ergänzt), F118 Teil 1, F124 Teil 2 bis 5, 8, 10, 12 und 13 und F127; F124 Teil 15 bis 22 und F123
+Teil 4 sind dabei neu entstanden; am 17.11.2026 kam die Antwort zum Rest von F124 Teil 4 dazu. In den
 Beispielen sind `Shape` eine Klasse, `Circle` und `Square` zwei Unterklassen von `Shape`, von denen keine eine
 Unterklasse der anderen ist, `Drawable` ein Interface und `c` ein Parameter vom Typ `bool`, wo nichts anderes steht.
 
@@ -2849,8 +2849,8 @@ gegliedert. Die Fragetexte der Teile nennen Punkte von Spec 10.6 in der Fassung,
 *Reading in a starting value*, *Reading through a method*, *Writing before the line*, *Warning*, *From the start*).
 Diese Punkte gibt es in der neuen Spec 10.6 nicht mehr; die Antwortzeilen nennen die neuen Punkte. Mehrere Antworten
 wurden im Chat mit kürzeren Fragen gegeben, als hier stehen; dann steht unter der Antwort die vorgelegte Fassung nach
-dem Protokoll der Hauptsitzung. Die Teile 15 bis 20 sind beim Eintragen der Antworten neu entstanden und offen (Teil 20
-in der ersten Korrekturrunde).
+dem Protokoll der Hauptsitzung. Die Teile 15 bis 22 sind beim Eintragen der Antworten neu entstanden und offen (Teil 20
+in der ersten Korrekturrunde, Teil 21 und 22 am 17.11.2026). Der Rest von Teil 4 ist am 17.11.2026 beantwortet.
 - Teil 1 – Welche Startwerte sind außerdem konstant? Beispiele (`Limits.MAX` ist `static const i32 MAX = 100;`,
   `LIMIT` ist `static i32 LIMIT = 10;` derselben Klasse): `static bool v = false;`, `static Shape s = null;`,
   `static i64 w = cast<i64>(7);`, `static i32 m = Limits.MAX + 1;`, `static i32 n = LIMIT + 1;`.
@@ -2870,7 +2870,11 @@ in der ersten Korrekturrunde).
   einem `unsafe_static`-Feld mit konstantem Startwert (Spec 10.6, *unsafe_static*) und in Option C von F119 Teil 4.
   Gestrichen ist nichts; Spec 10.6 definiert den Begriff jetzt unter *unsafe_static*, Punkt *Constant starting
   values*. Der Klammersatz in Option B ("`m` initialisiert `Limits`") gilt nach Teil 4 A in jeder Option: `Limits.MAX`
-  ist eine Benutzung von `Limits` (Spec 10.6, *Terms*); er unterscheidet die Optionen nicht mehr.
+  ist eine Benutzung von `Limits` (Spec 10.6, *Terms*); er unterscheidet die Optionen nicht mehr. (Am 17.11.2026
+  ergänzt:) Nach der Antwort zum Rest von Teil 4 zählt ein `unsafe_static`-Feld, dessen Startwert seine eigene Klasse
+  benutzt, als `static`-Feld; für ein solches Feld gilt die Warnung für einen konstanten Startwert nicht (Folgerung des
+  Bauenden, siehe dort). Teil 1 wirkt damit nur noch auf `unsafe_static`-Felder, deren Startwert die eigene Klasse
+  nicht benutzt.
 - Teil 2 – **F36 A und die alte Spec 10.6.** F36 A (mit der Rückfrage): "Das Feld hat dann noch seinen Nullwert (`0`,
   `null` …)"; "Der Startwert eines `static`-Felds ruft direkt eine Methode derselben Klasse auf, und diese Methode
   liest ein `static`-Feld, das weiter unten steht. Die Warnung steht auf der Zeile dieses Startwerts. Beispiel:
@@ -3024,6 +3028,42 @@ in der ersten Korrekturrunde).
       initialisiert, außer `K` (bei `new Sub()` also `Sub`). Exit-Code: (r1) 213, (r2) 213, (r3) 321.
     - C2: Wie C1, aber das Erzeugen eines solchen Objekts während der Berechnung des Startwerts initialisiert keine
       Klasse. Exit-Code: (r1) 213, (r2) 213, (r3) 213.
+
+    **Antwort zum offenen Rest (17.11.2026, Besitzer, im Chat):** keine der Optionen A, B, C1 und C2, sondern eine
+    eigene Regel des Besitzers. Vorgelegt war das Beispiel mit (r1) bis (r3) und den Optionen A, B, C1 und C2
+    (Empfehlung B). Der Besitzer, wörtlich: "Das sollte einen Compiler Warning geben, da es den vertrag von
+    unsafe_static und static verstößt. Der Compiler macht damm aus dem unsafe_static ein static: unsafe_static Sub s =
+    new Sub();"
+    - Nachfrage zum Umfang, vorgelegt (nach dem Protokoll der Hauptsitzung wörtlich im Dialog): "Deine Regel: Benutzt
+      ein unsafe_static-Startwert seine eigene Klasse K, warnt der Compiler und macht aus dem Feld ein normales
+      static-Feld. Es wird dann bei der Initialisierung von K an seiner Zeile berechnet, nicht vor main. … Eine
+      Benutzung, die der Compiler nicht sehen kann (über einen Funktionszeiger oder eine Funktion außerhalb von K),
+      stößt K zur Laufzeit wie sonst an, in jeder Option." Optionen, sinngemäß: "Jede sichtbare" (im Startwert selbst
+      und wie die Warnungen nach Teil 12 über Methoden von `K` in jeder Tiefe und über Lambdas; empfohlen), "Nur im
+      Startwert", "Nur `new`". Gewählte vorgelegte Option: "Jede sichtbare (Empfehlung)" (17.11.2026).
+    - Nachfrage zum Lesen, vorgelegt (nach dem Protokoll der Hauptsitzung wörtlich im Dialog): "Ein
+      unsafe_static-Startwert liest direkt ein static-Feld seiner Klasse K, zum Beispiel `unsafe_static i32 x = K.e +
+      1;` (oder nur `e + 1`). Bisher legt die Spec fest: Dieses Lesen stößt K an, und zwar schon vor main … Ist das
+      auch eine Benutzung, die das Feld mit Warnung zu einem static-Feld macht?" Optionen, sinngemäß: "Ja, auch
+      static" (Warnung, `x` wird `static` und bei der Initialisierung von `K` an seiner Zeile berechnet; die Regel gilt
+      ohne Ausnahme für jede sichtbare Benutzung; empfohlen) und "Nein, wie bisher". Gewählte vorgelegte Option: "Ja,
+      auch static (Empfehlung)" (17.11.2026).
+
+    Spec 10.6 (*unsafe_static*, Punkt *Use of its own class*) enthält das. Im Beispiel werden `twice` (r2) und `s`
+    (r3) zu `static`-Feldern mit Warnung; `limit` (r1) bleibt ein `unsafe_static`-Feld. Alle drei Fassungen enden mit
+    Exit-Code 213. Folgerungen des Bauenden, keine Aussagen des Besitzers:
+    - Ein Startwert, dessen Berechnung keine Benutzung von `K` ausführt (wie `limit`), initialisiert `K` nicht; das
+      folgt aus Spec 10.6 (*Initialization of a class*: `K` wird bei seiner ersten Benutzung initialisiert), nachdem
+      der Besitzer Option A nicht gewählt hat.
+    - Ein so entstandenes `static`-Feld zählt in jeder Regel von Spec 10.6 als mit `static` deklariert (aus "Der
+      Compiler macht … aus dem unsafe_static ein static"); deshalb gilt die Warnung für einen konstanten Startwert
+      eines `unsafe_static`-Felds für es nicht.
+    - Eine Benutzung über einen Zeiger oder einen Referenzparameter ist nach Spec 10.6 (*Terms*) keine Benutzung;
+      `&(K.e)` selbst ist eine (Teil 4 A).
+
+    Neu offen sind die Zeile der Warnung, wenn die gefundene Benutzung nicht auf der Zeile des Felds steht (Teil 21),
+    und die Liste `unsafe_static(L1, L2)` eines solchen Felds (Teil 22). Ob `&(K.get)` mit einer Instanzmethode das
+    Feld zu einem `static`-Feld macht, hängt an Teil 18.
 - Teil 5 – Ein Objekt von `K` oder einer Unterklasse von `K` wird erzeugt, während die `static`-Felder von `K` im
   selben Thread berechnet werden. Beispiele: `class S { static S inst = make(); static fn S make() { return new S(); } }`
   und `abstract class Base2 { static Base2 unit = new Sub2(); }` mit `class Sub2 extends Base2 { }` (`S`, `Base2`,
@@ -3327,8 +3367,9 @@ in der ersten Korrekturrunde).
   Reihenfolge der `unsafe_static`-Felder nicht zählt und ein Lesen im Lambda kein Lesen des `unsafe_static`-Startwerts
   ist (Spec 10.6, *unsafe_static*), ist eine Folgerung des Bauenden aus diesen beiden allgemeinen Sätzen: Ein Zyklus der
   `unsafe_static`-Reihenfolge ist ein Fehler beim Übersetzen, also eine Zyklus-Erkennung beim Übersetzen. Ob ein Lambda,
-  das während der Berechnung eines `unsafe_static`-Startwerts von `K` läuft und `K` benutzt, `K` initialisiert, gehört
-  zum offenen Rest von Teil 4.
+  das während der Berechnung eines `unsafe_static`-Startwerts von `K` läuft und `K` benutzt, `K` initialisiert, gehörte
+  zum Rest von Teil 4; nach dessen Antwort vom 17.11.2026 macht ein solches Lambda im Startwert das Feld (mit Warnung)
+  zu einem `static`-Feld.
 - Teil 11 – (neu in Fix-Runde 7 von M0.8) Was ergibt ein Lesen eines mit `static` deklarierten Felds mit zur Laufzeit
   berechnetem Startwert während der Berechnung der `static`-Felder seiner Klasse, bevor die Berechnung seine Zeile
   erreicht hat und bevor ihm ein Wert zugewiesen wurde, wenn das Lesen weder nur über Methoden von `K` geschieht
@@ -3540,7 +3581,9 @@ in der ersten Korrekturrunde).
   Methode `get`; die Frage zu Teil 4 betraf nur Zeiger auf statische Methoden. Die vorgelegte Option A von Teil 4
   (sinngemäß: jede Nennung von `K` oder eines Mitglieds initialisiert `K`) würde eine Instanzmethode decken; der
   Entwurf vom 16.11.2026 benutzt in Abschnitt 4.1 den Platzhalter `m` aber zuvor für eine statische Methode
-  (`K.m()`). Dieser Teil fragt deshalb, ob Teil 4 A auch für eine Instanzmethode gilt.
+  (`K.m()`). Dieser Teil fragt deshalb, ob Teil 4 A auch für eine Instanzmethode gilt. (Am 17.11.2026 ergänzt:) Nach
+  der Antwort zum Rest von Teil 4 entscheidet die Antwort auf diesen Teil auch, ob `&(K.get)` im Startwert eines
+  `unsafe_static`-Felds von `K` dieses Feld zu einem `static`-Feld macht (mit Warnung).
   Beispiel (`Log`, `order`, `K`, `e`, `get`, `mark`, `p`, `k` sind Platzhalter):
   ```
   class Log {
@@ -3630,6 +3673,47 @@ in der ersten Korrekturrunde).
     anderen Threads und dem Moment, in dem `e` seinen Wert bekommt, also als undefiniertes Verhalten, auch wenn eine
     Regel von Spec 14 das Schreiben sichtbar macht. Das ist eine eigene Regel für diesen Fall; F20 C nennt einen Data
     Race nur bei Zugriffen ohne festgelegte Reihenfolge. Das Programm im Beispiel ist undefiniert.
+- Teil 21 – (neu am 17.11.2026, aus der Antwort zum Rest von Teil 4) Auf welcher Zeile steht die Warnung, wenn die
+  Suche nach Spec 10.6 (*unsafe_static*, *Use of its own class*) die Benutzung der eigenen Klasse `K` nicht auf der
+  Zeile des `unsafe_static`-Felds findet, sondern auf einer anderen Zeile, etwa im Rumpf einer Methode von `K`? Steht
+  die Benutzung auf der Zeile des Felds, ist die Zeile in jeder Option dieselbe. Beispiel (`K`, `e`, `deep`, `outer`,
+  `readE` sind Platzhalter):
+  ```
+  class K {
+    static i32 e = 5;
+    unsafe_static i32 deep = outer();      // outer ruft readE, readE liest e: eine Benutzung von K
+    static fn i32 outer() { return readE(); }
+    static fn i32 readE() { return e; }    // hier steht die gefundene Benutzung
+  }
+  ```
+  - A: Auf der Zeile des Felds (`deep`), wie die Warnungen nach Spec 10.6 (*Warnings*), die auf der Zeile des
+    Startwerts stehen. **(Empfehlung; die Warnung betrifft das Feld, das zu einem `static`-Feld wird)**
+  - B: Auf der Zeile der gefundenen Benutzung (`return e;` in `readE`).
+- Teil 22 – (neu am 17.11.2026, aus der Antwort zum Rest von Teil 4) Was gilt für die Liste `unsafe_static(L1, L2)`
+  eines Felds, das nach Spec 10.6 (*unsafe_static*, *Use of its own class*) zu einem `static`-Feld wird? Die Liste
+  ordnet sonst die Berechnung vor `main`; ein solches Feld wird aber bei der Initialisierung von `K` berechnet. Beispiel
+  (`Entry`, `lines`, `Log`, `out`, `K`, `n`, `m`, `count` sind Platzhalter):
+  ```
+  class Entry {
+    i32 lines = 0;
+  }
+
+  class Log {
+    unsafe_static Entry out = new Entry();
+  }
+
+  class K {
+    unsafe_static(Log) i32 n = count();        // ruft eine statische Methode von K: wird static
+    unsafe_static(Missing) i32 m = count();    // ebenso; Missing ist keine Klasse
+    static fn i32 count() { return Log.out.lines; }
+  }
+  ```
+  - A: Die Liste wird weiter geprüft wie bei jedem `unsafe_static`-Feld (`Missing` ist ein Fehler, ebenso ein Zyklus
+    über Listen), hat aber keine Wirkung auf die Reihenfolge. `n` ist gültig, `m` ein Fehler. **(Empfehlung; die
+    bisherigen Fehler bleiben, die Warnung zeigt die Umwandlung schon an)**
+  - B: Eine Liste an einem Feld, das zu einem `static`-Feld wird, ist ein Fehler auf seiner Zeile. `n` und `m` sind
+    Fehler.
+  - C: Die Liste wird nicht geprüft und hat keine Wirkung. `n` und `m` sind gültig.
 
 **F125 – Typtests und Downcasts.** (Spec 10.7, 4.1; F48 C; alte Spec 10.7) Die alte Spec 10.7 legte fest: "`x
 instanceof T` is a `bool`: whether the object `x` is a `T`", Fehler bei einem Test, der nie wahr sein kann, die drei

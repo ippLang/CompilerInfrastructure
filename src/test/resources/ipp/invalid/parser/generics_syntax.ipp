@@ -21,12 +21,8 @@ fn <T implements Drawable extends Shape> order(T x) { }
 // expect-error
 fn <primitive_num T extends Shape> mixed(T x) { }
 
-class Cell<T> {
 // expect-error
-  <U> Cell(U v) { }
-}
+class Cell<T> { <U> Cell(U v) { } }
 
-class Holder<T> {
 // expect-error
-  <U> ~Holder() { }
-}
+class Holder<T> { <U> ~Holder() { } }

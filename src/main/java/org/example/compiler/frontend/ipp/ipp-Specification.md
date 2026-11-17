@@ -866,7 +866,7 @@ it is an error, except in the cases under *Exceptions*. `x` and `y` are placehol
 | element of `{…}` (section 8), or the expression of an entry of a pattern (section 8.3) | the element or the expression | the element type of the array |
 | `x = y`                                                                         | `y`                | the type of `x`                  |
 | `x += y`, `x -= y`, `x *= y`, `x /= y`, `x &= y`, `x \|= y`, `x ^= y`           | `y`                | the type of `x`                  |
-| argument of a call for a parameter that is not a reference parameter (13.1)     | the argument       | the type of the parameter; for a generic function or method, with the derived type arguments in place of its type parameters (section 19.3) |
+| argument of a call for a parameter that is not a reference parameter (13.1)     | the argument       | the type of the parameter; for a generic function or method, and for a constructor in `new K(…)` without a type argument list (section 19.2), with the derived type arguments in place of the type parameters (section 19.3) |
 | `return y;`                                                                     | `y`                | the return type of the function  |
 
 An argument `args...` (section 19.5) is not one value: it gives one argument for each element of a variable type
@@ -4360,8 +4360,8 @@ for interfaces.
   parameter that is not a variable type list a type argument is an error, and so is a type argument list with more
   type arguments than type parameters when there is no variable type list: `Box<i32, str>` is an error.
 - **Type arguments are needed.** Where the name of a generic class or of a generic interface stands as a type, a type
-  argument list must follow it; otherwise it is an error: `fn put(Box b) { … }` is an error. The only exception is the
-  next item.
+  argument list must follow it; otherwise it is an error: `fn put(Box b) { … }` is an error. The only exceptions are
+  the next item and `new K(…)` without a type argument list (item *`new`* below).
 - **Variable with a starting value.** The type in the declaration of a local variable or of a field that has a
   starting value may be the name of a generic class or interface without a type argument list. When the starting
   value has the type of a binding of this class or interface, the variable has the type of this binding:
@@ -4388,10 +4388,10 @@ for interfaces.
   generic and may implement interfaces that are not generic (sections 10.3 and 10.5).
 - **Static members.** Each binding of a generic class has its own static fields and its own static methods (section
   10.6). Outside the body of the class, they are reached only through a binding, with all its type arguments:
-  `Box<i32>.count` and `Box<i32>.make()`. `Box.count` and `Box.make()` are errors. In the body of the generic class,
-  the name of a static member alone (section 10.6, *Reaching*) names the static member of the binding to which the
-  copy belongs. Section 10.6 holds for each binding as for a class of its own: each binding is initialized at its own
-  first use.
+  `Box<i32>.count` and `Box<i32>.make()`. `Box.count` and `Box.make()` are errors, also in the body of the class
+  `Box`. In the body of the generic class, the name of a static member alone (section 10.6, *Reaching*) names the
+  static member of the binding to which the copy belongs. Section 10.6 holds for each binding as for a class of its
+  own: each binding is initialized at its own first use.
 
 ```
 class Box<T> {
@@ -4469,6 +4469,10 @@ as in `@fn (A...)` (section 19.5).
 - A generic function is a candidate (section 5.4, step 1) when its type arguments can be derived from the arguments
   of the call and every argument fits its parameter with these type arguments in place of the type parameters. Step 3
   of section 5.4 compares the types of its parameters with these type arguments in place.
+- When two generic candidates have the same parameter types after their type arguments are inserted, and no other
+  candidate is selected, the call is ambiguous: no step of section 5.4 selects one of the two, and the call is an
+  error (section 5.4, step 6). With `fn <T> i32 f(T x, T y)` and `fn <T, U> i32 f(T x, U y)`, the call `f(1, 2)` is an
+  error, because both have the parameter types `i32`, `i32`.
 - Not fixed yet is
   - what holds when several functions have the name of a call and the type arguments of a generic one among them
     cannot be derived from the arguments, for example because two arguments give its type parameter two different
@@ -4476,8 +4480,6 @@ as in `@fn (A...)` (section 19.5).
   - whether two generic functions with the same name whose parameter types are the same after their type parameters
     are renamed, such as `fn <T> f(T x)` and `fn <U> f(U x)`, are an error (section 5.4), also when their constraints
     differ, and which renamings count when a function has two or more type parameters;
-  - which function a call selects when two generic candidates have the same parameter types after their type
-    arguments are inserted, for example `fn <T> f(T x, T y)` and `fn <T, U> f(T x, U y)` with the call `f(1, 2)`;
   - what holds when two methods or two constructors of a generic class have the same parameter types in a binding,
     for example `fn put(T x)` and `fn put(i32 x)` in `class Box<T>` with the binding `Box<i32>`.
 
@@ -4572,10 +4574,15 @@ type `T`* is a value whose type is `T` itself (not `T[]` or `@T`, see below).
 
   In the table, `t` is a placeholder for a value of type `T`, `f` for a field and `m` for a method. A constraint with
   both `extends` and `implements` allows what both rows allow.
-- Every other use of a value of type `T` is an error. For `T` without a constraint, `==`, `!=`, `null`, `delete`, every
-  operator of section 7, a member (`t.f`, `t.m(…)`), a cast and `instanceof` are therefore errors. Whether the prefix
-  operator `&` may take a variable of type `T` (`&t`, where `t` is a placeholder for such a variable) is not fixed yet,
-  for every constraint.
+- Every other use of a value of type `T` is an error, except the cases that this section names as not fixed yet. For
+  `T` without a constraint, `==`, `!=`, `null`, `delete`, every operator of section 7 except the prefix operator `&`
+  (see the next sentence), a member (`t.f`, `t.m(…)`), a cast and `instanceof` are therefore errors. Whether the
+  prefix operator `&` may take a variable of type `T` (`&t`, where `t` is a placeholder for such a variable) is not
+  fixed yet, for every constraint.
+- With `extends K`, whether `==` and `!=` may compare a value of type `T` with a value of another type than `T` and
+  than `null` is not fixed yet: for a value of type `K`, see *Calls in the body* below; for a value of the type of a
+  subclass or a superclass of `K`, of an interface, or of another type parameter with `extends`, as in `t == u` with
+  `u` of type `U` and `U extends K`, where `u` and `U` are placeholders.
 - What `==` and `!=` give for two values of type `T` with `extends K` is what they give for two values of type `K`
   (section 10.1, *Comparison*).
 - **`primitive_num`.** With `primitive_num T`, exactly the operations that this specification allows for each of the
@@ -4713,23 +4720,25 @@ it.
   whose type contains `A...`, in the same way as section 19.3 says for a type parameter: the argument `&add` of type
   `@fn (&i32, i32)` for the parameter `@fn (A...) f` gives `A` the list `&i32`, `i32`. When two arguments give `A` two
   different lists, the call is an error (section 19.3).
-- **Passing on.** In the body, a parameter `args` of the type of a variable type list may stand only as `args...`, and
-  only as the last argument of a call of
+- **Passing on.** In the body, a parameter `args` of the type of a variable type list is passed on only as a whole:
+  in a call, it stands only as `args...`, and only as the last argument of a call of
   - a function or a method whose last parameter has the type of a variable type list,
   - a constructor (`new K(…)`, where `K` is a placeholder for a generic class) whose last parameter has the type of a
     variable type list, or
   - a function pointer whose type ends with `A...`, where `A` is the variable type list of `args`.
 
   `args...` passes the list as a whole: its elements, in order, are arguments for the last parameter of the called
-  function, method or constructor. When `args...` is the only argument for this parameter, the variable type list of
-  this parameter gets the list of `A`. Every other use
-  of `args` is an error, for example `work(args)`, `work(args..., 1)`, `args...` for a function whose last parameter
-  does not have the type of a variable type list, and `i32 n = args;`.
-- Other arguments may stand before `args...`. For a call through a function pointer, they fit the parameter types
-  before `A...` in its type. Not fixed yet is what holds for a call of a function or a method whose only parameter is
-  of the type of a variable type list, for example `work(1, args...)` with `fn <B...> work(B... b)`, where `B` is a
-  placeholder: whether `1` becomes the first element of the list of `B`, or whether the call is an error because the
-  arguments before `args...` must fit parameters before the last parameter.
+  function, method or constructor. `work(args)`, `work(args..., 1)`, `args...` for a function whose last parameter does
+  not have the type of a variable type list, and `i32 n = args;` are errors. Whether a parameter of the type of a
+  variable type list may be assigned as a whole to a field of the same type (`args = a;`, where `a` is a placeholder
+  for such a parameter) is not fixed yet (see *Fields* below).
+- Other arguments may stand before `args...`. An argument before `args...` that stands at the place of the last
+  parameter of the called function, method or constructor gives an element of the variable type list of this
+  parameter, before the elements of the list of `A`: with `fn <B...> work(B... b)`, where `B` is a placeholder,
+  `work(1, args...)` gives `B` the list `i32` followed by the list of `A`. An argument before the place of the last
+  parameter fits its own parameter: with `fn <C, B...> workAfter(C c, B... b)`, where `C` is a placeholder,
+  `workAfter(1, args...)` gives `C` the type `i32` and `B` the list of `A`. For a call through a function pointer, the
+  arguments before `args...` fit the parameter types before `A...` in its type.
 - **Elements `&T`.** An element `&T` stays the type of a reference parameter when `args...` passes it on: it becomes
   an element `&T` of the variable type list of the called function, method or constructor, or, in a call through a
   function pointer, the argument for a reference parameter `&T` of the function to which the pointer points (section
@@ -4744,11 +4753,12 @@ it.
   `@fn (&i32, i32)`. Whether `A...` may stand anywhere else among the parameter types of a function pointer type is
   not fixed yet.
 - **Fields.** Every generic class with a variable type list `A` may declare a field of the type of `A`: `A... args;`,
-  where `args` is a placeholder for its name. In the body of the class, such a field may stand only as `args...`,
-  under the same rules as a parameter of the type of a variable type list. Not fixed yet is
-  - how such a field gets a value, for example whether `args = a;` is allowed in a constructor with the parameter
-    `A... a`, and whether the field may stand in the form `this.args...` or `o.args...`, where `o` is a placeholder
-    for an object;
+  where `args` is a placeholder for its name. In a call in the body of the class, such a field is passed on only as
+  a whole, as `args...`, under the same rules as a parameter of the type of a variable type list (*Passing on* above).
+  Not fixed yet is
+  - how such a field gets a value, for example whether `args = a;` is allowed with a parameter `A... a` or with
+    another field of the same type, and whether the field may stand in the form `this.args...` or `o.args...`, where
+    `o` is a placeholder for an object;
   - which value such a field has as long as no value is assigned to it, and whether such a declaration without a
     starting value is an error (section 10.1);
   - what holds when an element `&T` of such a field is used after the variable to which it refers no longer exists.
@@ -4761,6 +4771,7 @@ fn <A...> work(A... values) { … }
 
 fn <A...> forward(A... args) {
   work(args...);                       // passes the list on as a whole
+  work(1, args...);                    // the list of work: i32, then the list of A
 }
 
 fn <A...> run(@fn (A...) f, A... args) {

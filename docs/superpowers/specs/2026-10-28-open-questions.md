@@ -3995,12 +3995,11 @@ einer Klasse) und für Belegungen generischer Klassen fehlt eine Regel.
     wählt, sagt dann Spec 5.4 mit Teil 2.
   - C: Umbenannt wird nur nach der Stellung in der Typparameterliste (erster zu erstem, zweiter zu zweitem …); die
     Einschränkungen zählen nicht. (a) und (b) sind Fehler, (c) ist erlaubt.
-- Teil 2 – Zwei generische Kandidaten mit denselben Parametertypen nach dem Einsetzen. Beispiel: `fn <T> i32 f(T x,
-  T y)` und `fn <T, U> i32 f(T x, U y)` mit dem Aufruf `f(1, 2)`: Beide haben mit den abgeleiteten Typargumenten die
-  Parametertypen `(i32, i32)` und passen in Schritt 4 von Spec 5.4 ohne Upcast.
-  - A: Der Aufruf ist ein Fehler (Spec 5.4, Schritt 6: kein Schritt wählt genau einen). **(Empfehlung; wie bei
-    `pick(5)` in Spec 5.4)**
-  - B: Die Funktion mit weniger Typparametern gewinnt: `f(T x, T y)`.
+- **Teil 2 – entfällt (F10).** (Zwei generische Kandidaten mit denselben Parametertypen nach dem Einsetzen, z.B.
+  `fn <T> i32 f(T x, T y)` und `fn <T, U> i32 f(T x, U y)` mit `f(1, 2)`.) F10 legt fest: "ein mehrdeutiger Aufruf ist
+  ein Fehler", und F10 A kennt keinen Vorrang zwischen zwei Kandidaten mit gleichen Parametertypen (Punkt 4 betrifft
+  nur eine generische gegen eine nicht generische Überladung). Der Aufruf ist also ein Fehler; so steht es seit der
+  Fix-Runde 1 von M0.9 in Spec 19.3. Die Nummer des Teils bleibt.
 - Teil 3 – Methoden oder Konstruktoren einer generischen Klasse, die in einer Belegung gleiche Parametertypen haben.
   Beispiel: `class Box<T> { fn put(T x) { … } fn put(i32 x) { … } }` mit `Box<i32> b` und dem Aufruf `b.put(5)`;
   ebenso zwei Konstruktoren `Box(T v)` und `Box(i32 v)`.
@@ -4059,6 +4058,24 @@ Parameter vom Typ `K` passt. Offen ist Folgendes.
   - A: Erlaubt für jeden Typparameter: `&t` gibt einen Zeiger vom Typ `@T`, `@p` einen Wert vom Typ `T`; die Adresse
     einer Variable ist keine Operation mit ihrem Wert. **(Empfehlung)**
   - B: Fehler für jeden Typparameter, weil keine Einschränkung `&` nennt.
+- Teil 5 – `==` und `!=` zwischen einem Wert vom Typ `T extends K` und einem Wert eines anderen Typs als `T`, `K` oder
+  `null`. F13 Teil a A erlaubt mit `extends K` die Operatoren `==` und `!=`, nennt aber keine Operanden; Spec 19.4
+  legt nur `T` neben `T` und neben `null` fest, `T` neben `K` fragt Teil 1. Für zwei Werte ohne Typparameter ist offen,
+  ob die Operanden zwei verschiedene Klassen- oder Interface-Typen haben dürfen (F87 Teil 2). Beispiel (`Base` ist eine
+  Klasse, `Shape` eine Unterklasse von `Base`, `Circle` eine Unterklasse von `Shape`):
+  ```
+  fn <T extends Shape, U extends Shape> bool compare(T t, U u, Circle c, Base b) {
+    bool x = t == u;     // ein anderer Typparameter mit extends Shape
+    bool y = t == c;     // eine Unterklasse von Shape
+    bool z = t == b;     // eine Oberklasse von Shape
+    return x;
+  }
+  ```
+  - A: `T` zählt hier wie `K` (wie bei F40 A); es gilt, was für zwei Werte vom Typ `K` und vom anderen Typ gilt, und
+    `t == u` gilt wie zwei Werte vom Typ `Shape`. Ergebnis: `t == u` ist gültig; `t == c` und `t == b` sind gültig, wenn
+    F87 Teil 2 verschiedene Klassentypen erlaubt, sonst Fehler. **(Empfehlung; passt zu F40 A und zur Empfehlung A von
+    Teil 1)**
+  - B: Nur `T` neben `T` oder neben `null`. Ergebnis: alle drei Zeilen sind Fehler, unabhängig von F87.
 
 **F132 – Lokale Variable ohne Startwert vom Typ eines Typparameters.** (Spec 19.4, 5.1; F93, F118 Teil 2; Übertrag
 aus Aufgabe M0.6; entstanden in Aufgabe M0.9) Spec 5.1 sagt, welchen Wert eine lokale Variable ohne Startwert hat:
@@ -4099,24 +4116,15 @@ Feld deklarieren. Es kann nur als Ganzes weitergereicht werden (`f(args...)`)." 
   - B: An jeder Stelle, aber höchstens einmal; die Argumente hinter der Liste gehören zu den Parametern hinter ihr,
     von hinten gezählt: `f(1, 2, 3)` gibt `A` die Liste `i32`, `i32` und `x` den Wert 3, und `@fn (A..., i32)` ist
     ein gültiger Typ. `g` ist ein Fehler.
-- Teil 2 – Wohin gehen die Argumente vor `args...`? Beispiel:
-  ```
-  fn <B...> work(B... b) { … }
-  fn <C, B...> workAfter(C c, B... b) { … }
-
-  fn <A...> forward(A... args) {
-    work(1, args...);
-    workAfter(1, args...);
-  }
-  ```
-  - A: Ein Argument vor `args...`, das keinen Parameter vor dem letzten Parameter hat, wird ein Element der Liste:
-    In `work(1, args...)` hat `B` die Liste `i32`, gefolgt von der Liste von `A`. Beide Aufrufe sind gültig; in
-    `workAfter(1, args...)` ist `C` = `i32` und `B` die Liste von `A`. **(Empfehlung; F17 A nennt `work(1, args...)`
-    neben der Form `fn <A...> work(A... a)` als erlaubt)**
-  - B: Die Argumente vor `args...` gehören zu Parametern vor dem letzten Parameter. `work(1, args...)` ist ein Fehler,
-    `workAfter(1, args...)` ist gültig.
-- Teil 3 – Wie bekommt ein Feld vom Typ einer variablen Typliste einen Wert, und in welcher Form steht es? Beispiel
-  (ob das Feld ohne Startwert überhaupt erlaubt ist, fragt F118 Teil 2):
+- **Teil 2 – entfällt (F17 A).** (Argumente vor `args...` bei `fn <B...> work(B... b)`.) F17 A sagt wörtlich: "Davor
+  dürfen andere Argumente stehen, dahinter keine: `work(1, args...)` ist erlaubt", mit dem Ziel `fn <A...> work(A...
+  a)`. Weil `work` nur den einen Parameter hat, wird die `1` das erste Element seiner Liste; bei
+  `fn <C, B...> workAfter(C c, B... b)` gehört die `1` zum Parameter `c`. So steht es seit der Fix-Runde 1 von M0.9 in
+  Spec 19.5. Die Nummer des Teils bleibt.
+- Teil 3 – Wie bekommt ein Feld vom Typ einer variablen Typliste einen Wert, und in welcher Form steht es? Entwurf 4
+  und F15 A sagen nur, dass ein solcher Parameter oder ein solches Feld "nur als Ganzes weitergereicht" wird
+  (`f(args...)`); ob das Zuweisen als Ganzes dazugehört (in (1) steht der Parameter `a` ohne `...`), sagen sie nicht.
+  Beispiel (ob das Feld ohne Startwert überhaupt erlaubt ist, fragt F118 Teil 2):
   ```
   class Holder<A...> {
     A... args;

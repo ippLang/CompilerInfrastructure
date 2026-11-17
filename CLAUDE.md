@@ -395,6 +395,7 @@ haben je Spec-Kapitel dieselben Schritte:
 - F103 bis F110;
 - F112 bis F117, F119 bis F123, F125, F126. F123 hat seit dem 16.11.2026 einen neuen Teil 4 (Stellung von
   `unsynced` unter den Modifikatoren).
+- F128 bis F133 (Gruppe R, Generics, aus M0.9).
 
 **F111** ist teilweise beantwortet: Teil 3 und 4 sind beantwortet, die Teile 1, 2, 5 und 6 sind offen.
 
@@ -425,9 +426,10 @@ Funktionszeigertyps braucht einen Startwert). Teil 2 (Typparameter) ist offen un
 vor seiner Zeile gelesen wird, ergibt den Nullwert. Nach dem Entwurf vom 16.11.2026 gilt das auf jedem Weg außer dem
 direkten Lesen (Fehler), und die Warnung folgt F124 Teil 12 C.
 
-Die offenen Fragen der letzten beiden Gruppen im Fragen-Dokument:
+Die offenen Fragen der letzten drei Gruppen im Fragen-Dokument:
 - **P** (F103–F116): Speicher, `defer`, Pfade;
-- **Q** (F117–F127): Klassen und statische Initialisierung.
+- **Q** (F117–F127): Klassen und statische Initialisierung;
+- **R** (F128–F133): Generics (Spec 19).
 
 **Fragen, die Teile von M4 zurückhalten** (Arbeitsplan Teil 2.1): F85, F86, F87, F88, F91, F93, F94, F95 Teil 1,
 F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die Antwort in der Spec steht.
@@ -484,6 +486,11 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
 - `variables.html`: ~153 (Lambdas). Es fehlt, dass ein Lambda im Rumpf einer Klasse ein `static`-Mitglied mit
   seinem Namen allein nennen darf (F127 A).
 - Zu Spec 8.8 *Paths* gibt es im Leitfaden noch nichts.
+- Generics (Spec 19, M0.9): Die Seite `generics.html` fehlt, ebenso ihr Eintrag in der Navigation aller Seiten.
+  `reference.html` ~79 sagt, die Spec beschreibe `primitive_type` und `primitive_num` nicht (das tut jetzt Spec 19.1
+  und 19.4). `variables.html` ~123 nennt nur Spec 5.4, Schritt 3; es fehlen das Ableiten der Typargumente aus den
+  Argumenten (Spec 19.3) und die offenen Fälle F129 und F130. `index.html` ~105–107 (Begriffe) nennt die neuen
+  Begriffe aus Spec 19 nicht (*generic class*, *binding*, *constraint* …).
 
 ---
 

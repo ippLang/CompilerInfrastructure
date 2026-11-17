@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 17.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F126 sind beantwortet** (28.10. bis 17.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101 und F103 bis F126 sind offen oder teilweise offen (von F111 sind Teil 3 und Teil 4 am 09.11.2026 beantwortet; von F118 Teil 1 am 16.11.2026; von F124 Teil 6 am 13.11.2026, die Teile 2 bis 5 und 8 bis 13 am 16.11.2026 und der Rest von Teil 4 am 17.11.2026, Teil 7 und 14 entfallen); F127 ist am 16.11.2026 beantwortet; F90 ist mit F89 zusammengelegt.
+Stand: 17.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126 und F128 bis F133 sind beantwortet** (28.10. bis 17.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126 und F128 bis F133 sind offen oder teilweise offen (von F111 sind Teil 3 und Teil 4 am 09.11.2026 beantwortet; von F118 Teil 1 am 16.11.2026; von F124 Teil 6 am 13.11.2026, die Teile 2 bis 5 und 8 bis 13 am 16.11.2026 und der Rest von Teil 4 am 17.11.2026, Teil 7 und 14 entfallen); F127 ist am 16.11.2026 beantwortet; F90 ist mit F89 zusammengelegt.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -22,7 +22,7 @@ Stand: 17.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F
 > Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
 > Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei
 > der Prüfung der Antworten (Gruppe F), F62–F66 bei der Freigabe der Vorschläge aus Entwurf 4.1 und F67 und F68 aus einer
-> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat, F84 bei der Prüfung dieser Änderungen (Gruppe L), F85 bis F92 beim Schreiben von Spec 3 und 4 in Aufgabe M0.5 (Gruppe M), F93 bis F101 beim Schreiben von Spec 5, 6, 7, 9.1 und 13.3 in Aufgabe M0.6 und bei ihrer Prüfung (Gruppe N), F102 aus einem neuen Sprachmittel, das der Besitzer verlangt hat (Gruppe O), F103 bis F116 beim Schreiben von Spec 6.3, 8 und 9 in Aufgabe M0.7 und bei ihrer Prüfung (Gruppe P) und F117 bis F127 beim Schreiben von Spec 10 und 11 in Aufgabe M0.8 und bei ihrer Prüfung (Gruppe Q). F49–F55 stehen am Ende ihrer Gruppe.
+> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat, F84 bei der Prüfung dieser Änderungen (Gruppe L), F85 bis F92 beim Schreiben von Spec 3 und 4 in Aufgabe M0.5 (Gruppe M), F93 bis F101 beim Schreiben von Spec 5, 6, 7, 9.1 und 13.3 in Aufgabe M0.6 und bei ihrer Prüfung (Gruppe N), F102 aus einem neuen Sprachmittel, das der Besitzer verlangt hat (Gruppe O), F103 bis F116 beim Schreiben von Spec 6.3, 8 und 9 in Aufgabe M0.7 und bei ihrer Prüfung (Gruppe P) und F117 bis F127 beim Schreiben von Spec 10 und 11 in Aufgabe M0.8 und bei ihrer Prüfung (Gruppe Q) und F128 bis F133 beim Schreiben von Spec 19 in Aufgabe M0.9 (Gruppe R). F49–F55 stehen am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
 > ein Platzhalter für den Tag der Antwort). Ein Buchstabe nennt die gewählte Option. Weicht der Besitzer von den
@@ -3862,3 +3862,313 @@ Besitzer hat nicht widersprochen. Vor der Freigabe wurde ihm dieses Beispiel gez
 `static fn i32 viaLambda() { @fn i32 () r = lambda i32 () { return e; }; return r(); }` in `class K`, und
 `return e;` ist dort gültig. Spec 10.6 (*Reaching*) und Spec 13.2 enthalten das, wie Option A es sagt, auch für eine
 Unterklasse, die das Mitglied erbt, und für ein `static`-Mitglied, das eine Methode ist.
+
+---
+
+## R – Nachfragen beim Schreiben von Spec 19 (M0.9)
+
+Die Fragen F128 bis F133 sind beim Schreiben von Spec 19 (*Generics*) in Aufgabe M0.9 entstanden. Spec 19 schreibt
+Entwurf 4, Zeile *Generics*, Entwurf 4.1, Zeilen *Generische Methoden* und *Prüfen generischer Rümpfe*, sowie F12 B,
+F13, F14 A und D, F15 A, F16 A, F17 A, F40 A, F41 A, F42 A, F52 und F57 aus. Die folgenden Stellen legen diese
+Antworten nicht eindeutig fest; Spec 19 sagt dort "is not fixed yet". In allen Beispielen sind `Shape`, `Circle`,
+`Drawable`, `Box`, `Holder`, `Money` und die Namen von Funktionen, Variablen und Feldern Platzhalter: `Shape` ist eine
+Klasse mit der Methode `fn f64 area()`, `Circle` eine Unterklasse von `Shape` mit dem Interface `Drawable` (Methode
+`fn draw()`), `class Box<T>` und `class Holder<A...>` sind generische Klassen, und `Money` setzt `Comparable<Money>`
+um (`interface Comparable<T> { fn i32 compareTo(T other); }`).
+
+**F128 – Einschränkungen und Typparameter in Deklarationen.** (Spec 19.1, 19.2; F12 B, F13 Teil b A, F42 A, F52;
+entstanden in Aufgabe M0.9) F12 B legt die Schreibweise der Einschränkungen fest, F13 Teil b A und F52 die Typargumente
+ohne Einschränkung und mit `primitive_type` und `primitive_num`. Offen ist, welche Typargumente `extends` und
+`implements` genau nehmen, was in einer Einschränkung stehen darf, welche Namen ein Typparameter haben darf und wie
+eine Klasse eine generische Klasse erweitert.
+- Teil 1 – Nimmt `T extends K` auch `K` selbst? Beispiel:
+  ```
+  fn <T extends Shape> f64 measure(T s) { return s.area(); }
+
+  fn use(Shape shape, Circle circle) {
+    f64 a = measure(circle);   // T = Circle: in jeder Option gültig
+    f64 b = measure(shape);    // T = Shape
+  }
+  ```
+  - A: Ja. `T extends K` nimmt `K` und jede Unterklasse von `K`; `measure(shape)` ist gültig. Ebenso nimmt
+    `T extends K implements (I, …)` die Klasse `K` selbst, wenn `K` diese Interfaces hat. **(Empfehlung; ein Wert vom
+    Typ `K` darf überall stehen, wo `K` erwartet wird, und F40 A zählt `T` im Rumpf als `K`)**
+  - B: Nein, nur echte Unterklassen von `K`; `measure(shape)` ist ein Fehler.
+- Teil 2 – Nimmt `T implements I` (auch `T implements (I)`) das Interface `I` selbst als Typargument? Beispiel:
+  `fn <T implements Drawable> paint(T d) { d.draw(); }` und der Aufruf `paint(drawable)` mit `Drawable drawable`.
+  - A: Nein, nur Klassen, die alle genannten Interfaces haben; `paint(drawable)` ist ein Fehler, `paint(circle)` ist
+    gültig.
+  - B: Ja, wenn genau ein Interface genannt ist, nimmt der Typparameter auch dieses Interface selbst; `paint(drawable)`
+    ist gültig (`T` = `Drawable`). **(Empfehlung; im Rumpf sind ohnehin nur die Methoden des Interfaces erlaubt)**
+- Teil 3 – Darf eine Einschränkung einen Typparameter derselben Typparameterliste nennen? Beispiele:
+  `fn <T implements Comparable<T>> T larger(T a, T b) { … }` und `fn <T, U extends Box<T>> T unpack(U box) { … }`.
+  (`<T, U extends T>` ist in beiden Optionen ein Fehler, weil nach `extends` eine Klasse stehen muss und `T` keine ist.)
+  - A: Ja, als Typargument in einer Belegung nach `extends` oder `implements`; beide Beispiele sind gültig.
+    **(Empfehlung; `T implements Comparable<T>` ist die übliche Form für "vergleichbar mit sich selbst")**
+  - B: Nein, eine Einschränkung nennt keinen Typparameter; beide Beispiele sind Fehler.
+- Teil 4 – Darf eine variable Typliste eine Einschränkung haben? Beispiele: `<A... extends Shape>`,
+  `<primitive_num A...>`.
+  - A: Nein, beides ist ein Fehler; eine variable Typliste steht nur als `A...`. **(Empfehlung; F12 B und F52 nennen
+    keine solche Form)**
+  - B: Ja; die Einschränkung gilt für jedes Element der Liste, und im Rumpf gilt für `args...` nichts weiter, weil
+    eine variable Typliste nur als Ganzes weitergereicht wird.
+- Teil 5 – Namen von Typparametern. Beispiele: (a) `fn <T, T> f(T x) { … }`; (b) `class Box<T> { fn <T> T keep(T x)
+  { … } }` (der Typparameter der Methode hat den Namen des Typparameters der Klasse); (c) `fn <Shape> f(Shape x)
+  { … }` in einem Modul mit der Klasse `Shape` (ebenso mit dem Namen eines Interfaces, einer Funktion oder einer
+  globalen Konstante des Moduls).
+  - A: (a), (b) und (c) sind Fehler. **(Empfehlung; ein Name meint dann im ganzen Rumpf nur eine Deklaration)**
+  - B: (a) ist ein Fehler; in (b) und (c) verdeckt der Typparameter den anderen Namen dort, wo er gilt (Spec 19.1,
+    *Where a type parameter is valid*).
+- Teil 6 – Generische Klassen nach `extends`, und Typparameter einer Klasse in ihren Belegungen nach `extends` und
+  `implements`. F42 A erlaubt `class C implements Comparable<C>`; für `extends` mit einer generischen Klasse und für
+  eigene Typparameter in diesen Belegungen gibt es keine Antwort. Beispiele: (a) `class IntBox extends Box<i32>`;
+  (b) `class Sub<T> extends Box<T>`; (c) `class Pair<T> implements Comparable<Pair<T>>`.
+  - A: (a), (b) und (c) sind erlaubt. In (b) und (c) hat jede Belegung die Oberklasse bzw. das Interface mit ihren
+    Typargumenten: `Sub<i32>` erweitert `Box<i32>`, `Pair<str>` setzt `Comparable<Pair<str>>` um. **(Empfehlung;
+    Entwurf 4.1, Zeile *Generische Methoden*, erlaubt `abstract` und `override` in generischen Klassen, und das setzt
+    Unterklassen von Belegungen voraus)**
+  - B: (a) ist erlaubt, (b) und (c) sind Fehler: Nach `extends` und `implements` stehen nur Belegungen ohne
+    Typparameter.
+  - C: (a) und (b) sind Fehler: Eine generische Klasse steht nie nach `extends`. (c) ist ein Fehler wie in B.
+
+**F129 – Ableiten der Typargumente.** (Spec 19.2, 19.3, 5.4; F14 A und D, F10 A; entstanden in Aufgabe M0.9) F14 A:
+"Bei generischen Funktionen nur aus den Argumenten. `first<i32>(a)` ist ein Fehler, ebenso eine Funktion, deren
+Typparameter in keinem Parameter vorkommt. Ein Literal hat dabei seinen Standardtyp, also ist `i64 y = id(5);` ein
+Fehler. Leiten zwei Argumente verschiedene Typen ab, ist das ein Fehler. Bei `new K(…)` werden sie aus den
+Konstruktor-Argumenten abgeleitet, `new Box<i32>(5)` ist ebenfalls erlaubt." F14 D: "Hat die Variable einen
+Startwert, darf man die Typargumente weglassen". Spec 19.3 leitet einen Typparameter `T` so ab: `T` bekommt den Typ,
+der an der Stelle von `T` im Typ des Parameters den Typ des Arguments ergibt. Offen sind die folgenden Fälle.
+- Teil 1 – `null` als Argument für einen Parameter, dessen Typ einen Typparameter enthält. Beispiele:
+  `fn <T extends Shape> f64 measure(T s)` mit `measure(null)`, und `fn <T extends Shape> T pick(T a, T b)` mit
+  `pick(circle, null)`.
+  - A: Ein solches Argument `null` ist immer ein Fehler; beide Aufrufe sind Fehler.
+  - B: `null` gibt keinen Typ. Der Typparameter bekommt seinen Typ von den anderen Argumenten, und `null` steht dann
+    dort, wo der eingesetzte Typ erwartet wird (Spec 4.1, Ausnahme 2). `pick(circle, null)` ist gültig (`T` =
+    `Circle`); `measure(null)` ist ein Fehler, weil kein Argument `T` einen Typ gibt. **(Empfehlung; `null` passt
+    sonst überall, wo ein Verweis erwartet wird)**
+- Teil 2 – Ein Argument, dessen Typ nicht die Form des Parametertyps hat, aber über einen Upcast passen würde.
+  Beispiel: `fn <T> i32 rank(Comparable<T> c, T other) { return c.compareTo(other); }` mit dem Aufruf
+  `rank(money, money)` und `Money money`. `Money` ist keine Belegung von `Comparable`, hat aber `Comparable<Money>`
+  unter seinen Interfaces.
+  - A: Fehler; man schreibt `Comparable<Money> c = money;` und dann `rank(c, money)`.
+  - B: Der Typparameter bekommt seinen Typ aus der Belegung, die der Typ des Arguments unter seinen Oberklassen und
+    Interfaces hat: `T` = `Money`, der Aufruf ist gültig. Hat der Typ des Arguments zwei solche Belegungen mit
+    verschiedenen Typargumenten, ist der Aufruf ein Fehler. **(Empfehlung)**
+- Teil 3 – `new K(…)`, wenn die Argumente nicht jedem Typparameter von `K` einen Typ geben. Beispiel: `class Box<T>`
+  hat nur einen Konstruktor ohne Parameter (oder gar keinen, Spec 10.1); `Box<i32> b = new Box();`.
+  - A: Fehler; man schreibt `new Box<i32>()`. **(Empfehlung; F14 A nennt nur die Konstruktor-Argumente als Quelle)**
+  - B: Die fehlenden Typargumente kommen aus dem erwarteten Typ der Stelle (Startwert, Zuweisung, Argument eines nicht
+    überladenen Aufrufs, `return`): `Box<i32> b = new Box();` ist gültig; ohne erwarteten Typ mit Typargumenten
+    (`Box c = new Box();`) ist es ein Fehler.
+- Teil 4 – Mehrere Funktionen mit dem Namen eines Aufrufs, und bei einer generischen lassen sich die Typargumente
+  nicht ableiten. Beispiel: `fn <T> T pick(T a, T b)` und `fn Shape pick(Shape a, Shape b)` mit `pick(circle, shape)`; die
+  Argumente geben `T` die Typen `Circle` und `Shape`.
+  - A: Die generische Funktion ist dann kein Kandidat (Spec 5.4, Schritt 1). Der Aufruf wählt `pick(Shape a,
+    Shape b)` als einzigen Kandidaten. **(Empfehlung; so behandelt Schritt 1 auch eine Funktion, zu deren Parametern
+    ein Argument nicht passt)**
+  - B: Der Aufruf ist ein Fehler, wie F14 A für eine einzelne generische Funktion sagt, auch wenn eine andere Funktion
+    passt.
+- Teil 5 – Weglassen der Typargumente bei einem Startwert (F14 D). Fälle: (a) eine Konstante, `const Box b =
+  new Box<i32>();` (lokal oder als Feld); (b) der Startwert `null`, `Box b = null;`; (c) ein Startwert, dessen Typ
+  keine Belegung ist, aber eine unter seinen Oberklassen oder Interfaces hat: `Comparable c = new Money();` (und
+  `Box b = new IntBox();`, falls F128 Teil 6 (a) erlaubt).
+  - A: (a) gilt wie bei einer Variable; (b) ist ein Fehler; (c) die Variable bekommt diese Belegung
+    (`Comparable<Money>`), hat der Typ zwei solche Belegungen, ist es ein Fehler. **(Empfehlung)**
+  - B: (a) ist ein Fehler (F14 D nennt nur Variablen); (b) ist ein Fehler; (c) ist ein Fehler, man schreibt
+    `Comparable<Money> c = new Money();`.
+
+**F130 – Überladen mit generischen Funktionen und Methoden.** (Spec 5.4, 19.3; F10 A, Entwurf 4.1, Zeile
+*Generische Methoden*; Übertrag aus Aufgabe M0.6; entstanden in Aufgabe M0.9) Spec 5.4 sagt, dass zwei Funktionen mit
+gleichem Namen und gleichen Parametertypen ein Fehler sind. Für geerbte generische Methoden sagt Entwurf 4.1: gleich
+viele Typparameter und Parameter, "deren Typen nach Umbenennen der Typparameter gleich sind", sind ein Fehler; die
+Einschränkungen nennt die Zeile nicht. Für zwei generische Funktionen eines Moduls (oder zwei generische Methoden
+einer Klasse) und für Belegungen generischer Klassen fehlt eine Regel.
+- Teil 1 – Wann haben zwei generische Funktionen "the same parameter types"? Beispiele in einem Modul:
+  (a) `fn <T> i32 f(T x)` und `fn <U> i32 f(U x)`; (b) `fn <T> i32 g(T x)` und `fn <T extends Shape> i32 g(T x)`;
+  (c) `fn <T, U> h(T a, U b)` und `fn <X, Y> h(Y a, X b)` (nach Umbenennen von `X` zu `U` und `Y` zu `T` gleich, nach
+  Umbenennen nach der Stellung, `X` zu `T` und `Y` zu `U`, nicht).
+  - A: Gleich sind sie, wenn ein Umbenennen, das jedem Typparameter der einen Funktion genau einen der anderen
+    zuordnet, die Parametertypen gleich macht; die Einschränkungen zählen nicht. (a), (b) und (c) sind Fehler.
+    Dasselbe Umbenennen gilt für die Regel zu geerbten generischen Methoden (Spec 19.3). **(Empfehlung; wie Entwurf
+    4.1 für geerbte Methoden, ohne Einschränkungen)**
+  - B: Wie A, aber nur bei gleichen Einschränkungen: (a) und (c) sind Fehler, (b) ist erlaubt; welche `g` ein Aufruf
+    wählt, sagt dann Spec 5.4 mit Teil 2.
+  - C: Umbenannt wird nur nach der Stellung in der Typparameterliste (erster zu erstem, zweiter zu zweitem …); die
+    Einschränkungen zählen nicht. (a) und (b) sind Fehler, (c) ist erlaubt.
+- Teil 2 – Zwei generische Kandidaten mit denselben Parametertypen nach dem Einsetzen. Beispiel: `fn <T> i32 f(T x,
+  T y)` und `fn <T, U> i32 f(T x, U y)` mit dem Aufruf `f(1, 2)`: Beide haben mit den abgeleiteten Typargumenten die
+  Parametertypen `(i32, i32)` und passen in Schritt 4 von Spec 5.4 ohne Upcast.
+  - A: Der Aufruf ist ein Fehler (Spec 5.4, Schritt 6: kein Schritt wählt genau einen). **(Empfehlung; wie bei
+    `pick(5)` in Spec 5.4)**
+  - B: Die Funktion mit weniger Typparametern gewinnt: `f(T x, T y)`.
+- Teil 3 – Methoden oder Konstruktoren einer generischen Klasse, die in einer Belegung gleiche Parametertypen haben.
+  Beispiel: `class Box<T> { fn put(T x) { … } fn put(i32 x) { … } }` mit `Box<i32> b` und dem Aufruf `b.put(5)`;
+  ebenso zwei Konstruktoren `Box(T v)` und `Box(i32 v)`.
+  - A: Die Belegung ist ein Fehler, auf der Zeile, auf der sie steht (`Box<i32> b` ist ein Fehler); andere
+    Belegungen wie `Box<str>` sind gültig.
+  - B: Erlaubt. Ein Aufruf wählt wie Schritt 3 von Spec 5.4: Die Methode, deren Parametertyp einen Typparameter der
+    Klasse enthält, ist kein Kandidat mehr, wenn sie dieselben Parametertypen hat wie eine ohne Typparameter;
+    `b.put(5)` ruft `put(i32 x)`. **(Empfehlung; dieselbe Regel wie für generische Funktionen)**
+  - C: Schon die Klasse ist ein Fehler, wenn zwei ihrer Methoden oder Konstruktoren in irgendeiner Belegung gleiche
+    Parametertypen bekommen können.
+
+**F131 – Werte vom Typ eines Typparameters im Rumpf.** (Spec 19.4, 4.1, 5.4, 7.2, 13.2; F13 Teil a A, F40 A, F42 A;
+entstanden in Aufgabe M0.9) F13 Teil a A: "Mit uneingeschränktem `T` nur: Variablen, Felder, Parameter und Rückgaben
+vom Typ `T`, Zuweisen, Weiterreichen. `==`, `!=`, `null`, `delete`, Operatoren und Mitglieder sind Fehler. Mit
+`T extends K` kommen die Mitglieder von `K` sowie `==`, `!=`, `null` und `delete` dazu, mit `implements (I, …)` die
+Methoden der Interfaces." F40 A: Aufrufe im Rumpf werden einmal aufgelöst, "mit den Einschränkungen als Typen
+(`T extends K` zählt als `K`)". Damit steht fest, dass ein Wert vom Typ `T` mit `extends K` als Argument für einen
+Parameter vom Typ `K` passt. Offen ist Folgendes.
+- Teil 1 – Ein Wert vom Typ `T` mit `extends K` an den übrigen Stellen, an denen `K` erwartet wird. Beispiel:
+  ```
+  fn <T extends Shape> Shape widen(T t, Shape other) {
+    Shape s = t;                 // Startwert
+    bool same = t == other;      // Operand von == neben einem Shape
+    return t;                    // return in einer Funktion mit dem Rückgabetyp Shape
+  }
+  ```
+  - A: Erlaubt wie ein Upcast: An jeder Stelle der ersten Tabelle von Spec 4.1 darf ein Wert vom Typ `T` stehen, wo
+    `K`, eine Oberklasse von `K` oder ein Interface von `K` erwartet wird, und `==` und `!=` vergleichen ihn mit einem
+    Wert vom Typ `K` wie zwei Werte vom Typ `K`. Das Beispiel ist gültig. **(Empfehlung; F40 A zählt `T` schon als
+    `K`)**
+  - B: Nur als Argument (F40 A). Die drei markierten Zeilen sind Fehler.
+- Teil 2 – Ein Wert vom Typ `T` mit `implements (I, …)` dort, wo eines dieser Interfaces erwartet wird. Beispiel:
+  ```
+  fn render(Drawable d) { … }
+  fn render(Circle c) { … }
+
+  fn <T implements Drawable> show(T t) {
+    render(t);
+    Drawable d = t;
+  }
+  ```
+  - A: `T` zählt wie eine Klasse mit diesen Interfaces: Ein Wert vom Typ `T` passt über einen Upcast (Spec 4.1,
+    Ausnahme 3) zu jeder Stelle, an der eines dieser Interfaces erwartet wird; in Spec 5.4, Schritt 4 passt er dort
+    nicht "ohne Upcast". `render(t)` ruft `render(Drawable d)`; `Drawable d = t;` ist gültig. **(Empfehlung)**
+  - B: `T` zählt als jedes dieser Interfaces ohne Upcast (wie `T extends K` als `K`); sonst wie A.
+  - C: Ein Wert vom Typ `T` passt zu keinem Parameter und keiner Variable vom Typ eines Interfaces; erlaubt sind nur
+    Aufrufe der Methoden (F13 Teil a A wörtlich). Beide Zeilen im Rumpf von `show` sind Fehler.
+- Teil 3 – Darf ein Lambda im Rumpf einer generischen Deklaration deren Typparameter in seinen Typen nennen?
+  Beispiel: `fn <T> @fn T (T) same(T x) { return lambda T (T y) { return y; }; }`.
+  - A: Ja. Die Typparameter dürfen in den Typen des Lambdas stehen (Rückgabetyp, Parameter, lokale Variablen); jede
+    Kopie hat ihr eigenes Lambda mit den eingesetzten Typen. Das Lambda selbst bleibt ohne Typparameterliste (F42 A).
+    **(Empfehlung; ein Typparameter ist kein Wert, den das Lambda aus seiner Umgebung liest)**
+  - B: Nein, ein Lambda sieht nur globale Deklarationen (Spec 13.2); das Beispiel ist ein Fehler.
+- Teil 4 – Präfix-`&` auf eine Variable vom Typ eines Typparameters. Beispiel: `fn <T> T viaPointer(T t) { @T p = &t;
+  return @p; }`. F13 Teil a A nennt "Operatoren" als Fehler; Spec 7.2 nennt `&` einen Präfix-Operator.
+  - A: Erlaubt für jeden Typparameter: `&t` gibt einen Zeiger vom Typ `@T`, `@p` einen Wert vom Typ `T`; die Adresse
+    einer Variable ist keine Operation mit ihrem Wert. **(Empfehlung)**
+  - B: Fehler für jeden Typparameter, weil keine Einschränkung `&` nennt.
+
+**F132 – Lokale Variable ohne Startwert vom Typ eines Typparameters.** (Spec 19.4, 5.1; F93, F118 Teil 2; Übertrag
+aus Aufgabe M0.6; entstanden in Aufgabe M0.9) Spec 5.1 sagt, welchen Wert eine lokale Variable ohne Startwert hat:
+`null` bei Zeiger- und Verweistypen, offen (F93 Teil 1) bei Ganzzahl- und Gleitkommatypen, `chr`, `bool` und
+Funktionszeigern. Für den Typ eines Typparameters sagt sie nichts. F118 Teil 2 fragt dasselbe nur für Felder, nicht
+für lokale Variablen. Beispiel:
+```
+fn <T> T later(T a) {
+  T x;                         // ohne Startwert
+  x = a;
+  return x;
+}
+
+fn <T extends Shape> bool unset(T a) {
+  T y;                         // ohne Startwert
+  return y == null;
+}
+```
+- A: Die Variable hat in jeder Kopie den Wert, den eine lokale Variable vom Typ des Typarguments ohne Startwert hätte
+  (Spec 5.1): `null` bei Zeiger- und Verweistypen (`unset(circle)` gibt `true`), und bei den Typen aus F93 Teil 1, was
+  die Antwort darauf festlegt. Beide Funktionen sind gültig. **(Empfehlung; folgt den Kopien, die Spec 19.2 festlegt,
+  und passt zu F118 Teil 2 A)**
+- B: Eine lokale Variable vom Typ eines Typparameters braucht einen Startwert; `T x;` und `T y;` sind Fehler.
+- C: Wie A, aber bei den Typen aus F93 Teil 1 hat die Variable den Nullwert ihres Typs (Spec 8), auch wenn F93 Teil 1
+  etwas anderes festlegt.
+
+**F133 – Variable Typlisten im Einzelnen.** (Spec 19.5, 19.2; Entwurf 4, Zeile *Generics*; F15 A, F16 A, F17 A,
+F118 Teil 2; entstanden in Aufgabe M0.9) F17 A: `args...` darf an eine Funktion, einen Konstruktor oder einen
+Funktionszeiger weitergereicht werden, "dessen Parameterliste mit einem Parameter vom Typ derselben variablen
+Typliste endet (`fn <A...> work(A... a)` oder `@fn (A...)`). Davor dürfen andere Argumente stehen, dahinter keine:
+`work(1, args...)` ist erlaubt, `work(args..., 1)` ist ein Fehler." F15 A: "Jede generische Klasse darf ein solches
+Feld deklarieren. Es kann nur als Ganzes weitergereicht werden (`f(args...)`)." F16 A: Mit `ref` wird das Element `&T`.
+- Teil 1 – Wo steht ein Parameter vom Typ einer variablen Typliste, und wie oft? Dieselbe Frage gilt für `A...` unter
+  den Parametertypen eines Funktionszeigertyps. Beispiele: `fn <A...> f(A... a, i32 x) { … }`,
+  `fn <A...> g(A... a, A... b) { … }` und der Typ `@fn (A..., i32)`.
+  - A: Nur als letzter Parameter bzw. letzter Parametertyp, höchstens einmal; alle drei Beispiele sind Fehler.
+    **(Empfehlung; F17 A setzt eine Parameterliste voraus, die damit endet)**
+  - B: An jeder Stelle, aber höchstens einmal; die Argumente hinter der Liste gehören zu den Parametern hinter ihr,
+    von hinten gezählt: `f(1, 2, 3)` gibt `A` die Liste `i32`, `i32` und `x` den Wert 3, und `@fn (A..., i32)` ist
+    ein gültiger Typ. `g` ist ein Fehler.
+- Teil 2 – Wohin gehen die Argumente vor `args...`? Beispiel:
+  ```
+  fn <B...> work(B... b) { … }
+  fn <C, B...> workAfter(C c, B... b) { … }
+
+  fn <A...> forward(A... args) {
+    work(1, args...);
+    workAfter(1, args...);
+  }
+  ```
+  - A: Ein Argument vor `args...`, das keinen Parameter vor dem letzten Parameter hat, wird ein Element der Liste:
+    In `work(1, args...)` hat `B` die Liste `i32`, gefolgt von der Liste von `A`. Beide Aufrufe sind gültig; in
+    `workAfter(1, args...)` ist `C` = `i32` und `B` die Liste von `A`. **(Empfehlung; F17 A nennt `work(1, args...)`
+    neben der Form `fn <A...> work(A... a)` als erlaubt)**
+  - B: Die Argumente vor `args...` gehören zu Parametern vor dem letzten Parameter. `work(1, args...)` ist ein Fehler,
+    `workAfter(1, args...)` ist gültig.
+- Teil 3 – Wie bekommt ein Feld vom Typ einer variablen Typliste einen Wert, und in welcher Form steht es? Beispiel
+  (ob das Feld ohne Startwert überhaupt erlaubt ist, fragt F118 Teil 2):
+  ```
+  class Holder<A...> {
+    A... args;
+    Holder(A... a) {
+      args = a;                // (1)
+    }
+    fn run(@fn (A...) f) {
+      f(args...);              // (2)
+      f(this.args...);         // (3)
+    }
+  }
+  ```
+  - A: (1) ist erlaubt: Ein Parameter oder Feld vom Typ derselben variablen Typliste darf einem solchen Feld als Ganzes
+    zugewiesen werden, in jedem Rumpf, in dem das Feld einen Wert bekommen darf. (2) und (3) sind erlaubt, ebenso
+    `o.args...` mit einem Objekt `o` der Klasse. **(Empfehlung; Zuweisen als Ganzes ist ein Weiterreichen als Ganzes)**
+  - B: (1) ist nur im Rumpf eines Konstruktors der Klasse erlaubt. (2) ist erlaubt; (3) und `o.args...` sind Fehler.
+- Teil 4 – Ein Element `&T` in einem solchen Feld, wenn die Variable, auf die es verweist, nicht mehr besteht.
+  Beispiel (mit `class Holder<A...>` aus Teil 3 und Antwort A dort):
+  ```
+  fn Holder<&i32> make() {
+    i32 local = 1;
+    return new Holder(ref local);   // das Feld hält einen Verweis auf local
+  }
+
+  fn bump(&i32 v) { v += 1; }
+
+  fn use() {
+    Holder<&i32> h = make();
+    h.run(&bump);                   // local besteht nicht mehr
+  }
+  ```
+  - A: Undefiniertes Verhalten, sobald das Element benutzt wird (hier beim Aufruf von `bump` über `h.run`).
+    **(Empfehlung; der Compiler kann die Lebensdauer im Allgemeinen nicht sehen)**
+  - B: Ein Feld vom Typ einer variablen Typliste nimmt kein Element `&T` auf: Eine Belegung einer Klasse mit einem
+    solchen Feld, deren Liste ein Element `&T` hat, ist ein Fehler (`Holder<&i32>` und `new Holder(ref local)` sind
+    Fehler). Hinweis: Entwurf 4.1, Zeile *Thread*, speichert so übergebene Argumente in einem solchen Feld.
+- Teil 5 – Leere Liste, und eine variable Typliste in einer Typargumentliste. Beispiel (mit einem Konstruktor
+  `Holder(A... a)`):
+  ```
+  fn <A...> forward(A... args) { … }
+
+  fn use() {
+    forward();                                  // (1) kein Argument für die Liste
+    Holder<> h = new Holder();                  // (2) leere Belegung
+  }
+
+  fn <A...> wrap(A... args) {
+    Holder<A...> h = new Holder<A...>(args...); // (3) A... in einer Typargumentliste
+  }
+  ```
+  - A: (1), (2) und (3) sind erlaubt: Eine variable Typliste darf leer sein, eine leere Belegung schreibt man
+    `Holder<>`, und `A...` steht in einer Typargumentliste für die ganze Liste. **(Empfehlung)**
+  - B: (1) ist erlaubt (die Liste ist leer); (2) und (3) sind Fehler: Eine Belegung mit einer variablen Typliste
+    entsteht nur durch Ableiten (`new Holder(args...)`, und mit F14 D `Holder h = new Holder(args...);`).
+  - C: Eine variable Typliste ist nie leer: (1) und (2) sind Fehler; (3) ist erlaubt wie in A.

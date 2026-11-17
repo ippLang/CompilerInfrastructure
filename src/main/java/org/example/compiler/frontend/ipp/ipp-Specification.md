@@ -187,6 +187,7 @@ to an owned array (section 8).
 | function pointer, target type                      | 13.3    |
 | directive                                          | 16.1    |
 | target information                                 | 16.2    |
+| generic class, generic interface, generic function, generic method, generic declaration, constraint, binding | 19 |
 
 ### 0.3 Notation
 
@@ -865,8 +866,11 @@ it is an error, except in the cases under *Exceptions*. `x` and `y` are placehol
 | element of `{…}` (section 8), or the expression of an entry of a pattern (section 8.3) | the element or the expression | the element type of the array |
 | `x = y`                                                                         | `y`                | the type of `x`                  |
 | `x += y`, `x -= y`, `x *= y`, `x /= y`, `x &= y`, `x \|= y`, `x ^= y`           | `y`                | the type of `x`                  |
-| argument of a call for a parameter that is not a reference parameter (13.1)     | the argument       | the type of the parameter        |
+| argument of a call for a parameter that is not a reference parameter (13.1)     | the argument       | the type of the parameter; for a generic function or method, with the derived type arguments in place of its type parameters (section 19.3) |
 | `return y;`                                                                     | `y`                | the return type of the function  |
+
+An argument `args...` (section 19.5) is not one value: it gives one argument for each element of a variable type
+list, and section 19.5 says which parameters these arguments go to.
 
 **Operands of the same type.** The two operands `x` and `y` of each operator in this table must have the same
 type; otherwise it is an error, except in the cases under *Exceptions*.
@@ -890,6 +894,11 @@ of the other operand, is allowed only in these cases:
    expected type is one of its superclasses or one of its interfaces.
 4. **Pointer arithmetic** (section 9.2): `p + n`, `p - n`, `p += n` and `p -= n` with a pointer `p` and an
    operand `n` of any integer type, where `p` and `n` are placeholders for expressions.
+5. **Type parameters with `extends`** (section 19.4): in the body of a generic declaration, where `T` is a
+   placeholder for a type parameter with the constraint `extends K` and `K` for a class, an argument of type `T` may
+   stand for a parameter whose type is `K`, a superclass of `K` or an interface of `K`; `null` may stand in a place of
+   the first table whose expected type is `T`, and may be one operand of `==` or `!=` whose other operand has the type
+   `T`.
 
 Whether the two operands of `==` and `!=` may have two different class types or interface types, for example
 the type of a class and the type of its superclass, is not fixed yet.
@@ -1101,7 +1110,8 @@ constant that is declared at the top level is a global constant (section 0.2).
   or an array type written without a length) has the value `null` until a value is assigned to it. Which value a
   local variable that is declared without a starting value has before a value is assigned to it is not fixed yet
   when its type is an integer type, a floating-point type, `chr`, `bool` or a function pointer type. A declaration
-  of an owned array (section 8) is not meant here.
+  of an owned array (section 8) is not meant here. Section 19.4 says what is not fixed yet for a local variable whose
+  type is a type parameter.
 - **Scope.** The **scope** of a local variable or local constant reaches from its declaration to the end of the
   block in which it is declared (section 6). The scope of a local variable that is declared in the first part of a
   `for` head is the rest of the head and the body of the loop. Outside its scope, a name does not refer to the local
@@ -1313,7 +1323,7 @@ as a call of a function; in this section, the word *function* therefore also mea
   `T` have different types (`T` is a placeholder for a type).
 - Two functions with the same name and the same parameter types at every position are an error, also when their
   return types differ. A method that overrides an inherited method (section 10.3) does not count as such a second
-  function.
+  function. Section 19.3 says what holds for generic functions and what is not fixed yet about them.
 
 In this section, an integer literal with a unary `-` directly before it counts with it as one integer literal, as
 section 4.2 says; this holds for every step below and for the warning.
@@ -1335,6 +1345,7 @@ the name of a call, the call selects one of them in these steps:
 2. When there is no candidate, the call is an error. When there is exactly one candidate, it is selected.
 3. When a generic function is a candidate and its parameter types, after its type arguments are inserted, are the
    same as the parameter types of a candidate that is not generic, the generic function is no longer a candidate.
+   Section 19.3 says how the type arguments are derived from the arguments.
    Whether a generic candidate also loses against a candidate that is not generic in other cases in which both fit
    equally well, for example when each of them needs an upcast for one argument, is not fixed yet.
 4. A candidate that fits every argument without an upcast, while each integer literal among the arguments has the
@@ -2332,11 +2343,12 @@ fn texts(str a) {
 that was created while the program runs.
 
 - **Operand.** `x` must be a variable, a parameter, a field or an array element whose type is a class, an interface,
-  an array type written without a length (`T[]`) or `str`; otherwise it is an error. The following are errors as
+  an array type written without a length (`T[]`), `str` or a type parameter with `extends` (section 19.4); otherwise it
+  is an error. The following are errors as
   well: any other expression (`delete make();`, where `make` is a placeholder for a function), a constant, an
   argument of a `with` block that cannot be assigned (a return value, section 11.2), an owned array, an expression of
   a pointer type (`@T`) or of a function pointer type (`@fn …`), and an expression whose type is a type parameter
-  without a constraint (`T` in `class Box<T>`, where `Box` and `T` are placeholders).
+  without `extends` (`T` in `class Box<T>`, where `Box` and `T` are placeholders).
 - **Effect.** When `x` is `null`, `delete x;` does nothing. Otherwise it frees what `x` points to and then sets `x`
   to `null`. Before the memory of an object is freed, its destructors run: first the destructor of its actual class,
   written `~K()` (`K` is a placeholder for the class name), then those of its superclasses, from the subclass to the
@@ -2974,6 +2986,8 @@ class `C` is a **subclass** of each of its superclasses.
 - Whether the overriding method may have another modifier of section 10.2 than the method that it overrides is not
   fixed yet.
 - Section 10.4 says which methods cannot be overridden (`final`), section 10.6 says the same for static methods.
+  A generic method (section 19.3) never overrides a method and is never overridden; section 19.3 says when a method
+  of a subclass with the name of an inherited generic method is an error.
 - **`super(…)`** calls a constructor of the superclass with the arguments between `(` and `)`, selected by section
   5.4. It may stand only in the body of a constructor of a class that has a superclass; otherwise it is an error. Not
   fixed yet is where in the body of the constructor `super(…)` may stand and how often, and what happens when a
@@ -3186,6 +3200,7 @@ the second example.
   also in the body of a lambda that stands in the body of its class or of such a subclass (section 13.2): for example
   `return e;` in `lambda i32 () { return e; }` in the body of a class `K` with a static field `e`, where `K` and `e`
   are placeholders.
+- Section 19.2 says how the static members of a generic class are reached: through a binding, as `Box<i32>.count`.
 - Reaching a static member through an object is an error: `c.created` and `this.created` are errors when `created` is
   a static field. Reaching an instance member through the name of a class is an error: `Counter.value` is an error
   when `value` is an instance field. The only exception is the operand of `&` in `&(K.m)`, where `K` is a placeholder
@@ -4000,7 +4015,8 @@ i32 a = f(3);                   // 9
 f = g;                          // same type
 ```
 - The type is `@fn`, the return type (if any) and the parameter types without names, with
-  `&` before the type of each reference parameter.
+  `&` before the type of each reference parameter. Section 19.5 says when the parameter types may end with a variable
+  type list (`@fn (A...)`).
 - A function pointer is created with `&name` from a named function, or by a lambda. A
   function name without `&` is not a value.
 - The return type, the number and the types of the parameters, and for each parameter whether it is a
@@ -4200,3 +4216,582 @@ A standard library will follow later.
 7. `3.` as a number conflicts with possible future ranges like `1..10`.
 8. Modules: re-export of another module's declarations, and how the standard library
    is found.
+
+## 19. Generics
+
+This section says which declarations have type parameters and how type parameters and their constraints are written
+(19.1), what a binding is and how a generic class or a generic interface is used with type arguments (19.2), how
+generic functions and generic methods are declared and called (19.3), what the body of a generic declaration may do
+with values whose type is a type parameter (19.4), and what holds for variable type lists (19.5). Section 0.2 defines
+the terms *type parameter list*, *type parameter*, *type argument list*, *type argument*, *variable type list* and
+*the type of a variable type list*.
+
+### 19.1 Type Parameters and Constraints
+
+**Generic declarations.**
+
+- A **generic class** is a class whose name is followed by a type parameter list: `class Box<T> { … }`. A **generic
+  interface** is an interface whose name is followed by a type parameter list: `interface Comparable<T> { … }`. A
+  generic class may be abstract (section 10.4).
+- A **generic function** is a function whose `fn` is directly followed by a type parameter list:
+  `fn <T> T first(T[] a) { … }` and `fn <A...> work(A... values) { … }`. A **generic method** is a method that has a
+  type parameter list of its own, written in the same place: `fn <U> U map(U x) { … }`. Modifiers stand before `fn`
+  as for every method: `static fn <U> U keep(U x) { … }`.
+- A method of a generic class or of a generic interface that has no type parameter list of its own is not a generic
+  method, also when the types of its parameters or its return type contain the type parameters of its class or
+  interface.
+- A **generic declaration** is a generic class, a generic interface, a generic function or a generic method. No other
+  declaration has a type parameter list: a type parameter list on a constructor, on a destructor or on a lambda
+  (section 13.2) is an error.
+
+**Forms of a type parameter.** A type parameter list is `<`, one or more type parameters separated by `,`, and `>`.
+Each type parameter has one of the forms of the following table. In the table, `T` is a placeholder for the name of
+the type parameter, `A` for the name of a variable type list, `K` for a class, and `I` and `J` for interfaces. Where
+`(I, J)` stands, any number of interfaces from two upwards may stand between `(` and `)`, separated by `,`.
+
+| Form                                                   | Type arguments that the type parameter takes (see below the table for what is not fixed yet) |
+|--------------------------------------------------------|------------------------------------------------------------------------------------------------|
+| `T`                                                    | every type, except the types named under *Type arguments* below                                |
+| `T extends K`                                          | every subclass of `K` (section 10.3)                                                           |
+| `T implements I` or `T implements (I)`                 | every class that has `I` among its interfaces (section 10.5)                                   |
+| `T implements (I, J)`                                  | every class that has each interface between `(` and `)` among its interfaces                    |
+| `T extends K implements I`, `T extends K implements (I)` or `T extends K implements (I, J)` | every subclass of `K` that has each interface after `implements` among its interfaces |
+| `primitive_type T`                                     | the integer types, the floating-point types, `chr` and `bool` (section 3)                       |
+| `primitive_num T`                                      | the integer types and the floating-point types (section 3)                                      |
+| `A...`                                                 | a list of types (section 19.5)                                                                 |
+
+- What follows the name of a type parameter (`extends …`, `implements …`) and the keyword `primitive_type` or
+  `primitive_num` before it are its **constraint**. A type parameter of the form `T` has no constraint.
+- Every other form of a type parameter is an error, for example `T implements I extends K` and
+  `primitive_num T extends K`. The forms with a variable type list named in the list *Not fixed yet* below are the
+  only exception.
+- After `extends` stands exactly one class: `T extends (K, L)` is an error, where `L` is a placeholder for a class.
+  `extends` with an interface and `implements` with a class are errors, as for a class (section 10.5).
+- `T implements I` and `T implements (I)` mean the same. Without `(` and `)`, a `,` after the first interface ends the
+  type parameter: `<T implements I, J>` declares the type parameter `T` with the constraint `implements I` and a
+  second type parameter `J` without a constraint.
+- `primitive_type` and `primitive_num` are keywords (section 2.3). They stand before the name of the type parameter.
+- A variable type list stands at most once in a type parameter list and only as its last type parameter: `<A...>` and
+  `<T, A...>` are allowed, `<A..., T>` and `<A..., B...>` are errors, where `B` is a placeholder for a name.
+
+**Clarification:** In `implements (I, J)` of a type parameter, `(` and `)` are needed because a `,` there would
+otherwise begin the next type parameter. A class declaration writes its interfaces without `(` and `)`:
+`class Circle extends Shape implements Drawable, Sized` (section 10.5).
+
+**Type arguments.**
+
+- A type parameter without a constraint takes every type, among them the integer types, the floating-point types,
+  `chr`, `bool`, `str`, array types written without a length (`i32[]`), pointer types (`@i32`), function pointer types
+  (`@fn i32 (i32)`), classes, interfaces and bindings (section 19.2) such as `Box<i32>`. It does not take a type of a
+  reference parameter (`&i32`; section 19.5 says where such a type may be an element of a variable type list) and does
+  not take `T[N]` (section 8.1).
+- A type argument that its type parameter does not take is an error. This holds for a written type argument, as in
+  `Box<&i32>`, and for a type argument that is derived from arguments (sections 19.2 and 19.3).
+- In the body of a generic declaration, one of its type parameters, here called `U` (a placeholder), may itself be a
+  type argument, written or derived. A type parameter `T` takes `U` when it takes every type argument that `U` takes;
+  otherwise it is an error. A type parameter `primitive_num U` may therefore be the type argument of a type parameter
+  `primitive_type T`; a type parameter `U` without a constraint may not be the type argument of a type parameter
+  `primitive_num T`.
+
+Not fixed yet is
+- whether `T extends K` also takes `K` itself (and so whether the forms with `extends K implements …` take `K` when
+  `K` has the interfaces after `implements` among its interfaces);
+- whether `T implements I` and `T implements (I)` also take the interface `I` itself as a type argument;
+- whether a constraint may name a type parameter of the same type parameter list, for example
+  `<T implements Comparable<T>>` or `<T, U extends Box<T>>`;
+- whether `extends`, `implements`, `primitive_type` or `primitive_num` may stand with a variable type list, as in
+  `<A... extends K>` or `<primitive_num A...>`, and what they mean there;
+- whether two type parameters of one type parameter list may have the same name, and whether a type parameter may have
+  the name of a type parameter of the class or interface around it, of a class, of an interface or of another
+  declaration of its module.
+
+**Where a type parameter is valid.** A type parameter of a generic class or a generic interface may be named as a
+type in the body of the class or interface. A type parameter of a generic function or a generic method may be named as
+a type in its return type, in its parameters and in its body. Section 19.2 says what is not fixed yet about type
+parameters after `extends` and `implements` of a generic class.
+
+```
+class Box<T> {
+  fn T keep(T x) { return x; }
+}
+
+interface Comparable<T> {
+  fn i32 compareTo(T other);
+}
+
+fn <T> T first(T[] a) { return a[0]; }
+fn <T extends Shape implements (Drawable, Sized)> show(T s) { … }
+fn <T implements Drawable> paint(T d) { … }
+fn <primitive_num D> D twice(D x) { return x + x; }
+fn <T, A...> callWith(T first, A... rest) { … }
+```
+
+Counterexamples, each a separate declaration:
+
+```
+fn <A..., T> late(T x, A... rest) { … }        // error: a variable type list stands only last
+fn <A..., B...> two(A... a) { … }             // error: two variable type lists
+fn <T extends (Shape, Circle)> both(T x) { … } // error: exactly one class after extends
+fn <T implements Drawable extends Shape> order(T x) { … }   // error: implements stands after extends
+fn <T extends Drawable> wrongKind(T x) { … }   // error: extends takes only a class
+
+fn use() {
+  Box<&i32> b = null;                          // error: Box takes no type of a reference parameter
+  i32 n = twice("a");                          // error: primitive_num takes no str
+}
+```
+
+In these examples, `Shape` and `Circle` are placeholders for a class and a subclass of it, and `Drawable` and `Sized`
+for interfaces.
+
+### 19.2 Bindings
+
+- A **binding** of a generic declaration is this declaration together with one type argument for each of its type
+  parameters; for a variable type list, its type argument is a list of types. `Box<i32>` and `Box<str>` are two
+  bindings of the generic class `Box`.
+- **Copies.** For each binding that the program uses, the program contains its own copy of the generic declaration, in
+  which the type arguments of the binding stand in place of the type parameters. Two different bindings of a generic
+  class or of a generic interface are two different types: `Box<i32>` and `Box<str>` are different types, and
+  `Box<Circle>` is neither the type `Box<Shape>` nor a subclass of it.
+- **Writing a binding.** A binding of a generic class or interface is written as its name followed by a type argument
+  list with one type argument for each type parameter, in the order of the type parameter list. For a variable type
+  list, the types of the list stand at its place, separated by `,`: with `class Call<R, A...>`, `Call<i32, @i32, f64>`
+  is the binding with `R` = `i32` and the list `@i32`, `f64`. A type argument list that does not give each type
+  parameter that is not a variable type list a type argument is an error, and so is a type argument list with more
+  type arguments than type parameters when there is no variable type list: `Box<i32, str>` is an error.
+- **Type arguments are needed.** Where the name of a generic class or of a generic interface stands as a type, a type
+  argument list must follow it; otherwise it is an error: `fn put(Box b) { … }` is an error. The only exception is the
+  next item.
+- **Variable with a starting value.** The type in the declaration of a local variable or of a field that has a
+  starting value may be the name of a generic class or interface without a type argument list. When the starting
+  value has the type of a binding of this class or interface, the variable has the type of this binding:
+  `Box b = new Box<i32>();` gives `b` the type `Box<i32>`. When the starting value has a type that is neither such a
+  binding nor a subclass of such a binding nor a class that has such a binding among its interfaces, and it is not
+  `null`, the declaration is an error. Not fixed yet is
+  - whether the same holds for the declaration of a constant (section 5.1 and section 10.1);
+  - what holds when the starting value is `null`;
+  - what holds when the starting value has the type of a class that is a subclass of a binding of this class or that
+    has a binding of this interface among its interfaces.
+- **`new`.** `new K<…>(…)` with a type argument list creates an object of this binding, where `K` is a placeholder
+  for a generic class: `new Box<i32>()`. Without a type argument list, the type arguments are derived from the
+  arguments of the constructor, as section 19.3 says for a call of a generic function: with a constructor
+  `Box(T v)`, `new Box(5)` creates a `Box<i32>`. What holds when the arguments do not give every type parameter of `K` a type, for
+  example `new Box()` when `Box` has only a constructor without parameters, is not fixed yet.
+- **Generic interfaces.** A class may name a binding of a generic interface after `implements`:
+  `class Money implements Comparable<Money>`. The methods of a binding are the methods of the generic interface with
+  the type arguments of the binding in place of the type parameters, and section 10.5 holds for them: `Money`
+  implements `fn i32 compareTo(Money other)`.
+- **Generic classes after `extends`.** Whether a class may name a binding of a generic class after `extends`
+  (`class IntBox extends Box<i32>`), and whether the type arguments of a binding after `extends` or after `implements`
+  of a generic class may contain its own type parameters (`class Sub<T> extends Box<T>`,
+  `class Pair<T> implements Comparable<Pair<T>>`), is not fixed yet. A generic class may extend a class that is not
+  generic and may implement interfaces that are not generic (sections 10.3 and 10.5).
+- **Static members.** Each binding of a generic class has its own static fields and its own static methods (section
+  10.6). Outside the body of the class, they are reached only through a binding, with all its type arguments:
+  `Box<i32>.count` and `Box<i32>.make()`. `Box.count` and `Box.make()` are errors. In the body of the generic class,
+  the name of a static member alone (section 10.6, *Reaching*) names the static member of the binding to which the
+  copy belongs. Section 10.6 holds for each binding as for a class of its own: each binding is initialized at its own
+  first use.
+
+```
+class Box<T> {
+  static i32 count = 0;
+  Box() { count++; }
+  static fn Box<T> make() { return new Box<T>(); }
+}
+
+class Money implements Comparable<Money> {
+  i64 cents = 0;
+  override fn i32 compareTo(Money other) {
+    return cast<i32>(cents - other.cents);
+  }
+}
+
+fn use() {
+  Box<i32> a = new Box<i32>();
+  Box b = new Box<str>();          // b has the type Box<str>
+  i32 n = Box<i32>.count;          // 1: the static field of Box<i32>
+  i32 m = Box<str>.count;          // 1: the static field of Box<str>, another field
+  Box<i32> c = Box<i32>.make();
+}
+```
+
+Counterexamples:
+
+```
+fn misuse(Box b) { … }             // error: Box without a type argument list as the type of a parameter
+
+fn wrong() {
+  Box<i32, str> a = null;          // error: Box has one type parameter
+  i32 n = Box.count;               // error: a static member only through a binding
+  Box<i32> b = new Box<str>();     // error: Box<str> is not Box<i32>
+  Box c = 5;                       // error: 5 has no binding of Box as its type
+}
+```
+
+In these examples, `Box` is the class of the first example and `Comparable` the interface of the example in section
+19.1.
+
+### 19.3 Generic Functions and Methods
+
+**Declaration.** Each type parameter of a generic function or of a generic method must occur in the type of at least
+one of its parameters; otherwise it is an error: `fn <T> T make() { … }` is an error. A variable type list occurs in
+the type of a parameter when the parameter has the type of this variable type list or when its type contains `A...`,
+as in `@fn (A...)` (section 19.5).
+
+**Type arguments of a call.**
+
+- A call of a generic function or of a generic method has no type argument list: `first<i32>(a)` is an error. The type
+  arguments are derived from the arguments.
+- For a parameter whose type contains a type parameter `T` and that does not have the type of a variable type list,
+  `T` gets the type that, in place of `T` in the type of the parameter, gives the type of the argument: with
+  `fn <T> T first(T[] a)`, the argument `a` of type `i32[]` gives `T` the type `i32`. For a reference parameter `&T`,
+  the argument after `ref` gives `T` its type (section 13.1). Section 19.5 says how a variable type list gets its
+  list of types.
+- For this, an integer literal, also with a unary `-` directly before it (section 4.2), has the type `i32`, a
+  character literal the type `chr`, and a floating-point literal the type that section 2.5 gives it. With
+  `fn <T> T id(T x)`, `id(5)` gives `T` the type `i32`, so `i64 y = id(5);` is an error.
+- When two arguments give the same type parameter two different types, the call is an error, also when one of the
+  types is a subclass of the other: with `fn <T> T pick(T a, T b)`, `pick(circle, shape)` is an error, where `circle`
+  and `shape` are placeholders for values of the types `Circle` and `Shape`.
+- The call is a call of the binding with these type arguments: each argument must then fit its parameter with the
+  type arguments in place of the type parameters (section 4.1, first table, and section 5.4), and a type argument
+  that its type parameter does not take is an error (section 19.1).
+- Not fixed yet is
+  - what holds when `null` is the argument for a parameter whose type contains a type parameter of the called
+    function or method;
+  - what holds when the type of an argument does not have the form of the type of its parameter but would fit it by
+    an upcast, for example the argument `money` of type `Money` for the parameter of `fn <T> rank(Comparable<T> c)`,
+    where `Money` implements `Comparable<Money>` (section 19.2) and `money` and `rank` are placeholders.
+
+**Overloading.** Section 5.4 holds for generic functions and generic methods with the following additions.
+
+- A generic function is a candidate (section 5.4, step 1) when its type arguments can be derived from the arguments
+  of the call and every argument fits its parameter with these type arguments in place of the type parameters. Step 3
+  of section 5.4 compares the types of its parameters with these type arguments in place.
+- Not fixed yet is
+  - what holds when several functions have the name of a call and the type arguments of a generic one among them
+    cannot be derived from the arguments, for example because two arguments give its type parameter two different
+    types: whether this function is no candidate or whether the call is an error;
+  - whether two generic functions with the same name whose parameter types are the same after their type parameters
+    are renamed, such as `fn <T> f(T x)` and `fn <U> f(U x)`, are an error (section 5.4), also when their constraints
+    differ, and which renamings count when a function has two or more type parameters;
+  - which function a call selects when two generic candidates have the same parameter types after their type
+    arguments are inserted, for example `fn <T> f(T x, T y)` and `fn <T, U> f(T x, U y)` with the call `f(1, 2)`;
+  - what holds when two methods or two constructors of a generic class have the same parameter types in a binding,
+    for example `fn put(T x)` and `fn put(i32 x)` in `class Box<T>` with the binding `Box<i32>`.
+
+**Generic methods.**
+
+- A generic method must not be abstract, it must not be marked `override`, and it must not stand in an interface;
+  otherwise it is an error.
+- A method of a generic class that is not a generic method follows sections 10.3 to 10.5 as every other method: it may
+  be abstract, it may be marked `override` and it may implement a method of an interface. Each binding of the class
+  has its own such methods.
+- A generic method never overrides a method and is never overridden: when a subclass declares a method with the name
+  of an inherited generic method, with as many type parameters and as many parameters, and the types of the parameters
+  of the two methods are the same after the type parameters of one method are renamed to those of the other, it is an
+  error. The return types and the constraints do not count for this. Which renamings count when the methods have two
+  or more type parameters is not fixed yet (see *Overloading* above). A method of the subclass with the same name and
+  other parameters is an overload (section 5.4).
+
+```
+fn <T> T id(T x) { return x; }
+fn <T> T pick(T a, T b) { return a; }
+
+class Mapper {
+  fn <U> U map(U x) { return x; }
+}
+
+class Special extends Mapper {
+  fn i32 map(i32 x) { return x + 1; }   // an overload of the inherited generic map
+}
+
+fn calls(i32[] numbers, Circle circle, Circle other) {
+  i32 a = first(numbers);              // T = i32
+  i32 b = id(5);                       // T = i32: the literal has the type i32
+  Circle c = pick(circle, other);      // T = Circle
+  f64 d = twice(1.5);                  // D = f64 (section 19.1)
+}
+```
+
+Counterexamples:
+
+```
+fn <T> T make() { … }                  // error: T occurs in no parameter
+
+abstract class Wrong {
+  abstract fn <U> U map(U x);          // error: a generic method cannot be abstract
+}
+
+interface WithGeneric {
+  fn <U> U map(U x);                   // error: a generic method does not stand in an interface
+}
+
+class Renamed extends Mapper {
+  fn <V> V map(V x) { return x; }      // error: the inherited map after renaming U to V
+}
+
+class Overriding extends Mapper {
+  override fn <U> U map(U x) { return x; }   // error: a generic method is never marked override
+}
+
+fn wrongCalls(i32[] numbers, Circle circle, Shape shape) {
+  i32 a = first<i32>(numbers);         // error: a call has no type argument list
+  i64 b = id(5);                       // error: id(5) has the type i32
+  Shape c = pick(circle, shape);       // error: the arguments give T the types Circle and Shape
+}
+```
+
+In these examples, `first` and `twice` are the functions of the example in section 19.1, and `Circle` and `Shape` are
+placeholders for a class and a superclass of it.
+
+### 19.4 Bodies of Generic Declarations
+
+**Checked once.** The compiler checks the body of a generic declaration once, against the constraints of its type
+parameters, and not once for each binding. An error in the body is an error also when no binding of the declaration
+is used, and a binding never causes an error or a warning in the body. With a type parameter `T` without a constraint,
+`a + b` for two values `a` and `b` of type `T` is an error, also when the program uses only the binding with `i32`.
+
+**Values whose type is a type parameter.** In this item, `T` is a placeholder for a type parameter, and a *value of
+type `T`* is a value whose type is `T` itself (not `T[]` or `@T`, see below).
+
+- For every type parameter, a declaration may give a local variable, a field, a parameter or a return value the type
+  `T`; a value of type `T` may be the starting value of such a variable or field, may be assigned to it, may be the
+  argument for a parameter of type `T` or for a parameter whose type contains a type parameter of a called generic
+  function or method, and may be returned with `return` from a function whose return type is `T`.
+- Depending on the constraint of `T`, the following is allowed as well:
+
+  | Constraint of `T`  | Also allowed                                                                                      |
+  |--------------------|---------------------------------------------------------------------------------------------------|
+  | none               | nothing                                                                                           |
+  | `extends K`        | the members of `K` (`t.f`, `t.m(…)`, with section 10.2), `==` and `!=` between two values of type `T` and between a value of type `T` and `null`, `null` where a value of type `T` is expected, and `delete` (section 8.6) |
+  | `implements …`     | the methods of the interfaces after `implements` (`t.m(…)`)                                        |
+  | `primitive_type`   | `==` and `!=` between two values of type `T`, and casts as described below                         |
+  | `primitive_num`    | the operators and casts described below                                                            |
+
+  In the table, `t` is a placeholder for a value of type `T`, `f` for a field and `m` for a method. A constraint with
+  both `extends` and `implements` allows what both rows allow.
+- Every other use of a value of type `T` is an error. For `T` without a constraint, `==`, `!=`, `null`, `delete`, every
+  operator of section 7, a member (`t.f`, `t.m(…)`), a cast and `instanceof` are therefore errors. Whether the prefix
+  operator `&` may take a variable of type `T` (`&t`, where `t` is a placeholder for such a variable) is not fixed yet,
+  for every constraint.
+- What `==` and `!=` give for two values of type `T` with `extends K` is what they give for two values of type `K`
+  (section 10.1, *Comparison*).
+- **`primitive_num`.** With `primitive_num T`, exactly the operations that this specification allows for each of the
+  ten integer types and floating-point types are allowed for values of type `T`:
+  - the binary operators `+`, `-`, `*`, `/` and the compound assignments `+=`, `-=`, `*=`, `/=`, with two values of
+    type `T`;
+  - the comparisons `==`, `!=`, `<`, `<=`, `>`, `>=`, with two values of type `T`;
+  - `cast<X>(t)` and `cast<T>(x)`, where `X` is a placeholder for an integer type or a floating-point type and `x` for
+    an expression of such a type. When `T` and `X` are the same type in a binding, the result is the value of `t` or
+    of `x`.
+
+  `%`, the unary `-`, the operators `&`, `|`, `^`, `~`, `<<`, `>>`, `<<<`, `>>>` and the compound assignments
+  `&=`, `|=`, `^=`, `<<=`, `>>=`, `<<<=`, `>>>=` are errors with values of type `T`. Whether `t++` and `t--` are
+  allowed is not fixed yet, because section 6 does not fix it for the floating-point types either.
+- **`primitive_type`.** With `primitive_type T`, `cast<X>(t)` and `cast<T>(x)` are allowed when this specification
+  allows the cast between `X` and each of the types that `T` takes (section 19.1), where `X` and `x` are placeholders
+  for a type and for an expression of the type `X`. Every other cast, `<`, `<=`, `>`, `>=` and every arithmetic
+  operator are errors with values of type `T`. Because section 4.1 does not yet fix whether a cast from or into `chr`
+  or `bool` is allowed, it is not fixed yet which casts this allows.
+- **Literals.** A type parameter is neither an integer type nor a floating-point type, also not with `primitive_num`.
+  An integer literal or a character literal therefore never gets the type of a type parameter (section 4.2): with
+  `primitive_num D`, `D x = 0;` and `x + 1` are errors, because `0` and `1` have the type `i32`; the literal is
+  written with a cast, as `D x = cast<D>(0);`.
+
+**Calls in the body.** A call in the body is resolved once (sections 5.4 and 13.3), with the constraints as types:
+
+- A value of type `T` with `extends K` counts as a value of type `K`. It fits a parameter of type `K` without an
+  upcast (section 5.4, step 4), and a parameter whose type is a superclass of `K` or an interface of `K` by an upcast
+  (section 4.1, exception 5). Every copy of the body calls the function that this resolution selects: with the
+  overloads `fn f(Shape s)` and `fn f(Circle c)`, a call `f(t)` with `t` of type `T` and `T extends Shape` calls
+  `f(Shape s)` in every binding, also in the binding with `Circle`.
+- A value of type `T` without a constraint, with `primitive_type` or with `primitive_num` has the type `T` and no
+  other type: it fits only a parameter of type `T` and a parameter whose type contains a type parameter of the called
+  generic function or method.
+- Not fixed yet is how a value of type `T` with `implements (I, …)` fits a parameter whose type is one of these
+  interfaces, and how it counts in section 5.4.
+- Not fixed yet is whether a value of type `T` with `extends K` may stand where `K`, a superclass of `K` or an
+  interface of `K` is expected in the other places of the first table of section 4.1 (for example `K k = t;` or
+  `return t;` in a function whose return type is `K`), and whether it may be an operand of `==` or `!=` whose other
+  operand has the type `K`.
+
+**Warnings.** The compiler gives a warning in the body of a generic declaration once for the body, from the
+resolution above, and not once for each binding.
+
+**Types that contain a type parameter.** A type that contains a type parameter but is not the type parameter itself,
+such as `T[]`, `@T`, `@fn T (T)` or `Box<T>`, is a type like every other type in the body; the rules of this section
+for values of type `T` do not hold for values of such a type. With `T[] a`, `a[0]` is a value of type `T`.
+
+**Not fixed yet** is
+- which value a local variable has that is declared without a starting value and whose type is a type parameter
+  (`T x;`), and whether such a declaration is an error (section 5.1); section 10.1 says the same for a field;
+- whether a lambda (section 13.2) in the body of a generic declaration may name the type parameters of this
+  declaration in its types, for example `lambda T (T x) { return x; }`.
+
+```
+class Shelf<T extends Shape> {
+  T item = null;                       // null: T has extends Shape
+  fn f64 area() { return item.area(); }   // a method of Shape
+  fn bool same(T other) { return item == other; }
+  fn clear() { delete item; }
+}
+
+fn <T> T keep(T x) {
+  T y = x;                             // a variable of type T
+  return y;
+}
+
+fn <primitive_num D> D sum(D[] values) {
+  D total = cast<D>(0);
+  for (i64 i = 0; i < values.length; i++) {
+    total += values[i];
+  }
+  return total;
+}
+
+fn <primitive_type C> bool equal(C a, C b) { return a == b; }
+
+fn describe(Shape s) { … }
+fn describe(Circle c) { … }
+
+fn <T extends Shape> label(T t) {
+  describe(t);                         // describe(Shape s) in every binding, also with Circle
+}
+```
+
+Counterexamples:
+
+```
+fn <T> bool same(T a, T b) {
+  return a == b;                       // error: == with T without a constraint
+}
+
+fn <T> T plus(T a, T b) {
+  return a + b;                        // error: + with T without a constraint
+}
+
+fn <T> T none(T x) {
+  return null;                         // error: null with T without a constraint
+}
+
+fn <primitive_num D> D rest(D a, D b) {
+  return a % b;                        // error: % is not allowed for every number type
+}
+
+fn <primitive_num D> D minus(D a) {
+  return -a;                           // error: unary - is not allowed for every number type
+}
+
+fn <primitive_num D> D start(D a) {
+  D x = 0;                             // error: 0 has the type i32, not D
+  return x;
+}
+
+fn <primitive_type C> bool less(C a, C b) {
+  return a < b;                        // error: < with primitive_type
+}
+```
+
+In these examples, `Shape` is a placeholder for a class with a method `fn f64 area()` and `Circle` for a subclass of
+it.
+
+### 19.5 Variable Type Lists
+
+- **Parameters.** A generic function or generic method with a variable type list `A`, and a constructor or method of a
+  generic class with a variable type list `A`, may have a parameter of the type of `A`: `A... args`, where `args` is a
+  placeholder for its name. Whether such a parameter may stand anywhere else than as the last parameter, and whether a
+  parameter list may contain two of them, is not fixed yet.
+- **Arguments.** In a call, the parameter `A... args` takes the arguments at its place and after it. Each of them gives
+  one element of the list of `A`, in order, with the type of the argument; for a literal, section 19.3 says its type.
+  An argument with `ref` (section 13.1) gives the element `&T`, where `T` is the type of the variable after `ref`: with
+  `i32 total`, `forward(ref total, 5)` gives `A` the list `&i32`, `i32`. Every argument that may stand after `ref` may
+  be passed in this way, also in a module outside the standard library. Whether the list of `A` may be empty, that is,
+  whether a call may have no argument at this place, is not fixed yet.
+- **A parameter whose type contains `A...`.** A variable type list also gets its list from an argument for a parameter
+  whose type contains `A...`, in the same way as section 19.3 says for a type parameter: the argument `&add` of type
+  `@fn (&i32, i32)` for the parameter `@fn (A...) f` gives `A` the list `&i32`, `i32`. When two arguments give `A` two
+  different lists, the call is an error (section 19.3).
+- **Passing on.** In the body, a parameter `args` of the type of a variable type list may stand only as `args...`, and
+  only as the last argument of a call of
+  - a function or a method whose last parameter has the type of a variable type list,
+  - a constructor (`new K(…)`, where `K` is a placeholder for a generic class) whose last parameter has the type of a
+    variable type list, or
+  - a function pointer whose type ends with `A...`, where `A` is the variable type list of `args`.
+
+  `args...` passes the list as a whole: its elements, in order, are arguments for the last parameter of the called
+  function, method or constructor. When `args...` is the only argument for this parameter, the variable type list of
+  this parameter gets the list of `A`. Every other use
+  of `args` is an error, for example `work(args)`, `work(args..., 1)`, `args...` for a function whose last parameter
+  does not have the type of a variable type list, and `i32 n = args;`.
+- Other arguments may stand before `args...`. For a call through a function pointer, they fit the parameter types
+  before `A...` in its type. Not fixed yet is what holds for a call of a function or a method whose only parameter is
+  of the type of a variable type list, for example `work(1, args...)` with `fn <B...> work(B... b)`, where `B` is a
+  placeholder: whether `1` becomes the first element of the list of `B`, or whether the call is an error because the
+  arguments before `args...` must fit parameters before the last parameter.
+- **Elements `&T`.** An element `&T` stays the type of a reference parameter when `args...` passes it on: it becomes
+  an element `&T` of the variable type list of the called function, method or constructor, or, in a call through a
+  function pointer, the argument for a reference parameter `&T` of the function to which the pointer points (section
+  13.1). An element `&T` therefore only fits a reference parameter of the type `&T`; otherwise it is an error. Because
+  a variable type list gets its list from all arguments that give it one, the error shows where the list is derived:
+  with `fn add(&i32 t, i32 s)`, `fn show(i32 t, i32 s)` and `fn <A...> run(@fn (A...) f, A... args) { f(args...); }`,
+  `run(&add, ref total, 5)` is allowed, and `run(&show, ref total, 5)` is an error, because `&show` and the other
+  arguments give `A` the two different lists `i32`, `i32` and `&i32`, `i32`.
+- **Function pointer types.** The parameter types of a function pointer type may end with `A...`, where `A` is a
+  variable type list of a generic declaration around it: `@fn (A...)`, `@fn i32 (A...)` and `@fn (i32, A...)`. In a
+  binding, `A...` stands for the types of the list: with the list `&i32`, `i32`, the type `@fn (A...)` is
+  `@fn (&i32, i32)`. Whether `A...` may stand anywhere else among the parameter types of a function pointer type is
+  not fixed yet.
+- **Fields.** Every generic class with a variable type list `A` may declare a field of the type of `A`: `A... args;`,
+  where `args` is a placeholder for its name. In the body of the class, such a field may stand only as `args...`,
+  under the same rules as a parameter of the type of a variable type list. Not fixed yet is
+  - how such a field gets a value, for example whether `args = a;` is allowed in a constructor with the parameter
+    `A... a`, and whether the field may stand in the form `this.args...` or `o.args...`, where `o` is a placeholder
+    for an object;
+  - which value such a field has as long as no value is assigned to it, and whether such a declaration without a
+    starting value is an error (section 10.1);
+  - what holds when an element `&T` of such a field is used after the variable to which it refers no longer exists.
+- **Type argument lists.** Whether a variable type list may stand in a type argument list, as in `Call<i32, A...>` in
+  the body of a generic declaration with the variable type list `A`, and how a binding with an empty variable type list
+  is written (for example `Call<i32>` or `Holder<>`), is not fixed yet.
+
+```
+fn <A...> work(A... values) { … }
+
+fn <A...> forward(A... args) {
+  work(args...);                       // passes the list on as a whole
+}
+
+fn <A...> run(@fn (A...) f, A... args) {
+  f(args...);                          // a call through a function pointer of the type @fn (A...)
+}
+
+fn add(&i32 t, i32 s) { t += s; }
+
+fn use() {
+  i32 total = 0;
+  forward(1, 2);                       // A is the list i32, i32
+  run(&add, ref total, 5);             // A is the list &i32, i32; total is 5 afterwards
+}
+```
+
+Counterexamples:
+
+```
+fn <A...> misuse(A... args) {
+  work(args);                          // error: args only as args...
+  work(args..., 1);                    // error: args... only as the last argument
+  plain(args...);                      // error: plain has no parameter of the type of a variable type list
+}
+
+fn plain(i32 x) { … }
+fn show(i32 t, i32 s) { … }
+
+fn wrong() {
+  i32 total = 0;
+  run(&show, ref total, 5);            // error: &show gives A the list i32, i32; the arguments give &i32, i32
+}
+```
+
+In these examples, `work`, `run` and `add` are the functions of the first example.

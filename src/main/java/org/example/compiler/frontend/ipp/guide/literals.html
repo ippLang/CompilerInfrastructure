@@ -10,25 +10,6 @@
 <link rel="stylesheet" href="guide.css">
 </head>
 <body>
-<header class="top">
-  <div class="bar">
-    <a class="brand" href="index.html" aria-label="i++ guide home">i<span>++</span></a>
-    <nav class="chapters" aria-label="Chapters">
-      <a href="basics.html">Basics</a>
-      <a href="literals.html" aria-current="page">Literals</a>
-      <a href="types.html">Types</a>
-      <a href="variables.html">Variables and functions</a>
-      <a href="statements.html">Statements</a>
-      <a href="arrays.html">Arrays</a>
-      <a href="pointers.html">Pointers</a>
-      <a href="classes.html">Classes and with</a>
-      <a href="modules.html">Modules</a>
-      <a href="threads.html">Threads</a>
-      <a href="preprocessor.html">Preprocessor</a>
-      <a href="reference.html">Reference</a>
-    </nav>
-  </div>
-</header>
 
 <main class="wrap">
   <p class="eyebrow">Chapter 2</p>
@@ -41,13 +22,32 @@
       <thead><tr><th>Form</th><th>Example</th><th class="num-col">Value</th></tr></thead>
       <tbody>
         <tr><td>decimal</td><td><code>1234</code></td><td class="num-col">1234</td></tr>
-        <tr><td>hexadecimal</td><td><code>0xFF</code></td><td class="num-col">255</td></tr>
+        <tr><td>hexadecimal</td><td><code>0xFF</code>, <code>0xff</code></td><td class="num-col">255</td></tr>
         <tr><td>binary</td><td><code>0b1010</code></td><td class="num-col">10</td></tr>
         <tr><td>octal</td><td><code>0o17</code></td><td class="num-col">15</td></tr>
       </tbody>
     </table>
   </div>
-  <p>Long numbers become easier to read with <code>_</code> as a separator: <code>1_000_000</code>, <code>0xFF_FF</code>. The separator may only stand between digits, so it is not allowed at the start, at the end or directly after the prefix (<code>0x_FF</code>).</p>
+  <p>Hexadecimal digits may be written in upper or lower case: <code>0xFF</code> and <code>0xff</code> are the same. The prefixes <code>0x</code>, <code>0b</code> and <code>0o</code> are always lower case, and each needs at least one digit after it: <code>0XFF</code> and <code>0x</code> alone are errors. In <code>0x1f</code> the <code>f</code> is a hexadecimal digit, so the value is 31.</p>
+  <p>A number must not be glued to a letter, a further digit or a point that cannot belong to it: <code>2fast</code>, <code>0b12</code> (<code>2</code> is not a binary digit), <code>0xFFg</code> and <code>1.5.3</code> are errors.</p>
+  <p>Long numbers become easier to read with <code>_</code> as a separator: <code>1_000_000</code>, <code>0xFF_FF</code>. The separator does not change the value. It may only stand directly between two digits, so it is not allowed directly after the prefix (<code>0x_FF</code>), at the end (<code>100_</code>) or next to another <code>_</code> (<code>1__000</code>). A name such as <code>_1000</code> is not a number at all: it starts with <code>_</code>, so it is an identifier.</p>
+  <p>In hexadecimal, binary and octal literals you may put <code>_</code> between any two digits: <code>0xF_FFF</code> and <code>0b1_0_1</code> are fine.</p>
+  <h3>Groups of three in decimal numbers</h3>
+  <p>In decimal numbers (integers without a prefix, and all floating-point numbers) <code>_</code> may only stand at the border of a group of three digits. This keeps numbers tidy:</p>
+  <ul>
+    <li>Before the point, and in the exponent, count from the <code>_</code> to the right: up to the end of that part there must be 3, 6, 9 or another multiple of 3 digits.</li>
+    <li>After the point, count from the <code>_</code> to the left: up to the point there must be 3, 6, 9 or another multiple of 3 digits.</li>
+    <li>Not every border needs a <code>_</code>: <code>1000_000</code> is fine.</li>
+  </ul>
+  <pre><code class="ipp">i32 a = 1_000;          // 3 digits right of _
+i32 b = 1000_000;       // not every border needs a _
+f64 c = 0.000_1;        // 3 digits left of _, up to the point
+f64 d = 1_000.000_1;
+
+i32 e = 10_0;           // error: only 1 digit right of _
+i32 f = 1_0000;         // error: 4 digits right of _
+f64 g = 0._1;           // error: _ directly after the point
+f64 h = 1_000_.5;       // error: _ directly before the point</code></pre>
   <div class="box mistake">
     <p class="label">Coming from C?</p>
     <p>In C, a leading zero means octal: <code>017</code> is 15. In i++ a leading zero has no special meaning, so <code>017</code> is simply 17. Octal always needs <code>0o</code>.</p>
@@ -58,16 +58,21 @@
     <table>
       <thead><tr><th>Form</th><th>Example</th><th>Type</th></tr></thead>
       <tbody>
-        <tr><td>with a decimal point</td><td><code>3.14</code>, <code>3.</code></td><td><code>f64</code></td></tr>
-        <tr><td>with an exponent</td><td><code>1.5e10</code>, <code>2e-3</code></td><td><code>f64</code></td></tr>
-        <tr><td>with the suffix <code>f</code></td><td><code>3.14f</code>, <code>1f</code></td><td><code>f32</code></td></tr>
+        <tr><td>with a decimal point</td><td><code>3.14</code>, <code>3.</code>, <code>.5</code></td><td><code>f64</code></td></tr>
+        <tr><td>with an exponent</td><td><code>1.5e10</code>, <code>2e-3</code>, <code>1e+5</code>, <code>3.e5</code></td><td><code>f64</code></td></tr>
+        <tr><td>with the suffix <code>f</code></td><td><code>3.14f</code>, <code>1f</code>, <code>3.f</code>, <code>.5f</code></td><td><code>f32</code></td></tr>
       </tbody>
     </table>
   </div>
   <p><code>1.5e10</code> means 1.5 × 10<sup>10</sup>. Without a suffix a floating-point literal has the type <code>f64</code>; the suffix <code>f</code> makes it an <code>f32</code>.</p>
+  <p>A point without digits after it is fine: <code>3.</code> is 3.0. The point may also be followed directly by <code>e</code> or <code>f</code>: <code>3.e5</code> is the same as <code>3.0e5</code>, and <code>3.f</code> is the <code>f32</code> value 3.0. A literal may also begin with the point when a digit follows it: <code>.5</code> is 0.5. The exponent may carry a sign: <code>1e+5</code> is the same as <code>1e5</code>. The letters <code>e</code> and <code>f</code> are always lower case: <code>1E5</code> and <code>1F</code> are errors. Floating-point literals are always decimal; there is no hexadecimal, binary or octal form.</p>
+  <p>Most decimal numbers, such as 0.1, have no exact binary form. The compiler rounds each literal to the nearest value of its type with the rounding roundTiesToEven of IEEE 754. As in IEEE 754, a value that is too large rounds to infinity, and such a literal is an error. A literal that is too small is not an error: it rounds to the nearest representable value, which can be a tiny subnormal value or 0:</p>
+  <pre><code class="ipp">f64 tiny = 1e-999;        // too small for f64: rounded to 0.0
+f64 huge = 1e999;         // error: too large for f64
+f32 alsoHuge = 1e39f;     // error: too large for f32</code></pre>
 
   <h2>Characters</h2>
-  <p>A character literal is exactly one character in single quotes. Its type is <code>chr</code>, which holds one UTF-16 code unit (16 bits).</p>
+  <p>A character literal is exactly one character or one escape sequence in single quotes. Its type is <code>chr</code>, which holds one UTF-16 code unit (16 bits). An empty literal <code>''</code> and two characters such as <code>'ab'</code> are errors. A <code>'</code> inside is written <code>\'</code>; a <code>"</code> needs no backslash. A line break inside a character literal is an error.</p>
   <pre><code class="ipp">chr letter = 'A';
 chr umlaut = 'ä';
 chr newline = '\n';        // escape sequence, see below
@@ -88,7 +93,8 @@ chr euro = '\u20AC';       // € written by its number</code></pre>
   </div>
 
   <h3>Regular strings</h3>
-  <p>A regular string must fit on one line. If you need to break a long string, end the line with <code>\</code>. The line break and the spaces at the start of the next line are dropped:</p>
+  <p>A <code>"</code> inside a regular string is written <code>\"</code>; a <code>"</code> without backslash ends the string.</p>
+  <p>A regular string must fit on one line. If you need to break a long string, end the line with <code>\</code>. The <code>\</code>, the line break and the spaces and tabs at the start of the next line are dropped:</p>
   <pre><code class="ipp">str greeting = "Hello \
                 World";       // value: "Hello World"
 
@@ -108,23 +114,35 @@ World";                       // error: line break without \</code></pre>
       </tbody>
     </table>
   </div>
+  <p>The <code>u8</code> must touch the quote: <code>u8 "Text"</code> with a space is the type name <code>u8</code> followed by an ordinary <code>str</code> literal.</p>
   <pre><code class="ipp">u8[] bytes = u8"äb";      // 3 elements: C3 A4 62
-i32 size = bytes.length;  // 3 – bytes, not characters</code></pre>
+i64 size = bytes.length;  // 3 – bytes, not characters</code></pre>
 
   <h3>Text blocks</h3>
-  <p>For text over several lines, use a text block between three quotes. The opening <code>"""</code> must be the last thing on its line. Single quotes inside are allowed; only <code>"""</code> ends the block.</p>
+  <p>For text over several lines, use a text block between three quotes. Only spaces and tabs may follow the opening <code>"""</code> on its line. Single <code>"</code> and two <code>""</code> inside are allowed; only <code>"""</code> ends the block, and <code>\"""</code> does not end it, because <code>\"</code> is an escape sequence.</p>
   <pre><code class="ipp">str poem = """
     Roses are "red",
-    violets are blue.
-    """;</code></pre>
-  <p>The indentation that all lines share is removed, exactly as in Java. The value of <code>poem</code> is:</p>
+      violets are blue.
+    """;
+
+str bad = """text""";     // error: text after the opening """ on the same line</code></pre>
+  <p>The compiler builds the value in these steps:</p>
+  <ol>
+    <li>The text starts after the line break of the opening line and ends before the closing <code>"""</code>.</li>
+    <li>It finds the smallest indentation (spaces and tabs, each counting as one character) of all lines that contain something other than spaces and tabs, and of the last line if it is blank. In <code>poem</code> that is 4.</li>
+    <li>It removes that many characters from the start of every line. Blank lines become empty.</li>
+    <li>It removes spaces and tabs at the end of every line.</li>
+    <li>It joins the lines with <code>\n</code> between two neighbouring lines. Because the closing <code>"""</code> of <code>poem</code> stands on its own line, the last line is empty, so the value ends with a line break. A text block whose only line is the line of the closing <code>"""</code> is empty.</li>
+    <li>Only then are escape sequences replaced.</li>
+  </ol>
+  <p>The value of <code>poem</code> is therefore:</p>
   <pre><code>Roses are "red",
-violets are blue.
+  violets are blue.
 </code></pre>
-  <p>Because the closing <code>"""</code> stands on its own line, the value ends with a line break, also as in Java.</p>
+  <p>If the closing <code>"""</code> directly follows the last character, the value has no line break at the end. A <code>\</code> at the end of a line (a line continuation) is not allowed in a text block.</p>
 
   <h2>Escape sequences</h2>
-  <p>A backslash starts an escape sequence: a way to write characters that are hard or impossible to type directly. Escapes work in strings, text blocks and character literals.</p>
+  <p>A backslash starts an escape sequence: a way to write characters that are hard or impossible to type directly. Escapes work in strings, text blocks and character literals. Any other character after the backslash, such as <code>\q</code> or <code>\x41</code>, is an error.</p>
   <div class="tbl">
     <table>
       <thead><tr><th>Escape</th><th>Meaning</th></tr></thead>
@@ -136,22 +154,22 @@ violets are blue.
         <tr><td><code>\\</code></td><td>a backslash</td></tr>
         <tr><td><code>\"</code></td><td>a double quote (does not end the string)</td></tr>
         <tr><td><code>\'</code></td><td>a single quote</td></tr>
-        <tr><td><code>\uXXXX</code></td><td>the UTF-16 code unit with the hex number XXXX, exactly 4 digits: <code>\u00E4</code> is ä</td></tr>
-        <tr><td><code>\</code> + line break</td><td>line continuation, regular strings only</td></tr>
+        <tr><td><code>\uXXXX</code></td><td>the UTF-16 code unit with the hex number XXXX, exactly 4 digits in upper or lower case: <code>\u00E4</code> is ä</td></tr>
+        <tr><td><code>\</code> + line break</td><td>line continuation, only in regular strings; an error in a character literal and in a text block</td></tr>
       </tbody>
     </table>
   </div>
   <pre><code class="ipp">str quote = "She said \"hi\".";     // She said "hi".
 str path = "C:\\temp";              // C:\temp
 str emoji = "\uD83D\uDE00";         // 😀 as a surrogate pair</code></pre>
-  <p>Characters above 16 bits need two <code>\u</code> escapes in a row, a so-called surrogate pair. In a <code>str</code> a single half of such a pair is allowed. In a <code>u8</code> string it is an error, because UTF-8 can only encode whole characters.</p>
+  <p>Characters above 16 bits need two <code>\u</code> escapes in a row, a so-called surrogate pair. In a <code>str</code> and in a <code>chr</code> a single half of such a pair is allowed. In a <code>u8</code> string it is an error, because UTF-8 can only encode whole characters. In a <code>u8</code> string an escape sequence becomes UTF-8 bytes like any other character: <code>u8"\u00E4"</code> is the two bytes C3 A4, and <code>u8"\uD83D\uDE00"</code> the four bytes F0 9F 98 80.</p>
 
   <nav class="pager" aria-label="Chapter navigation">
     <a href="basics.html"><span>Previous</span><strong>1 · Source files and tokens</strong></a>
     <a class="next" href="types.html"><span>Next</span><strong>3 · Types and type rules</strong></a>
   </nav>
 </main>
-<footer>i++ language guide · based on the i++ specification, version 1 (draft)</footer>
+<script src="layout.js"></script>
 <script src="guide.js"></script>
 </body>
 </html>

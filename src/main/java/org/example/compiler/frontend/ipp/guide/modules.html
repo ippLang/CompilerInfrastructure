@@ -10,25 +10,6 @@
 <link rel="stylesheet" href="guide.css">
 </head>
 <body>
-<header class="top">
-  <div class="bar">
-    <a class="brand" href="index.html" aria-label="i++ guide home">i<span>++</span></a>
-    <nav class="chapters" aria-label="Chapters">
-      <a href="basics.html">Basics</a>
-      <a href="literals.html">Literals</a>
-      <a href="types.html">Types</a>
-      <a href="variables.html">Variables and functions</a>
-      <a href="statements.html">Statements</a>
-      <a href="arrays.html">Arrays</a>
-      <a href="pointers.html">Pointers</a>
-      <a href="classes.html">Classes and with</a>
-      <a href="modules.html" aria-current="page">Modules</a>
-      <a href="threads.html">Threads</a>
-      <a href="preprocessor.html">Preprocessor</a>
-      <a href="reference.html">Reference</a>
-    </nav>
-  </div>
-</header>
 
 <main class="wrap">
   <p class="eyebrow">Chapter 9</p>
@@ -46,7 +27,7 @@
   <p>A folder is a <em>package</em>. <code>geometry.point</code> and <code>geometry.line</code> belong to the package <code>geometry</code>.</p>
 
   <h2>Who can see a declaration</h2>
-  <p>Functions, classes and global constants are private to their module unless they are marked otherwise:</p>
+  <p>Functions, classes, interfaces and global constants are visible only in their own module unless they are marked otherwise:</p>
   <div class="tbl">
     <table>
       <thead><tr><th>Written as</th><th>Visible in</th></tr></thead>
@@ -88,14 +69,14 @@ fn i64 main() {
   </ul>
 
   <h2>Modules may import each other</h2>
-  <p><code>geometry.point</code> may import <code>geometry.line</code> while <code>geometry.line</code> imports <code>geometry.point</code>. The compiler looks at all modules of a program together, so the order does not matter.</p>
+  <p><code>geometry.point</code> may import <code>geometry.line</code> while <code>geometry.line</code> imports <code>geometry.point</code>.</p>
 
   <h2>Why there are no header files</h2>
   <p>In C and C++ a library is described twice: the code in a <code>.c</code> file and its declarations in a <code>.h</code> file that other files paste in with <code>#include</code>. Both have to be kept in sync, the same header is compiled again for every file that includes it, and include guards protect against including it twice.</p>
-  <p>In i++ the compiler reads the exported declarations straight from the module. There is one place for each declaration, nothing is pasted, and the order of imports never matters.</p>
+  <p>In i++, another module reaches the declarations of a module through <code>import</code>. There is one place for each declaration, and nothing is pasted.</p>
 
   <div class="box">
-    <p class="label">Not decided yet</p>
+    <p class="label">Not fixed yet</p>
     <p>Whether a module can pass on another module's declarations (re-export), and how the standard library is found, are still <a href="reference.html#open-questions">open questions</a>.</p>
   </div>
 
@@ -104,7 +85,7 @@ fn i64 main() {
     <a class="next" href="threads.html"><span>Next</span><strong>10 · Threads</strong></a>
   </nav>
 </main>
-<footer>i++ language guide · based on the i++ specification, version 1 (draft)</footer>
+<script src="layout.js"></script>
 <script src="guide.js"></script>
 </body>
 </html>

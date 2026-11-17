@@ -10,25 +10,6 @@
 <link rel="stylesheet" href="guide.css">
 </head>
 <body>
-<header class="top">
-  <div class="bar">
-    <a class="brand" href="index.html" aria-label="i++ guide home">i<span>++</span></a>
-    <nav class="chapters" aria-label="Chapters">
-      <a href="basics.html">Basics</a>
-      <a href="literals.html">Literals</a>
-      <a href="types.html">Types</a>
-      <a href="variables.html">Variables and functions</a>
-      <a href="statements.html">Statements</a>
-      <a href="arrays.html">Arrays</a>
-      <a href="pointers.html">Pointers</a>
-      <a href="classes.html">Classes and with</a>
-      <a href="modules.html">Modules</a>
-      <a href="threads.html" aria-current="page">Threads</a>
-      <a href="preprocessor.html">Preprocessor</a>
-      <a href="reference.html">Reference</a>
-    </nav>
-  </div>
-</header>
 
 <main class="wrap">
   <p class="eyebrow">Chapter 10</p>
@@ -36,24 +17,15 @@
   <p class="lede">A thread is a part of the program that runs at the same time as the rest. Threads make programs faster, but as soon as two of them use the same variable, they need rules. i++ has two keywords for that: <code>synchronized</code> and <code>volatile</code>.</p>
 
   <h2>Why shared variables need protection</h2>
-  <p>Take a counter that two threads increase at the same time:</p>
-  <pre><code class="ipp">i64 counter = 0;
+  <p>Take a counter, a <code>static</code> field of a class, that two threads increase at the same time. The code under <code>// thread A</code> and <code>// thread B</code> stands in the functions that the two threads run:</p>
+  <pre><code class="ipp">class Shared {
+  static i64 counter = 0;
+}
 
-// thread A            // thread B
-counter++;             counter++;</code></pre>
-  <p>You would expect 2 afterwards, but 1 is possible. <code>counter++</code> is three steps – read the value, add 1, write it back – and the two threads can interleave them:</p>
-  <div class="tbl">
-    <table>
-      <thead><tr><th>Thread A</th><th>Thread B</th><th><code>counter</code></th></tr></thead>
-      <tbody>
-        <tr><td>reads 0</td><td></td><td>0</td></tr>
-        <tr><td></td><td>reads 0</td><td>0</td></tr>
-        <tr><td>writes 0 + 1</td><td></td><td>1</td></tr>
-        <tr><td></td><td>writes 0 + 1</td><td>1 – one increase is lost</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p>A <em>lock</em> prevents this: while one thread holds it, every other thread that wants it has to wait.</p>
+// thread A                // thread B
+Shared.counter++;          Shared.counter++;</code></pre>
+  <p>What an access to a variable without protection from two threads at once means is not fixed yet (<a href="reference.html#open-questions">open questions</a>). <code>synchronized</code> and <code>volatile</code> give such a variable fixed rules. <code>synchronized</code> uses a <em>lock</em>: while one thread holds it, every other thread that wants it has to wait.</p>
+  <p>A thread also waits when it uses a class while that class is being initialized in another thread, until the initialization has ended – unless the class is declared <code>unsynced</code> (<a href="classes.html#unsynced">chapter 8</a>).</p>
 
   <h2>synchronized variables</h2>
   <p>A variable declared <code>synchronized</code> locks itself on every access. You do not have to think about it when you use it:</p>
@@ -80,39 +52,42 @@ counter++;             counter++;</code></pre>
   <ul>
     <li>A block can lock <strong>any</strong> variable: local variables, parameters, fields and static fields of any type, whether they are declared <code>synchronized</code> or not.</li>
     <li>For a <code>synchronized</code> variable the block uses the same lock as the automatic locking. That is what makes the example above safe.</li>
-    <li>Several variables can be locked at once: <code>synchronized (from.balance, to.balance) { … }</code>. They are always locked in the same order, whatever order you write them in, so two blocks can never wait for each other forever (a <em>deadlock</em>).</li>
+    <li>Several variables can be locked at once: <code>synchronized (from.balance, to.balance) { … }</code>. They are always locked in the same order, whatever order you write them in, so two blocks that lock the same variables can never wait for each other forever (a <em>deadlock</em>).</li>
     <li>A thread may lock a variable again that it already holds. <code>withdraw</code> can therefore be called inside a block that already locks <code>balance</code>.</li>
     <li>The locks are released on every way out of the block: its end, <code>return</code>, <code>break</code>, <code>continue</code> and <code>goto</code>. A <code>goto</code> cannot jump into a <code>synchronized</code> block.</li>
     <li>Only variables can be locked: <code>synchronized (x + 1)</code> and <code>synchronized (42)</code> are errors.</li>
   </ul>
 
   <h2>volatile</h2>
-  <p>Without protection, a thread may not see what another thread wrote – not because of the memory, but because the compiler and the processor are allowed to optimize. Here the compiler may read <code>stop</code> once and keep it in a register forever, because nothing inside the loop changes it:</p>
-  <pre><code class="ipp">bool stop = false;
-while (!stop) {            // may never end, even after another thread sets stop = true
-  work();
-}</code></pre>
-  <p>They may also change the order of writes. Thread B may see <code>ready == true</code> before it sees <code>data == 42</code>:</p>
-  <pre><code class="ipp">// thread A               // thread B
-data = 42;                if (ready) {
-ready = true;               print(data);   // may still see the old value
-                          }</code></pre>
-  <p>A <code>volatile</code> variable solves both, without a lock:</p>
+  <p>A <code>volatile</code> variable is read and written without a lock, and two rules hold for it:</p>
   <ul>
     <li>Every read sees the latest value written by any thread.</li>
-    <li>Everything a thread wrote <em>before</em> writing a <code>volatile</code> variable is visible to another thread once it has read that value. With <code>volatile bool ready</code> the example above always prints 42.</li>
+    <li>Everything a thread wrote <em>before</em> writing a <code>volatile</code> variable is visible to another thread once it has read that value.</li>
   </ul>
+  <pre><code class="ipp">class Shared {
+  static volatile bool ready = false;
+  static i32 data = 0;
+}
+
+// thread A                // thread B
+Shared.data = 42;          if (Shared.ready) {
+Shared.ready = true;         i32 seen = Shared.data;   // 42: A wrote data before it wrote ready
+                           }</code></pre>
   <div class="box mistake">
     <p class="label">Common mistake</p>
-    <p><code>volatile</code> does not lock. <code>counter++</code> on a <code>volatile</code> variable is allowed, as in Java, but it is still three steps and can lose increases. Use <code>synchronized</code> for that.</p>
+    <p><code>volatile</code> does not lock. <code>counter++</code> and <code>counter += 1</code> on a <code>volatile</code> variable are allowed, as in Java, but they are not one step: another thread can write in between. Use <code>synchronized</code> for that.</p>
   </div>
 
   <h2>synchronized volatile</h2>
   <p>Both keywords together give a variable that is read without a lock but changed under the lock. This pays off when a value is read often and changed rarely:</p>
-  <pre><code class="ipp">synchronized volatile i64 visits = 0;
+  <pre><code class="ipp">class Page {
+  synchronized volatile i64 visits = 0;
 
-i64 n = visits;          // no lock, but always the latest value
-visits++;                // locked: one step</code></pre>
+  fn visit() {
+    i64 n = visits;      // no lock, but always the latest value
+    visits++;            // locked: one step
+  }
+}</code></pre>
   <div class="tbl">
     <table>
       <thead><tr><th>Declaration</th><th>Reading</th><th>Writing, <code>++</code>, <code>+=</code></th></tr></thead>
@@ -137,12 +112,10 @@ visits++;                // locked: one step</code></pre>
   <pre><code class="ipp">i64 total = 0;
 
 Thread t = new Thread(lambda (&amp;i64 sum, i64 step) { sum += step; }, total, 5);
-t.join();                // waits until the thread has finished
-print("done");           // total is 5 now – only read it after join</code></pre>
-  <p>The standard library talks to the operating system for this – <code>CreateThread</code> on Windows, <code>pthread_create</code> on Linux and macOS – through the native libraries of <a href="preprocessor.html#native">chapter 11</a>.</p>
+t.join();</code></pre>
   <div class="box">
-    <p class="label">Not decided yet</p>
-    <p>The exact API of <code>Thread</code>, and what an unprotected access from two threads at once means, are still <a href="reference.html#open-questions">open questions</a>.</p>
+    <p class="label">Not fixed yet</p>
+    <p>The exact API of <code>Thread</code> – for example what <code>join</code> does and how a thread hands back results – and what an unprotected access from two threads at once means, are still <a href="reference.html#open-questions">open questions</a>.</p>
   </div>
 
   <nav class="pager" aria-label="Chapter navigation">
@@ -150,7 +123,7 @@ print("done");           // total is 5 now – only read it after join</code></p
     <a class="next" href="preprocessor.html"><span>Next</span><strong>11 · Preprocessor and native libraries</strong></a>
   </nav>
 </main>
-<footer>i++ language guide · based on the i++ specification, version 1 (draft)</footer>
+<script src="layout.js"></script>
 <script src="guide.js"></script>
 </body>
 </html>

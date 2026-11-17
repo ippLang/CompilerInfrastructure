@@ -442,8 +442,8 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
     ("never reads a static field before it has its value", "constant expression"); es fehlen die Initialisierung bei
     der ersten Benutzung (auch `&(K.e)`), der Nullwert auf jedem Leseweg vor der Zeile, der Fehler beim direkten
     Lesen eines Felds darunter, das Setzen an der Zeile nach einem Schreiben, die Warnungen in jeder Tiefe und mit
-    Lambdas, das Warten anderer Threads (Kreis: das Programm hängt), das Singleton, `unsynced` und die offenen Teile 1
-    und 15 bis 22;
+    Lambdas, das Warten anderer Threads (Kreis: das Programm hängt), das Singleton und die offenen Teile 1 und 15
+    bis 22; `unsynced` steht seit dem 17.11.2026 im eigenen Unterabschnitt ~242–286;
   - `unsafe_static` (~218–239): ~238 ("Reading a normal `static` field from the starting value of an `unsafe_static`
     field is always safe") gilt nicht mehr für die eigene Klasse; es fehlt, dass ein Startwert, der die eigene Klasse
     benutzt, eine Warnung gibt und das Feld zu einem `static`-Feld macht (F124 Teil 4, Antwort vom 17.11.2026); das
@@ -452,13 +452,13 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
   - Felder ohne Startwert (F118 Teil 1 C): ~41 (`i32 value;`), ~97 (`f64 radius;`), ~174 (`i32 value;`);
   - Reihenfolge der Modifikatoren: ~192 nennt `unsynced` nicht;
   - `static`-Mitglied mit dem Namen allein in einem Lambda im Rumpf seiner Klasse (F127 A): fehlt;
-  - Downcasts: ~243–262;
-  - `return` im `with`-Block: ~320–330;
+  - Downcasts: ~289–308;
+  - `return` im `with`-Block: ~366–376;
   - es fehlt ein Abschnitt zu Destruktoren und zu F8 Teil b.
-- `reference.html`: ~63–70, ~106–108; es fehlt eine Zeile für `unsynced` (bei ~62).
-- `basics.html`: ~110, in der Tabelle der Schlüsselwörter fehlt `unsynced`.
-- `threads.html`: ~125 (`protected static synchronized volatile i64 count;` ohne Startwert, F118 Teil 1 C); es fehlen
-  das Warten auf die Initialisierung einer Klasse und `unsynced` (Spec 10.6, *Other threads*, *unsynced*; Spec 14.1).
+- `reference.html`: ~64–71, ~107–109.
+- `threads.html`: ~126 (`protected static synchronized volatile i64 count;` ohne Startwert, F118 Teil 1 C); das Warten
+  auf die Initialisierung einer Klasse steht nur in einem Satz (~47, mit Verweis auf `unsynced`); es fehlt das Warten
+  im Kreis mit `join()` (Spec 10.6, *Other threads*; Spec 14.1).
 - `modules.html`: ~62–63 (`f64 x;`, `f64 y;` ohne Startwert, F118 Teil 1 C).
 - `arrays.html`: ~126, ~156–163, ~175. Es fehlen die Fälle aus Spec 8.8.
 - `pointers.html`: ~178, ~185. Es fehlen die Fälle aus Spec 8.8. ~217 (`i32 value;` ohne Startwert, F118 Teil 1 C).

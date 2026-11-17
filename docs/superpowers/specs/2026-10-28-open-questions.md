@@ -2970,14 +2970,17 @@ in der ersten Korrekturrunde).
   - **Offener Rest von Teil 4** (Entwurf vom 16.11.2026, Abschnitt 5: "Stößt der Startwert eines
     `unsafe_static`-Felds von K, der kein static-Feld von K liest, die Initialisierung von K an?"; am 16.11.2026 beim
     Eintragen genauer gefasst): Initialisiert die Berechnung des Startwerts eines `unsafe_static`-Felds von `K` die
-    Klasse `K`, wenn der Startwert kein mit `static` deklariertes Feld von `K` liest? Dazu gehört auch ein Startwert,
-    der `K` auf andere Weise benutzt (Aufruf einer statischen Methode von `K`, `new K()` oder `new` einer Unterklasse
-    von `K`, ein Lambda, das während der Berechnung läuft und `K` benutzt). Die vorgelegte Option A (sinngemäß: jede
+    Klasse `K`, wenn der Startwert selbst (außerhalb jedes Lambdas) kein mit `static` deklariertes Feld von `K` liest?
+    Dazu gehört jede andere Benutzung von `K` während der Berechnung des Startwerts: im Startwert selbst (Aufruf einer
+    statischen Methode von `K`, `new K()` oder `new` einer Unterklasse von `K`), im Rumpf eines Lambdas, das dabei
+    läuft, oder im Rumpf einer Methode oder Funktion, die dabei aufgerufen wird (auch ein Lesen eines `static`-Felds
+    von `K` dort). Die vorgelegte Option A (sinngemäß: jede
     Nennung von `K` oder eines Mitglieds initialisiert `K`) würde eine solche Benutzung decken; der Entwurf nennt den
     Fall aber in Abschnitt 5 als offen. Dieser Teil fragt deshalb, welche Benutzungen im Startwert eines
     `unsafe_static`-Felds `K` initialisieren. Bei `new` einer Unterklasse von `K` (und bei `new K()`, wenn `K` eine
     Oberklasse hat) gehört dazu, welche Klassen das Erzeugen des Objekts dann initialisiert. Das Lesen eines
-    `static`-Felds von `K` im Startwert initialisiert `K` in jeder Option (Spec 10.6, *unsafe_static*). Beispiel
+    `static`-Felds von `K` im Startwert selbst (außerhalb jedes Lambdas) initialisiert `K` in jeder Option (Spec 10.6,
+    *unsafe_static*). Beispiel
     (`Log`, `order`, `K`, `e`, `limit`, `twice`, `s`, `mark`, `twiceOf`, `Sub`, `u`, `note`, `v`, `w` sind
     Platzhalter), in drei Fassungen, je mit nur einer der drei `unsafe_static`-Zeilen: (r1) nur `limit`, (r2) nur
     `twice`, (r3) nur `s`:
@@ -3008,16 +3011,19 @@ in der ersten Korrekturrunde).
     }
     ```
     - A: Die Berechnung jedes `unsafe_static`-Startwerts von `K` initialisiert `K` vor diesem Startwert (wie Entwurf
-      6.4); danach wirkt jede Benutzung im Startwert wie überall sonst. Exit-Code: (r1) 123, (r2) 123, (r3) 132.
-    - B: Nur eine Benutzung nach Spec 10.6 (*Terms*) im Startwert initialisiert, wie überall sonst; `new Sub()`
-      initialisiert zuerst `K`, dann `Sub`. Exit-Code: (r1) 213, (r2) 123, (r3) 132. **(Empfehlung; dieselbe Regel
-      für jede Benutzung, Entwurf 4.1)**
-    - C1: Nur das Lesen eines `static`-Felds von `K` im Startwert initialisiert `K`; ein Aufruf einer statischen
-      Methode, `new K()`, `new` einer Unterklasse von `K` und ein Lambda tun es dort nicht. Erzeugt der Startwert ein
-      Objekt mit `new`, initialisiert das alle Klassen, die das Erzeugen sonst initialisiert, außer `K` (bei
-      `new Sub()` also `Sub`). Exit-Code: (r1) 213, (r2) 213, (r3) 321.
-    - C2: Wie C1, aber das Erzeugen eines solchen Objekts initialisiert dort keine Klasse. Exit-Code: (r1) 213,
-      (r2) 213, (r3) 213.
+      6.4); danach wirkt jede Benutzung während der Berechnung wie überall sonst. Exit-Code: (r1) 123, (r2) 123,
+      (r3) 132.
+    - B: Nur eine Benutzung nach Spec 10.6 (*Terms*) initialisiert, wie überall sonst, auch während der Berechnung;
+      `new Sub()` initialisiert zuerst `K`, dann `Sub`. Exit-Code: (r1) 213, (r2) 123, (r3) 132. **(Empfehlung;
+      dieselbe Regel für jede Benutzung, Entwurf 4.1)**
+    - C1: Nur das Lesen eines `static`-Felds von `K` im Startwert selbst (außerhalb jedes Lambdas) initialisiert `K`.
+      Jede andere Benutzung von `K` während der Berechnung des Startwerts – im Startwert selbst, im Rumpf eines
+      Lambdas, das dabei läuft, oder im Rumpf einer Methode oder Funktion, die dabei aufgerufen wird – tut es nicht;
+      ein Lesen eines `static`-Felds von `K` dort ergibt dann den Nullwert seines Typs. Erzeugt die Berechnung des
+      Startwerts an einer dieser Stellen ein Objekt mit `new`, initialisiert das alle Klassen, die das Erzeugen sonst
+      initialisiert, außer `K` (bei `new Sub()` also `Sub`). Exit-Code: (r1) 213, (r2) 213, (r3) 321.
+    - C2: Wie C1, aber das Erzeugen eines solchen Objekts während der Berechnung des Startwerts initialisiert keine
+      Klasse. Exit-Code: (r1) 213, (r2) 213, (r3) 213.
 - Teil 5 – Ein Objekt von `K` oder einer Unterklasse von `K` wird erzeugt, während die `static`-Felder von `K` im
   selben Thread berechnet werden. Beispiele: `class S { static S inst = make(); static fn S make() { return new S(); } }`
   und `abstract class Base2 { static Base2 unit = new Sub2(); }` mit `class Sub2 extends Base2 { }` (`S`, `Base2`,
@@ -3131,13 +3137,14 @@ in der ersten Korrekturrunde).
   Zeile einen Wert zu (der Fall von Teil 6).
 
   Dazu gehört F20 C: Ein Data Race ist undefiniertes Verhalten. Ein Zugriff auf eine `synchronized`-Variable ist nie
-  Teil eines Data Race; bei einer `volatile`-Variable ist es nur dann ein Data Race, wenn beide Zugriffe schreiben.
-  Wann ein Schreibvorgang eines anderen Threads vor einem Zugriff geordnet ist (etwa durch `join()`), legt Spec 14
-  noch nicht fest (F20 C; Aufgabe M0.11). Die Optionen sagen "geordnet" in diesem Sinn. Die Beispiele nehmen an, dass
-  `join()` ordnet (alles, was der andere Thread getan hat, ist vor jedem Zugriff nach `join()` geordnet) und dass ein
-  Zugriff vor dem Start eines Threads vor jedem Zugriff dieses Threads geordnet ist (in Fix-Runde 7 von M0.8 ergänzt).
-  Die Thread-API ist nur skizziert (Spec 14.1; noch nicht festgelegt, Spec 18); der `import` von `Thread` aus dem
-  Modul `std.thread` ist in den Beispielen weggelassen.
+  Teil eines Data Race; bei einer `volatile`-Variable ist es nur dann ein Data Race, wenn beide Zugriffe schreiben. Spec
+  14 sagt heute nicht allgemein, wann ein Schreibvorgang eines anderen Threads vor einem Zugriff geordnet ist; eine
+  Regel, die ein Schreiben sichtbar macht, hat Spec 14 nur für `volatile` (Spec 14.2). (Am 17.11.2026 angeglichen;
+  vorher stand hier, dass Spec 14 das "noch nicht" festlege, mit Verweis auf F20 C und Aufgabe M0.11.) Die Optionen
+  sagen "geordnet" in diesem Sinn. Die Beispiele nehmen an, dass `join()` ordnet (alles, was der andere Thread getan
+  hat, ist vor jedem Zugriff nach `join()` geordnet) und dass ein Zugriff vor dem Start eines Threads vor jedem Zugriff
+  dieses Threads geordnet ist (in Fix-Runde 7 von M0.8 ergänzt). Die Thread-API ist nur skizziert (Spec 14.1; noch nicht
+  festgelegt, Spec 18); der `import` von `Thread` aus dem Modul `std.thread` ist in den Beispielen weggelassen.
   Beispiele (`K`, `startWriter`, `readE`, `setE`, `r`, `g`, `w`, `x` sind Platzhalter):
   ```
   class K {
@@ -3588,10 +3595,12 @@ in der ersten Korrekturrunde).
   für sie dieser Teil. Wartet der rechnende Thread nicht mit `join()` und macht keine Regel von Spec 14 das Schreiben
   sichtbar, gilt nach Spec 10.6 (*Writing without a use*) in jeder Option: Ist `e` nicht mit `synchronized` deklariert,
   sind das Schreiben des anderen Threads und der Moment, in dem `e` seinen Wert bekommt, ein Data Race. Teil 8 A legt
-  nur den Fall mit `join()` fest: Das Schreiben zählt wie ein Schreiben im selben Thread, und `e` bekommt danach seinen
-  Startwert. Ohne `join()` sagt der Entwurf vom 16.11.2026 (Abschnitt 4.5) nur "Sonst gelten die Thread-Regeln: ein Data
-  Race nach F20 C". Wie in Teil 8 ist die Thread-API nur skizziert (Spec 14.1, Spec 18), und der `import` von `Thread`
-  ist weggelassen. Beispiel (`Flag`, `done`, `K`, `x`, `r`, `e`, `startWriter`, `readE`, `t`, `p` sind Platzhalter):
+  den Fall mit `join()` fest: Das Schreiben zählt wie ein Schreiben im selben Thread, und `e` bekommt danach seinen
+  Startwert. Für den Fall ohne `join()` sagt Teil 8 A (Entwurf vom 16.11.2026, Abschnitt 4.5) nur "Sonst gelten die
+  Thread-Regeln: ein Data Race nach F20 C"; ob ein Schreiben, das eine Regel von Spec 14 sichtbar macht, unter dieses
+  "Sonst" fällt, deckt die Antwort nicht (Antwortzeile zu Teil 8). Wie in Teil 8 ist die Thread-API nur skizziert (Spec
+  14.1, Spec 18), und der `import` von `Thread` ist weggelassen. Beispiel (`Flag`, `done`, `K`, `x`, `r`, `e`,
+  `startWriter`, `readE`, `t`, `p` sind Platzhalter):
   ```
   class Flag {
     static volatile bool done = false;

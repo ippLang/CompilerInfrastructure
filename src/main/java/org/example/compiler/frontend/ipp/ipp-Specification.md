@@ -3283,8 +3283,8 @@ The rules of this part hold for static fields declared with `static`; *unsafe_st
   - *Other threads* says what holds for a use of `K` in another thread while `K` is being initialized, and *unsynced*
     what holds for a class declared with `unsynced`.
   - A use of `K` after its initialization has ended takes effect at once.
-  - *unsafe_static* says what is not fixed yet about the uses of `K` in the starting value of an `unsafe_static` field
-    of `K`; this item does not decide that case.
+  - *unsafe_static* says what is not fixed yet about the uses of `K` during the computation of the starting value of
+    an `unsafe_static` field of `K`; this item does not decide that case.
 - **Order and starting value.** The initialization of `K` computes the starting values of the static fields that `K`
   declares with `static`, one after the other, in the order in which they stand in the body of `K`, from the top down;
   after the last one it ends. The computation **reaches the line** of a field when it begins to compute the starting
@@ -3549,20 +3549,24 @@ class Registry {
   line of every field of the cycle.
 - Any order that these rules do not fix, especially between fields of different modules, is unspecified. Reading an
   `unsafe_static` field before it is computed is undefined behaviour.
-- When the starting value of an `unsafe_static` field reads a static field declared with `static`, also one of its
-  own class, the class of that field is initialized first when it is not yet initialized. The starting value
-  therefore reads the computed value. A read in the body of a lambda that stands in the starting value is not such a
-  read of the starting value: when the lambda runs, the read is a use (*Initialization*, *Terms*), and *Initialization
-  of a class* says what holds, except in the case that the next item leaves open.
-- Whether the computation of the starting value of an `unsafe_static` field of a class `K` initializes `K` when the
-  starting value reads no static field of `K` that is declared with `static` is not fixed yet. This holds also when the
-  starting value uses `K` in another way (*Initialization*, *Terms*), for example by calling a static method of `K` or
-  by creating an object of `K` or of a subclass of `K` with `new`, and when only a lambda that runs during the
-  computation uses `K`. An example without any use of `K` is `unsafe_static i32 limit = 10;` in a class `K` that
-  declares static fields with `static`. A use of a class other than `K` in the starting value that is not also a use
-  of `K` initializes that class as *Initialization of a class* says. When the use is also a use of `K`, for example
-  `new` of a subclass of `K`, or `new K()` when `K` has a superclass, which classes it initializes and when is part of
-  the case that is not fixed yet.
+- When the starting value of an `unsafe_static` field reads a static field declared with `static` and the read stands
+  in the starting value itself, outside the body of every lambda, the class of that field is initialized first when it
+  is not yet initialized, also when it is the class of the `unsafe_static` field. The starting value therefore reads
+  the computed value. A read in the body of a lambda that stands in the starting value, and a read in the body of a
+  method or of a function that is called during the computation of the starting value, is not such a read of the
+  starting value: it is a use (*Initialization*, *Terms*) when it is executed, and *Initialization of a class* says
+  what holds, except in the case that the next item leaves open.
+- In this item, `K` is a placeholder for the class of an `unsafe_static` field. Whether the computation of the
+  starting value of this field initializes `K` when the starting value itself, outside the body of every lambda, reads
+  no static field of `K` that is declared with `static` is not fixed yet. This holds also when the computation uses
+  `K` in another way (*Initialization*, *Terms*): in the starting value itself, for example by calling a static method
+  of `K` or by creating an object of `K` or of a subclass of `K` with `new`; in the body of a lambda that runs during
+  the computation; or in the body of a method or of a function that is called during the computation, also by
+  reading a static field of `K` there. An example without any use of `K` is `unsafe_static i32 limit = 10;` in a class
+  `K` that declares static fields with `static`. A use of a class other than `K` during the computation that is not
+  also a use of `K` initializes that class as *Initialization of a class* says. When the use is also a use of `K`, for
+  example `new` of a subclass of `K`, or `new K()` when `K` has a superclass, which classes it initializes and when is
+  part of the case that is not fixed yet.
 - `unsafe_static` stands only before a field: before a method or a local variable, and together with `static`, it is
   an error.
 - **Constant starting values.** A starting value is a **constant starting value** when it consists only of integer

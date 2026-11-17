@@ -3961,8 +3961,8 @@ der an der Stelle von `T` im Typ des Parameters den Typ des Arguments ergibt. Of
     überladenen Aufrufs, `return`): `Box<i32> b = new Box();` ist gültig; ohne erwarteten Typ mit Typargumenten
     (`Box c = new Box();`) ist es ein Fehler.
 - Teil 4 – Mehrere Funktionen mit dem Namen eines Aufrufs, und bei einer generischen lassen sich die Typargumente
-  nicht ableiten. Beispiel: `fn <T> T pick(T a, T b)` und `fn Shape pick(Shape a, Shape b)` mit `pick(circle, shape)`; die
-  Argumente geben `T` die Typen `Circle` und `Shape`.
+  nicht ableiten. Beispiel: `fn <T> T pick(T a, T b)` und `fn Shape pick(Shape a, Shape b)` mit
+  `pick(circle, shape)`; die Argumente geben `T` die Typen `Circle` und `Shape`.
   - A: Die generische Funktion ist dann kein Kandidat (Spec 5.4, Schritt 1). Der Aufruf wählt `pick(Shape a,
     Shape b)` als einzigen Kandidaten. **(Empfehlung; so behandelt Schritt 1 auch eine Funktion, zu deren Parametern
     ein Argument nicht passt)**

@@ -4375,8 +4375,8 @@ for interfaces.
 - **`new`.** `new K<…>(…)` with a type argument list creates an object of this binding, where `K` is a placeholder
   for a generic class: `new Box<i32>()`. Without a type argument list, the type arguments are derived from the
   arguments of the constructor, as section 19.3 says for a call of a generic function: with a constructor
-  `Box(T v)`, `new Box(5)` creates a `Box<i32>`. What holds when the arguments do not give every type parameter of `K` a type, for
-  example `new Box()` when `Box` has only a constructor without parameters, is not fixed yet.
+  `Box(T v)`, `new Box(5)` creates a `Box<i32>`. What holds when the arguments do not give every type parameter of
+  `K` a type, for example `new Box()` when `Box` has only a constructor without parameters, is not fixed yet.
 - **Generic interfaces.** A class may name a binding of a generic interface after `implements`:
   `class Money implements Comparable<Money>`. The methods of a binding are the methods of the generic interface with
   the type arguments of the binding in place of the type parameters, and section 10.5 holds for them: `Money`

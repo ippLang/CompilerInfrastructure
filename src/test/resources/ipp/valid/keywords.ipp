@@ -3,7 +3,7 @@
 // stage: M9
 
 class Box {
-  i32 value;
+  i32 value = 0;
 }
 
 fn swap(&i32 a, &i32 b) {

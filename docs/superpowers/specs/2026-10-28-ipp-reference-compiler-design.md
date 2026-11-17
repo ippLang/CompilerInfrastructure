@@ -529,9 +529,12 @@ Regeln in Abschnitt 4 und 4.1.
   Klasse erreicht, oder das erste Objekt wird erzeugt. Das Erzeugen eines Objekts initialisiert zuerst die
   Oberklassen, von der obersten nach unten (F38, beantwortet: A). Trifft eine solche Stelle in dem Thread, der die Init-Funktion gerade
   ausführt, auf Zustand 1, ist das ein Laufzeitfehler (Abschnitt 4.1, Zeile *Laufzeitfehler*). Zugriffe
-  innerhalb der Klasse, auch aus der Init-Funktion selbst, werden nicht geprüft. **Ausnahme:** Der Startwert
-  eines `unsafe_static`-Felds stößt die Initialisierung seiner eigenen Klasse an wie ein Zugriff von außen
-  (Spec 10.6). Trifft eine Prüfstelle in einem **anderen** Thread auf Zustand 1, wartet sie auf den Lock.
+  innerhalb der Klasse, auch aus der Init-Funktion selbst, werden nicht geprüft. Die Berechnung des Startwerts
+  eines `unsafe_static`-Felds vor `main` stößt die Initialisierung seiner eigenen Klasse nicht an; nur eine
+  Benutzung der Klasse, die sie dabei ausführt, tut das wie sonst (Spec 10.6, *unsafe_static*; F124 Teil 4,
+  Antwort vom 17.11.2026). Benutzt der Startwert die eigene Klasse sichtbar, wird das Feld mit Warnung ein
+  `static`-Feld und in der Init-Funktion an seiner Zeile berechnet (Spec 10.6, *Use of its own class*).
+  Trifft eine Prüfstelle in einem **anderen** Thread auf Zustand 1, wartet sie auf den Lock.
   Vorher trägt sie in eine Warte-Tabelle ein, auf welche Klasse ihr Thread wartet. Ergibt die Tabelle einen
   Kreis aus Threads, ist das ein Laufzeitfehler (Abschnitt 4.1, Zeile *Laufzeitfehler*). Liest die Init-Funktion über einen Methodenaufruf ein eigenes, noch nicht berechnetes Feld, hat es noch
   seinen Nullwert (F36, beantwortet: A).

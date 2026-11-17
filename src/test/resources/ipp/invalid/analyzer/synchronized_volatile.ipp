@@ -9,9 +9,9 @@ class Account {
 // expect-error
   volatile const i32 LIMIT = 10;                 // a constant never changes
 // expect-error
-  volatile synchronized i64 wrongOrder;          // the order is synchronized volatile
+  volatile synchronized i64 wrongOrder = 0;      // the order is synchronized volatile
 // expect-error
-  synchronized synchronized i64 twice;
+  synchronized synchronized i64 twice = 0;
 }
 
 fn f(i32 x) {

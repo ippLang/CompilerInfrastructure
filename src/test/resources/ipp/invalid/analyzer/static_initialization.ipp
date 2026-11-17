@@ -1,5 +1,5 @@
-// Rules for initializing static fields (spec 10.6): cycles of directly named fields, reading the field itself or a
-// field below that is computed at runtime, the warning of F36 A and F60 part 2 A, and unsafe_static.
+// Rules for initializing static fields (spec 10.6): cycles of directly named fields, direct reads, the warnings
+// (F36 A, F60 part 2 A, F124 part 12 C), unsafe_static fields that do not use their own class (spec 10.6).
 // stage: M6
 
 // --- static: cycles and order ---
@@ -16,7 +16,7 @@ class B {
 
 class Order {
 // expect-error
-  static i32 first = second + 1;         // second is computed later – not set yet
+  static i32 first = second + 1;         // a direct read of second, which stands below
   static i32 second = compute();
 // expect-error
   static i32 itself = itself + 1;
@@ -27,10 +27,10 @@ class Order {
 }
 
 // --- unsafe_static ---
-
+class Entry { i32 lines = 0; }
 class Log {
-  i32 lines = 0;
-  unsafe_static Log out = new Log();
+  // the starting value of out does not use Log, so out is computed before main
+  unsafe_static Entry out = new Entry();
 }
 
 class Lists {
@@ -76,12 +76,13 @@ class Misuse {
   }
 }
 
-// --- reading through a method (F36 A, F60 part 2 A) ---
+// --- reading through methods (F36 A, F60 part 2 A, F124 part 12 C) ---
 
 class Early {
 // expect-warning
   static i32 a = readB();                // readB itself reads b, which stands below and is computed at runtime
-  static i32 c = readBLater();           // b is read only through a further method: no warning
+// expect-warning
+  static i32 c = readBLater();           // b is read through a further method: the compiler follows it too
   static i32 b = compute();
 
   static fn i32 readB() { return b; }

@@ -3,7 +3,7 @@
 
 class Counter {
   static i32 created = 0;               // one value for the whole class, not one per object
-  i32 value;
+  i32 value = 0;
 
   Counter() {
     value = 0;

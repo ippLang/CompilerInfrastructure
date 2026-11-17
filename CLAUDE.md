@@ -129,6 +129,22 @@ keinen Code.
   Die Schritte 3 und 4 wiederholen sich, bis eine Nachprüfung keinen Fund mehr meldet.
 - Bisherige Praxis: Nach fünf Korrekturrunden wird der Besitzer gefragt, wie es weitergeht. In M0.7 hat er
   daraufhin die Runden 6 bis 9 erlaubt und die Restfunde nach M0.13 übertragen lassen.
+- **Schwere der Funde** (Entscheidung des Besitzers vom 17.11.2026):
+  - Kritische und wichtige Funde lösen eine Korrekturrunde aus, ebenso kleine Funde in festen Regeln (Spec
+    außerhalb von *not fixed yet*-Sätzen, Tests, Antwortzeilen).
+  - Kleine Funde, die **nur** Texte offener Fragen betreffen (Kopf, Beispiele und Optionen eines offenen Teils im
+    Fragen-Dokument, Zeilen in Arbeitsplan Teil 2.1), lösen keine eigene Runde aus. Sie gehen als Übertrag nach
+    M0.13 und stehen im Ledger.
+- **Vorgehen des Controllers** (Vorschlag des Controllers, keine Entscheidung des Besitzers): Erzeugt ein offener
+  Teil Runde um Runde neue Funde, legt der Controller ihn dem Besitzer früher vor.
+- **Mechanische Prüfung:** Der Implementer lässt am Ende jeder Runde `m0check.py` aus dem Ordner `tools/` des
+  Ledgers laufen und hängt die Ausgabe an seinen Bericht. Das Skript prüft Tests, die Marken zu Arbeitsplan Teil
+  2.4, Zeilenlänge, Strangregeln, `.idea/`, die Commit-E-Mail und Firmenbegriffe, und schreibt die Diff-Datei. Der
+  Prüfer bekommt die Ausgabe und wiederholt diese Prüfungen nicht. Der Ledger ist lokal; ein Strang ohne diese
+  Dateien bittet den Besitzer um eine Kopie.
+- **Kurzregeln und Vorlagen:** Korrekturrunden und Nachprüfungen lesen statt dieser ganzen Datei
+  `tools/rules-digest.md` im Ledger. Die Aufträge folgen den Vorlagen in `tools/prompts/`. Die erste Prüfung einer
+  Aufgabe liest diese Datei vollständig.
 - Prüfer bekommen die vollständigen Dateien, keine Zusammenfassung der Sitzung. Ein Prüfer meldet jeden Fund
   - als Critical, Important oder Minor;
   - mit `datei:zeile`;
@@ -172,6 +188,8 @@ keinen Code.
   - `git add` und `git commit` auf dem eigenen Arbeitsbranch;
   - Skripte, die sie selbst geschrieben haben. Diese Skripte liegen außerhalb des Repositorys (z.B. im temporären
     Ordner der Sitzung).
+  - die Skripte im Ordner `tools/` des Ledgers, die der Controller dort ablegt, z.B. `m0check.py` (Entscheidung
+    des Besitzers vom 17.11.2026).
 
   `git fetch`, `git merge`, `git push`, `git worktree` und Pull Requests führt nur die Hauptsitzung des Strangs aus.
 - Nie `git stash`, `git reset`, `git rebase` oder `--force`.
@@ -375,13 +393,41 @@ haben je Spec-Kapitel dieselben Schritte:
 - F72, F74;
 - F84 bis F101. F90 ist mit F89 zusammengelegt und hat keinen eigenen Inhalt.
 - F103 bis F110;
-- F112 bis F126.
+- F112 bis F117, F119 bis F123, F125, F126. F123 hat seit dem 16.11.2026 einen neuen Teil 4 (Stellung von
+  `unsynced` unter den Modifikatoren).
 
 **F111** ist teilweise beantwortet: Teil 3 und 4 sind beantwortet, die Teile 1, 2, 5 und 6 sind offen.
 
+**Statische Initialisierung:** Am 16.11.2026 hat der Besitzer das `static`-Verhalten neu angegangen und den Entwurf
+`docs/superpowers/specs/2026-11-16-static-initialization-design.md` freigegeben (Klasse wird bei der ersten Benutzung
+initialisiert, andere Threads warten, neues Schlüsselwort `unsynced`). Spec 0.2, 2.3, 10.1, 10.2, 10.6, 10.8, 13.2 und
+14.1 sind danach angepasst; Spec 0.2 und 2.3 liegen außerhalb der Spalte von Strang A (Abschnitt 3) und gehören in die
+Beschreibung des Pull Requests; die Punkte von Spec 10.6 *Initialization* heißen jetzt *Terms*, *Initialization of a
+class*, *Order and starting value*, *Reading before the line*, *Warnings*, *Other threads*, *Objects of the class during
+initialization*, *unsynced*, *Cycles at compile time*, *Cycles at runtime*; *unsafe_static* enthält jetzt auch *Constant
+starting values*.
+
+**F118** ist teilweise beantwortet: Teil 1 am 16.11.2026 mit C (ein Feld eines Zahltyps, `chr`, `bool` oder eines
+Funktionszeigertyps braucht einen Startwert). Teil 2 (Typparameter) ist offen und gehört zu M0.9.
+
+**F124** ist teilweise beantwortet:
+- Teil 6 am 13.11.2026 mit B; Teil 9 (B) und Teil 11 (A) am 16.11.2026 ("Jeder Weg").
+- Teil 2 (B), 3 (A, aber Threads, die im Kreis warten, hängen), 4 (A), 5 (B), 8 (A, soweit vorgelegt: nur `join()`),
+  10 (B), 12 (C) und 13 (A) am 16.11.2026 (Gespräch und Freigabe des Entwurfs). Teil 7 und 14 entfallen nach Teil 4 A.
+- Der Rest von Teil 4 ist am 17.11.2026 mit einer eigenen Regel des Besitzers beantwortet: Benutzt der Startwert
+  eines `unsafe_static`-Felds sichtbar seine eigene Klasse, gibt es eine Warnung, und das Feld wird ein
+  `static`-Feld (Spec 10.6, *unsafe_static*, *Use of its own class*).
+- Offen sind Teil 1 und die neuen Teile 15 bis 22 (15 bis 20 vom 16.11.2026, 21 und 22 vom 17.11.2026).
+
+**F127** ist am 16.11.2026 mit A beantwortet (mit Freigabe des Entwurfs).
+
+**F36** (beantwortet am 30.10.2026 mit A) hat der Besitzer am 16.11.2026 bestätigt: Ein Feld, das über eine Methode
+vor seiner Zeile gelesen wird, ergibt den Nullwert. Nach dem Entwurf vom 16.11.2026 gilt das auf jedem Weg außer dem
+direkten Lesen (Fehler), und die Warnung folgt F124 Teil 12 C.
+
 Die offenen Fragen der letzten beiden Gruppen im Fragen-Dokument:
 - **P** (F103–F116): Speicher, `defer`, Pfade;
-- **Q** (F117–F126): Klassen.
+- **Q** (F117–F127): Klassen und statische Initialisierung.
 
 **Fragen, die Teile von M4 zurückhalten** (Arbeitsplan Teil 2.1): F85, F86, F87, F88, F91, F93, F94, F95 Teil 1,
 F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die Antwort in der Spec steht.
@@ -410,14 +456,33 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
   - `final` ohne `override`: ~139–142;
   - Reihenfolge der Modifikatoren: ~146;
   - Interfaces: ~159–165;
-  - statische Felder und Initialisierung (F36 A, F124): ~171–219;
-  - Downcasts: ~243–262;
-  - `return` im `with`-Block: ~320–330;
+  - statische Felder und Initialisierung (F36 A, F124, Entwurf vom 16.11.2026): ~171–219, besonders ~196–216
+    ("never reads a static field before it has its value", "constant expression"); es fehlen die Initialisierung bei
+    der ersten Benutzung (auch `&(K.e)`), der Nullwert auf jedem Leseweg vor der Zeile, der Fehler beim direkten
+    Lesen eines Felds darunter, das Setzen an der Zeile nach einem Schreiben, die Warnungen in jeder Tiefe und mit
+    Lambdas, das Warten anderer Threads (Kreis: das Programm hängt), das Singleton und die offenen Teile 1 und 15
+    bis 22; `unsynced` steht seit dem 17.11.2026 im eigenen Unterabschnitt ~242–286;
+  - `unsafe_static` (~218–239): ~238 ("Reading a normal `static` field from the starting value of an `unsafe_static`
+    field is always safe") gilt nicht mehr für die eigene Klasse; es fehlt, dass ein Startwert, der die eigene Klasse
+    benutzt, eine Warnung gibt und das Feld zu einem `static`-Feld macht (F124 Teil 4, Antwort vom 17.11.2026); das
+    Beispiel ~221 (`unsafe_static Log out = new Log();` in `Log`) und ~225 (`create()` in `Registry`) benutzen die
+    eigene Klasse;
+  - Felder ohne Startwert (F118 Teil 1 C): ~41 (`i32 value;`), ~97 (`f64 radius;`), ~174 (`i32 value;`);
+  - Reihenfolge der Modifikatoren: ~192 nennt `unsynced` nicht;
+  - `static`-Mitglied mit dem Namen allein in einem Lambda im Rumpf seiner Klasse (F127 A): fehlt;
+  - Downcasts: ~289–308;
+  - `return` im `with`-Block: ~366–376;
   - es fehlt ein Abschnitt zu Destruktoren und zu F8 Teil b.
-- `reference.html`: ~63–70, ~106–108.
+- `reference.html`: ~64–71, ~107–109.
+- `threads.html`: ~126 (`protected static synchronized volatile i64 count;` ohne Startwert, F118 Teil 1 C); das Warten
+  auf die Initialisierung einer Klasse steht nur in einem Satz (~47, mit Verweis auf `unsynced`); es fehlt das Warten
+  im Kreis mit `join()` (Spec 10.6, *Other threads*; Spec 14.1).
+- `modules.html`: ~62–63 (`f64 x;`, `f64 y;` ohne Startwert, F118 Teil 1 C).
 - `arrays.html`: ~126, ~156–163, ~175. Es fehlen die Fälle aus Spec 8.8.
-- `pointers.html`: ~178, ~185. Es fehlen die Fälle aus Spec 8.8.
+- `pointers.html`: ~178, ~185. Es fehlen die Fälle aus Spec 8.8. ~217 (`i32 value;` ohne Startwert, F118 Teil 1 C).
 - `statements.html`: ~48. Es fehlt die Ausnahme für `const` und Arrays mit eigenem Speicher auf der linken Seite.
+- `variables.html`: ~153 (Lambdas). Es fehlt, dass ein Lambda im Rumpf einer Klasse ein `static`-Mitglied mit
+  seinem Namen allein nennen darf (F127 A).
 - Zu Spec 8.8 *Paths* gibt es im Leitfaden noch nichts.
 
 ---

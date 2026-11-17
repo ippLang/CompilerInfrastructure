@@ -3,7 +3,7 @@
 // stage: M6
 
 class Counter {
-  i32 value;
+  i32 value = 0;
 
   Counter() {
     value = 0;
@@ -32,8 +32,8 @@ class Point {
 }
 
 class Pair {
-  i32 first;
-  i32 second;
+  i32 first = 0;
+  i32 second = 0;
 
   Pair(i32 a, i32 b) {
     first = a;

@@ -239,6 +239,52 @@ class Registry {
     <li>Only fields can be <code>unsafe_static</code>, not methods or local variables, and not together with <code>static</code>. An <code>unsafe_static</code> field with a constant starting value gives a warning.</li>
   </ul>
 
+  <h3 id="unsynced">unsynced</h3>
+  <p>A class is initialized – the fields it declares with <code>static</code> get their starting values – when it is first used. When another thread uses the class while the class is being initialized, that thread normally waits until the initialization has ended. Writing <code>unsynced</code> before <code>class</code> turns this waiting off. Such a class is an <em>unsynced class</em>: it is initialized like every other class, but no other thread waits for it. When another thread uses an unsynced class while it is being initialized, the behaviour is undefined (a data race); this includes two threads that begin its initialization at the same time.</p>
+  <p><code>unsynced</code> may also stand before <code>interface</code>; the interface is then an <em>unsynced interface</em>.</p>
+  <pre><code class="ipp">class Base { }
+
+unsynced class Settings extends Base {    // Base is initialized with waiting, Settings without
+  static i32 limit = readLimit();
+
+  static fn i32 readLimit() {
+    return 100;
+  }
+}
+
+unsynced interface Plugin {
+  fn run();
+}
+
+unsynced class Audio implements Plugin {  // no static field: unsynced changes nothing in its initialization, but Plugin requires it
+  override fn run() { }
+}</code></pre>
+  <ul>
+    <li>A class that extends an unsynced class must itself be declared <code>unsynced</code>, and so must a class that implements an unsynced interface. Otherwise it is an error, reported on the line of that class.</li>
+    <li>An unsynced class may extend a class without <code>unsynced</code>. When several classes are initialized one after the other, for example when an object is created, each one is initialized in its own way: a class without <code>unsynced</code> with waiting, an unsynced class without.</li>
+    <li><code>unsynced</code> before a class that declares no field with <code>static</code> is allowed and changes nothing in its initialization; there is no error and no warning for it. The rules about <code>extends</code> and <code>implements</code> above hold for such a class too.</li>
+    <li><code>unsynced</code> changes nothing for <code>unsafe_static</code> fields that are computed before <code>main</code>.</li>
+    <li><code>unsynced</code> may stand together with <code>abstract</code> and together with <code>final</code>.</li>
+  </ul>
+  <pre><code class="ipp">unsynced class Quick { }
+class Slow extends Quick { }        // error: Quick is unsynced, so Slow must be declared with unsynced
+
+unsynced interface Task {
+  fn run();
+}
+
+class Job implements Task {         // error: Task is unsynced, so Job must be declared with unsynced
+  override fn run() { }
+}</code></pre>
+  <div class="box">
+    <p class="label">When to use it</p>
+    <p><code>unsynced</code> is meant for a class that the program uses in only one thread until its initialization has ended. It saves the waiting; the program itself must make sure that no other thread uses the class earlier.</p>
+  </div>
+  <div class="box">
+    <p class="label">Not fixed yet</p>
+    <p>Not fixed yet are the place of <code>unsynced</code> among the other modifiers and what holds for <code>unsynced</code> before a declaration that is neither a class nor an interface.</p>
+  </div>
+
   <h2>Downcasts</h2>
   <p>Going from a superclass to a subclass – a downcast – can fail: not every <code>Shape</code> is a <code>Circle</code>. In Java a wrong cast crashes at runtime with a <code>ClassCastException</code>. In i++ the compiler only accepts a downcast it can prove, so this error cannot happen while the program runs.</p>
   <pre><code class="ipp">fn handle(Shape s) {

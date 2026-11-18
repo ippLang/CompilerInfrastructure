@@ -4,7 +4,7 @@
 // stage: M11
 
 class Account {
-  synchronized i64 balance = 0;          // every single access is locked
+  synchronized i64 balance = 0;          // every single read and write is locked
   volatile bool closed = false;          // visible to all threads at once, never locked
   synchronized volatile i64 visits = 0;  // read without a lock, written under the lock
 
@@ -45,7 +45,7 @@ class Flags {
   volatile i32 hits = 0;
 
   fn hit() {
-    hits++;                              // allowed, but not one step: two threads at once are a data race
+    hits++;                              // allowed, not one step; two threads without a fixed order: a data race
   }
 }
 

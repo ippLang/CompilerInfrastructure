@@ -4287,9 +4287,16 @@ undefiniertes Verhalten (Entwurf 4). Wann die Reihenfolge festgelegt ist, sagen 
 Entwurf 4 sagt: "`Thread` hat eine Methode `join()`, Ergebnisse kommen über Referenzparameter zurück." Daraus steht in
 Spec 14.1 (Folgerung des Bauenden): Die Schreibzugriffe eines Threads `t` auf eine Variable, die er als Argument für
 einen Referenzparameter bekommen hat, kommen vor jedem Lesen und Schreiben dieser Variable nach `t.join()` in dem
-Thread, der `t.join()` aufruft. Alles andere ist offen. Die Teile hängen nicht voneinander ab; jedes Beispiel betrifft
-nur seinen Teil. Mit "kommt vor" ist gemeint: Die Reihenfolge der beiden Zugriffe ist festgelegt, sie sind kein Data
-Race, und ein Lesen danach gibt den vorher geschriebenen Wert, wenn kein anderer Thread dazwischen schreibt.
+Thread, der `t.join()` aufruft. Fest sind außerdem zwei Sonderfälle bei der Initialisierung einer Klasse (Spec 10.6,
+*Other threads*): Nach F124 Teil 3 A sieht ein Thread, der auf die Initialisierung einer Klasse wartet, danach jeden
+Wert, den ein `static`-Feld der Klasse am Ende der Initialisierung hat (*Waiting*). Nach F124 Teil 8 A zählt ein
+Schreiben eines anderen Threads ohne Benutzung der Klasse (z.B. über einen Zeiger) in ein `static`-Feld vor seiner
+Zeile wie ein Schreiben im rechnenden Thread, wenn dieser danach mit `join()` auf den anderen Thread wartet; ohne
+`join()` zählt der Moment, in dem das Feld seinen Wert bekommt, als Schreiben des rechnenden Thread (*Writing without a
+use*). Diese Fälle fragt F135 nicht; jede Option unten gilt nur außerhalb von ihnen. Alles andere ist offen. Die Teile
+hängen nicht voneinander ab; jedes Beispiel betrifft nur seinen Teil. Mit "kommt vor" ist gemeint: Die Reihenfolge der
+beiden Zugriffe ist festgelegt, sie sind kein Data Race, und ein Lesen danach gibt den vorher geschriebenen Wert, wenn
+kein anderer Thread dazwischen schreibt.
 - Teil 1 – Start: Kommt alles, was ein Thread vor `new Thread(…)` tut, vor allem, was der neue Thread tut? Beispiel:
   ```
   fn addTo(&i32 total, i32 n) { total += n; }
@@ -4325,8 +4332,9 @@ Race, und ein Lesen danach gibt den vorher geschriebenen Wert, wenn kein anderer
   ```
   - A: Ja. `b.value = 9;` kommt vor `return b.value;`; `afterJoin` gibt 9. **(Empfehlung; `join()` wartet ohnehin, bis
     `t` geendet hat)**
-  - B: Nein, nur bei den Variablen der Referenzparameter. `b.value = 9;` und `return b.value;` sind ein Data Race, also
-    undefiniertes Verhalten; man gibt das Ergebnis über einen Referenzparameter zurück.
+  - B: Nein, nur bei den Variablen der Referenzparameter (und im Fall von Spec 10.6, *Writing without a use*, F124
+    Teil 8 A). `b.value = 9;` und `return b.value;` sind ein Data Race, also undefiniertes Verhalten; man gibt das
+    Ergebnis über einen Referenzparameter zurück.
 - Teil 3 – `volatile`: Spec 14.2 sagt: "Everything a thread wrote before writing a `volatile` variable is visible to
   another thread once it has read that value." Legt das auch die Reihenfolge im Sinn von Spec 14.4 fest? Beispiel
   (zwei Threads; der eine führt `produce`, der andere `consume` mit demselben Objekt aus):
@@ -4365,7 +4373,8 @@ Race, und ein Lesen danach gibt den vorher geschriebenen Wert, wenn kein anderer
   (mit Teil 1 B) eine lokale Variable mit Startwert, die ein neuer Thread über `ref` liest.
   - A: Ja, ein Startwert ist ein Schreiben; er kann Teil eines Data Race sein. **(Empfehlung; jeder Wert, den eine
     Variable bekommt, zählt gleich)**
-  - B: Nein, ein Startwert ist nie Teil eines Data Race.
+  - B: Nein, ein Startwert ist nie Teil eines Data Race, außer im Fall von Spec 10.6 (*Writing without a use*, F124
+    Teil 8 A), in dem der Moment, in dem ein `static`-Feld seinen Wert bekommt, als Schreiben zählt.
 - Teil 6 – Ist ein Element eines Arrays eine Variable im Sinn von F20 C? Beispiel: Zwei Threads führen ohne festgelegte
   Reihenfolge `a[0] = 1;` und `a[0] = 2;` mit demselben Array `a` aus, zwei andere `a[0] = 1;` und `a[1] = 2;`.
   - A: Ja, jedes Element ist eine eigene Variable: `a[0] = 1;` und `a[0] = 2;` sind ein Data Race, `a[0] = 1;` und

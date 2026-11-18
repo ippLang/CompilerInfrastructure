@@ -48,3 +48,8 @@ inside:
     x++;
   }
 }
+
+fn pointerModifiers() {
+// expect-error
+  @fn (&i32) q = &incLocked;                     // the function has &synchronized i32, the pointer type has &i32
+}

@@ -3994,11 +3994,11 @@ fn use() {
   variable, and a value assigned to the parameter is assigned to that variable. Parameters without `&` get a copy of
   their argument (section 5.2).
 - **`ref`.** In a call, the argument for a reference parameter is written with the keyword `ref` before it, as in
-  `swap(ref x, ref y)`. This holds for every call: of a function, of a method, of a constructor in `new` and through a
-  function pointer (section 13.3). An argument for a reference parameter without `ref` is an error. `ref` before an
-  argument whose parameter is neither a reference parameter nor a parameter of the type of a variable type list
-  (section 19.5) is an error. The only place where an argument for a reference parameter has no `ref` is `args...`,
-  which passes an element `&T` of a variable type list on (section 19.5).
+  `swap(ref x, ref y)`. This holds for every call: of a function, of a method, of a constructor in `new` or with
+  `super(…)` (section 10.3) and through a function pointer (section 13.3). An argument for a reference parameter without
+  `ref` is an error. `ref` before an argument whose parameter is neither a reference parameter nor a parameter of the
+  type of a variable type list (section 19.5) is an error. The only place where an argument for a reference parameter
+  has no `ref` is `args...`, which passes an element `&T` of a variable type list on (section 19.5).
 - **After `ref`.** After `ref` stands, without parentheses around it:
   - the name of a local variable or of a parameter, also of a reference parameter: `ref x`;
   - a field: by its name alone, reached with `.` or `->`, or a static field through the name of its class: `ref o.f`,
@@ -4168,8 +4168,8 @@ bool h = &twice == &twice;                         // error: neither operand has
   a method of `K`, gives a pointer to the method `m`:
   - For an instance method `m`, the first parameter of the pointer has the type `K`, and the parameters of `m` follow
     it: with `fn i32 m(i32 x)`, the pointer has the type `@fn i32 (K, i32)`. A call through it takes the object as its
-    first argument and calls the method `m` of the class of that object, that is, the method that overrides `m` in
-    that class (section 10.3) or the method of that class that implements the interface method `m` (section 10.5).
+    first argument and runs the method that a call of `m` through an expression of type `K` runs for that object
+    (section 10.3, *Calls*, and section 10.5); what these sections leave open stays open for such a call.
   - For a static method `m`, the pointer has no parameter for an object: with `static fn i32 m(i32 x)`, the pointer
     has the type `@fn i32 (i32)`.
   - `&(o.m)`, where `o` is a placeholder for an expression whose value is an object, is an error: there is no
@@ -4244,7 +4244,8 @@ fn i32 withLambda() {
   reference parameter are ordered before every read and write of that variable that the thread which called
   `t.join()` performs afterwards (section 14.4): such a read gives the value that `t` wrote last, unless another thread
   has written to the variable in between.
-- Whether `new Thread(…)` and `t.join()` also order other reads and writes is not fixed yet (section 14.4).
+- Whether `new Thread(…)` and `t.join()` also order other reads and writes is not fixed yet (section 14.4), apart from
+  the case of section 10.6 (*Writing without a use*).
 - What holds when a thread reads or writes, through a reference parameter, a variable that no longer exists, for
   example a local variable of a function that has returned without waiting for the thread with `join()`, is not fixed
   yet.
@@ -4265,9 +4266,12 @@ for threads that wait for each other in a circle.
 | `synchronized volatile i32 x` | visible, without a lock      | under the lock                |
 
 - **Read and write.** In section 14, a variable is **written** when it is the left side of an assignment or of a
-  compound assignment or the operand of `++` or `--` (section 6), by its name, through a pointer or through a reference
-  parameter. Every other use of its value is a **read**. Whether the computation of the starting value of a
-  declaration counts as a write is not fixed yet (section 14.4).
+  compound assignment or the operand of `++` or `--` (section 6), in any form in which it may stand there, for example
+  by its name, as a field reached with `.` or `->`, through a pointer or through a reference parameter. The left side
+  of a compound assignment and the operand of `++` and `--` are also read, before they are written. Every other use of
+  its value is a **read**. Whether the computation of the starting value of a declaration counts as a write is not
+  fixed yet (section 14.4), apart from the case of section 10.6 (*Writing without a use*), in which the moment at which
+  a static field gets its value counts as a write.
 - `synchronized` and `volatile` may stand before the declaration of a local variable and of a field (an instance field
   or a static field), and after `&` in the type of a reference parameter (section 13.1). Before a function, a method,
   a constant and a parameter without `&`, each of them is an error. When both are used, the order is
@@ -4293,11 +4297,14 @@ class Status {
 }
 
 fn worker(Status s) {
-  s.done = true;                  // another thread may read done at the same time: no data race
+  s.done = true;                  // a read of done by another thread without a fixed order: no data race
   s.count++;                      // one step under the lock
-  s.hits++;                       // undefined behaviour when another thread runs worker at the same time
+  s.hits++;                       // undefined behaviour when another thread runs worker without a fixed order
 }
 ```
+
+When another thread runs `worker` with the same object without a fixed order, `s.done = true;` is a data race as
+well: two writes of a `volatile` variable (section 14.4).
 
 Counterexamples:
 
@@ -4326,7 +4333,7 @@ synchronized (from.balance, to.balance) {
   with `const`) may stand there is not fixed yet.
 - A lock is held by at most one thread at a time. A thread that wants a lock that another thread holds waits until
   that thread has released it.
-- It uses the same lock as the automatic locking of a `synchronized` variable (section 14.2).
+- A `synchronized` block uses the same lock as the automatic locking of a `synchronized` variable (section 14.2).
 - When `a` is a reference parameter, `synchronized (a)` locks the variable of the caller for which `a` stands: it takes
   the same lock as `synchronized (x)` in the caller, where `a` and `x` are placeholders and `x` is that variable.
 - The variables of one block are always locked in the same order, whatever order they are written in. Two blocks that
@@ -4375,10 +4382,13 @@ two writes it (section 14.2, *Read and write*), the variable is not declared `sy
 stand in `synchronized` blocks that lock this variable (section 14.3). For a variable that is declared `volatile` and
 not `synchronized`, it is a data race only when both of them write it. A data race is undefined behaviour.
 
-- The order of a read or write of one thread and a read or write of another thread is fixed in the case of section
-  14.1 (*Results*): the writes of a thread `t` to a variable that it got as the argument for a reference parameter
-  come before the reads and writes of that variable after `t.join()`.
-- Not fixed yet is whether the order is fixed in other cases as well:
+- The order of a read or write of one thread and a read or write of another thread is fixed in these cases:
+  - section 14.1 (*Results*): the writes of a thread `t` to a variable that it got as the argument for a reference
+    parameter come before the reads and writes of that variable after `t.join()`;
+  - section 10.6 (*Other threads*): what *Waiting* says about the values of the static fields of a class when its
+    initialization ends, and what *Writing without a use* says about a write of another thread that the same thread
+    waits for with `join()`.
+- Not fixed yet is whether the order is fixed in other cases as well, apart from the cases of section 10.6:
   - everything that a thread does before `new Thread(…)` and everything that the new thread does;
   - everything that a thread `t` does and everything that the thread which called `t.join()` does after `t.join()`
     has returned, for variables other than those of its reference parameters;
@@ -4386,8 +4396,9 @@ not `synchronized`, it is a data race only when both of them write it. A data ra
     value (section 14.2);
   - a write of a thread before it releases the lock of a variable (section 14.3) or before it writes a `synchronized`
     variable, and a read or write of another thread after it has taken the same lock.
-- Not fixed yet is also whether the computation of the starting value of a declaration counts as a write, and whether
-  two reads or writes of the same element of an array count as reads or writes of the same variable.
+- Not fixed yet is also whether the computation of the starting value of a declaration counts as a write (apart from
+  the case of section 10.6, *Writing without a use*), and whether two reads or writes of the same element of an array
+  count as reads or writes of the same variable.
 
 ```
 fn addTo(&i32 total, i32 n) {

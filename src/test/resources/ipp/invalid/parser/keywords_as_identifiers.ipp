@@ -1,6 +1,6 @@
 // A keyword is never an identifier (spec 2.2, 2.3), also the keywords `delete`, `ref`, `cast`, `primitive_type`,
-// `primitive_num`, `defer` and `unsynced`. A correct declaration follows each error, so that the parser reports errors
-// again (it is silent after a syntax error until it has read a `;` or `}` that it did not skip).
+// `primitive_num`, `defer`, `unsynced`, `switch`, `case`, `default`, `yield`, `match` and `threadlocker`. After each
+// error a correct declaration follows, so that the parser reports errors again (after it has skipped to `;` or `}`).
 // stage: M4
 fn f() {
 // expect-error
@@ -30,4 +30,22 @@ fn f() {
 // expect-error
   i32 unsynced = 9;
   i32 ok9 = 0;
+// expect-error
+  i32 switch = 10;
+  i32 ok10 = 0;
+// expect-error
+  i32 case = 11;
+  i32 ok11 = 0;
+// expect-error
+  i32 default = 12;
+  i32 ok12 = 0;
+// expect-error
+  i32 yield = 13;
+  i32 ok13 = 0;
+// expect-error
+  i32 match = 14;
+  i32 ok14 = 0;
+// expect-error
+  i32 threadlocker = 15;
+  i32 ok15 = 0;
 }

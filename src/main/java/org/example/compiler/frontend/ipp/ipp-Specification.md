@@ -126,6 +126,8 @@ to an owned array (section 8).
      holds for every output: the standard output, the standard error output and, if the standard library writes
      files, files.
   5. The stack of a thread is not large enough, for example because a function calls itself without end.
+  6. The value of the selector of a `switch` is `null`, and the `switch` has no `case null` (section 6.4), also
+     when it has a `default` clause.
 
   **Clarification:** The whole program ends, not only the thread in which the runtime error happens. A runtime
   error is not an error in the sense of *is an error* (0.1): the compiler translates the program, and the
@@ -166,9 +168,13 @@ to an owned array (section 8).
 | block, compound assignment                         | 6       |
 | label                                              | 6.1     |
 | `defer` statement, deferred statement, pending     | 6.3     |
+| `switch` statement, selector, case clause, case value, `default` clause, new form, old form, fall through | 6.4 |
+| `match` statement, match condition                 | 6.5     |
+| for-each loop, copy form, `&` form                 | 6.6     |
 | level (of an operator), outermost operator         | 7.1     |
 | postfix part                                       | 7.2     |
 | width (of a shift or rotation)                     | 7.5     |
+| `switch` expression, `match` expression, result (of a `switch` or `match` expression), `yield` statement | 7.6 |
 | array, element, element type, length, heap array, array literal, starting-value literal, zero value | 8 |
 | pattern                                            | 8.3     |
 | known (length), fixed at compile time              | 8.4     |
@@ -387,27 +393,31 @@ restrict where a keyword may stand.
 | Group                 | Keywords                                                                                               |
 |-----------------------|--------------------------------------------------------------------------------------------------------|
 | declarations          | `fn`, `const`                                                                                          |
-| statements            | `return`, `if`, `else`, `while`, `for`, `break`, `continue`, `goto`, `defer`                           |
+| statements            | `return`, `if`, `else`, `while`, `for`, `break`, `continue`, `goto`, `defer`, `switch`, `case`, `default`, `yield`, `match` |
 | values                | `true`, `false`, `null`                                                                                |
 | classes and objects   | `class`, `new`, `delete`, `this`, `with`, `as`, `extends`, `implements`, `interface`, `abstract`, `final`, `override`, `super`, `static`, `unsafe_static`, `unsynced` |
 | casts and type tests  | `cast`, `unsafe_cast`, `instanceof`                                                                    |
 | modules               | `import`, `export`, `protected`                                                                        |
-| functions and threads | `ref`, `lambda`, `synchronized`, `volatile`                                                            |
+| functions and threads | `ref`, `lambda`, `synchronized`, `volatile`, `threadlocker`                                            |
 | generics              | `primitive_type`, `primitive_num`                                                                      |
 | native libraries      | `DLL_PATH`, `import_from`                                                                              |
 | types                 | `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, `u64`, `f32`, `f64`, `chr`, `bool`, `str`              |
 
 - Keywords are case-sensitive: `DLL_PATH` and `delete` are keywords, `dll_path` and `Delete` are identifiers.
 - A keyword is never an identifier (2.2).
+- `when` is not a keyword; by this section it is an identifier. It has a fixed place after a type pattern in a
+  `switch` (section 10.7). Whether `when` becomes a keyword is not fixed yet.
 
 ```
 fn i32 add(i32 a, i32 b) { return a + b; }   // fn, i32 and return are keywords
 i32 Delete = 1;                // Delete is an identifier: keywords are case-sensitive
 i32 deleted = 2;               // contains delete only as a part, so it is an identifier
+i32 matched = 6;               // contains match only as a part, so it is an identifier
 
 i32 ref = 3;                   // error: ref is a keyword
 i32 primitive_num = 4;         // error: primitive_num is a keyword
 i32 defer = 5;                 // error: defer is a keyword
+i32 yield = 7;                 // error: yield is a keyword
 ```
 
 ### 2.4 Integer Literals
@@ -936,7 +946,9 @@ In this example, `Shape` and `Circle` are placeholders for a class and a subclas
   - as the value in a place of the first table of section 4.1 whose expected type `T` is an integer type
     (`u8 b = 200;`, `return 0;` in a function with the return type `i64`), or
   - as one operand of an operator of the second table of section 4.1 whose other operand is not a literal and has
-    the integer type `T` (`x + 1`, where `x` is a placeholder for an expression of type `i64`).
+    the integer type `T` (`x + 1`, where `x` is a placeholder for an expression of type `i64`), or
+  - as a case value (section 6.4) of a `switch` whose selector has the integer type `T`, when the value of the
+    literal lies in the range of `T` (`case 200` with a selector of type `u8`).
 
   Its value must lie in the range of `T` (section 3); otherwise it is an error.
 - When unary `-` stands directly before an integer literal, the two count together as one integer literal with
@@ -963,6 +975,9 @@ these cases:
 - it is the left operand of `<<`, `>>`, `<<<` or `>>>`, or the operand of `~` (`i64 m = 1 << n;` and
   `u8 k = ~0;`, where `n` is a placeholder for a variable of type `i32`);
 - it is the width of a shift or rotation or an index, and its value lies outside the range of `i32`;
+- it is a case value of a `switch` whose selector has an integer type, and its value lies outside the range of
+  that type (section 6.4);
+- it is a result of a `switch` expression or of a `match` expression (sections 4.5 and 7.6);
 - it is a branch of the conditional operator in a case that section 4.4 lists as not fixed yet.
 
 ```
@@ -1091,6 +1106,32 @@ fn pick(bool ok, i32 a, i32 b, i64 big, u32 u, str s) {
   i32 r = ok ? a : u;          // error: i32 and u32 are different types
   i32 v = ok ? a : null;       // error: null and i32
   i64 w = ok ? a : b;          // error: the expression has the type i32, not i64
+}
+```
+
+### 4.5 Types of switch and match Expressions
+
+Section 7.6 says what the results of a `switch` expression and of a `match` expression are.
+
+- When all results of such an expression have the same type, and none of them is an integer literal, a character
+  literal or `null`, the expression has this type.
+- In every other case, the type of the expression, and whether it is an error, is not fixed yet. This includes
+  results of different types (for example one of type `i32` and one of type `i64`, or one of the type of a class and
+  one of the type of its superclass) and results that are integer literals, character literals or `null`.
+
+Like every other value, a `switch` expression and a `match` expression must have the expected type of its place
+(section 4.1); otherwise it is an error, except in the cases under *Exceptions* in section 4.1.
+
+```
+fn sizes(i32 k, i32 small, i32 large) {
+  i32 a = switch (k) {             // both results have the type i32: the expression has the type i32
+    case 1 -> small;
+    default -> large;
+  };
+  i64 b = switch (k) {             // error: the expression has the type i32, not i64
+    case 1 -> small;
+    default -> large;
+  };
 }
 ```
 
@@ -1400,7 +1441,9 @@ In this example, `Shape` and `Circle` are placeholders for a class and a subclas
 ## 6. Statements
 
 A **block** is `{`, any number of statements and `}`. The body of a function, of a method, of a constructor, of a
-destructor and of a lambda is a block, and so is each body of `if`, `else`, `while` and `for`. The statements are:
+destructor and of a lambda is a block, and so is each body of `if`, `else`, `while` and `for` (also of a for-each
+loop, section 6.6). In the old form of a `switch` and of a `match`, the statements of each case clause form a block
+as well, although they do not stand between `{` and `}` (section 6.4). The statements are:
 
 - the declaration of a local variable or local constant (section 5.1);
 - an assignment `x = y;` and a **compound assignment** such as `x += y;` (below), where `x` and `y` are placeholders for
@@ -1412,6 +1455,8 @@ destructor and of a lambda is a block, and so is each body of `if`, `else`, `whi
 - `return` (section 5.2), `break` and `continue` (below and section 6.2), `goto` and the label (section 6.1);
 - the `with` block (section 11) and the `synchronized` block (section 14.3);
 - the `defer` statement (section 6.3);
+- the `switch` statement (section 6.4), the `match` statement (section 6.5) and the for-each loop (section 6.6);
+- the `yield` statement, in a `switch` expression or a `match` expression (section 7.6);
 - the `delete` statement `delete x;` (section 8.6), where `x` is a placeholder.
 
 Whether an expression other than a call may stand as a statement, for example `a + b;` or `new Counter();` (`a`,
@@ -1481,12 +1526,16 @@ a part may hold several of these, is not fixed yet.
 
 **Parentheses and braces.** The condition of `if` and of `while` and the head of `for` must stand between `(` and
 `)`, and the body of `if`, `else`, `while` and `for` must be a block; otherwise it is an error. The only exception is
-`else if` (above).
+`else if` (above). The head and the body of a for-each loop (section 6.6) follow this rule as well.
 
-**break and continue.** `break;` ends the innermost `while` or `for` loop that encloses it. `continue;` ends the
-current iteration of the innermost loop that encloses it; the loop goes on as if the end of its block had been
-reached. A `break;` or `continue;` that no loop encloses is an error. With a label, `break` and `continue` refer to
-another loop (section 6.2).
+**break and continue.** `break;` ends the innermost `while` loop, `for` loop (also a for-each loop, section 6.6),
+`switch` statement (section 6.4) or `match` statement (section 6.5) that encloses it. `continue;` ends the current
+iteration of the innermost loop that encloses it; the loop goes on as if the end of its block had been reached. A
+`switch` statement or `match` statement between `continue;` and that loop changes nothing: in a `switch` statement
+inside a loop, `continue;` refers to the loop. A `break;` that no loop, no `switch` statement and no `match`
+statement encloses is an error, and so is a `continue;` that no loop encloses. A `switch` expression and a `match`
+expression (section 7.6) are never ended by `break;`; section 7.6 says which `break`, `continue` and `return` are
+errors in them. With a label, `break` and `continue` refer to another loop (section 6.2).
 
 ```
 fn statements(i32 limit) {
@@ -1525,7 +1574,7 @@ fn mistakes(i32 a, i32 b, i32 c, bool flag) {
   if (a > 0) a = 0;                // error: the body of if must be a block
   while a > 0 { }                  // error: the condition must stand between ( and )
   flag++;                          // error: ++ on the type bool
-  break;                           // error: no loop encloses this break
+  break;                           // error: no loop, no switch and no match encloses this break
 }
 ```
 
@@ -1545,6 +1594,9 @@ fn mistakes(i32 a, i32 b, i32 c, bool flag) {
   A `goto` therefore cannot jump into the body of a `for` loop whose head declares a variable.
 - A `goto` may jump out of a `with` block (section 11) and out of a `synchronized` block (section 14.3). A `goto`
   that jumps into a `with` block or into a `synchronized` block is an error.
+- Whether a `goto` may jump into a case clause of a `switch` or of a `match` (sections 6.4 and 6.5), from one case
+  clause into another case clause of the same `switch` or `match`, and out of a `switch` expression or a `match`
+  expression (section 7.6) is not fixed yet.
 
 ```
 fn retry(bool ok) {
@@ -1576,8 +1628,10 @@ skip:
   stands directly after the label `name:`. `break name;` ends that loop, together with every loop inside it.
   `continue name;` ends the current iteration of that loop, together with every loop inside it; that loop goes on as
   if the end of its block had been reached.
-- The label must stand directly in front of a `while` or `for` loop, and that loop must enclose the `break` or the
-  `continue`; otherwise it is an error.
+- The label must stand directly in front of a `while` or `for` loop (also a for-each loop, section 6.6), and that
+  loop must enclose the `break` or the `continue`; otherwise it is an error, except in the case that is not fixed
+  yet: whether `break name;` may name a label that stands directly in front of a `switch` statement or a `match`
+  statement (sections 6.4 and 6.5) that encloses the `break`, and then end that statement.
 
 ```
 fn search(i32 target) {
@@ -1630,6 +1684,9 @@ block is the **deferred statement** of the `defer` statement. Examples: `defer d
 - **Several blocks.** When a `return`, `break` or `continue` leaves several blocks at once, the blocks are left one
   after the other, from the innermost to the outermost. The pending deferred statements of each block run when that
   block is left.
+- **Falling through.** In the old form of a `switch` and of a `match`, each case clause is a block (section 6.4).
+  When the program falls through from one case clause into the next, the end of the block of the first case clause
+  is reached: its pending deferred statements run before the first statement of the next case clause runs.
 - **Values.** A deferred statement reads the values that it uses when it runs, not when its `defer` statement is
   executed: `defer delete p;` frees what `p` points to when the block is left (section 8.6). While the pending
   deferred statements of a block run, the local variables declared in that block, and the owned arrays among them
@@ -1665,8 +1722,8 @@ left, at each call of the lambda. A `defer` statement directly in a `with` block
   statement can stand in it only inside the body of a lambda, and there this section applies as in every body.
 - `if (c) defer f();` is an error, because the body of `if` must be a block (section 6); `c` and `f` are
   placeholders. In `if (c) { defer f(); }`, `f()` runs when the block of `if` is left.
-- Section 6 has no `switch` statement. A directive `#case` (section 16.3) only selects source text; a `defer`
-  statement in a selected branch is an ordinary statement of the block in which it stands.
+- A directive `#case` (section 16.3) is not the keyword `case` of a `switch` (section 6.4). It only selects source
+  text; a `defer` statement in a selected branch is an ordinary statement of the block in which it stands.
 
 The following is not fixed yet:
 
@@ -1678,6 +1735,8 @@ The following is not fixed yet:
   leaves the block, and a `goto` that jumps over a `defer` statement or back to a place before it;
 - whether a declaration of a local variable or local constant, a statement with a label in front of it (section
   6.1) or another `defer` statement may stand directly after `defer`, without a block around it;
+- whether a `yield` statement (section 7.6) that leaves blocks makes their pending deferred statements run, as a
+  `return` does, and whether a `yield` statement in a deferred statement is an error;
 - whether the pending deferred statements of a `synchronized` block run before or after its locks are released
   (section 14.3);
 - what happens to pending deferred statements when the program ends in another way than by a runtime error or by
@@ -1748,6 +1807,282 @@ fn i32 mistakes(bool flag) {
 
 defer print("top");                // error: a defer statement at the top level
 ```
+
+### 6.4 switch
+
+A **`switch` statement** has the form `switch (v) { … }`, where `v` is a placeholder for an expression. `v` is the
+**selector**. Between `{` and `}` stand the **case clauses** of the `switch`. A `switch` can also stand as an
+expression (section 7.6); this section holds for it as well, except where section 7.6 says otherwise. In this
+section, *a `switch`* means a `switch` statement or a `switch` expression.
+
+```
+fn choose(i32 k, i32 count) {
+  switch (k) {                     // the new form
+    case 1, 2 -> retry();
+    case 3 -> { log(k); stop(); }
+    default -> fail();
+  }
+  switch (k) {                     // the old form
+    case 1:
+      i32 n = 5;
+      defer log(n);
+    case 2:                        // falls through from case 1: the block of case 1 ends, log(n) runs
+      count++;
+      break;                       // ends the switch
+    default:
+      fail();
+  }
+}
+```
+
+In this example and in the examples below, `retry`, `log`, `stop` and `fail` are placeholders for functions.
+
+- **Case clauses.** A case clause begins with `case`, followed by one or more **case values** separated by `,`, or it
+  begins with `default`. A case clause that begins with `default` is the **`default` clause**, and so is the case
+  clause `case null, default` (below).
+- **New form.** In the **new form**, `->` follows the case values or `default`. In a `switch` statement, a block or a
+  call followed by `;` stands after `->` (in a `switch` expression: section 7.6). When the case clause is chosen, its
+  block or its call runs, and then the `switch` ends. Whether another statement than a block or a call may stand
+  directly after `->`, for example `case 1 -> x = 0;` or `case 1 -> return;` (`x` is a placeholder), is not fixed
+  yet.
+- **Old form.** In the **old form**, `:` follows the case values or `default`. After `:` stand any number of
+  statements, up to the next `case`, the next `default` or the `}` of the `switch`. These statements form a block of
+  their own (section 6), although they do not stand between `{` and `}`: a local variable or local constant that is
+  declared in a case clause is valid only up to the end of that case clause (section 5.1). When the case clause is
+  chosen, its statements run. When the end of its statements is reached, the program **falls through**: it goes on
+  with the first statement of the next case clause, without comparing the case values of that case clause, and so
+  on, until a `break;` ends the `switch` or the end of the last case clause is reached. Falling through ends the
+  block of the case clause that is left; section 6.3 says that its pending deferred statements run then.
+- **One form.** All case clauses of a `switch` use the same form. A `switch` with case clauses of both forms is an
+  error.
+- **Selector.** The selector must have an integer type, the type `chr`, the type `str`, or the type of a class or of
+  an interface; otherwise it is an error. A selector of the type `bool`, `f32` or `f64` is therefore an error. The
+  selector is evaluated once, before a case clause is chosen. Section 10.7 says which case clauses a `switch` has
+  whose selector has the type of a class or of an interface.
+- **Case values.** When the selector has an integer type, the type `chr` or the type `str`, each case value must be
+  fixed at compile time: a literal (section 2), a global constant, or an expression that is fixed at compile time
+  in the sense of section 8.4; otherwise it is an error. Section 8.4 says that it is not fixed yet whether an
+  expression with a cast is fixed at compile time.
+- **Type of a case value.** A case value whose type is the type of the selector fits the selector. An integer
+  literal or a character literal as a case value gets the type of the selector when the selector has an integer
+  type and the value of the literal lies in the range of that type (section 4.2). Whether a case value that does not
+  fit the selector is an error or a case value that never matches is not fixed yet. Examples: `case 300` with a
+  selector of type `u8`, `case "a"` with a selector of type `i32`, and a global constant of type `i64` with a
+  selector of type `i32`.
+- **null.** When the selector has the type `str` or the type of a class or of an interface, its value can be `null`
+  (section 0.2). `case null` is allowed there: it matches the value `null`. `case null, default` is allowed as well:
+  it is the `default` clause and also matches `null`. When the value of the selector is `null` and the `switch` has
+  no `case null` (also not as `case null, default`), the program stops with a runtime error (section 0.2), also when
+  the `switch` has a `default` clause: the `default` clause alone never matches `null`. `case null` with a selector
+  of another type is an error. Whether `null` may stand together with case values in one case clause, as in
+  `case null, "a"`, is not fixed yet; section 10.7 says what holds for `null` together with a type pattern.
+- **Choosing a case clause.** The case clause is chosen one of whose case values matches the value of the selector.
+  A case value of an integer type or of the type `chr` matches when it has the same value as the selector. A case
+  value of type `str` matches when it has the same contents as the value of the selector: a `switch` compares the
+  contents of two `str` values, not their addresses as `==` does (section 8.5). What exactly *the same contents*
+  means, for example the same length and the same UTF-16 code units, is not fixed yet. When no case value matches,
+  the `default` clause is chosen. When there is no `default` clause either, no case clause is chosen, and the
+  `switch` statement ends.
+- **The same value twice.** The same value as two case values of one `switch`, in one case clause or in two case
+  clauses, is an error: `case 1, 1 ->` is an error, and so is `case LIMIT ->` after `case 10 ->`, where `LIMIT` is a
+  global constant with the value 10. Two `str` case values with the same spelling are the same value. Which other
+  `str` case values are the same value depends on what *the same contents* means (above) and is not fixed yet.
+- **Never chosen.** A case clause that can never be chosen is an error only in these cases: one of its case values
+  has a value that already stands in an earlier case clause (previous item), and the case of a type pattern that
+  section 10.7 names. For no other reason is a case clause an error because it can never be chosen, except where
+  this section says *is not fixed yet* (a case value that does not fit the selector). A case clause of a `match`
+  (section 6.5) and a case clause after a case clause with `when` (section 10.7) are therefore never such an error.
+- **default.** A `switch` statement may have no `default` clause. A `switch` expression (section 7.6) and a `switch`
+  with a type pattern (section 10.7) must have one; otherwise it is an error. Whether the `default` clause may stand
+  at every place or only as the last case clause, and whether a `switch` may have more than one `default` clause,
+  is not fixed yet.
+- **break and continue.** In both forms, `break;` ends the innermost `switch` statement that encloses it, unless a
+  loop or a `match` statement inside the `switch` statement encloses it (section 6). `continue;` in a `switch`
+  statement refers to the loop that encloses the `switch` statement; without such a loop it is an error (section 6).
+
+Not fixed yet is:
+- whether a `switch` may have no case clause at all, as in `switch (k) { }` (`k` is a placeholder);
+- how a case clause is read whose case value contains the operator `->` (section 9.1) or a conditional operator
+  (section 7.1), and whether it is an error, for example `case p->ok -> f();` and `case c ? a : b:`, where `p`,
+  `ok`, `f`, `c`, `a` and `b` are placeholders;
+- what holds for a `goto` and the case clauses of a `switch` (section 6.1);
+- whether `break name;` may end a `switch` statement (section 6.2).
+
+```
+const i32 LIMIT = 10;
+
+fn texts(str s) {
+  switch (s) {
+    case null -> stop();
+    case "start", "go" -> retry(); // compares the contents of s with "start" and with "go"
+    default -> fail();
+  }
+  switch (s) {
+    case "x" -> stop();            // when s is null: a runtime error, because there is no case null
+  }
+}
+
+fn wrongSwitches(i32 k, bool flag, f64 x, i32 limit) {
+  switch (flag) {                  // error: the selector has the type bool
+    default -> stop();
+  }
+  switch (x) {                     // error: the selector has the type f64
+    default -> stop();
+  }
+  switch (k) {
+    case 1 -> stop();
+    case 2: stop();                // error: the old form after the new form
+  }
+  switch (k) {
+    case 10, 11 -> stop();
+    case LIMIT -> fail();          // error: the value 10 already stands in an earlier case clause
+  }
+  switch (k) {
+    case limit -> stop();          // error: limit is a parameter, not fixed at compile time
+  }
+  switch (k) {
+    case null -> stop();           // error: case null with a selector of type i32
+  }
+  switch (k) {
+    case 1:
+      i32 n = 5;
+    case 2:
+      n++;                         // error: n is valid only in the case clause of case 1
+  }
+}
+```
+
+### 6.5 match
+
+A **`match` statement** has the form `match { … }`: `{` follows `match` directly, without a selector. Between `{`
+and `}` stand case clauses, in the new form or in the old form of section 6.4. After `case` stands one expression,
+the **match condition** of the case clause; after `default` stands none. A `match` can also stand as an expression
+(section 7.6); this section holds for it as well, except where section 7.6 says otherwise. In this section, *a
+`match`* means a `match` statement or a `match` expression.
+
+```
+fn decide(i32 size, i32 count, i32 item) {
+  match {
+    case isEmpty(size) -> wait();
+    case count > LIMIT -> flush();
+    default -> push(item);
+  }
+}
+```
+
+In this example and in the example below, `isEmpty`, `wait`, `flush`, `push` and `stop` are placeholders for
+functions and `LIMIT` for a global constant.
+
+- **Match condition.** Each match condition must have the type `bool`; otherwise it is an error. A match condition
+  may be any expression of this type, also a call. A `match` never calls a function pointer (section 13.3) itself:
+  with a variable `check` of type `@fn bool ()`, `case check ->` is an error, and `case check() ->` is allowed.
+- **Order.** The match conditions are evaluated from the top to the bottom. The case clause of the first match
+  condition whose value is `true` is chosen; no further match condition is evaluated after it. When no match
+  condition has the value `true`, the `default` clause is chosen. When there is no `default` clause either, no case
+  clause is chosen, and the `match` statement ends.
+- **Forms.** The new form and the old form of section 6.4 hold for a `match` as for a `switch`. In the new form,
+  the program does not fall through. In the old form, each case clause is a block, and the program falls through
+  into the following case clauses until a `break;` ends the `match`, without evaluating their match conditions. A
+  `match` with case clauses of both forms is an error. After `->` in a `match` statement stands what section 6.4
+  says for a `switch` statement.
+- **default.** A `match` statement may have no `default` clause. A `match` expression must have one (section 7.6).
+- **break and continue.** `break;` ends the innermost `match` statement that encloses it, unless a loop or a
+  `switch` statement inside the `match` statement encloses it (section 6). `continue;` follows section 6 as in a
+  `switch` statement.
+- **No selector, no type pattern.** A `match` has no selector, no type pattern and no `when` (section 10.7):
+  `match (x) { … }` and `match x { … }` are errors (`x` is a placeholder).
+- **Never chosen.** A match condition never makes its case clause or a later one an error because it can never be
+  chosen, also when the value of the match condition does not depend on the running program: in
+  `match { case true -> f(); case x > 0 -> g(); }` (`f`, `g` and `x` are placeholders), the second case clause is
+  allowed.
+
+Not fixed yet is:
+- whether a case clause of a `match` may have more than one match condition, separated by `,`;
+- whether a match condition whose value does not depend on the running program, such as `true`, gives a warning;
+- for a `match` as well, what section 6.4 lists as not fixed yet for a `switch`: the statements directly after `->`,
+  the place and the number of `default` clauses, a `match` without case clauses, the operators `->` and `?` with `:`
+  in a match condition, `goto`, and `break name;`.
+
+```
+fn wrongMatches(i32 count, bool ready, @fn bool () check) {
+  match {
+    case count -> stop();          // error: count has the type i32, not bool
+  }
+  match {
+    case check -> stop();          // error: a match does not call the function pointer; one writes check()
+  }
+  match (ready) {                  // error: a match has no selector
+    case ready -> stop();
+  }
+  match {
+    case ready -> stop();
+    case !ready: stop();           // error: the old form after the new form
+  }
+}
+```
+
+### 6.6 for-each
+
+A **for-each loop** runs its body once for each element of an array (section 8) or once for each UTF-16 code unit
+of a `str` (section 8.5). It has one of two forms, where `T` is a placeholder for a type, `x` for a name and `a`
+for an expression:
+
+- the **copy form** `for (T x : a) { … }`;
+- the **`&` form** `for (&T x : a) { … }`.
+
+```
+fn values() {
+  i32[] values = {1, 2, 3};
+  for (i32 x : values) {
+    x = 0;                         // x is a copy: values stays {1, 2, 3}
+  }
+  for (&i32 x : values) {
+    x = 0;                         // x stands for the element: values becomes {0, 0, 0}
+  }
+}
+```
+
+- **The expression.** `a` must have an array type or the type `str`; otherwise it is an error. For a `str`, the
+  loop runs once for each UTF-16 code unit `a[i]` (section 8.5); in this section such a code unit counts as an
+  element, and its element type is `chr`.
+- **Evaluation.** `a` is evaluated once, before the first iteration. The loop runs over the array or the `str` that
+  this value gives, also when a variable in `a` gets another value in the body. The number of iterations is the
+  value of `a.length` (sections 8.4 and 8.5); it is taken at runtime, so a for-each loop also runs over an array of
+  type `T[]` whose length is not known (section 8.4). When the value of `a` is `null`, what holds is what section
+  8.7 says for `a.length` with the value `null`.
+- **Order.** The iterations take the elements in the order of their positions, from 0 up to the length minus 1.
+- **Copy form.** `x` is a new local variable of type `T`. Its scope is the body of the loop (section 5.1). At the
+  beginning of each iteration, `x` gets a copy of the element of that iteration; a value assigned to `x` does not
+  change the element. When a value of the element type may not be assigned to a variable of type `T` without a cast
+  (section 4.1), it is an error. Whether `T` must be exactly the element type, or may also be another type to which
+  a value of the element type may be assigned without a cast, is not fixed yet.
+- **`&` form.** `x` stands for the element of each iteration, as a reference parameter stands for the variable of
+  the caller (section 13.1): reading `x` reads the element, and a value assigned to `x` is assigned to the element.
+  The scope of `x` is the body of the loop. `T` must be exactly the element type; otherwise it is an error (section
+  13.1, *Type*). The `&` form is an error when `a` is a constant owned array (section 8.1) and when `a` has the type
+  `str`, because their elements must not be written (sections 8.1 and 8.5). When `a` is an object reference that
+  points to a constant owned array, a value assigned to `x` is a write through that object reference; section 8.1
+  says that it is not fixed yet what holds for such a write.
+- **break, continue and labels.** `break;` ends the loop, and `continue;` ends the current iteration; the next
+  iteration takes the next element (section 6). A label may stand directly in front of a for-each loop, and
+  `break name;` and `continue name;` refer to it as to a `for` loop (section 6.2).
+- The head stands between `(` and `)`, and the body must be a block; otherwise it is an error (section 6). A
+  deferred statement that becomes pending in the body runs at the end of each iteration (section 6.3).
+
+```
+const i32[] PRIMES = {2, 3, 5, 7};
+
+fn wrongLoops(i32 n, i32[] values, str s) {
+  for (&i32 p : PRIMES) { }        // error: the & form over a constant owned array
+  for (&chr c : s) { }             // error: the & form over a str
+  for (i32 x : n) { }              // error: n is neither an array nor a str
+  for (str t : values) { }         // error: a value of type i32 is not assigned to a str without a cast
+  for (&i64 v : values) { }        // error: the & form needs exactly the element type i32
+  for (i32 x : values) stop();     // error: the body must be a block
+}
+```
+
+In this example, `stop` is a placeholder for a function.
 
 ## 7. Expressions
 
@@ -2039,6 +2374,97 @@ bool c = b G> 2;                   // error: one > comes from G, the other one d
 ```
 
 In this example, `b` is a placeholder for a variable of type `u32`.
+
+### 7.6 switch and match Expressions
+
+A `switch` (section 6.4) and a `match` (section 6.5) can stand as an expression: a **`switch` expression** or a
+**`match` expression**. Its value is the result of the case clause that is chosen (below).
+
+```
+fn i32 sizes(i32 k, i32 small, i32 large) {
+  i32 size = switch (k) {          // the new form
+    case 1 -> small;
+    case 2 -> { i32 t = compute(); yield t * 2; }
+    default -> large;
+  };
+  i32 old = switch (k) {           // the old form
+    case 1:
+      log(k);                      // falls through into case 2
+    case 2:
+      yield small;
+    default:
+      yield large;
+  };
+  i32 level = match {
+    case k > LIMIT -> large;
+    default -> small;
+  };
+  return size + old + level;
+}
+```
+
+In this example and in the example below, `compute` and `log` are placeholders for functions and `LIMIT` for a
+global constant.
+
+- Sections 6.4 and 6.5 hold for a `switch` expression and a `match` expression, together with the rules of this
+  section.
+- **default.** A `switch` expression and a `match` expression must have a `default` clause; otherwise it is an
+  error.
+- **Results.** In the new form, after `->` stands either an expression followed by `;` or a block. Such an
+  expression is a **result** of the `switch` expression or `match` expression. The expression of each `yield`
+  statement that ends the `switch` expression or `match` expression (below) is a result as well. Section 4.5 gives
+  the type of the `switch` expression or `match` expression.
+- **yield.** A **`yield` statement** is `yield y;`, where `y` is a placeholder for an expression. It ends the
+  innermost `switch` expression or `match` expression that encloses it, and the value of `y` is the value of that
+  expression. A `yield` statement that no `switch` expression and no `match` expression encloses is an error, also
+  when a `switch` statement or a `match` statement encloses it.
+- **Every path ends with yield.** In the new form, every path (section 8.8) through a block after `->` must end with
+  a `yield` statement; otherwise it is an error. In the old form, the program may fall through from a case clause
+  into the following ones; every path from the beginning of a case clause must reach a `yield` statement before the
+  end of the last case clause; otherwise it is an error. Where section 8.8 says that it is not fixed yet which paths
+  count, this rule is not fixed yet either.
+- **Leaving the expression.** A `break`, `continue` or `return` that would continue the program outside the
+  `switch` expression or `match` expression is an error. Allowed are a `break` that ends a loop, a `switch`
+  statement or a `match` statement inside the expression, a `continue` that refers to a loop inside the expression,
+  and a `return` in the body of a lambda (section 13.2) inside the expression, because that `return` ends only the
+  lambda.
+- **Place.** A `switch` expression and a `match` expression may stand where an expression may stand. Whether one may
+  stand without parentheses as an operand of an operator (section 7.1) or with a postfix part directly after it
+  (section 7.2), for example `1 + switch (k) { … }` or `switch (k) { … }.length`, is not fixed yet.
+
+Not fixed yet is:
+- whether a `yield` statement in the body of a lambda (section 13.2) that stands in a `switch` expression or a
+  `match` expression refers to that expression or is an error;
+- what section 6.3 lists as not fixed yet for a `yield` statement and deferred statements.
+
+```
+fn i32 wrongExpressions(i32 k, i32 a) {
+  i32 v = switch (k) {             // error: a switch expression without a default clause
+    case 1 -> a;
+  };
+  for (i32 i = 0; i < 3; i++) {
+    i32 w = switch (k) {
+      case 1 -> {
+        if (a > 0) {
+          break;                   // error: break would continue the program outside the switch expression
+        }
+        yield a;
+      }
+      default -> a;
+    };
+  }
+  i32 u = switch (k) {
+    case 1 -> {
+      if (a > 0) {
+        yield a;
+      }
+    }                              // error: a path through the block does not end with yield
+    default -> a;
+  };
+  yield a;                         // error: no switch expression and no match expression encloses this yield
+  return a;
+}
+```
 
 ## 8. Arrays, Text and Memory
 
@@ -2493,8 +2919,14 @@ sections and which questions about paths are not fixed yet.
 
 - **Path.** A *path* is an order in which the statements of the body run, from one place of the body to another,
   counted as follows. At each `if`, `while` and `for`, a path may go each way that the statement offers, whatever
-  value the condition has. `goto`, `break`, `continue` and `return` lead where sections 5.2, 6, 6.1 and 6.2 say. A
-  deferred statement (section 6.3) lies on a path at the place where it runs, when its block is left. A statement
+  value the condition has. At each `switch` and `match` (sections 6.4 and 6.5, also as an expression, section
+  7.6), a path may go into each of its case clauses and, when it has no `default` clause, past it, whatever values
+  the selector and the match conditions have. At a `match`, the path goes through the match condition of the case
+  clause that it goes into and through every match condition above it, and to the `default` clause through every
+  match condition. In the old form, a path that reaches the end of a case clause goes on into the next case clause
+  (section 6.4). `goto`, `break`, `continue`, `return` and `yield` lead where sections 5.2, 6, 6.1, 6.2 and 7.6
+  say. A deferred statement (section 6.3) lies on a path at the place where it runs, when its block is left. A
+  statement
   lies on a path with its whole expression, also with the right operand of `&&` and of `||` and with both branches of
   the conditional operator. Only the statements of the function itself lie on a path: a call, `new` and `delete` are
   parts of the statement that contains them, and the path goes on after them with the rest of that statement.
@@ -2543,6 +2975,9 @@ Not fixed yet is:
   sections 8.4, 8.6, 8.7 and 9.4 give for an exposed variable: for example whether `i32[] q; init(q); q[0] = 1;` is
   an error, where `init` is a placeholder for a function whose parameter is a reference parameter of type `&i32[]`
   and which assigns a new array to it;
+- whether the selector of a `switch` (section 6.4), a match condition (section 6.5) and a `when` (section 10.7)
+  are conditions in the sense of this section, and with it whether they can have a fixed value or may restrict
+  paths;
 - what the rules of sections 8.4 and 8.7 give at a place that no path from the declaration of the variable reaches,
   for example after `return;`.
 

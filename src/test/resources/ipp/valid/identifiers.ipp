@@ -21,4 +21,11 @@ fn identifiers() {
   i32 dll_path = 15;
   i32 deferred = 16;      // contains the keyword defer only as a part
   i32 Defer = 17;
+  i32 switched = 18;      // contains the keyword switch only as a part
+  i32 Switch = 19;
+  i32 cases = 20;
+  i32 defaults = 21;
+  i32 yielded = 22;
+  i32 matches = 23;
+  i32 threadlockers = 24;
 }

@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 18.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133 und F134 bis F136 sind beantwortet** (28.10. bis 17.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133 und F134 bis F136 sind offen oder teilweise offen (von F111 sind Teil 3 und Teil 4 am 09.11.2026 beantwortet; von F118 Teil 1 am 16.11.2026; von F124 Teil 6 am 13.11.2026, die Teile 2 bis 5 und 8 bis 13 am 16.11.2026 und der Rest von Teil 4 am 17.11.2026, Teil 7 und 14 entfallen); F127 ist am 16.11.2026 beantwortet; F90 ist mit F89 zusammengelegt.
+Stand: 18.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133, F134 bis F136 und F137 bis F139 sind beantwortet** (28.10. bis 18.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133, F134 bis F136 und F137 bis F139 sind offen oder teilweise offen (von F111 sind Teil 3 und Teil 4 am 09.11.2026 beantwortet; von F118 Teil 1 am 16.11.2026; von F124 Teil 6 am 13.11.2026, die Teile 2 bis 5 und 8 bis 13 am 16.11.2026 und der Rest von Teil 4 am 17.11.2026, Teil 7 und 14 entfallen; von F137 Teil 1 bis 4, von F138 und F139 je Teil 1 und 2 am 18.11.2026); F127 ist am 16.11.2026 beantwortet; F90 ist mit F89 zusammengelegt.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -22,7 +22,7 @@ Stand: 18.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F
 > Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
 > Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei
 > der Prüfung der Antworten (Gruppe F), F62–F66 bei der Freigabe der Vorschläge aus Entwurf 4.1 und F67 und F68 aus einer
-> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat, F84 bei der Prüfung dieser Änderungen (Gruppe L), F85 bis F92 beim Schreiben von Spec 3 und 4 in Aufgabe M0.5 (Gruppe M), F93 bis F101 beim Schreiben von Spec 5, 6, 7, 9.1 und 13.3 in Aufgabe M0.6 und bei ihrer Prüfung (Gruppe N), F102 aus einem neuen Sprachmittel, das der Besitzer verlangt hat (Gruppe O), F103 bis F116 beim Schreiben von Spec 6.3, 8 und 9 in Aufgabe M0.7 und bei ihrer Prüfung (Gruppe P), F117 bis F127 beim Schreiben von Spec 10 und 11 in Aufgabe M0.8 und bei ihrer Prüfung (Gruppe Q) F128 bis F133 beim Schreiben von Spec 19 in Aufgabe M0.9 (Gruppe R) und F134 bis F136 sowie die Teile 3 und 4 von F100 beim Schreiben von Spec 13 und 14 in Aufgabe M0.11 (Gruppe S). F49–F55 stehen am Ende ihrer Gruppe.
+> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat, F84 bei der Prüfung dieser Änderungen (Gruppe L), F85 bis F92 beim Schreiben von Spec 3 und 4 in Aufgabe M0.5 (Gruppe M), F93 bis F101 beim Schreiben von Spec 5, 6, 7, 9.1 und 13.3 in Aufgabe M0.6 und bei ihrer Prüfung (Gruppe N), F102 aus einem neuen Sprachmittel, das der Besitzer verlangt hat (Gruppe O), F103 bis F116 beim Schreiben von Spec 6.3, 8 und 9 in Aufgabe M0.7 und bei ihrer Prüfung (Gruppe P), F117 bis F127 beim Schreiben von Spec 10 und 11 in Aufgabe M0.8 und bei ihrer Prüfung (Gruppe Q) F128 bis F133 beim Schreiben von Spec 19 in Aufgabe M0.9 (Gruppe R) und F134 bis F136 sowie die Teile 3 und 4 von F100 beim Schreiben von Spec 13 und 14 in Aufgabe M0.11 (Gruppe S) und F137 bis F139 aus neuen Sprachmitteln, die der Besitzer am 18.11.2026 verlangt hat (Gruppe V). F49–F55 stehen am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
 > ein Platzhalter für den Tag der Antwort). Ein Buchstabe nennt die gewählte Option. Weicht der Besitzer von den
@@ -4402,3 +4402,440 @@ fn startOnly() {
 - B: Wie A zur Laufzeit; zusätzlich gibt der Compiler eine Warnung auf der Zeile von `new Thread(…)`, wenn eine
   Funktion eine eigene lokale Variable oder einen eigenen Parameter mit `ref` an `new Thread(…)` übergibt und nicht auf
   jedem Weg danach `join()` dieses Threads aufruft. Das Beispiel gibt eine Warnung.
+
+---
+
+## V – Neue Sprachmittel des Besitzers (Nachtrag 18.11.2026)
+
+**Klarstellung:** Der Buchstabe V benennt hier nur die Gruppe. Ihre Fragen sind entstanden, als der Besitzer am
+18.11.2026 neue Sprachmittel verlangt hat. Das Gespräch fasst der Entwurf
+`docs/superpowers/specs/2026-11-18-switch-match-design.md` zusammen (im Folgenden *Entwurf switch-match*). Der Besitzer
+hat ihn am 18.11.2026 freigegeben, mit dem Wortlaut: „ich werde jetzt jetzt nicht nochmal das durchlesen, was du
+gemacht hast. Da wir hier das ganze mit frage anwort gemacht haben mit Beispielen, winke ich das ausnahmsweise mal
+durch.“ Für die Antworten dieser Gruppe gilt:
+- Wo der Besitzer zwischen Optionen gewählt hat, stehen die Optionen so, wie sie ihm gezeigt wurden; nur die Form
+  (Liste mit Buchstaben, Markierung **(Empfehlung)**) folgt diesem Dokument. Der Wortlaut seiner Antwort steht in
+  „…“.
+- Ein *Vorschlag* wurde dem Besitzer im Gespräch gezeigt, und er hat ihm nicht widersprochen. Eine *Festlegung* hat
+  der Bauende nach dem Gespräch getroffen und dem Besitzer mit dem Entwurf vorgelegt. Eine *Folgerung* hat der Bauende
+  vor der Freigabe aus einer Antwort oder der Spec gezogen und in den Entwurf geschrieben. Mit der Freigabe gelten
+  Vorschläge, Festlegungen und diese Folgerungen als Antworten des Besitzers vom 18.11.2026.
+- Eine *Folgerung des Bauenden* ist erst nach der Freigabe entstanden (im Entwurf switch-match "Folgerung nach der
+  Freigabe") oder beim Schreiben der Spec. Sie ist **keine** Antwort des Besitzers. Sie schreibt nur aus, was aus einer
+  Antwort oder der Spec folgt, und nennt ihre Quelle.
+- Jeder Punkt, den der Entwurf switch-match "Offen" nennt, und jede Lücke, die beim Schreiben der Spec gefunden wurde,
+  ist ein eigener Teil mit Optionen und Empfehlung, ohne Antwort.
+
+In der Spec heißt der Wert hinter `switch` *selector* (hier: Wahlwert), ein Fall *case clause*, ein Wert hinter `case`
+*case value*, eine Bedingung hinter `case` in `match` *match condition*, ein Wert, den ein Ausdruck liefert, *result*.
+In den Beispielen sind `k`, `n`, `s`, `a`, `b`, `x`, `t`, `count`, `item`, `values`, `queue` und die Namen von Funktionen
+Platzhalter, soweit nicht anders gesagt; `LIMIT` ist eine globale Konstante.
+
+**F137 – `switch` und `yield`.** (Spec 0.2, 2.3, 4.2, 4.5, 6, 6.1, 6.2, 6.3, 6.4, 7.6, 8.8; Entwurf switch-match 5.1,
+5.3 und 5.4; entstanden aus einem Wunsch des Besitzers) Wortlaut des Besitzers (18.11.2026): „ich will es wie in
+Java(also wie der neue und alte switch) machen und zusätzlich den Java switch selbst übernehmen sowie das yield
+schlüsselwort.“ `switch`, `case`, `default` und `yield` werden neue Schlüsselwörter. Beispiel aus dem Gespräch:
+```
+switch (k) {                       // neue Form
+  case 1, 2 -> retry();
+  case 3    -> { log(k); stop(); }
+  default   -> fail();
+}
+
+switch (k) {                       // alte Form
+  case 1:
+    i32 n = 5;
+    defer log(n);
+  case 2:                          // Durchfallen aus case 1
+    count++;
+    break;
+  default:
+    fail();
+}
+
+i32 size = switch (k) {            // als Ausdruck
+  case 1 -> 10;
+  case 2 -> { i32 t = compute(); yield t * 2; }
+  default -> 0;
+};
+```
+- Teil 1 – Formen. Der Besitzer hat die Formen selbst genannt (Wortlaut oben); Optionen wurden nicht gezeigt.
+
+  **Antwort (18.11.2026):** Wortlaut oben. **Bedeutung** (Entwurf switch-match 5.1 und 5.3, *Besitzer*): Es gibt zwei
+  Formen: die alte mit `case …:` und Durchfallen bis `break`, die neue mit `case … ->` ohne Durchfallen. Beide gibt es
+  als Anweisung und als Ausdruck. `yield` wird ein neues Schlüsselwort.
+- Teil 2 – Gültigkeitsbereich in der alten Form. Gezeigt mit dem Beispiel
+  `case 1: i32 n = 5; defer log(n); case 2: n = n + 1;`:
+  - A: Der ganze Rumpf des `switch` ist ein Block (wie in Java): `n` gilt bis zum Ende des `switch`, und `log(n)`
+    läuft am Ende des `switch`. **(Empfehlung)**
+  - B: Jede Gruppe von `case …:` bis zum nächsten `case` ist ein eigener Block: `n` gilt nur in `case 1`, und `log(n)`
+    läuft beim Übergang zu `case 2`.
+
+  **Antwort (18.11.2026):** „B“. **Bedeutung** (Entwurf switch-match 5.1, *Besitzer*): Jede Gruppe von `case …:` bis
+  zum nächsten `case` bzw. `default` ist ein eigener Block. Im Beispiel gilt `n` nur in `case 1`; `n = n + 1;` in
+  `case 2` ist ein Fehler. Beim Durchfallen endet der Block von `case 1`, sein `defer` läuft, dann beginnt der Block
+  von `case 2`.
+- Teil 3 – `switch` mit dem Wert `null`. Gezeigt:
+  - A: `case null` ist erlaubt; fehlt er und ist der Wert `null`, ist das ein Laufzeitfehler mit Exit-Code 70 (neuer
+    Fall in Spec 0.2). **(Empfehlung)**
+  - B: `null` geht an `default`; ohne `default` geschieht nichts.
+  - C: undefiniertes Verhalten, wie ein Zugriff über `null` (Spec 8.7).
+
+  **Antwort (18.11.2026):** „A nehme ich“. **Bedeutung** (Entwurf switch-match 5.4, *Besitzer* und *Folgerung*):
+  `case null` ist erlaubt, auch als `case null, default ->`. Ist der Wert hinter `switch` `null` und gibt es kein
+  `case null`, stoppt das Programm mit einem Laufzeitfehler (Spec 0.2, Fall 6), auch wenn es ein `default` gibt. Das
+  gilt für jeden `switch`, dessen Wert `null` sein kann, also auch für einen `switch` über `str` (Spec 8.5). Was für
+  `null` zusammen mit einem Typmuster gilt, steht in F140.
+- Teil 4 – Vorschläge, Festlegung und Folgerungen zu `switch` und `yield` (Entwurf switch-match 5.1 und 5.3):
+  1. (Vorschlag) In einem `switch` stehen nur `:`-Fälle oder nur `->`-Fälle; Mischen ist ein Fehler.
+  2. (Vorschlag) Der Wert hinter `switch` hat einen Ganzzahltyp, `chr`, `str` oder den Typ einer Klasse bzw. eines
+     Interfaces (für Typmuster, F140). `bool`, `f32` und `f64` sind Fehler.
+  3. (Vorschlag) Die Werte hinter `case` sind zur Übersetzungszeit fest (Literale und globale Konstanten, Begriff
+     *fixed at compile time* aus Spec 8.4). Mehrere Werte stehen durch `,` getrennt. Derselbe Wert zweimal ist ein
+     Fehler. `str` wird nach dem Inhalt verglichen (Spec 8.5 kennt sonst nur `==` nach Adresse).
+  4. (Vorschlag) `default` ist optional. Pflicht ist es bei einem `switch`-Ausdruck und bei jedem `switch` mit
+     Typmustern; fehlt es dort, ist das ein Fehler.
+  5. (Vorschlag) Ein Fall, der nie erreicht werden kann, ist ein Fehler. (Festlegung) Das ist nur dann so, wenn (a)
+     derselbe Wert schon in einem früheren Fall steht oder (b) ein früherer Fall dasselbe oder ein allgemeineres
+     Typmuster **ohne** `when` hat (F140). Ein `when` und eine `match`-Bedingung sind nie ein Grund für "nie
+     erreichbar", auch wenn ihr Wert schon beim Übersetzen feststeht (z.B. `case true ->`).
+  6. (Vorschlag) `break` beendet den `switch` in beiden Formen. In einem `switch`-Ausdruck sind `break`, `continue`
+     und `return`, die aus dem Ausdruck herausführen, Fehler. (Folgerung) `continue` in einer `switch`-Anweisung
+     innerhalb einer Schleife bezieht sich auf die Schleife.
+  7. (Vorschlag) `yield x;` steht nur in einem `switch`- oder `match`-Ausdruck und liefert dessen Wert. In der alten
+     Form muss jeder Weg durch einen Fall mit `yield` enden; ein Durchfallen bis zum Ende ist ein Fehler. (Folgerung)
+     `yield` bezieht sich auf den innersten `switch`- bzw. `match`-Ausdruck, der es umgibt. (Folgerung) Alle
+     Schlüsselwörter sind reserviert (Spec 2.3), also auch `yield`.
+
+  **Antwort (18.11.2026):** angenommen mit der Freigabe des Entwurfs switch-match („… winke ich das ausnahmsweise mal
+  durch.“; voller Wortlaut in der Klarstellung dieser Gruppe). Die Vorschläge 1, 2, 3, 6 und 7 wurden im Gespräch
+  zusammen mit Teil 2 gezeigt, die Vorschläge 4 und 5 und die Werte mit `,` aus Vorschlag 3 zusammen mit Teil 3.
+
+  **Folgerungen des Bauenden** (keine Antworten des Besitzers):
+  - (Entwurf switch-match 5.1, *Folgerung nach der Freigabe*; Quelle: Punkt 6) Spec 6 sagte "`break;` ends the
+    innermost `while` or `for` loop … A `break;` … that no loop encloses is an error". Jetzt beendet `break;` die
+    innerste Schleife, `switch`- oder `match`-Anweisung, die es umgibt; ein `break;`, das keine davon umgibt, ist ein
+    Fehler. Den Satz "Section 6 has no `switch` statement" in Spec 6.3 ersetzt ein Satz zu `#case`.
+  - (Entwurf switch-match 5.3, *Folgerung nach der Freigabe*; Quelle: Punkt 7) In der alten Form darf ein Fall in einen
+    späteren durchfallen; jeder Weg vom Beginn eines Falls muss vor dem Ende des Ausdrucks ein `yield` erreichen. In
+    der neuen Form hat ein Fall mit Block kein Durchfallen; jeder Weg durch den Block muss mit `yield` enden. "Weg"
+    meint die Wege von Spec 8.8.
+  - (Quelle: Teil 1 und 2, Punkt 7 und der vorige Punkt; Spec 8.8, *Path*) Spec 8.8 zählt Wege nun auch an `switch` und
+    `match`: ein Weg darf in jeden Fall gehen und, ohne `default`, an der Anweisung vorbei, egal welchen Wert der
+    Wahlwert und die Bedingungen haben; in der alten Form geht er vom Ende eines Falls in den nächsten. Ob Wahlwert und
+    Bedingungen Wege einschränken können, ist Teil 6.
+  - (Quelle: Teil 1, "der Wert hinter `switch`"; Punkt 2) Der Wahlwert wird einmal ausgewertet, bevor ein Fall gewählt
+    wird.
+  - (Quelle: Punkt 2) Die Typen in Punkt 2 sind abschließend: auch ein Wahlwert eines Zeiger-, Funktionszeiger- oder
+    Array-Typs ist ein Fehler.
+  - (Quelle: Punkt 3, "Literale und globale Konstanten"; Spec 8.4) Hinter `case` darf jedes Literal stehen (auch ein
+    Zeichen- oder String-Literal), eine globale Konstante oder ein Ausdruck, der nach Spec 8.4 *fixed at compile time*
+    ist; ob ein Ausdruck mit Cast dazugehört, ist nach Spec 8.4 offen (F108).
+  - (Quelle: Punkt 3, "Derselbe Wert"; Spec 4.2, erster Punkt, zweiter Unterpunkt) Ein Ganzzahl- oder Zeichen-Literal
+    hinter `case` bekommt den Typ des Wahlwerts, wenn dieser ein Ganzzahltyp ist und der Wert hineinpasst, so wie ein
+    Literal neben einem Operanden dieses Typs bei `==`; passt er nicht hinein, gilt Teil 7.
+  - (Quelle: Teil 3 und Punkt 3) `case null` passt nur bei einem Wahlwert, der `null` sein kann (`str`, Klasse,
+    Interface); bei einem anderen Wahlwert ist `case null` ein Fehler, weil `null` kein Literal ist (Spec 2.3) und dort
+    auch sonst kein Wert hinter `case` stehen darf.
+- Teil 5 – Wird `when` ein Schlüsselwort? (Spec 2.3; Entwurf switch-match 5.1, *Offen*) `when` steht hinter einem
+  Typmuster (F140): `case Circle c when c.radius > 1.0 -> big(c);`. Bisher ist jedes Wort mit fester Stelle in der
+  Syntax ein Schlüsselwort (Spec 2.3). Bis zur Antwort steht `when` nicht in der Tabelle von Spec 2.3 und ist damit ein
+  Bezeichner; der Java-Test `IppLexerTokenTest.identifier` (Etappe M1) prüft diesen Stand und wird bei Antwort A
+  angepasst. Keine `.ipp`-Datei benutzt `when` als Namen.
+  - A: `when` wird ein Schlüsselwort und ist reserviert; `i32 when = 1;` ist ein Fehler. **(Empfehlung; wie alle
+    bisherigen Wörter mit fester Stelle in der Syntax)**
+  - B: `when` bleibt ein Bezeichner und hat nur direkt hinter einem Typmuster in einem `case` eine Bedeutung;
+    `i32 when = 1;` bleibt erlaubt.
+- Teil 6 – Wahlwert, `match`-Bedingung und `when` als Bedingung im Sinn von Spec 8.8. (Spec 8.8, 7.6, 6.4, 6.5;
+  Entwurf switch-match 5.1 und 5.3, *Offen*) Spec 8.8 lässt einen Weg an `if`, `while` und `for` in jede Richtung
+  gehen. Nur eine *condition* kann einen *fixed value* haben oder Wege einschränken (*may restrict paths*), und welche
+  Wege dann zählen, ist offen (F95 Teil 1, F116). Beispiel:
+  ```
+  const i32 MODE = 1;
+
+  fn i32 pick(i32 a) {
+    i32 v = switch (MODE) {
+      case 1 -> a;
+      default -> { if (a > 0) { yield a; } }
+    };
+    return v;
+  }
+  ```
+  Der Block nach `default` hat einen Weg ohne `yield`; mit `MODE` = 1 wird `default` aber nie gewählt.
+  - A: Wahlwert, `match`-Bedingung und `when` sind keine *conditions*: ein Weg geht immer in jeden Fall, auch wenn ihr
+    Wert beim Übersetzen feststeht. Im Beispiel ist der Block nach `default` ein Fehler.
+  - B: Sie sind *conditions* wie die Bedingung von `if`: wo sie einen *fixed value* haben oder Wege einschränken
+    können, gelten dieselben offenen Fälle von Spec 8.8 (F95 Teil 1, F116); ob das Beispiel ein Fehler ist, hängt dann
+    an deren Antwort. **(Empfehlung; dieselbe Regel wie bei `if`)**
+
+  Bis zur Antwort ist an diesen Stellen auch die Regel "jeder Weg endet mit `yield`" (Spec 7.6) nicht festgelegt
+  (Entwurf switch-match 5.3, *Offen*), ebenso die Sichtbarkeit einer Bindung von `instanceof` (F140).
+- Teil 7 – Ein Wert hinter `case`, der nicht zum Wahlwert passt. (Spec 6.4, 4.2; Entwurf switch-match 5.1, *Offen*)
+  Beispiele: `case 300` bei einem Wahlwert vom Typ `u8`; `case "a"` bei einem Wahlwert vom Typ `i32`; eine globale
+  Konstante vom Typ `i64` bei einem Wahlwert vom Typ `i32`.
+  - A: Fehler. **(Empfehlung; ein solcher Fall ist fast immer ein Schreibfehler)**
+  - B: Erlaubt; der Wert passt nie. Der Fall ist kein Fehler, weil Teil 4 Punkt 5 nur doppelte Werte und verdeckte
+    Typmuster als "nie erreichbar" zählt.
+  - C: Ein Literal außerhalb des Bereichs wie B, ein Wert eines anderen Typs wie A.
+- Teil 8 – Stellung und Anzahl von `default`. (Spec 6.4, 6.5; Stellung: Entwurf switch-match 5.1, *Offen*; Anzahl beim
+  Schreiben der Spec gefunden) Beispiel in der alten Form:
+  ```
+  switch (k) {
+    case 1:
+      first();
+    default:
+      other();
+    case 2:
+      second();
+  }
+  ```
+  - A: `default` darf an jeder Stelle stehen; in der alten Form fällt die Ausführung aus `default` in den folgenden
+    Fall durch (im Beispiel nach `other()` in `second()`). **(Empfehlung)**
+  - B: `default` steht nur als letzter Fall; sonst ist es ein Fehler.
+
+  In beiden Optionen ist ein zweites `default` (auch als `case null, default`) ein Fehler, weil nur eines gewählt
+  werden kann.
+- Teil 9 – Typ eines `switch`- oder `match`-Ausdrucks. (Spec 4.5, 4.2; Entwurf switch-match 5.1, *Offen*; die Literale
+  beim Schreiben der Spec gefunden) Spec 4.5 legt nur fest: Haben alle Ergebnisse denselben Typ und ist keins ein
+  Ganzzahl-Literal, Zeichen-Literal oder `null`, hat der Ausdruck diesen Typ. Beispiele (`Circle` ist eine
+  Unterklasse von `Shape`, beide Platzhalter):
+  ```
+  fn f(i32 k, i32 a, i64 b, Circle c, Shape s) {
+    i64 x = switch (k) { case 1 -> a; default -> b; };       // i32 und i64
+    i64 y = switch (k) { case 1 -> 10; default -> b; };      // Literal und i64
+    i64 z = switch (k) { case 1 -> 10; default -> 20; };     // zwei Literale
+    Shape t = switch (k) { case 1 -> c; default -> s; };     // Unterklasse und Oberklasse
+    str u = switch (k) { case 1 -> null; default -> "x"; };  // null und str
+  }
+  ```
+  - A: Die Regeln von Spec 4.4 gelten für die Ergebnisse wie für die zwei Zweige von `c ? a : b`: gleicher Typ →
+    dieser Typ; `null` neben einem Typ, dessen Werte *object references* sind → dieser Typ; die in Spec 4.4 offenen
+    Fälle (F89, F91, F92) sind auch hier offen; jeder andere Unterschied ist ein Fehler. Im Beispiel: `x` ist ein
+    Fehler, `u` hat den Typ `str`, `y`, `z` und `t` bleiben offen wie F91 bzw. F89.
+  - B: Der Ausdruck hat den erwarteten Typ seiner Stelle (Spec 4.1, erste Tabelle), und jedes Ergebnis muss diesen Typ
+    haben wie ein Wert an dieser Stelle (Literale bekommen ihn nach Spec 4.2, `null` und Upcasts nach Spec 4.1,
+    *Exceptions*). An einer Stelle ohne erwarteten Typ gilt A. Im Beispiel: `x` ist ein Fehler (`a` hat den Typ
+    `i32`, nicht `i64`), `y`, `z`, `t` und `u` sind erlaubt. **(Empfehlung; ein Ausdruck steht meist an einer Stelle
+    mit erwartetem Typ, und Literale bekommen dort ohne Sonderregel ihren Typ)**
+- Teil 10 – Was heißt "nach dem Inhalt" bei `str`? (Spec 6.4, 8.5; Entwurf switch-match 5.1, *Offen*) Beispiel:
+  `switch (s) { case "ab" -> f(); case "é" -> g(); default -> h(); }`, einmal mit `s` = `"a\u0062"`, einmal mit
+  einem `s`, das `é` als `e` und U+0301 (kombinierender Akut) schreibt. `"é"` ist im Beispiel U+00E9.
+  - A: Gleiche Länge (`s.length`) und an jeder Stelle dieselbe UTF-16-Einheit. `"a\u0062"` passt zu `"ab"`; `e` mit
+    U+0301 passt nicht zu `"é"`. Zwei Werte hinter `case` sind derselbe Wert, wenn sie so gleich sind:
+    `case "ab", "a\u0062"` ist ein Fehler. **(Empfehlung; einfach und schnell, wie ein Vergleich zweier Arrays)**
+  - B: Wie A, aber nach einer Unicode-Normalisierung (NFC) beider Texte: auch `e` mit U+0301 passt zu `"é"`.
+- Teil 11 – `->` und `:` in einem Wert hinter `case`. (Spec 6.4, 6.5; Entwurf switch-match 5.1, *Offen*) `->` ist auch
+  der Zugriff über einen Zeiger (Spec 9.1), und `:` steht auch im Bedingungsoperator. Beispiele: `case p->ok -> f();`
+  in einem `match` (`p` ist ein Zeiger auf ein Objekt mit dem Feld `bool ok`) und `case c ? a : b:` in der alten Form.
+  - A: Ein Wert hinter `case`, der `->` oder einen Bedingungsoperator außerhalb von Klammern enthält, ist ein Fehler;
+    man schreibt `case (p->ok) -> f();` bzw. `case (c ? a : b):`. **(Empfehlung; eindeutig für Leser und Parser)**
+  - B: Erlaubt ohne Klammern: das letzte `->` bzw. `:` vor dem Rumpf des Falls trennt den Wert vom Rumpf, davor
+    stehende gehören zum Wert. `case p->ok -> f();` hat den Wert `p->ok`.
+- Teil 12 – `goto` und Fälle. (Spec 6.1, 6.4, 6.5, 7.6; Entwurf switch-match 5.1, *Offen*) Spec 6.1 verbietet heute
+  nur, eine Deklaration zu überspringen und in einen `with`- oder `synchronized`-Block zu springen. Beispiel:
+  ```
+  fn jumps(i32 k) {
+    goto inside;                   // (1) in einen Fall hinein
+    switch (k) {
+      case 1:
+  inside:
+        f();
+      case 2:
+        goto inside;               // (2) von einem Fall in einen anderen desselben switch
+    }
+    i32 v = switch (k) {
+      case 1 -> { goto out; }      // (3) aus einem switch-Ausdruck heraus
+      default -> { yield k; }
+    };
+  out:
+  }
+  ```
+  - A: Alle drei sind Fehler: ein Fall wird nur über seinen `case` betreten, ein Ausdruck nur mit `yield` verlassen.
+    **(Empfehlung; wie beim `with`-Block)**
+  - B: (1) und (2) sind erlaubt, soweit Spec 6.1 (Deklaration überspringen) nicht greift; (3) ist ein Fehler.
+  - C: Alle drei sind erlaubt, soweit Spec 6.1 nicht greift. Bei (3) bekommt `v` keinen Wert, und der Rest der
+    Anweisung, in der der Ausdruck steht, läuft nicht.
+- Teil 13 – Gelabeltes `break` für `switch` und `match`. (Spec 6.2; Entwurf switch-match 5.1, *Offen*) Beispiel:
+  ```
+  fn search(i32 k) {
+  pick:
+    switch (k) {
+      case 0 -> {
+        for (i32 i = 0; i < 3; i++) {
+          if (i == k) {
+            break pick;
+          }
+        }
+      }
+      default -> f();
+    }
+  }
+  ```
+  - A: Ein Label darf direkt vor einer `switch`- oder `match`-Anweisung stehen; `break name;` beendet sie, auch aus
+    einer Schleife darin. `continue name;` mit diesem Label bleibt ein Fehler. **(Empfehlung)**
+  - B: Fehler wie bisher: ein Label für `break name;` steht nur vor einer Schleife.
+- Teil 14 – Warnung bei einer Bedingung mit festem Wert. (Spec 6.5; für `when`: F140; Entwurf switch-match 5.1,
+  *Offen*) Beispiel: `match { case true -> f(); case x > 0 -> g(); }`. Der zweite Fall ist nach Teil 4 Punkt 5 kein
+  Fehler.
+  - A: Keine Warnung. **(Empfehlung; Teil 4 Punkt 5 behandelt diese Fälle bewusst als erreichbar)**
+  - B: Eine Warnung auf der Zeile der Bedingung, wenn ihr Wert beim Übersetzen feststeht.
+- Teil 15 – `yield` im Rumpf eines Lambdas. (Spec 7.6, 13.2; Entwurf switch-match 5.3, *Offen*) Beispiel:
+  ```
+  i32 v = switch (k) {
+    case 1 -> {
+      @fn i32 () g = lambda i32 () { yield k; };
+      yield g();
+    }
+    default -> k;
+  };
+  ```
+  - A: Fehler: ein `yield` im Rumpf eines Lambdas bezieht sich nie auf einen Ausdruck außerhalb des Lambdas, so wie
+    ein `return` dort nur das Lambda beendet (Spec 6.3). **(Empfehlung)**
+  - B: Das `yield` bezieht sich auf den `switch`-Ausdruck um das Lambda.
+- Teil 16 – `yield` und `defer`. (Spec 6.3, 7.6; Entwurf switch-match 5.3, *Offen*) Spec 6.3 zählt die Wege aus einem
+  Block abschließend auf (Ende, `return`, `break`, `continue`); `yield` fehlt dort. Das Durchfallen ist durch Teil 2
+  entschieden. Beispiel:
+  ```
+  i32 v = switch (k) {
+    case 1 -> {
+      defer log(1);
+      yield a;                     // (1) läuft log(1)?
+    }
+    case 2 -> {
+      defer { yield b; }           // (2) yield in einer aufgeschobenen Anweisung
+      yield a;
+    }
+    default -> k;
+  };
+  ```
+  - A: Wie bei `return`: (1) verlässt `yield` Blöcke, laufen ihre ausstehenden aufgeschobenen Anweisungen; (2) ein
+    `yield`, das aus einer aufgeschobenen Anweisung herausführt, ist ein Fehler. **(Empfehlung)**
+  - B: (1) wie A; (2) erlaubt: das `yield` in der aufgeschobenen Anweisung ersetzt den Wert des ersten `yield`.
+- Teil 17 – Anweisungen direkt nach `->`. (Spec 6.4, 6.5; beim Schreiben der Spec gefunden) Fest sind nur ein Block und
+  ein Aufruf mit `;` (die Beispiele des Gesprächs). Beispiele: `case 1 -> x = 0;`, `case 1 -> count++;`,
+  `case 1 -> return;`, `case 1 -> break;`, `case 1 -> i32 n = 5;`, `case 1 -> defer f();`.
+  - A: Jede Anweisung aus Spec 6 darf ohne Block stehen, außer der Deklaration einer lokalen Variable oder Konstante,
+    einer Anweisung mit Label und `defer`; diese drei sind ein Fehler. **(Empfehlung; eine Deklaration und ein `defer`
+    hätten ohne Block keine Wirkung über die Anweisung hinaus)**
+  - B: Nur ein Block oder ein Aufruf mit `;`; alles andere ist ein Fehler (man schreibt `case 1 -> { x = 0; }`).
+  - C: Wie B, zusätzlich eine Zuweisung, eine Verbundzuweisung, `x++` und `x--`.
+- Teil 18 – `switch` und `match` ohne Fall. (Spec 6.4, 6.5; beim Schreiben der Spec gefunden) Beispiele:
+  `switch (k) { }` und `match { }`.
+  - A: Fehler. **(Empfehlung; eine solche Anweisung tut nichts)**
+  - B: Erlaubt; ein `switch` wertet nur den Wahlwert aus (bei `null` ein Laufzeitfehler nach Teil 3), ein `match` tut
+    nichts.
+- Teil 19 – `null` zusammen mit Werten in einem Fall. (Spec 6.4; beim Schreiben der Spec gefunden; zu Typmustern: F140)
+  Teil 3 nennt `case null` und `case null, default`. Beispiel mit `s` vom Typ `str`:
+  `switch (s) { case null, "" -> empty(); default -> other(); }`.
+  - A: Erlaubt: der Fall passt zu `null` und zu den Werten. **(Empfehlung; anders als bei einem Typmuster entsteht
+    keine Variable, die dann `null` wäre)**
+  - B: Fehler, wie `case null, Circle c` bei Typmustern (Entwurf switch-match 5.4, *Festlegung*): neben `null` darf
+    nur `default` stehen.
+- Teil 20 – Stellung eines `switch`- oder `match`-Ausdrucks. (Spec 7.6, 7.1, 7.2; beim Schreiben der Spec gefunden)
+  Spec 7.1 gibt beiden keine Stufe. Beispiele: `i32 n = 1 + switch (k) { case 1 -> a; default -> b; };` und
+  `i64 m = switch (k) { case 1 -> s; default -> t; }.length;` (`s` und `t` vom Typ `str`).
+  - A: Als Operand eines Operators und mit einem Postfix-Teil nur in Klammern: `1 + (switch (k) { … })`; ohne
+    Klammern ist das ein Fehler. **(Empfehlung)**
+  - B: Ein `switch`- und ein `match`-Ausdruck sind Operanden wie ein Name: `1 + switch (k) { … }` und
+    `switch (k) { … }.length` sind erlaubt.
+
+**F138 – `match`.** (Spec 2.3, 6, 6.5, 7.6, 8.8; Entwurf switch-match 5.2; entstanden aus einem Wunsch des Besitzers)
+Wortlaut des Besitzers (18.11.2026): „Für jeden case gibt man einen Ausdruck ein, der auch eine Funktion sein kann. Der
+Block des ersten ausdrucks der true ergibt wird ausgeführt.“ `match` wird ein neues Schlüsselwort. Beispiel:
+```
+match {
+  case isEmpty(queue)  -> wait();
+  case count > LIMIT   -> flush();
+  default              -> push(item);
+}
+```
+- Teil 1 – Ausdruck oder Funktionswert hinter `case`. Gezeigt:
+  - A: Hinter `case` steht immer ein Ausdruck vom Typ `bool`, wie die Bedingung von `if`. `case check ->` mit
+    `@fn bool () check` ist ein Fehler; man schreibt `case check() ->`. **(Empfehlung)**
+  - B: Hinter `case` darf auch ein Funktionswert vom Typ `@fn bool ()` stehen; `match` ruft ihn auf.
+
+  **Antwort (18.11.2026):** „A“. **Bedeutung** (Entwurf switch-match 5.2, *Besitzer*): Hinter jedem `case` steht ein
+  Ausdruck; der Block des ersten, der `true` ergibt, wird ausgeführt. Der Ausdruck hat immer den Typ `bool`; einen
+  Funktionswert ruft `match` nicht auf.
+- Teil 2 – Formen und Vorschläge (Entwurf switch-match 5.2). (Besitzer) `match` hat dieselben zwei Formen wie `switch`
+  (F137 Teil 1, „wie in Java (also wie der neue und alte switch)“). Gezeigt im Gespräch, vom Besitzer nicht
+  widersprochen:
+  1. (Vorschlag) Die Bedingungen werden von oben nach unten ausgewertet; nach der ersten, die `true` ergibt, wird keine
+     weitere ausgewertet.
+  2. (Vorschlag) In der alten Form fällt die Ausführung nach dem gewählten Fall in die folgenden Blöcke durch, bis
+     `break`; deren Bedingungen werden dabei nicht ausgewertet. Jede Gruppe ist ein eigener Block wie bei `switch`
+     (Folgerung aus F137 Teil 2).
+  3. (Vorschlag) `default` läuft, wenn kein Fall `true` ergibt; optional bei einer Anweisung, Pflicht bei einem
+     `match`-Ausdruck.
+  4. (Vorschlag) `match` gibt es auch als Ausdruck mit `yield` (F137).
+  5. (Vorschlag) Kein `when` und keine Typmuster in `match`.
+  6. (Vorschlag) Schreibweise: `match` steht ohne Klammer und ohne Wert direkt vor `{`.
+  7. (Festlegung, F137 Teil 4 Punkt 5) Eine `match`-Bedingung ist nie ein Grund für "nie erreichbar".
+
+  **Antwort (18.11.2026):** angenommen mit der Freigabe des Entwurfs switch-match (Wortlaut in der Klarstellung dieser
+  Gruppe).
+
+  **Folgerungen des Bauenden** (keine Antworten des Besitzers):
+  - (Entwurf switch-match 5.2, *Folgerung nach der Freigabe*; Quelle: "dieselben zwei Formen wie bei `switch`") Das
+    Mischverbot, `break` sowie `break`, `continue` und `return` in einem Ausdruck gelten für `match` wie in F137 Teil 4
+    Punkt 1 und 6 für `switch`.
+  - (Quelle: Punkt 1; F137, Folgerungen zu Spec 8.8) An einem `match` geht ein Weg in jeden Fall; dabei liegen die
+    Bedingung dieses Falls und alle Bedingungen darüber auf dem Weg.
+- Teil 3 – Mehrere Bedingungen in einem Fall. (Spec 6.5; beim Schreiben der Spec gefunden) Bei `switch` stehen mehrere
+  Werte durch `,` getrennt. Beispiel: `match { case a < 0, b < 0 -> f(); default -> g(); }`.
+  - A: Fehler; man schreibt `case a < 0 || b < 0 ->`. **(Empfehlung; `||` sagt dasselbe)**
+  - B: Erlaubt: der Fall wird gewählt, wenn eine der Bedingungen `true` ergibt; sie werden von links nach rechts
+    ausgewertet, nach der ersten, die `true` ergibt, keine weitere.
+
+Die offenen Teile 6, 8, 11, 12, 13, 14, 17 und 18 von F137 gelten auch für `match` (Spec 6.5 nennt sie), die Teile 9,
+15, 16 und 20 auch für den `match`-Ausdruck.
+
+**F139 – for-each.** (Spec 6, 6.2, 6.6; Entwurf switch-match 5.7; entstanden aus einer Vorschlagsliste des Bauenden, aus
+der der Besitzer am 18.11.2026 „for-each“ gewählt hat) Beispiel:
+```
+i32[] values = {1, 2, 3};
+for (i32 x : values) { x = 0; }      // x ist eine Kopie, values bleibt {1, 2, 3}
+for (&i32 x : values) { x = 0; }     // x steht für das Element, values wird {0, 0, 0}
+```
+- Teil 1 – Formen. Gezeigt:
+  - A: Nur die Kopie: `for (i32 x : a)`.
+  - B: Zusätzlich `for (&i32 x : a)`: `x` steht für das Element und schreibt es; bei einem konstanten Array und bei
+    `str` ist diese Form ein Fehler. **(Empfehlung)**
+
+  **Antwort (18.11.2026):** „bei den for each nehme ich Option B“. **Bedeutung** (Entwurf switch-match 5.7,
+  *Besitzer*): Beide Formen. Bei `&` steht `x` für das Element wie ein Referenzparameter (Spec 13.1). Bei einem
+  *constant owned array* (Spec 8.1) und bei `str` ist die `&`-Form ein Fehler, weil man dort keine Elemente schreiben
+  darf (Spec 8.4).
+- Teil 2 – Vorschläge und Folgerung (Entwurf switch-match 5.7):
+  1. (Vorschlag) for-each über einen `str` liefert `chr`.
+  2. (Folgerung) Die Länge kommt zur Laufzeit aus `a.length` (Spec 8.4); for-each geht deshalb auch bei `T[]`.
+  3. (Vorschlag) Der Ausdruck hinter `:` wird einmal ausgewertet; eine Zuweisung an die Array-Variable in der Schleife
+     ändert nicht, worüber die Schleife läuft. `break`, `continue` und Labels (Spec 6.2) gelten wie bei `for`.
+
+  Kein Teil dieser Frage ist for-each über eigene Klassen (etwa Listen); das braucht die Standardbibliothek (M5) und ist
+  ein Nicht-Ziel des Entwurfs switch-match (Abschnitt 2).
+
+  **Antwort (18.11.2026):** angenommen mit der Freigabe des Entwurfs switch-match (Wortlaut in der Klarstellung dieser
+  Gruppe). Vorschlag 1 wurde im Gespräch zusammen mit Teil 1 gezeigt.
+
+  **Folgerungen des Bauenden** (keine Antworten des Besitzers):
+  - (Quelle: Teil 1, "für das Element", und das Beispiel) Die Schleife nimmt die Elemente in der Reihenfolge ihrer
+    Stellen, von 0 bis zur Länge minus 1. In der Kopie-Form bekommt `x` am Anfang jedes Durchlaufs eine Kopie des
+    Elements dieses Durchlaufs.
+  - (Quelle: Teil 1, "wie ein Referenzparameter"; Spec 13.1, *Type*) In der `&`-Form muss der Typ genau der Elementtyp
+    sein.
+  - (Quelle: Punkt 2; Spec 8.7) Ist der Wert hinter `:` `null`, gilt, was Spec 8.7 für `a.length` mit dem Wert `null`
+    sagt (dort offen, F111).
+  - (Quelle: Teil 1; Spec 8.1) Zeigt der Ausdruck als *object reference* auf ein *constant owned array*, ist eine
+    Zuweisung an `x` in der `&`-Form ein Schreiben über diesen Verweis; was dafür gilt, ist nach Spec 8.1 offen.
+  - (Quelle: Teil 1 und 2; Nicht-Ziel oben) Ein Ausdruck hinter `:`, der weder ein Array noch ein `str` ist, ist ein
+    Fehler.
+  - (Quelle: Punkt 3, "wie bei `for`"; Spec 6) Der Kopf steht in Klammern, der Rumpf ist ein Block; ein `defer` im Rumpf
+    läuft am Ende jedes Durchlaufs (Spec 6.3).
+- Teil 3 – Typ der Variable in der Kopie-Form. (Spec 6.6, 4.1; Entwurf switch-match 5.7, *Offen*) Beispiel mit
+  `Circle[] circles`, wobei `Circle` eine Unterklasse von `Shape` ist (beide Platzhalter): `for (Shape s : circles)`.
+  Ein Typ, dem ein Wert des Elementtyps auch mit Zuweisung nicht ohne Cast gegeben werden kann (z.B. `str` bei `i32[]`),
+  ist nach beiden Optionen ein Fehler.
+  - A: Der Typ muss genau der Elementtyp sein; `for (Shape s : circles)` ist ein Fehler.
+  - B: Erlaubt ist auch ein Typ, dem ein Wert des Elementtyps ohne Cast zugewiesen werden darf (Spec 4.1);
+    `for (Shape s : circles)` ist erlaubt. **(Empfehlung; wie bei `Shape s = c;`)**

@@ -6,7 +6,7 @@
 <title>Preprocessor · i++ Language Guide</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400;1,7..72,600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="guide.css">
 </head>
 <body>
@@ -16,15 +16,15 @@
   <h1>Preprocessor and native libraries</h1>
   <p class="lede">Some code only makes sense on one operating system, and some functions live in libraries of the operating system rather than in i++. The preprocessor picks the right code before compiling, and native imports make the functions of those libraries callable.</p>
 
-  <h2>What the preprocessor does</h2>
+  <h2 id="what-the-preprocessor-does">What the preprocessor does</h2>
   <p>The preprocessor runs between reading the tokens and understanding the program. It follows the lines that start with <code>#</code>: it drops code that does not belong to this build and replaces names defined with <code>#define</code>.</p>
   <ul>
-    <li>A directive is the first token on its line: spaces and comments may stand before it on that line (<a href="basics.html">chapter 1</a>), and it ends at the end of the line. A line break inside a block comment also ends it.</li>
+    <li>A directive is the first token on its line: spaces and comments may stand before it on that line (<a href="basics.html#preprocessor-directives">chapter 1</a>), and it ends at the end of the line. A line break inside a block comment also ends it.</li>
     <li>The <code>#</code> is directly followed by the name: <code>#define</code>, not <code># define</code>.</li>
     <li>It works on tokens, not on text: nothing is ever replaced inside a string or inside a longer name.</li>
   </ul>
 
-  <h2>Choosing code for the target</h2>
+  <h2 id="choosing-code-for-the-target">Choosing code for the target</h2>
   <p>The compiler knows the system it compiles for. <code>#switch-start</code> picks the matching branch:</p>
   <pre><code class="ipp">#switch-start Target
 #case(win)
@@ -51,7 +51,7 @@ DLL_PATH system = "libc.so.6";
     <li><code>Target</code> and <code>Arch</code> are the only names the whole project shares. They come from the compiler and cannot be changed in the code.</li>
   </ul>
 
-  <h2>#define</h2>
+  <h2 id="define">#define</h2>
   <p><code>#define</code> comes in three forms:</p>
   <pre><code class="ipp">#define LOGGING                    // a switch for #ifdef
 #define MAX_USERS 100              // a name that is replaced by tokens
@@ -71,7 +71,7 @@ i32 area = SQUARE(side + 1);       // becomes: i32 area = ((side + 1) * (side + 
     <p>An argument is inserted wherever its parameter appears, so it is also evaluated that many times. <code>SQUARE(next())</code> calls <code>next()</code> twice. Before writing a macro, check whether a <code>const</code> or a function does the job – they have none of these traps.</p>
   </div>
 
-  <h2>#ifdef and #ifndef</h2>
+  <h2 id="ifdef-and-ifndef">#ifdef and #ifndef</h2>
   <pre><code class="ipp">#define LOGGING
 
 fn work() {
@@ -91,7 +91,7 @@ const bool QUIET = true;           // only when VERBOSE is not defined
   </ul>
   <div class="box">
     <p class="label">Coming from C?</p>
-    <p>There is no <code>#include</code> – modules (<a href="modules.html">chapter 9</a>) replace header files. Definitions never leave their file. The target information (<code>Target</code> and <code>Arch</code>) comes from the compiler.</p>
+    <p>There is no <code>#include</code> – modules (<a href="modules.html#why-there-are-no-header-files">chapter 9</a>) replace header files. Definitions never leave their file. The target information (<code>Target</code> and <code>Arch</code>) comes from the compiler.</p>
   </div>
 
   <h2 id="native">Native libraries</h2>

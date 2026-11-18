@@ -46,4 +46,72 @@
   for (var i = 0; i < blocks.length; i++) {
     blocks[i].innerHTML = highlight(blocks[i].textContent);
   }
+
+  // Copy button on every code block. The block is wrapped in div.code so that the button stays in place
+  // when the code scrolls sideways.
+  var ICON_COPY = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4">' +
+    '<rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M10.5 3.5v-.8a1.2 1.2 0 0 0-1.2-1.2H3.7a1.2 1.2 0 0 0-1.2 1.2v5.6a1.2 1.2 0 0 0 1.2 1.2h.8"/></svg>';
+  var ICON_DONE = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">' +
+    '<path d="M3 8.5l3.2 3.2L13 4.8"/></svg>';
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext !== false) {
+      return navigator.clipboard.writeText(text).catch(function () { return copyFallback(text); });
+    }
+    return copyFallback(text);
+  }
+
+  function copyFallback(text) {
+    return new Promise(function (resolve, reject) {
+      var area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      document.body.removeChild(area);
+      if (ok) resolve(); else reject(new Error("copy failed"));
+    });
+  }
+
+  var pres = document.querySelectorAll("main pre");
+  for (var p = 0; p < pres.length; p++) {
+    var pre = pres[p];
+    var wrap = document.createElement("div");
+    wrap.className = "code";
+    pre.parentNode.insertBefore(wrap, pre);
+    wrap.appendChild(pre);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "copy";
+    btn.title = "Copy code";
+    btn.setAttribute("aria-label", "Copy code");
+    btn.innerHTML = ICON_COPY;
+    wrap.appendChild(btn);
+  }
+
+  document.addEventListener("click", function (ev) {
+    var btn = ev.target.closest ? ev.target.closest("button.copy") : null;
+    if (!btn) return;
+    var text = btn.parentNode.querySelector("pre").textContent.replace(/\s+$/, "") + "\n";
+    copyText(text).then(function () {
+      btn.innerHTML = ICON_DONE;
+      btn.classList.add("done");
+      btn.setAttribute("aria-label", "Copied");
+      btn.title = "Copied";
+    }, function () {
+      btn.title = "Copying is not possible here";
+    }).then(function () {
+      clearTimeout(btn._reset);
+      btn._reset = setTimeout(function () {
+        btn.innerHTML = ICON_COPY;
+        btn.classList.remove("done");
+        btn.setAttribute("aria-label", "Copy code");
+        btn.title = "Copy code";
+      }, 1600);
+    });
+  });
 })();

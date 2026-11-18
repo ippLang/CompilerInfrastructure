@@ -6,7 +6,7 @@
 <title>Statements and expressions · i++ Language Guide</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400;1,7..72,600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="guide.css">
 </head>
 <body>
@@ -16,20 +16,20 @@
   <h1>Statements and expressions</h1>
   <p class="lede">Statements are the steps a program executes: assignments, conditions, loops and jumps. Expressions compute values inside them, like <code>a + b * 2</code>.</p>
 
-  <h2>Changing variables</h2>
+  <h2 id="changing-variables">Changing variables</h2>
   <pre><code class="ipp">x = 5;       // assign
 x += 2;      // gives x the value of x + 2
 x++;         // adds 1 to x
 x--;         // subtracts 1 from x</code></pre>
-  <p>Besides <code>+=</code> there are the compound assignments <code>-=</code>, <code>*=</code>, <code>/=</code>, <code>&amp;=</code>, <code>|=</code>, <code>^=</code>, <code>&lt;&lt;=</code>, <code>&gt;&gt;=</code>, <code>&lt;&lt;&lt;=</code> and <code>&gt;&gt;&gt;=</code>. Each gives <code>x</code> the value of the operation on <code>x</code> and the right side. <code>x++</code> and <code>x--</code> work when <code>x</code> has an integer type (where they wrap around, <a href="types.html">chapter 3</a>) or a pointer type (<a href="pointers.html">chapter 7</a>); on any other type, for example <code>bool</code>, they are an error. Whether they work on <code>f32</code> and <code>f64</code> is not fixed yet.</p>
+  <p>Besides <code>+=</code> there are the compound assignments <code>-=</code>, <code>*=</code>, <code>/=</code>, <code>&amp;=</code>, <code>|=</code>, <code>^=</code>, <code>&lt;&lt;=</code>, <code>&gt;&gt;=</code>, <code>&lt;&lt;&lt;=</code> and <code>&gt;&gt;&gt;=</code>. Each gives <code>x</code> the value of the operation on <code>x</code> and the right side. <code>x++</code> and <code>x--</code> work when <code>x</code> has an integer type (where they wrap around, <a href="types.html#arithmetic">chapter 3</a>) or a pointer type (<a href="pointers.html#pointer-arithmetic-and-indexing">chapter 7</a>); on any other type, for example <code>bool</code>, they are an error. Whether they work on <code>f32</code> and <code>f64</code> is not fixed yet.</p>
   <p>All of these are statements of their own. They cannot be used inside an expression.</p>
   <p>Which expressions may stand on the left side of an assignment or a compound assignment, and as the operand of <code>++</code> and <code>--</code>, is not fixed yet, apart from these rules:</p>
   <ul>
     <li>A constant must not stand there.</li>
     <li>A local variable, a parameter (also a <a href="variables.html#reference-parameters">reference parameter</a>) and a field may stand there, a field also when it is reached with <code>.</code> or <code>-&gt;</code>. Inside a <code>with</code> block, so may a variable that is passed to the block, under its name or under its <code>as</code> name.</li>
-    <li><code>@p</code> and <code>p[i]</code> may stand there, where <code>p</code> is a pointer (<a href="pointers.html">chapter 7</a>). <code>@p = 7;</code> writes to the value <code>p</code> points to.</li>
-    <li>An element <code>a[i]</code> of an array may stand there, except an element of a constant owned array (<a href="arrays.html">chapter 6</a>).</li>
-    <li>An owned array, <code>a.length</code> and <code>s[i]</code> of a <code>str</code> must not stand there (<a href="arrays.html">chapter 6</a>).</li>
+    <li><code>@p</code> and <code>p[i]</code> may stand there, where <code>p</code> is a pointer (<a href="pointers.html#address-and-value">chapter 7</a>). <code>@p = 7;</code> writes to the value <code>p</code> points to.</li>
+    <li>An element <code>a[i]</code> of an array may stand there, except an element of a constant owned array (<a href="arrays.html#owned-arrays">chapter 6</a>).</li>
+    <li>An owned array, <code>a.length</code> and <code>s[i]</code> of a <code>str</code> must not stand there (<a href="arrays.html#owned-arrays">chapter 6</a>).</li>
   </ul>
   <p>Whether one of the expressions that may stand there may also stand there in parentheses, for example <code>(x) = 1;</code> or <code>(@p) = 1;</code>, is not fixed yet. A call such as <code>f() = 1;</code> is one of the cases that are not fixed yet as well.</p>
   <div class="box mistake">
@@ -41,7 +41,7 @@ while (x-- &gt; 0) { }   // error: -- inside the condition</code></pre>
     <p>Write the steps one after the other instead: <code>a = b + c;</code> then <code>b++;</code>. Code like this is easier to read, and the classic mix-up of <code>=</code> and <code>==</code> in a condition cannot happen.</p>
   </div>
 
-  <h2>if and else</h2>
+  <h2 id="if-and-else">if and else</h2>
   <pre><code class="ipp">if (temperature &lt; 0) {
   print("freezing");
 } else if (temperature &lt; 20) {
@@ -53,15 +53,15 @@ while (x-- &gt; 0) { }   // error: -- inside the condition</code></pre>
   <pre><code class="ipp">if (x &gt; 0) x = 0;     // error: the body must be a block in braces
 if x &gt; 0 { }          // error: the condition must stand in parentheses</code></pre>
 
-  <h2>Loops</h2>
-  <h3>while</h3>
+  <h2 id="loops">Loops</h2>
+  <h3 id="while">while</h3>
   <p>Repeats as long as the condition is true. The condition is checked before each iteration.</p>
   <pre><code class="ipp">i32 n = 10;
 while (n &gt; 0) {
   n = n / 2;
 }</code></pre>
 
-  <h3>for</h3>
+  <h3 id="for">for</h3>
   <p>The head has three parts, separated by <code>;</code>: a start, a condition and a step. The start runs once; the condition is checked before each iteration; the step runs after each iteration.</p>
   <pre><code class="ipp">for (i32 i = 0; i &lt; 10; i++) {
   // runs for i = 0, 1, …, 9
@@ -76,15 +76,15 @@ for (;;) {            // all three parts empty: an empty condition counts as tru
     <li>Not fixed yet: whether a call may stand in the start or the step, and whether a part may hold several of them.</li>
   </ul>
 
-  <h3>break and continue</h3>
+  <h3 id="break-and-continue">break and continue</h3>
   <pre><code class="ipp">for (i32 i = 0; i &lt; 100; i++) {
   if (i % 2 == 0) { continue; }   // skip the rest of this iteration (then i++ runs)
   if (i &gt; 50) { break; }          // leave the loop completely
 }</code></pre>
   <p><code>break</code> and <code>continue</code> refer to the innermost loop around them. Outside a loop they are an error.</p>
 
-  <h2>return</h2>
-  <p><code>return value;</code> ends the function and hands back a value; <code>return;</code> ends a function without a return type. See <a href="variables.html">chapter 4</a>.</p>
+  <h2 id="return">return</h2>
+  <p><code>return value;</code> ends the function and hands back a value; <code>return;</code> ends a function without a return type. See <a href="variables.html#functions">chapter 4</a>.</p>
 
   <div class="box">
     <p class="label">Not fixed yet</p>
@@ -137,7 +137,7 @@ fn mistakes(bool c) {
     <p>Whether <code>return x;</code> computes <code>x</code> before or after the deferred statements run; what holds for <code>goto</code> together with <code>defer</code>; which statements may follow <code>defer</code> without braces: a declaration, a statement with a label in front of it or another <code>defer</code>; whether the deferred statements of a <code>synchronized</code> block run before or after its locks are released; and what happens to waiting deferred statements when the program ends in another way than by a runtime error or by leaving the body of <code>main</code>, for example when a function bound with <code>import_from</code> (<a href="preprocessor.html#native">chapter 11</a>) ends the process, or when <code>main</code> is left while another thread still has deferred statements waiting.</p>
   </div>
 
-  <h2>Labels and goto</h2>
+  <h2 id="labels-and-goto">Labels and goto</h2>
   <p>A label marks a position in a function: a name followed by a colon. <code>goto</code> continues the program at that position.</p>
   <pre><code class="ipp">retry:
   attempts++;
@@ -145,7 +145,7 @@ fn mistakes(bool c) {
     goto retry;
   }</code></pre>
 
-  <h3>Labels</h3>
+  <h3 id="labels">Labels</h3>
   <ul>
     <li>A label stands in front of a statement or at the end of a block.</li>
     <li>It is visible in the whole function, before and after its position.</li>
@@ -154,7 +154,7 @@ fn mistakes(bool c) {
     <li>A label that no <code>goto</code>, <code>break</code> or <code>continue</code> names gives a warning.</li>
   </ul>
 
-  <h3>Where goto may jump</h3>
+  <h3 id="where-goto-may-jump">Where goto may jump</h3>
   <p>A <code>goto</code> can jump anywhere in the same function, with one important exception: it must not skip the declaration of a local variable or local constant and land where the declared name is valid.</p>
   <pre><code class="ipp">goto skip;
 i32 x = 1;
@@ -178,7 +178,7 @@ x++;              // error at the goto: the jump to skip bypasses the declaratio
   </div>
   <p>A <code>goto</code> to a label that does not exist in its function is an error.</p>
 
-  <h3>Labeled break and continue</h3>
+  <h3 id="labeled-break-and-continue">Labeled break and continue</h3>
   <p>A plain <code>break</code> or <code>continue</code> only affects the innermost loop. To leave or continue an outer loop from inside a nested one, put a label in front of the outer loop and name it:</p>
   <pre><code class="ipp">bool found = false;
 
@@ -218,7 +218,7 @@ for (i32 i = 0; i &lt; 10; i++) {
   </div>
   <p>The bit operators <code>&amp;</code>, <code>|</code>, <code>^</code> and the shifts and rotations <code>&lt;&lt;</code>, <code>&gt;&gt;</code>, <code>&lt;&lt;&lt;</code>, <code>&gt;&gt;&gt;</code> have <em>no</em> level at all (see below).</p>
 
-  <h3>Where parentheses are required</h3>
+  <h3 id="where-parentheses-are-required">Where parentheses are required</h3>
   <p>i++ only lets operators share an expression without parentheses when nobody has to remember a rule to read it. Everything else needs parentheses:</p>
   <div class="tbl">
     <table>
@@ -239,13 +239,13 @@ for (i32 i = 0; i &lt; 10; i++) {
   </div>
   <p>Not fixed yet: whether a bit, shift or rotation operator may stand without parentheses as the condition or as a branch of the conditional operator, as in <code>ok ? a | b : d</code>. Until then, write <code>ok ? (a | b) : d</code>.</p>
 
-  <h2>The conditional operator</h2>
-  <p><code>ok ? a : b</code> evaluates the condition <code>ok</code> first. If it is true, the result is <code>a</code>, otherwise <code>b</code>. Only the chosen branch is evaluated. The types are explained in <a href="types.html">chapter 3</a>.</p>
+  <h2 id="the-conditional-operator">The conditional operator</h2>
+  <p><code>ok ? a : b</code> evaluates the condition <code>ok</code> first. If it is true, the result is <code>a</code>, otherwise <code>b</code>. Only the chosen branch is evaluated. The types are explained in <a href="types.html#the-conditional-operator">chapter 3</a>.</p>
   <pre><code class="ipp">i32 sign = x &gt; 0 ? one : minusOne;
 i32 size = small ? s : medium ? m : l;     // small ? s : (medium ? m : l)</code></pre>
   <p>Several conditional operators in a row group from right to left, so a chain like the second line reads as "if … else if … else". A conditional operator is the <em>condition</em> of another one only in parentheses: <code>(p ? q : r) ? a : b</code>.</p>
 
-  <h2>Bit operators</h2>
+  <h2 id="bit-operators">Bit operators</h2>
   <p><code>&amp;</code> (and), <code>|</code> (or), <code>^</code> (exclusive or) and <code>~</code> (not) work bit by bit, only on integer types. Both operands have the same type, and so does the result. A signed type is seen as its two's complement bit pattern.</p>
   <pre><code class="ipp">u8 a = 0b1100;
 u8 b = 0b1010;
@@ -256,9 +256,9 @@ u8 f = ~a;           // 0b1111_0011 = 243
 
 bool t = true;
 bool u = t | t;      // error: bit operators only work on integer types</code></pre>
-  <p>The same <code>&amp;</code> in front of a single operand takes an address (<a href="pointers.html">chapter 7</a>). Between two operands it is always the bitwise and.</p>
+  <p>The same <code>&amp;</code> in front of a single operand takes an address (<a href="pointers.html#address-and-value">chapter 7</a>). Between two operands it is always the bitwise and.</p>
 
-  <h2>Shifts and rotations</h2>
+  <h2 id="shifts-and-rotations">Shifts and rotations</h2>
   <p><code>x &lt;&lt; n</code> and <code>x &gt;&gt; n</code> shift the bits of <code>x</code> by <code>n</code> positions; <code>x &lt;&lt;&lt; n</code> and <code>x &gt;&gt;&gt; n</code> rotate them. <code>x</code> and the width <code>n</code> must be integers, but they may have different integer types. The result always has the type of <code>x</code>.</p>
   <ul>
     <li><code>&lt;&lt;</code> fills with zeros from the right. <code>&gt;&gt;</code> fills from the left with zeros on unsigned types and with copies of the sign bit on signed types.</li>
@@ -281,9 +281,9 @@ i64 big = a &lt;&lt; 1;    // error: the result has the type u8 of a</code></pre
     <p class="label">Coming from Java</p>
     <p>In i++, <code>&gt;&gt;&gt;</code> is a rotation to the right. It is not Java's shift that fills with zeros; on an unsigned type, <code>&gt;&gt;</code> already does that.</p>
   </div>
-  <p>As <a href="basics.html">chapter 1</a> explains, <code>&gt;&gt;</code> is written with two tokens <code>&gt;</code>. They form a shift only when they stand directly next to each other: <code>a &gt; &gt; b</code>, with a space or a comment in between, is an error. Inside angle brackets of a type, as in <code>Box&lt;Box&lt;i32&gt;&gt;</code>, they simply close two lists.</p>
+  <p>As <a href="basics.html#operators-and-punctuation">chapter 1</a> explains, <code>&gt;&gt;</code> is written with two tokens <code>&gt;</code>. They form a shift only when they stand directly next to each other: <code>a &gt; &gt; b</code>, with a space or a comment in between, is an error. Inside angle brackets of a type, as in <code>Box&lt;Box&lt;i32&gt;&gt;</code>, they simply close two lists.</p>
 
-  <h2>Short-circuit evaluation</h2>
+  <h2 id="short-circuit-evaluation">Short-circuit evaluation</h2>
   <p><code>&amp;&amp;</code> and <code>||</code> only evaluate their right side when it can still change the result. This makes checks like the following safe:</p>
   <pre><code class="ipp">if (p != null &amp;&amp; @p &gt; 0) {
   // @p is only read when p points somewhere

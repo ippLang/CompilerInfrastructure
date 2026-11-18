@@ -6,7 +6,7 @@
 <title>Literals · i++ Language Guide</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400;1,7..72,600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="guide.css">
 </head>
 <body>
@@ -16,7 +16,7 @@
   <h1>Literals</h1>
   <p class="lede">A literal is a value written directly in the code: <code>42</code>, <code>3.14</code>, <code>'A'</code>, <code>"Hello"</code>. This chapter shows every way to write one.</p>
 
-  <h2>Integers</h2>
+  <h2 id="integers">Integers</h2>
   <div class="tbl">
     <table>
       <thead><tr><th>Form</th><th>Example</th><th class="num-col">Value</th></tr></thead>
@@ -32,7 +32,7 @@
   <p>A number must not be glued to a letter, a further digit or a point that cannot belong to it: <code>2fast</code>, <code>0b12</code> (<code>2</code> is not a binary digit), <code>0xFFg</code> and <code>1.5.3</code> are errors.</p>
   <p>Long numbers become easier to read with <code>_</code> as a separator: <code>1_000_000</code>, <code>0xFF_FF</code>. The separator does not change the value. It may only stand directly between two digits, so it is not allowed directly after the prefix (<code>0x_FF</code>), at the end (<code>100_</code>) or next to another <code>_</code> (<code>1__000</code>). A name such as <code>_1000</code> is not a number at all: it starts with <code>_</code>, so it is an identifier.</p>
   <p>In hexadecimal, binary and octal literals you may put <code>_</code> between any two digits: <code>0xF_FFF</code> and <code>0b1_0_1</code> are fine.</p>
-  <h3>Groups of three in decimal numbers</h3>
+  <h3 id="groups-of-three-in-decimal-numbers">Groups of three in decimal numbers</h3>
   <p>In decimal numbers (integers without a prefix, and all floating-point numbers) <code>_</code> may only stand at the border of a group of three digits. This keeps numbers tidy:</p>
   <ul>
     <li>Before the point, and in the exponent, count from the <code>_</code> to the right: up to the end of that part there must be 3, 6, 9 or another multiple of 3 digits.</li>
@@ -53,7 +53,7 @@ f64 h = 1_000_.5;       // error: _ directly before the point</code></pre>
     <p>In C, a leading zero means octal: <code>017</code> is 15. In i++ a leading zero has no special meaning, so <code>017</code> is simply 17. Octal always needs <code>0o</code>.</p>
   </div>
 
-  <h2>Floating-point numbers</h2>
+  <h2 id="floating-point-numbers">Floating-point numbers</h2>
   <div class="tbl">
     <table>
       <thead><tr><th>Form</th><th>Example</th><th>Type</th></tr></thead>
@@ -71,7 +71,7 @@ f64 h = 1_000_.5;       // error: _ directly before the point</code></pre>
 f64 huge = 1e999;         // error: too large for f64
 f32 alsoHuge = 1e39f;     // error: too large for f32</code></pre>
 
-  <h2>Characters</h2>
+  <h2 id="characters">Characters</h2>
   <p>A character literal is exactly one character or one escape sequence in single quotes. Its type is <code>chr</code>, which holds one UTF-16 code unit (16 bits). An empty literal <code>''</code> and two characters such as <code>'ab'</code> are errors. A <code>'</code> inside is written <code>\'</code>; a <code>"</code> needs no backslash. A line break inside a character literal is an error.</p>
   <pre><code class="ipp">chr letter = 'A';
 chr umlaut = 'ä';
@@ -79,7 +79,7 @@ chr newline = '\n';        // escape sequence, see below
 chr euro = '\u20AC';       // € written by its number</code></pre>
   <p>Characters that need more than 16 bits, such as most emoji, do not fit into a <code>chr</code>. Writing one in single quotes is an error. Inside a string they are fine.</p>
 
-  <h2>Strings</h2>
+  <h2 id="strings">Strings</h2>
   <div class="tbl">
     <table>
       <thead><tr><th>Form</th><th>Type</th><th>Stored as</th></tr></thead>
@@ -92,7 +92,7 @@ chr euro = '\u20AC';       // € written by its number</code></pre>
     </table>
   </div>
 
-  <h3>Regular strings</h3>
+  <h3 id="regular-strings">Regular strings</h3>
   <p>A <code>"</code> inside a regular string is written <code>\"</code>; a <code>"</code> without backslash ends the string.</p>
   <p>A regular string must fit on one line. If you need to break a long string, end the line with <code>\</code>. The <code>\</code>, the line break and the spaces and tabs at the start of the next line are dropped:</p>
   <pre><code class="ipp">str greeting = "Hello \
@@ -101,7 +101,7 @@ chr euro = '\u20AC';       // € written by its number</code></pre>
 str broken = "Hello
 World";                       // error: line break without \</code></pre>
 
-  <h3>UTF-8 strings</h3>
+  <h3 id="utf-8-strings">UTF-8 strings</h3>
   <p>A <code>u8</code> prefix turns the string into an array of bytes in UTF-8, the encoding used by most files and network protocols. UTF-8 needs a different number of bytes depending on the character:</p>
   <div class="tbl">
     <table>
@@ -118,7 +118,7 @@ World";                       // error: line break without \</code></pre>
   <pre><code class="ipp">u8[] bytes = u8"äb";      // 3 elements: C3 A4 62
 i64 size = bytes.length;  // 3 – bytes, not characters</code></pre>
 
-  <h3>Text blocks</h3>
+  <h3 id="text-blocks">Text blocks</h3>
   <p>For text over several lines, use a text block between three quotes. Only spaces and tabs may follow the opening <code>"""</code> on its line. Single <code>"</code> and two <code>""</code> inside are allowed; only <code>"""</code> ends the block, and <code>\"""</code> does not end it, because <code>\"</code> is an escape sequence.</p>
   <pre><code class="ipp">str poem = """
     Roses are "red",
@@ -141,7 +141,7 @@ str bad = """text""";     // error: text after the opening """ on the same line<
 </code></pre>
   <p>If the closing <code>"""</code> directly follows the last character, the value has no line break at the end. A <code>\</code> at the end of a line (a line continuation) is not allowed in a text block.</p>
 
-  <h2>Escape sequences</h2>
+  <h2 id="escape-sequences">Escape sequences</h2>
   <p>A backslash starts an escape sequence: a way to write characters that are hard or impossible to type directly. Escapes work in strings, text blocks and character literals. Any other character after the backslash, such as <code>\q</code> or <code>\x41</code>, is an error.</p>
   <div class="tbl">
     <table>

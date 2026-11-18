@@ -6,7 +6,7 @@
 <title>Variables, constants and functions · i++ Language Guide</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400;1,7..72,600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="guide.css">
 </head>
 <body>
@@ -16,14 +16,14 @@
   <h1>Variables, constants and functions</h1>
   <p class="lede">Variables store values, constants store values that never change, and functions bundle code under a name – or without one, as a lambda. One function is special: <code>main</code>, where every program starts.</p>
 
-  <h2>Variables</h2>
+  <h2 id="variables">Variables</h2>
   <p>A declaration names the type first, then the variable. A starting value is optional.</p>
   <pre><code class="ipp">i32 counter = 0;
 f64 value;           // declared without a starting value
 str name = "Ada";</code></pre>
   <p>A local variable without a starting value whose type is a pointer, a class, an interface, <code>str</code> or an array type without a length is <code>null</code> until something is assigned to it. For the number types, <code>chr</code>, <code>bool</code> and function pointers, the value before the first assignment is not fixed yet. Assign a value before you read it.</p>
 
-  <h3>Scope</h3>
+  <h3 id="scope">Scope</h3>
   <p>A local variable or local constant is valid from its declaration to the end of the block <code>{ … }</code> it was declared in; this is its <em>scope</em>. Outside its scope the name does not refer to it, and a name that refers to no declaration is an error. Declaring the same name twice directly in the same block is an error.</p>
   <pre><code class="ipp">fn demo() {
   i32 a = 1;
@@ -39,7 +39,7 @@ str name = "Ada";</code></pre>
     <p>Whether a variable may reuse a name that is still visible – the name of a variable of an outer block, of a parameter, of a global constant or of a function – and whether a variable may use its own name in its starting value, as in <code>i32 x = x + 1;</code>. Until this is fixed, give every variable a name of its own.</p>
   </div>
 
-  <h2>Constants</h2>
+  <h2 id="constants">Constants</h2>
   <p>A constant gets its value once and can never be changed. It must get a value right away.</p>
   <pre><code class="ipp">const i32 MAX = 100;
 const i32 DOUBLE_MAX = MAX * 2;    // ok: computed from another constant
@@ -47,16 +47,16 @@ const i32 DOUBLE_MAX = MAX * 2;    // ok: computed from another constant
 const i32 MISSING;                  // error: needs a value</code></pre>
   <p>Changing a constant afterwards is an error, whether with <code>=</code>, with a compound assignment such as <code>+=</code>, or with <code>++</code> or <code>--</code>.</p>
 
-  <h3>Global constants</h3>
+  <h3 id="global-constants">Global constants</h3>
   <p>A constant written at the <em>top level</em> of a module – outside every function, class and interface – is a global constant. It is valid in the whole module, also in functions written above it. At the top level only imports, functions, classes, interfaces, global constants and <code>DLL_PATH</code> declarations (<a href="preprocessor.html#native">chapter 11</a>) may stand.</p>
-  <p>Its value must already be known when the program is compiled. Allowed are literals, other global constants, casts, parentheses and operators applied to these. Function calls, <code>new</code> and lambdas are not allowed, because they only run when the program runs. A global constant may also be an owned array (<a href="arrays.html">chapter 6</a>); its starting value is then an array literal whose elements each consist only of literals, global constants, casts, parentheses and operators, or a <code>u8"…"</code> literal. Not fixed yet: whether global constants that use each other in a cycle, such as <code>const i32 A = B + 1;</code> and <code>const i32 B = A;</code>, are an error, and on which line that error is reported; and whether a global constant may be a pattern (<a href="arrays.html">chapter 6</a>).</p>
+  <p>Its value must already be known when the program is compiled. Allowed are literals, other global constants, casts, parentheses and operators applied to these. Function calls, <code>new</code> and lambdas are not allowed, because they only run when the program runs. A global constant may also be an owned array (<a href="arrays.html#owned-arrays">chapter 6</a>); its starting value is then an array literal whose elements each consist only of literals, global constants, casts, parentheses and operators, or a <code>u8"…"</code> literal. Not fixed yet: whether global constants that use each other in a cycle, such as <code>const i32 A = B + 1;</code> and <code>const i32 B = A;</code>, are an error, and on which line that error is reported; and whether a global constant may be a pattern (<a href="arrays.html#patterns">chapter 6</a>).</p>
   <pre><code class="ipp">const f64 PI = 3.14159;
 const f64 TAU = PI * 2.0;          // ok
 const i32 START = compute();       // error: function call in a global constant</code></pre>
   <p>Constants inside a function (local constants) may use any value, including parameters and function calls. They only promise that the value does not change afterwards.</p>
   <p>Writing constants in capital letters is a convention, not a rule.</p>
 
-  <h2>Functions</h2>
+  <h2 id="functions">Functions</h2>
   <p>A function starts with <code>fn</code>. If it returns a value, the return type stands between <code>fn</code> and the name. Without a return type the function returns nothing.</p>
   <pre><code class="ipp">fn sayHello() {                      // returns nothing
   print("Hello");
@@ -83,7 +83,7 @@ fn i64 add(i64 a, i64 b) {           // two parameters
   <p>A function without a return type may use <code>return;</code> (without a value) to stop early; <code>return 1;</code> is an error there. In a function with a return type, every <code>return</code> needs a value. A call of a function without a return type gives no value, so it cannot stand where a value is needed: <code>i32 v = sayHello();</code> is an error.</p>
   <p>Not fixed yet: which paths count when a loop can never end by its condition, for example <code>while (true) { … }</code> without <code>break</code>. Until then, put a <code>return</code> after such a loop.</p>
 
-  <h3>Parameters are copies</h3>
+  <h3 id="parameters-are-copies">Parameters are copies</h3>
   <p>A parameter that is not a reference parameter receives a copy of its argument: assigning a new value to it inside the function changes nothing outside. When the argument is an object reference to an object, an array or a <code>str</code>, the parameter gets a copy of the object reference, so both point to the same object, array or <code>str</code>.</p>
 
   <h2 id="overloading">Overloading</h2>
@@ -124,7 +124,7 @@ swap(x, y);            // now x is 2 and y is 1 – no &amp; at the call</code><
   <ul>
     <li>Inside the function a reference parameter is used like a normal variable, without <code>@</code>.</li>
     <li>The argument must be something with an address – a variable, a parameter, a field or an array element – of exactly the parameter's type. <code>swap(1, 2)</code> and <code>swap(x + 1, y)</code> are errors.</li>
-    <li>Pointers (<a href="pointers.html">chapter 7</a>) can do the same, but you have to write <code>&amp;x</code> at the call and <code>@a</code> inside.</li>
+    <li>Pointers (<a href="pointers.html#why-pointers-are-useful">chapter 7</a>) can do the same, but you have to write <code>&amp;x</code> at the call and <code>@a</code> inside.</li>
   </ul>
 
   <h2 id="lambdas">Lambdas</h2>
@@ -158,7 +158,7 @@ i32 d = applyTwice(lambda i32 (i32 v) { return v * 10; }, 2); // 200</code></pre
   <ul>
     <li>Return type, number and types of the parameters, and <code>&amp;</code> or not must match exactly. <code>@fn (&amp;i8, i8)</code> is a different type than <code>@fn (i8, i8)</code>.</li>
     <li>A function name without <code>&amp;</code> is not a value: <code>@fn i32 (i32) f = square;</code> is an error.</li>
-    <li>A function pointer can be <code>null</code>; the null warnings of <a href="pointers.html">chapter 7</a> apply. There is no arithmetic on function pointers.</li>
+    <li>A function pointer can be <code>null</code>; the null warnings of <a href="pointers.html#warnings">chapter 7</a> apply. There is no arithmetic on function pointers.</li>
     <li>The type is never written <code>lambda …</code>: a function pointer may just as well hold a named function.</li>
   </ul>
   <p>If several functions share the name, <code>&amp;twice</code> needs a <em>target type</em> that tells which one is meant. There is one in a declaration with a starting value, on the right side of <code>=</code>, after <code>return</code>, as the argument of a function that is not overloaded (and whose parameter type contains no type parameter), inside <code>cast&lt;@fn …&gt;(…)</code>, and next to <code>==</code> or <code>!=</code> when the other side has a type of its own:</p>
@@ -170,7 +170,7 @@ fn i64 twice(i64 x) { return x * 2; }
 bool same = a == &amp;twice;                           // twice(i32 x), from the type of a
 bool wrong = &amp;twice == &amp;twice;                      // error: no target type</code></pre>
   <p>Not fixed yet: whether the argument of a method or a constructor that is not overloaded, or of a call through a function pointer, gives a target type.</p>
-  <p>Function pointers are how threads are started (<a href="threads.html">chapter 10</a>).</p>
+  <p>Function pointers are how threads are started (<a href="threads.html#starting-threads">chapter 10</a>).</p>
 
   <h2 id="main">The main function</h2>
   <p>Every program starts in a function called <code>main</code>. There are exactly two allowed forms:</p>
@@ -186,7 +186,7 @@ fn i64 main(i64 argc, @u8[] argv) {
     <li>Any other signature, for example <code>fn main()</code> without a return type or <code>fn i32 main()</code>, is an error.</li>
   </ul>
 
-  <h3>The exit code</h3>
+  <h3 id="the-exit-code">The exit code</h3>
   <p>The value that <code>main</code> returns is the exit code of the program: the number that the program hands to the operating system when it ends.</p>
   <ul>
     <li>On Linux and macOS only the lowest 8 bits reach the caller: <code>256</code> arrives as <code>0</code>, <code>-1</code> as <code>255</code>. Use values from 0 to 255.</li>
@@ -194,7 +194,7 @@ fn i64 main(i64 argc, @u8[] argv) {
     <li>As in C++, <code>main</code> is the one function that may end without <code>return</code>. Reaching its end is the same as <code>return 0;</code>.</li>
   </ul>
 
-  <h3>The arguments</h3>
+  <h3 id="the-arguments">The arguments</h3>
   <p>The two parameters work like <code>argc</code> and <code>argv</code> in C; the rules are the following. <code>u8</code> plays the role of C's <code>char</code>: <code>@u8[] argv</code> is i++ for <code>char *argv[]</code>.</p>
   <ul>
     <li><code>argc</code> is the number of arguments, including the program name.</li>
@@ -220,7 +220,7 @@ fn i64 main(i64 argc, @u8[] argv) {
       </tbody>
     </table>
   </div>
-  <p>How to read the arguments byte by byte is shown in <a href="pointers.html">chapter 7</a>.</p>
+  <p>How to read the arguments byte by byte is shown in <a href="pointers.html#the-arguments-of-main">chapter 7</a>.</p>
 
   <nav class="pager" aria-label="Chapter navigation">
     <a href="types.html"><span>Previous</span><strong>3 · Types and type rules</strong></a>

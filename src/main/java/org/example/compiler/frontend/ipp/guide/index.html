@@ -6,7 +6,7 @@
 <title>i++ Language Guide</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400;1,7..72,600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="guide.css">
 </head>
 <body>
@@ -18,7 +18,7 @@
     <p class="lede">i++ is a small, statically typed language with C-like syntax, integer types of explicit size, UTF-16 strings and one feature of its own: the <code>with</code> block. This guide walks through the whole language, one topic per chapter, with examples for every rule.</p>
   </section>
 
-  <h2>Your first program</h2>
+  <h2 id="your-first-program">Your first program</h2>
   <pre><code class="ipp">// Global constant – visible in the whole file
 const i32 LIMIT = 5;
 
@@ -41,7 +41,7 @@ fn i64 main() {
 }</code></pre>
   <p>A few things you can already see: every variable has a type written in front of it, integer types say how many bits they have (<code>i32</code>, <code>i64</code>), and i++ never converts between number types on its own. You write the cast yourself.</p>
 
-  <h2>Chapters</h2>
+  <h2 id="chapters">Chapters</h2>
   <p>Read them in order the first time; each chapter only uses what the earlier ones introduced.</p>
   <ol class="toc">
     <li><a href="basics.html"><span class="n">1</span><span><strong>Source files and tokens</strong><small>Files, line breaks, comments, identifiers, keywords, operators</small></span></a></li>
@@ -58,7 +58,7 @@ fn i64 main() {
     <li><a href="reference.html"><span class="n">12</span><span><strong>Reference</strong><small>All keywords and operators, built-in functions, open questions</small></span></a></li>
   </ol>
 
-  <h2>At a glance</h2>
+  <h2 id="at-a-glance">At a glance</h2>
   <div class="tbl">
     <table>
       <thead><tr><th>Concept</th><th>Example</th></tr></thead>
@@ -104,7 +104,7 @@ fn i64 main() {
     </table>
   </div>
 
-  <h2>About this version</h2>
+  <h2 id="about-this-version">About this version</h2>
   <p>This guide follows the i++ language specification, version 1. The guide only explains; the specification is binding, and where the two differ, the specification applies. The specification is still a draft. Sections marked <span class="badge">Draft</span> describe features whose details may still change. Where the specification says that a case is <em>not fixed yet</em>, it does not yet say what holds in that case, so a program cannot rely on any behaviour there; this guide marks such cases with the same words. The <a href="reference.html#open-questions">open questions</a> show the list in section 18 of the specification.</p>
 </main>
 

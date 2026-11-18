@@ -157,8 +157,8 @@ class Counter<T> {
 
 fn <T implements Drawable> paint(T d) { d.draw(); }
 fn <primitive_type C> bool equal(C a, C b) { return a == b; }
-fn <T> i32 twin(T x, T y) { return 1; }
-fn <T, U> i32 twin(T x, U y) { return 2; }
+fn <T> i32 twin(T x, i32 y) { return 1; }
+fn <T> i32 twin(i32 x, T y) { return 2; }
 
 // expect-error
 fn <T implements Shape> wrongInterface(T x) { }

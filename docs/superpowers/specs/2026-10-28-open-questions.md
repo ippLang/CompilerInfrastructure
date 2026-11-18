@@ -3995,10 +3995,11 @@ einer Klasse) und für Belegungen generischer Klassen fehlt eine Regel.
     wählt, sagt dann Spec 5.4 mit Teil 2.
   - C: Umbenannt wird nur nach der Stellung in der Typparameterliste (erster zu erstem, zweiter zu zweitem …); die
     Einschränkungen zählen nicht. (a) und (b) sind Fehler, (c) ist erlaubt.
-- **Teil 2 – entfällt (F10).** (Zwei generische Kandidaten mit denselben Parametertypen nach dem Einsetzen, z.B.
-  `fn <T> i32 f(T x, T y)` und `fn <T, U> i32 f(T x, U y)` mit `f(1, 2)`.) F10 legt fest: "ein mehrdeutiger Aufruf ist
-  ein Fehler", und F10 A kennt keinen Vorrang zwischen zwei Kandidaten mit gleichen Parametertypen (Punkt 4 betrifft
-  nur eine generische gegen eine nicht generische Überladung). Der Aufruf ist also ein Fehler; so steht es seit der
+- **Teil 2 – entfällt (Folgerung des Bauenden aus F10).** (Zwei generische Kandidaten mit denselben Parametertypen
+  nach dem Einsetzen, z.B. `fn <T> i32 f(T x, i32 y)` und `fn <T> i32 f(i32 x, T y)` mit `f(1, 2)`.) F10 legt im Kopf
+  fest: "ein mehrdeutiger Aufruf ist ein Fehler". F10 A (Punkte 1–4) nennt zwei generische Kandidaten nicht; keine der
+  Regeln wählt einen von beiden: Punkt 1 trifft beide, und Punkt 4 betrifft nur eine generische gegen eine nicht
+  generische Überladung. Folgerung des Bauenden: Der Aufruf ist mehrdeutig und ein Fehler; so steht es seit der
   Fix-Runde 1 von M0.9 in Spec 19.3. Die Nummer des Teils bleibt.
 - Teil 3 – Methoden oder Konstruktoren einer generischen Klasse, die in einer Belegung gleiche Parametertypen haben.
   Beispiel: `class Box<T> { fn put(T x) { … } fn put(i32 x) { … } }` mit `Box<i32> b` und dem Aufruf `b.put(5)`;

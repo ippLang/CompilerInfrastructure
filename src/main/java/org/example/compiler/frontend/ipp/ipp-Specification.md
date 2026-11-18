@@ -4471,8 +4471,8 @@ as in `@fn (A...)` (section 19.5).
   of section 5.4 compares the types of its parameters with these type arguments in place.
 - When two generic candidates have the same parameter types after their type arguments are inserted, and no other
   candidate is selected, the call is ambiguous: no step of section 5.4 selects one of the two, and the call is an
-  error (section 5.4, step 6). With `fn <T> i32 f(T x, T y)` and `fn <T, U> i32 f(T x, U y)`, the call `f(1, 2)` is an
-  error, because both have the parameter types `i32`, `i32`.
+  error (section 5.4, step 6). With `fn <T> i32 f(T x, i32 y)` and `fn <T> i32 f(i32 x, T y)`, the call `f(1, 2)` is
+  an error, because both have the parameter types `i32`, `i32`.
 - Not fixed yet is
   - what holds when several functions have the name of a call and the type arguments of a generic one among them
     cannot be derived from the arguments, for example because two arguments give its type parameter two different
@@ -4579,10 +4579,10 @@ type `T`* is a value whose type is `T` itself (not `T[]` or `@T`, see below).
   (see the next sentence), a member (`t.f`, `t.m(…)`), a cast and `instanceof` are therefore errors. Whether the
   prefix operator `&` may take a variable of type `T` (`&t`, where `t` is a placeholder for such a variable) is not
   fixed yet, for every constraint.
-- With `extends K`, whether `==` and `!=` may compare a value of type `T` with a value of another type than `T` and
-  than `null` is not fixed yet: for a value of type `K`, see *Calls in the body* below; for a value of the type of a
-  subclass or a superclass of `K`, of an interface, or of another type parameter with `extends`, as in `t == u` with
-  `u` of type `U` and `U extends K`, where `u` and `U` are placeholders.
+- With `extends K`, whether `==` and `!=` may compare a value of type `T` with a value of type `K` (see *Calls in the
+  body* below), of the type of a subclass or a superclass of `K`, of an interface type, or of another type parameter
+  with `extends` (as in `t == u` with `u` of type `U` and `U extends K`, where `u` and `U` are placeholders) is not
+  fixed yet.
 - What `==` and `!=` give for two values of type `T` with `extends K` is what they give for two values of type `K`
   (section 10.1, *Comparison*).
 - **`primitive_num`.** With `primitive_num T`, exactly the operations that this specification allows for each of the

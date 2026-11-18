@@ -1,4 +1,6 @@
-// Rules for synchronized and volatile (spec 14).
+// Rules for synchronized and volatile (spec 14.2, 14.3; 13.1 and 13.3 with synchronized and volatile reference
+// parameters, F7 A; 6.1: goto into a synchronized block, in a function because of F117 part 2). Another order of the
+// two modifiers and a modifier written twice are not tested: spec 10.8 leaves open whether they are errors (F123).
 // stage: M11
 class Account {
   i64 balance = 0;
@@ -8,10 +10,6 @@ class Account {
   volatile fn i64 read() { return balance; }
 // expect-error
   volatile const i32 LIMIT = 10;                 // a constant never changes
-// expect-error
-  volatile synchronized i64 wrongOrder = 0;      // the order is synchronized volatile
-// expect-error
-  synchronized synchronized i64 twice = 0;
 }
 
 fn f(i32 x) {
@@ -21,4 +19,32 @@ fn f(i32 x) {
   synchronized (42) { }
 // expect-error
   synchronized (f) { }                           // a function is not a variable
+}
+
+fn inc(&i32 v) { v++; }
+fn incLocked(&synchronized i32 v) { v++; }
+
+fn modifiers(i32[] values) {
+  synchronized i32 locked = 0;
+  i32 plain = 0;
+// expect-error
+  inc(ref locked);                               // the argument is synchronized, the parameter type &i32 is not
+// expect-error
+  incLocked(ref plain);                          // the parameter type is &synchronized i32, the argument is not
+// expect-error
+  synchronized (values[0]) { }                   // an array element cannot be locked
+// expect-error
+  @fn (synchronized i32) p = null;               // only the type of a reference parameter may be synchronized
+}
+
+// expect-error
+fn copyOnly(volatile i32 n) { }                  // a parameter without & cannot be volatile
+
+fn jumpIn(i32 x) {
+// expect-error
+  goto inside;                                   // a goto into a synchronized block
+  synchronized (x) {
+inside:
+    x++;
+  }
 }

@@ -396,6 +396,7 @@ haben je Spec-Kapitel dieselben Schritte:
 - F112 bis F117, F119 bis F123, F125, F126. F123 hat seit dem 16.11.2026 einen neuen Teil 4 (Stellung von
   `unsynced` unter den Modifikatoren).
 - F128 bis F133 (Gruppe R, Generics, aus M0.9).
+- F134 bis F136 (Gruppe S, Funktionen und Threads, aus M0.11); dazu F100 Teil 3 und 4 (neu in M0.11).
 
 **F111** ist teilweise beantwortet: Teil 3 und 4 sind beantwortet, die Teile 1, 2, 5 und 6 sind offen.
 
@@ -426,10 +427,11 @@ Funktionszeigertyps braucht einen Startwert). Teil 2 (Typparameter) ist offen un
 vor seiner Zeile gelesen wird, ergibt den Nullwert. Nach dem Entwurf vom 16.11.2026 gilt das auf jedem Weg außer dem
 direkten Lesen (Fehler), und die Warnung folgt F124 Teil 12 C.
 
-Die offenen Fragen der letzten drei Gruppen im Fragen-Dokument:
+Die offenen Fragen der letzten vier Gruppen im Fragen-Dokument:
 - **P** (F103–F116): Speicher, `defer`, Pfade;
 - **Q** (F117–F127): Klassen und statische Initialisierung;
-- **R** (F128–F133): Generics (Spec 19).
+- **R** (F128–F133): Generics (Spec 19);
+- **S** (F134–F136): Funktionen und Threads (Spec 13 und 14).
 
 **Fragen, die Teile von M4 zurückhalten** (Arbeitsplan Teil 2.1): F85, F86, F87, F88, F91, F93, F94, F95 Teil 1,
 F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die Antwort in der Spec steht.
@@ -478,13 +480,35 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
 - `reference.html`: ~64–71, ~107–109.
 - `threads.html`: ~126 (`protected static synchronized volatile i64 count;` ohne Startwert, F118 Teil 1 C); das Warten
   auf die Initialisierung einer Klasse steht nur in einem Satz (~47, mit Verweis auf `unsynced`); es fehlt das Warten
-  im Kreis mit `join()` (Spec 10.6, *Other threads*; Spec 14.1).
+  im Kreis mit `join()` (Spec 10.6, *Other threads*; Spec 14.1). Seit M0.11 (Spec 14):
+  - ~27 und ~118–119 nennen ein ungeschütztes Lesen und Schreiben aus zwei Threads und die Rückgabe von Ergebnissen
+    als offen; jetzt gelten Spec 14.4 (Data Race, F20 C) und Spec 14.1 (*Results*: `join()`, Referenzparameter); es
+    fehlen die offenen Fälle F135 und F136;
+  - ~78 ("allowed, as in Java", `++` auf `volatile`): zwei ungeordnete Schreibzugriffe, auch `++`, sind ein Data Race
+    (Spec 14.2, F20 C); ebenso ~96 in der Tabelle;
+  - ~31 und ~53 benutzen "access" bzw. sagen nicht, dass ein Referenzparameter den Lock der Variable des Aufrufers
+    benutzt (Spec 14.2, 14.3, F39 A); ~53 nennt keine Fehler für Array-Elemente und lässt Konstanten nicht offen
+    (F100 Teil 4);
+  - ~104–107: es fehlen `&synchronized i32` und `&volatile i32` (F7 A), der Fehler bei einem Parameter ohne `&`, und
+    dass eine andere Reihenfolge und ein doppelter Modifikator offen sind (Spec 10.8);
+  - ~110–115: das Beispiel übergibt `total` ohne `ref` (F6 A) und benutzt `sum += step` mit einem Startwert davor
+    (F135 Teil 1 und 5).
 - `modules.html`: ~62–63 (`f64 x;`, `f64 y;` ohne Startwert, F118 Teil 1 C).
 - `arrays.html`: ~126, ~156–163, ~175. Es fehlen die Fälle aus Spec 8.8.
 - `pointers.html`: ~178, ~185. Es fehlen die Fälle aus Spec 8.8. ~217 (`i32 value;` ohne Startwert, F118 Teil 1 C).
 - `statements.html`: ~48. Es fehlt die Ausnahme für `const` und Arrays mit eigenem Speicher auf der linken Seite.
 - `variables.html`: ~153 (Lambdas). Es fehlt, dass ein Lambda im Rumpf einer Klasse ein `static`-Mitglied mit
-  seinem Namen allein nennen darf (F127 A).
+  seinem Namen allein nennen darf (F127 A). Seit M0.11 (Spec 13):
+  - Abschnitt *Reference parameters* (~113–128): ~114 "another name for the caller's variable", ~123 `swap(x, y);`
+    ohne `ref` und "no & at the call" (F6 A: `swap(ref x, ref y)`); ~126 nennt `ref` und die offenen Formen (F100
+    Teil 3) nicht; es fehlen `&synchronized i32`/`&volatile i32` (F7 A);
+  - ~134 ("the same rules as any function"): nur die zwei Regeln sind fest, der Rest ist offen (F117 Teil 2); ~131–138
+    nennen nicht, dass auch Parameter und lokale Konstanten der Umgebung unsichtbar sind;
+  - *Function pointers* (~141–170): es fehlen der Aufruf jedes Ausdrucks vom Typ `@fn …` (`make()(3)`, `o.cb(3)`),
+    `(@f)(3)` als Fehler (F8 Teil a A), `ref` beim Aufruf über einen Funktionszeiger, Methodenzeiger `&(K.m)` (F9 A)
+    und die offenen Teile F134.
+- `reference.html`: ~121–122 (offene Fragen zu Threads und Methodenzeigern) sind durch F20 C, F8 und F9 beantwortet;
+  das gehört zu Spec 18 (Strang B, M0.12).
 - Zu Spec 8.8 *Paths* gibt es im Leitfaden noch nichts.
 - Generics (Spec 19, M0.9): Die Seite `generics.html` fehlt, ebenso ihr Eintrag in der Navigation aller Seiten.
   `reference.html` ~79 sagt, die Spec beschreibe `primitive_type` und `primitive_num` nicht (das tut jetzt Spec 19.1

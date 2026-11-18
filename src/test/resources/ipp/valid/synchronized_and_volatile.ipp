@@ -1,4 +1,6 @@
-// Feature: synchronized and volatile variables, synchronized blocks (spec 14)
+// Feature: synchronized and volatile variables, synchronized blocks (spec 14.2, 14.3; 13.1 and 13.3 with
+// synchronized and volatile reference parameters, F7 A; 14.3 with a reference parameter, F39 A; 6.1: goto out of a
+// synchronized block, in a function because of F117 part 2)
 // stage: M11
 
 class Account {
@@ -43,7 +45,7 @@ class Flags {
   volatile i32 hits = 0;
 
   fn hit() {
-    hits++;                              // allowed, as in Java – but not safe between threads
+    hits++;                              // allowed, but not one step: two threads at once are a data race
   }
 }
 
@@ -54,4 +56,40 @@ fn locals() {
     plain++;
   }
   count++;
+}
+
+fn add(&synchronized i32 total, i32 step) {
+  total += step;                         // one step under the lock of the caller's variable
+}
+
+fn watch(&volatile bool done) {
+  done = true;
+}
+
+fn lockCallers(&i32 a) {
+  synchronized (a) {                     // locks the variable of the caller (F39 A)
+    a++;
+  }
+}
+
+fn leave(i32 n) {
+  i32 plain = 0;
+  synchronized (plain) {
+    if (n > 0) {
+      goto done;                         // out of the block: allowed, the lock is released
+    }
+    plain++;
+  }
+done:
+}
+
+fn references() {
+  synchronized i32 sum = 0;
+  volatile bool finished = false;
+  i32 plain = 0;
+  add(ref sum, 5);                       // the modifiers of the argument and of the parameter are the same
+  watch(ref finished);
+  lockCallers(ref plain);
+  @fn (&synchronized i32, i32) adder = &add;   // the modifiers belong to the function pointer type too
+  adder(ref sum, 1);
 }

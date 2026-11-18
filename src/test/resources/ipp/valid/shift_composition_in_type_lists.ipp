@@ -1,8 +1,8 @@
-// Feature: inside a type argument list, the tokens > never form >> or >>>; each > closes a list (spec 7.5)
+// Feature: inside a type argument list, the tokens > never form >> or >>>; each > closes a list (spec 7.5, 19.2)
 // stage: M8
 
 class Box<T> {
-  T value;
+  fn T keep(T x) { return x; }
 }
 
 fn nested() {

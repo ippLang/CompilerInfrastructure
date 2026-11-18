@@ -4059,8 +4059,9 @@ Parameter vom Typ `K` passt. Offen ist Folgendes.
   - A: Erlaubt für jeden Typparameter: `&t` gibt einen Zeiger vom Typ `@T`, `@p` einen Wert vom Typ `T`; die Adresse
     einer Variable ist keine Operation mit ihrem Wert. **(Empfehlung)**
   - B: Fehler für jeden Typparameter, weil keine Einschränkung `&` nennt.
-- Teil 5 – `==` und `!=` zwischen einem Wert vom Typ `T extends K` und einem Wert eines anderen Typs als `T`, `K` oder
-  `null`. F13 Teil a A erlaubt mit `extends K` die Operatoren `==` und `!=`, nennt aber keine Operanden; Spec 19.4
+- Teil 5 – `==` und `!=` zwischen einem Wert vom Typ `T extends K` und einem Wert vom Typ einer Unter- oder Oberklasse
+  von `K`, eines Interfaces oder eines anderen Typparameters mit `extends` (`K` selbst fragt Teil 1; jeder andere Typ,
+  z.B. `t == 5`, ist nach Spec 4.1 und 19.4 ein Fehler). F13 Teil a A erlaubt mit `extends K` die Operatoren `==` und `!=`, nennt aber keine Operanden; Spec 19.4
   legt nur `T` neben `T` und neben `null` fest, `T` neben `K` fragt Teil 1. Für zwei Werte ohne Typparameter ist offen,
   ob die Operanden zwei verschiedene Klassen- oder Interface-Typen haben dürfen (F87 Teil 2). Beispiel (`Base` ist eine
   Klasse, `Shape` eine Unterklasse von `Base`, `Circle` eine Unterklasse von `Shape`):

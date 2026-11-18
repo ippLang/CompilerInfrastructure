@@ -93,6 +93,16 @@
     wrap.appendChild(btn);
   }
 
+  // Screen readers do not announce a changed button label, so the result of a copy is said here.
+  var said = document.createElement("div");
+  said.className = "sr-only";
+  said.setAttribute("aria-live", "polite");
+  document.body.appendChild(said);
+  function say(text) {
+    said.textContent = "";
+    setTimeout(function () { said.textContent = text; }, 50);
+  }
+
   document.addEventListener("click", function (ev) {
     var btn = ev.target.closest ? ev.target.closest("button.copy") : null;
     if (!btn) return;
@@ -102,8 +112,10 @@
       btn.classList.add("done");
       btn.setAttribute("aria-label", "Copied");
       btn.title = "Copied";
+      say("Code copied");
     }, function () {
       btn.title = "Copying is not possible here";
+      say("Copying is not possible here");
     }).then(function () {
       clearTimeout(btn._reset);
       btn._reset = setTimeout(function () {
@@ -114,4 +126,40 @@
       }, 1600);
     });
   });
+
+  // A table that is wider than the page scrolls sideways. Then it must be reachable with the keyboard
+  // (arrow keys scroll it) and have a name for screen readers: the heading of its section.
+  function nameOf(el) {
+    for (var n = el.previousElementSibling; n; n = n.previousElementSibling) {
+      if (/^H[23]$/.test(n.tagName)) {
+        var c = n.cloneNode(true);
+        var extra = c.querySelectorAll(".anchor, .badge");
+        for (var x = 0; x < extra.length; x++) extra[x].parentNode.removeChild(extra[x]);
+        return c.textContent.replace(/\s+/g, " ").trim();
+      }
+    }
+    return "";
+  }
+  function markScrollTables() {
+    var tables = document.querySelectorAll("main .tbl");
+    for (var n = 0; n < tables.length; n++) {
+      var box = tables[n];
+      if (box.scrollWidth > box.clientWidth + 1) {
+        box.setAttribute("tabindex", "0");
+        box.setAttribute("role", "region");
+        box.setAttribute("aria-label", "Table" + (nameOf(box) ? ": " + nameOf(box) : "") + " (scrolls sideways)");
+      } else {
+        box.removeAttribute("tabindex");
+        box.removeAttribute("role");
+        box.removeAttribute("aria-label");
+      }
+    }
+  }
+  markScrollTables();
+  var resizing = 0;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizing);
+    resizing = setTimeout(markScrollTables, 200);
+  });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(markScrollTables);
 })();

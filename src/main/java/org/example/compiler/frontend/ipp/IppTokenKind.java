@@ -119,7 +119,7 @@ public enum IppTokenKind implements TokenKind {
   SWITCH("switch"),
   /** Beginnt einen Fall in {@code switch} und {@code match}: {@code case 1, 2 -> f();} (Spec 6.4, 6.5). */
   CASE("case"),
-  /** Fall, der gewählt wird, wenn kein anderer passt: {@code default -> g();} (Spec 6.4). */
+  /** Fall, der gewählt wird, wenn kein anderer passt, außer beim Wert {@code null}: {@code default -> g();} (Spec 6.4). */
   DEFAULT("default"),
   /** Liefert den Wert eines {@code switch}- oder {@code match}-Ausdrucks: {@code yield t * 2;} (Spec 7.6). */
   YIELD("yield"),

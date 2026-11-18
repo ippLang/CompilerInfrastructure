@@ -4539,9 +4539,8 @@ i32 size = switch (k) {            // als Ausdruck
     auch sonst kein Wert hinter `case` stehen darf.
 - Teil 5 – Wird `when` ein Schlüsselwort? (Spec 2.3; Entwurf switch-match 5.1, *Offen*) `when` steht hinter einem
   Typmuster (F140): `case Circle c when c.radius > 1.0 -> big(c);`. Bisher ist jedes Wort mit fester Stelle in der
-  Syntax ein Schlüsselwort (Spec 2.3). Bis zur Antwort steht `when` nicht in der Tabelle von Spec 2.3 und ist damit ein
-  Bezeichner; der Java-Test `IppLexerTokenTest.identifier` (Etappe M1) prüft diesen Stand und wird bei Antwort A
-  angepasst. Keine `.ipp`-Datei benutzt `when` als Namen.
+  Syntax ein Schlüsselwort (Spec 2.3). Bis zur Antwort steht `when` nicht in der Tabelle von Spec 2.3, und die Spec
+  sagt nicht, ob `when` ein Bezeichner ist; kein Test prüft `when` (kein Java-Test, keine `.ipp`-Datei).
   - A: `when` wird ein Schlüsselwort und ist reserviert; `i32 when = 1;` ist ein Fehler. **(Empfehlung; wie alle
     bisherigen Wörter mit fester Stelle in der Syntax)**
   - B: `when` bleibt ein Bezeichner und hat nur direkt hinter einem Typmuster in einem `case` eine Bedeutung;
@@ -4819,9 +4818,9 @@ for (&i32 x : values) { x = 0; }     // x steht für das Element, values wird {0
   Gruppe). Vorschlag 1 wurde im Gespräch zusammen mit Teil 1 gezeigt.
 
   **Folgerungen des Bauenden** (keine Antworten des Besitzers):
-  - (Quelle: Teil 1, "für das Element", und das Beispiel) Die Schleife nimmt die Elemente in der Reihenfolge ihrer
-    Stellen, von 0 bis zur Länge minus 1. In der Kopie-Form bekommt `x` am Anfang jedes Durchlaufs eine Kopie des
-    Elements dieses Durchlaufs.
+  - (Quelle: Teil 1, "für das Element", und das Beispiel) In der Kopie-Form hat `x` in jedem Durchlauf eine Kopie des
+    Elements dieses Durchlaufs. In welcher Reihenfolge die Schleife die Elemente nimmt und wann die Kopie entsteht,
+    sagen Teil 1 und 2 nicht; das ist Teil 4 (offen).
   - (Quelle: Teil 1, "wie ein Referenzparameter"; Spec 13.1, *Type*) In der `&`-Form muss der Typ genau der Elementtyp
     sein.
   - (Quelle: Punkt 2; Spec 8.7) Ist der Wert hinter `:` `null`, gilt, was Spec 8.7 für `a.length` mit dem Wert `null`
@@ -4839,3 +4838,29 @@ for (&i32 x : values) { x = 0; }     // x steht für das Element, values wird {0
   - A: Der Typ muss genau der Elementtyp sein; `for (Shape s : circles)` ist ein Fehler.
   - B: Erlaubt ist auch ein Typ, dem ein Wert des Elementtyps ohne Cast zugewiesen werden darf (Spec 4.1);
     `for (Shape s : circles)` ist erlaubt. **(Empfehlung; wie bei `Shape s = c;`)**
+- Teil 4 – Reihenfolge der Durchläufe und Zeitpunkt der Kopie. (Spec 6.6; bei der Prüfung von N1 gefunden) Teil 1 und
+  2 sagen nicht, in welcher Reihenfolge die Schleife die Elemente nimmt, und nicht, wann in der Kopie-Form die Kopie
+  eines Elements entsteht. Beides wird sichtbar, wenn der Rumpf ein Element schreibt, das ein späterer Durchlauf
+  nimmt. Beispiel (`show`, `values` und `sum` sind Platzhalter):
+  ```
+  fn i32 show() {
+    i32[] values = {1, 2, 3};
+    i32 sum = 0;
+    for (i32 x : values) {
+      sum = sum * 10 + x;
+      values[2] = 9;
+    }
+    return sum;
+  }
+  ```
+  Nach allen Optionen hat die Schleife drei Durchläufe (Spec 6.6: `values.length`), nimmt jedes Element in genau
+  einem Durchlauf, und eine Zuweisung an `x` ändert kein Element (Teil 1). In der `&`-Form gibt es keine Kopie; dort
+  zählt nur die Reihenfolge (A und B gleich).
+  - A: Die Durchläufe nehmen die Elemente nach ihren Stellen, von 0 bis zur Länge minus 1; `x` bekommt die Kopie am
+    Anfang jedes Durchlaufs. `show()` liefert 129 (`x` ist 1, 2, dann 9). **(Empfehlung; wie eine `for`-Schleife über
+    die Stellen, deren Rumpf mit `i32 x = values[i];` beginnt)**
+  - B: Reihenfolge wie A; die Kopien aller Elemente entstehen vor dem ersten Durchlauf. `show()` liefert 123 (`x` ist
+    1, 2, dann 3).
+  - C: Die Reihenfolge ist nicht festgelegt (der Compiler wählt sie); `x` bekommt die Kopie am Anfang jedes
+    Durchlaufs. `show()` liefert je nach Compiler z.B. 129 (Stellen 0, 1, 2) oder 321 (Stellen 2, 1, 0); ein Programm
+    darf sich nicht auf eine Reihenfolge verlassen.

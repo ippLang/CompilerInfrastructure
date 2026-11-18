@@ -99,7 +99,7 @@ public class IppLexerTokenTest {
       "synchronize", "volatility", "lambdas", "dll_path", "DLL_PATHS", "DLL", "import_fromX", "importfrom",
       "deleted", "refs", "casting", "primitive", "primitive_types", "primitive_number", "Delete", "Ref", "Cast",
       "deferx", "deferred", "Defer", "_defer",
-      "when", "switchx", "Switch", "cases", "defaults", "yielded", "matches", "Match", "threadlock", "threadlockers",
+      "switchx", "Switch", "cases", "defaults", "yielded", "matches", "Match", "threadlock", "threadlockers",
       "_1000"
   })
   public void identifier(String code) {

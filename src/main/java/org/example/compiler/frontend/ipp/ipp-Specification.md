@@ -387,8 +387,8 @@ i32 delete = 7;                // error: delete is a keyword
 
 ### 2.3 Keywords
 
-A **keyword** is one of the following words. Each keyword is one token. The groups only help reading; they do not
-restrict where a keyword may stand.
+A **keyword** is one of the following words; whether `when` is a keyword as well is not fixed yet (below). Each
+keyword is one token. The groups only help reading; they do not restrict where a keyword may stand.
 
 | Group                 | Keywords                                                                                               |
 |-----------------------|--------------------------------------------------------------------------------------------------------|
@@ -405,8 +405,8 @@ restrict where a keyword may stand.
 
 - Keywords are case-sensitive: `DLL_PATH` and `delete` are keywords, `dll_path` and `Delete` are identifiers.
 - A keyword is never an identifier (2.2).
-- `when` is not a keyword; by this section it is an identifier. It has a fixed place after a type pattern in a
-  `switch` (section 10.7). Whether `when` becomes a keyword is not fixed yet.
+- `when` does not stand in the table above. It has a fixed place after a type pattern in a `switch` (section 10.7).
+  Whether `when` is a keyword, and with it whether `i32 when = 1;` is allowed, is not fixed yet.
 
 ```
 fn i32 add(i32 a, i32 b) { return a + b; }   // fn, i32 and return are keywords
@@ -1859,10 +1859,10 @@ In this example and in the examples below, `retry`, `log`, `stop` and `fail` are
   an interface; otherwise it is an error. A selector of the type `bool`, `f32` or `f64` is therefore an error. The
   selector is evaluated once, before a case clause is chosen. Section 10.7 says which case clauses a `switch` has
   whose selector has the type of a class or of an interface.
-- **Case values.** When the selector has an integer type, the type `chr` or the type `str`, each case value must be
-  fixed at compile time: a literal (section 2), a global constant, or an expression that is fixed at compile time
-  in the sense of section 8.4; otherwise it is an error. Section 8.4 says that it is not fixed yet whether an
-  expression with a cast is fixed at compile time.
+- **Case values.** When the selector has an integer type, the type `chr` or the type `str`, each case value other
+  than `null` (item *null*) must be fixed at compile time: a literal (section 2), a global constant, or an expression
+  that is fixed at compile time in the sense of section 8.4; otherwise it is an error. Section 8.4 says that it is not
+  fixed yet whether an expression with a cast is fixed at compile time.
 - **Type of a case value.** A case value whose type is the type of the selector fits the selector. An integer
   literal or a character literal as a case value gets the type of the selector when the selector has an integer
   type and the value of the literal lies in the range of that type (section 4.2). Whether a case value that does not
@@ -1880,9 +1880,10 @@ In this example and in the examples below, `retry`, `log`, `stop` and `fail` are
   A case value of an integer type or of the type `chr` matches when it has the same value as the selector. A case
   value of type `str` matches when it has the same contents as the value of the selector: a `switch` compares the
   contents of two `str` values, not their addresses as `==` does (section 8.5). What exactly *the same contents*
-  means, for example the same length and the same UTF-16 code units, is not fixed yet. When no case value matches,
-  the `default` clause is chosen. When there is no `default` clause either, no case clause is chosen, and the
-  `switch` statement ends.
+  means, for example the same length and the same UTF-16 code units, is not fixed yet. When no case value matches
+  and the value of the selector is not `null`, the `default` clause is chosen; when there is no `default` clause
+  either, no case clause is chosen, and the `switch` statement ends. For the value `null`, item *null* says what
+  holds.
 - **The same value twice.** The same value as two case values of one `switch`, in one case clause or in two case
   clauses, is an error: `case 1, 1 ->` is an error, and so is `case LIMIT ->` after `case 10 ->`, where `LIMIT` is a
   global constant with the value 10. Two `str` case values with the same spelling are the same value. Which other
@@ -2050,12 +2051,15 @@ fn values() {
   value of `a.length` (sections 8.4 and 8.5); it is taken at runtime, so a for-each loop also runs over an array of
   type `T[]` whose length is not known (section 8.4). When the value of `a` is `null`, what holds is what section
   8.7 says for `a.length` with the value `null`.
-- **Order.** The iterations take the elements in the order of their positions, from 0 up to the length minus 1.
+- **Order.** In which order the iterations take the elements is not fixed yet, and so is when the copy form makes
+  the copy of an element: at the beginning of the iteration that takes it, or for all elements before the first
+  iteration. The difference shows when the body writes an element that a later iteration takes, for example with
+  `values[2] = 9;` in the body of a loop over `values`.
 - **Copy form.** `x` is a new local variable of type `T`. Its scope is the body of the loop (section 5.1). At the
-  beginning of each iteration, `x` gets a copy of the element of that iteration; a value assigned to `x` does not
-  change the element. When a value of the element type may not be assigned to a variable of type `T` without a cast
-  (section 4.1), it is an error. Whether `T` must be exactly the element type, or may also be another type to which
-  a value of the element type may be assigned without a cast, is not fixed yet.
+  beginning of each iteration, `x` has a copy of the element of that iteration (when the copy is made: item *Order*);
+  a value assigned to `x` does not change the element. When a value of the element type may not be assigned to a
+  variable of type `T` without a cast (section 4.1), it is an error. Whether `T` must be exactly the element type, or
+  may also be another type to which a value of the element type may be assigned without a cast, is not fixed yet.
 - **`&` form.** `x` stands for the element of each iteration, as a reference parameter stands for the variable of
   the caller (section 13.1): reading `x` reads the element, and a value assigned to `x` is assigned to the element.
   The scope of `x` is the body of the loop. `T` must be exactly the element type; otherwise it is an error (section
@@ -2064,7 +2068,7 @@ fn values() {
   points to a constant owned array, a value assigned to `x` is a write through that object reference; section 8.1
   says that it is not fixed yet what holds for such a write.
 - **break, continue and labels.** `break;` ends the loop, and `continue;` ends the current iteration; the next
-  iteration takes the next element (section 6). A label may stand directly in front of a for-each loop, and
+  iteration follows (section 6). A label may stand directly in front of a for-each loop, and
   `break name;` and `continue name;` refer to it as to a `for` loop (section 6.2).
 - The head stands between `(` and `)`, and the body must be a block; otherwise it is an error (section 6). A
   deferred statement that becomes pending in the body runs at the end of each iteration (section 6.3).

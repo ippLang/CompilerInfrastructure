@@ -1,8 +1,8 @@
 // Errors of the switch statement and the switch expression with values (spec 6, 6.4, 7.6, 4.5): the type of the
-// selector, the same value twice, a case value that is not fixed at compile time, case null with a selector of an
-// integer type, a name of another case clause in the old form, continue in a switch without a loop, a switch
-// expression without default, of the wrong type, with break, continue or return that lead out of it, yield outside
-// a switch expression and a match expression, and paths without yield in both forms.
+// selector, the same value twice, a case value that is not fixed at compile time, a name of another case clause in
+// the old form, continue in a switch without a loop, a switch expression without default, of the wrong type, with
+// break, continue or return that lead out of it, yield outside a switch expression and a match expression, and
+// paths without yield in both forms (case null with a selector of type i32: switch_str_errors.ipp, stage M5).
 // stage: M4
 
 fn stop() { }
@@ -33,11 +33,6 @@ fn notFixed(i32 k, i32 limit) {
   switch (k) {
 // expect-error
     case limit -> stop();                         // a parameter is not fixed at compile time
-    default -> stop();
-  }
-  switch (k) {
-// expect-error
-    case null -> stop();                          // case null with a selector of type i32
     default -> stop();
   }
 }

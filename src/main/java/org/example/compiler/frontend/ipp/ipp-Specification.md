@@ -4270,8 +4270,7 @@ for threads that wait for each other in a circle.
   by its name, as a field reached with `.` or `->`, through a pointer or through a reference parameter. The left side
   of a compound assignment and the operand of `++` and `--` are also read, before they are written. Every other use of
   its value is a **read**. Whether the computation of the starting value of a declaration counts as a write is not
-  fixed yet (section 14.4), apart from the case of section 10.6 (*Writing without a use*), in which the moment at which
-  a static field gets its value counts as a write.
+  fixed yet (section 14.4), apart from the case that section 10.6 (*Writing without a use*, third item) fixes.
 - `synchronized` and `volatile` may stand before the declaration of a local variable and of a field (an instance field
   or a static field), and after `&` in the type of a reference parameter (section 13.1). Before a function, a method,
   a constant and a parameter without `&`, each of them is an error. When both are used, the order is

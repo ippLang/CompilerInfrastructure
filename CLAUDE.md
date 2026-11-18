@@ -123,7 +123,17 @@ keinen Code.
 - **Ablauf je Aufgabe:**
   1. Ein Implementer-Unteragent schreibt.
   2. Ein nur lesender Prüfer-Unteragent prüft.
-  3. Meldet der Prüfer Funde, folgt eine Korrekturrunde durch denselben Implementer.
+  3. Meldet der Prüfer Funde, folgt eine Korrekturrunde durch den zuletzt tätigen Implementer. **Ausnahme**
+     (Entscheidung des Besitzers vom 18.11.2026): Ist der Kontext dieses Implementers größer als etwa 200 000
+     Token, macht ein neuer Implementer die Runde.
+
+     Umsetzung des Bauenden:
+     - Die Größe misst der Controller vor jeder Korrekturrunde mit `agentstat.py --last <Transkript>` aus dem
+       Ordner `tools/` des Ledgers. `<Transkript>` ist die Datei `subagents/agent-<id>.jsonl` des Implementers im
+       Sitzungsordner des Controllers.
+     - Der neue Implementer folgt derselben Vorlage `tools/prompts/fixround.md` im Ledger wie jede Korrekturrunde.
+       Sein Auftrag nennt in `{EXTRA}` zusätzlich den Pfad des Berichts der Aufgabe im Ledger
+       (`task-<N>-report.md`), den sein Vorgänger geschrieben hat.
   4. Danach prüft ein **neuer** Prüfer nur die Änderungen dieser Runde (`<alt>..<neu>`).
 
   Die Schritte 3 und 4 wiederholen sich, bis eine Nachprüfung keinen Fund mehr meldet.
@@ -145,6 +155,37 @@ keinen Code.
 - **Kurzregeln und Vorlagen:** Korrekturrunden und Nachprüfungen lesen statt dieser ganzen Datei
   `tools/rules-digest.md` im Ledger. Die Aufträge folgen den Vorlagen in `tools/prompts/`. Die erste Prüfung einer
   Aufgabe liest diese Datei vollständig.
+- **Token sparen** (Entscheidung des Besitzers vom 18.11.2026). Entschieden hat er vier Punkte:
+  1. Aufrufe bündeln;
+  2. den neuen Implementer aus Schritt 3 oben;
+  3. einen kürzeren Brief (Tabellen aus Arbeitsplan Teil 2 gekürzt) und `show.py` auch für Abschnitte des
+     Entwurfs;
+  4. jede Datei nur einmal lesen.
+
+  Die Werkzeuge liegen im Ordner `tools/` des Ledgers. Erklärung des Bauenden: Jeder Werkzeugaufruf eines
+  Unteragenten liest dessen ganzen bisherigen Kontext noch einmal.
+  - Für jeden Unteragenten:
+    - Er macht wenige, große Aufrufe statt vieler kleiner. Mehrere Ausschnitte von Spec, Fragen-Dokument und
+      Entwurf und mehrere Tabellenzeilen des Arbeitsplans holt er mit einem Aufruf von `show.py` (Abfragen mit
+      ` + ` verbunden).
+    - Er liest jede Datei und jeden Ausschnitt nur einmal.
+    - Umsetzung des Bauenden: Erneut liest er nur, was sich seither geändert hat. Diese Punkte ändern nicht, was
+      ein Unteragent nach dieser Datei vollständig lesen muss (Abschnitt 2.2, *Prüfung von Texten*; *Kurzregeln
+      und Vorlagen* oben; "Prüfer bekommen die vollständigen Dateien" unten).
+  - Für den Controller (Umsetzung des Bauenden): Die Aufgabenbeschreibung eines Implementers
+    (`task-<N>-brief.md`, erzeugt mit `briefs.py`) enthält von jeder Tabelle in Arbeitsplan Teil 2 nur die
+    Kopfzeile, die Trennzeile und die letzten drei Zeilen. Die übrigen Zeilen holt der Unteragent mit `show.py`.
+- **Messen** nur als Stichprobe (Besitzer am 18.11.2026: "schaue beim nächsten mal, wie es sich auswirkt" und "das
+  ist nur stichprobenartig vorgesehen"). Es gibt keine Messung je Sitzung oder je Aufgabe. Umsetzung des Bauenden:
+  - Die Stichprobe ist die erste Aufgabe aus Arbeitsplan Teil 3, die nach dem Commit beginnt, der diesen Punkt
+    einführt, und deren Controller den Ledger von Strang A benutzt. Das kann auch M0.13 sein. Eine Korrekturrunde
+    ist keine Aufgabe in diesem Sinn.
+  - Der Controller misst sie, nachdem ihre letzte Nachprüfung keinen Fund mehr gemeldet hat, mit allen
+    Implementern und Prüfern der Aufgabe. Er benutzt `agentstat.py`: mit `--session <Sitzungsordner>`, wenn die
+    Sitzung nur diese Aufgabe enthält, sonst mit den Transkripten ihrer Unteragenten einzeln. Er trägt das Ergebnis
+    in `progress.md` im Ledger ein und legt es dem Besitzer vor.
+  - Weitere Stichproben gibt es nur auf Wunsch des Besitzers. Die Größenprüfung vor einer Korrekturrunde
+    (Schritt 3 oben) ist keine solche Messung.
 - Prüfer bekommen die vollständigen Dateien, keine Zusammenfassung der Sitzung. Ein Prüfer meldet jeden Fund
   - als Critical, Important oder Minor;
   - mit `datei:zeile`;

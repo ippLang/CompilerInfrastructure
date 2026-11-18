@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 17.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126 und F128 bis F133 sind beantwortet** (28.10. bis 17.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126 und F128 bis F133 sind offen oder teilweise offen (von F111 sind Teil 3 und Teil 4 am 09.11.2026 beantwortet; von F118 Teil 1 am 16.11.2026; von F124 Teil 6 am 13.11.2026, die Teile 2 bis 5 und 8 bis 13 am 16.11.2026 und der Rest von Teil 4 am 17.11.2026, Teil 7 und 14 entfallen); F127 ist am 16.11.2026 beantwortet; F90 ist mit F89 zusammengelegt.
+Stand: 18.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133 und F134 bis F136 sind beantwortet** (28.10. bis 17.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133 und F134 bis F136 sind offen oder teilweise offen (von F111 sind Teil 3 und Teil 4 am 09.11.2026 beantwortet; von F118 Teil 1 am 16.11.2026; von F124 Teil 6 am 13.11.2026, die Teile 2 bis 5 und 8 bis 13 am 16.11.2026 und der Rest von Teil 4 am 17.11.2026, Teil 7 und 14 entfallen); F127 ist am 16.11.2026 beantwortet; F90 ist mit F89 zusammengelegt.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -22,7 +22,7 @@ Stand: 17.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F
 > Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
 > Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei
 > der Prüfung der Antworten (Gruppe F), F62–F66 bei der Freigabe der Vorschläge aus Entwurf 4.1 und F67 und F68 aus einer
-> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat, F84 bei der Prüfung dieser Änderungen (Gruppe L), F85 bis F92 beim Schreiben von Spec 3 und 4 in Aufgabe M0.5 (Gruppe M), F93 bis F101 beim Schreiben von Spec 5, 6, 7, 9.1 und 13.3 in Aufgabe M0.6 und bei ihrer Prüfung (Gruppe N), F102 aus einem neuen Sprachmittel, das der Besitzer verlangt hat (Gruppe O), F103 bis F116 beim Schreiben von Spec 6.3, 8 und 9 in Aufgabe M0.7 und bei ihrer Prüfung (Gruppe P) und F117 bis F127 beim Schreiben von Spec 10 und 11 in Aufgabe M0.8 und bei ihrer Prüfung (Gruppe Q) und F128 bis F133 beim Schreiben von Spec 19 in Aufgabe M0.9 (Gruppe R). F49–F55 stehen am Ende ihrer Gruppe.
+> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat, F84 bei der Prüfung dieser Änderungen (Gruppe L), F85 bis F92 beim Schreiben von Spec 3 und 4 in Aufgabe M0.5 (Gruppe M), F93 bis F101 beim Schreiben von Spec 5, 6, 7, 9.1 und 13.3 in Aufgabe M0.6 und bei ihrer Prüfung (Gruppe N), F102 aus einem neuen Sprachmittel, das der Besitzer verlangt hat (Gruppe O), F103 bis F116 beim Schreiben von Spec 6.3, 8 und 9 in Aufgabe M0.7 und bei ihrer Prüfung (Gruppe P), F117 bis F127 beim Schreiben von Spec 10 und 11 in Aufgabe M0.8 und bei ihrer Prüfung (Gruppe Q) F128 bis F133 beim Schreiben von Spec 19 in Aufgabe M0.9 (Gruppe R) und F134 bis F136 sowie die Teile 3 und 4 von F100 beim Schreiben von Spec 13 und 14 in Aufgabe M0.11 (Gruppe S). F49–F55 stehen am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
 > ein Platzhalter für den Tag der Antwort). Ein Buchstabe nennt die gewählte Option. Weicht der Besitzer von den
@@ -1972,6 +1972,29 @@ lokale Konstante).
     werden könnte. **(Empfehlung)**
   - B: beides ja; Schreiben über einen Zeiger auf eine Konstante ist undefiniertes Verhalten.
   - C: beides nein.
+- Teil 3 – (neu in Aufgabe M0.11) Was darf hinter `ref` stehen (Spec 13.1)? F6 A erlaubt "alles, was Spec 13.1 als
+  Argument erlaubt (Variable, Parameter, Feld, Array-Element), ohne Klammer-Pflicht: `ref x`, `ref o.f`, `ref a[i]`".
+  Wie die Liste in Spec 9.1 bei `&` (Teil 2) nennt diese Liste Konstanten und `@p` nicht, und "ohne Klammer-Pflicht"
+  sagt nicht, ob Klammern erlaubt sind. Beispiele mit `fn inc(&i32 v) { v++; }`, `i32 x = 1;`, `@i32 p = &x;` und der
+  lokalen Konstante `const i32 LIMIT = 3;` (`inc`, `x`, `p`, `LIMIT` sind Platzhalter): `inc(ref LIMIT);`,
+  `inc(ref @p);`, `inc(ref p[0]);`, `inc(ref (x));`. Dasselbe gilt für eine globale Konstante und ein mit `const`
+  deklariertes Feld.
+  - A: `@p`, `p[i]` und Klammern um eine der erlaubten Formen ja, eine Konstante nein. `inc(ref LIMIT);` ist ein
+    Fehler, die drei anderen Aufrufe sind gültig und erhöhen `x`. **(Empfehlung; wie Teil 1 A und Teil 2 A: `@p` und
+    `p[i]` sind Orte, denen man zuweisen kann, eine Konstante nicht)**
+  - B: Nur die Formen aus F6 A, ohne Klammern. Alle vier Aufrufe sind Fehler.
+  - C: Wie A, und eine Konstante ist ebenfalls erlaubt; ein Schreiben über den Referenzparameter in die Konstante ist
+    undefiniertes Verhalten (wie Teil 2 B). Alle vier Aufrufe übersetzt der Compiler; `inc(ref LIMIT);` ist beim
+    Ausführen undefiniertes Verhalten.
+- Teil 4 – (neu in Aufgabe M0.11) Darf ein `synchronized`-Block eine Konstante sperren (Spec 14.3)? Spec 14.3 sagt, ein
+  Block sperrt "local variables, parameters, fields or static fields". Ein mit `const` deklariertes Feld ist ein Feld
+  und zugleich eine Konstante (Spec 8.1); lokale und globale Konstanten nennt Spec 14.3 nicht. Beispiel (`K`, `SIZE`,
+  `LIMIT`, `k` sind Platzhalter): `class K { const i32 SIZE = 4; }`, dann in einer Funktion mit dem Parameter `K k`:
+  `const i32 LIMIT = 3; synchronized (LIMIT) { }` und `synchronized (k.SIZE) { }`.
+  - A: Ein Fehler; beide Blöcke sind Fehler. **(Empfehlung; eine Konstante ändert sich nie, es gibt nichts zu
+    schützen)**
+  - B: Erlaubt; eine Konstante hat einen eigenen Lock wie eine Variable (ein mit `const` deklariertes Feld einen je
+    Objekt). Beide Blöcke sind gültig.
 
 **F101 – Zyklus zwischen globalen Konstanten.** (Spec 5.1; entstanden bei der Prüfung von Aufgabe M0.6) Spec 5.1: Der
 Startwert einer globalen Konstante besteht aus Literalen, globalen Konstanten, Casts, Klammern und Operatoren, sein Wert
@@ -3639,11 +3662,13 @@ in der ersten Korrekturrunde, Teil 21 und 22 am 17.11.2026). Der Rest von Teil 4
   Wert bekommt. Der rechnende Thread wartet nicht mit `join()` auf den anderen Thread, aber eine Regel von Spec 14 macht
   ihm das Schreiben vor diesem Moment sichtbar. Spec 14.2 legt das für `volatile` fest: "Everything a thread wrote
   before writing a `volatile` variable is visible to another thread once it has read that value". Im Beispiel folgt das
-  deshalb schon jetzt aus Spec 14.2. Spec 14 hat eine solche Regel heute nur für `volatile` (Spec 14.2); für
-  `synchronized` sagt Spec 14.2 nur "every single access takes the lock". Bekommt Spec 14 weitere solche Regeln, gilt
-  für sie dieser Teil. Wartet der rechnende Thread nicht mit `join()` und macht keine Regel von Spec 14 das Schreiben
-  sichtbar, gilt nach Spec 10.6 (*Writing without a use*) in jeder Option: Ist `e` nicht mit `synchronized` deklariert,
-  sind das Schreiben des anderen Threads und der Moment, in dem `e` seinen Wert bekommt, ein Data Race. Teil 8 A legt
+  deshalb schon jetzt aus Spec 14.2. Spec 14 hat eine solche Regel heute außer bei `join()` (Spec 14.1, in diesem Teil
+  ausgeschlossen) nur für `volatile` (Spec 14.2); für `synchronized` sagt Spec 14.2 nur "every single read and every
+  single write takes the lock of the variable". Ob weitere Fälle eine Reihenfolge festlegen, fragt F135. Bekommt Spec
+  14 weitere solche Regeln, gilt für sie dieser Teil. Wartet der rechnende Thread nicht mit `join()` und macht keine
+  Regel von Spec 14 das Schreiben sichtbar, gilt nach Spec 10.6 (*Writing without a use*) in jeder Option: Ist `e` nicht
+  mit `synchronized` deklariert, sind das Schreiben des anderen Threads und der Moment, in dem `e` seinen Wert bekommt,
+  ein Data Race. Teil 8 A legt
   den Fall mit `join()` fest: Das Schreiben zählt wie ein Schreiben im selben Thread, und `e` bekommt danach seinen
   Startwert. Für den Fall ohne `join()` sagt Teil 8 A (Entwurf vom 16.11.2026, Abschnitt 4.5) nur "Sonst gelten die
   Thread-Regeln: ein Data Race nach F20 C"; ob ein Schreiben, das eine Regel von Spec 14 sichtbar macht, unter dieses
@@ -4183,3 +4208,197 @@ Feld deklarieren. Es kann nur als Ganzes weitergereicht werden (`f(args...)`)." 
   - B: (1) ist erlaubt (die Liste ist leer); (2) und (3) sind Fehler: Eine Belegung mit einer variablen Typliste
     entsteht nur durch Ableiten (`new Holder(args...)`, und mit F14 D `Holder h = new Holder(args...);`).
   - C: Eine variable Typliste ist nie leer: (1) und (2) sind Fehler; (3) ist erlaubt wie in A.
+
+---
+
+## S – Nachfragen beim Schreiben von Spec 13 und 14 (M0.11)
+
+Die Fragen F134 bis F136 und die Teile 3 und 4 von F100 sind beim Schreiben von Spec 13 (*Lambdas and Function
+Pointers*) und Spec 14 (*Threads and Synchronization*) in Aufgabe M0.11 entstanden. Spec 13 und 14 schreiben Entwurf 4,
+Zeilen *Referenzparameter*, *Funktionszeiger* und *Threads*, sowie F6 A, F7 A, F8 Teil a A, F9 A, F11 A, F20 C und
+F39 A aus. Die folgenden Stellen legen diese Antworten nicht eindeutig fest; Spec 13 und 14 sagen dort "is not fixed
+yet". Wie in F124 Teil 8 und Teil 20 ist die Thread-API nur skizziert (Spec 14.1, Spec 18): `new Thread(f, …)` startet
+einen Thread mit dem Funktionszeiger `f` und den Argumenten danach, `t.join()` wartet, bis der Thread `t` geendet hat;
+der `import` von `Thread` ist weggelassen. In allen Beispielen sind die Namen von Klassen, Funktionen, Variablen und
+Feldern Platzhalter; `Shape` ist eine Klasse mit der Methode `fn f64 area()`.
+
+**F134 – Methoden- und Funktionszeiger im Einzelnen.** (Spec 13.3; F8 Teil a A, F9 A, F11 A; entstanden in Aufgabe
+M0.11) F9 A legt `&(K.m)` mit einer Instanz- oder einer statischen Methode `m` fest, F11 A den Zieltyp von `&f`, wenn
+mehrere **Funktionen** `f` heißen. Drei Fälle legen diese Antworten nicht fest.
+- Teil 1 – `&(K.m)`, wenn `K` mehrere Methoden mit dem Namen `m` hat (Spec 5.4 erlaubt das). Beispiel:
+  ```
+  class Printer {
+    fn i32 put(i32 x) { return 1; }
+    fn i32 put(i64 x) { return 2; }
+  }
+
+  fn choose() {
+    @fn i32 (Printer, i32) a = &(Printer.put);
+    @fn i32 (Printer, i64) b = &(Printer.put);
+  }
+  ```
+  - A: Wie bei `&f` (Spec 13.3, *Overloaded functions*): `&(K.m)` braucht dann einen Zieltyp, an denselben sechs
+    Stellen. Gewählt wird die Methode, deren Zeigertyp nach F9 A (bei einer Instanzmethode mit `K` als erstem
+    Parameter) gleich dem Zieltyp ist; ohne Zieltyp oder ohne passende Methode ist es ein Fehler. `a` zeigt auf
+    `put(i32 x)`, `b` auf `put(i64 x)`. **(Empfehlung; dieselbe Regel wie bei Funktionen, und Spec 5.4 behandelt
+    Methoden beim Überladen wie Funktionen)**
+  - B: `&(K.m)` ist ein Fehler, wenn `K` mehr als eine Methode mit dem Namen `m` hat (auch geerbte). Beide Zeilen sind
+    Fehler; man schreibt ein Lambda, das die Methode aufruft:
+    `lambda i32 (Printer p, i32 x) { return p.put(x); }`.
+- Teil 2 – `&f` mit einer generischen Funktion `f` und `&(K.m)` mit einer generischen Methode `m` (Spec 19.3). Ein
+  Aufruf hat keine Typargumentliste; die Typargumente kommen aus den Argumenten (F14 A). Bei `&f` gibt es keine
+  Argumente. Beispiel:
+  ```
+  fn <T> T first(T[] a) { return a[0]; }
+
+  fn take() {
+    @fn i32 (i32[]) p = &first;
+  }
+  ```
+  - A: Erlaubt, wenn `&f` bzw. `&(K.m)` einen Zieltyp hat (an denselben Stellen wie in Teil 1 A): Der Zieltyp legt die
+    Typargumente fest, und der Zeiger zeigt auf die Kopie dieser Belegung (hier `T` = `i32`). Ohne Zieltyp ist es ein
+    Fehler. Das Beispiel ist gültig. **(Empfehlung; der Zieltyp legt alles fest, was die Argumente sonst festlegen)**
+  - B: Immer ein Fehler. Man schreibt `lambda i32 (i32[] a) { return first(a); }`. Das Beispiel ist ein Fehler.
+- Teil 3 – Ein Aufruf über einen Funktionszeiger, der `null` ist, und ein Aufruf über einen Zeiger auf eine
+  Instanzmethode, dessen erstes Argument `null` ist. Spec 8.7 nennt den Aufruf über einen Funktionszeiger einen
+  Zugriff, legt aber undefiniertes Verhalten nur für einen Zugriff über ein *object reference* fest, das `null` ist;
+  ein Funktionszeiger ist kein *object reference* (Spec 0.2). F9 A sagt nur, dass die Methode der Klasse des
+  übergebenen Objekts aufgerufen wird. Beispiel:
+  ```
+  fn i32 call(@fn i32 (i32) f) {
+    return f(3);                             // mit call(null): ein Aufruf über einen Funktionszeiger, der null ist
+  }
+
+  fn f64 measure(Shape s) {
+    @fn f64 (Shape) a = &(Shape.area);
+    return a(s);                             // mit measure(null): das Objekt ist null
+  }
+  ```
+  - A: Beides ist undefiniertes Verhalten, wie ein Zugriff über ein *object reference*, das `null` ist (Spec 8.7), und
+    wie `@p` mit einem Zeiger `p`, der `null` ist (Spec 9.3). **(Empfehlung; dieselbe Regel für jeden Zugriff über
+    `null`)**
+  - B: Beides hält das Programm mit einem Laufzeitfehler an (neuer Fall 6 unter *runtime error* in Spec 0.2: Meldung
+    auf der Fehlerausgabe, Exit-Code 70).
+
+**F135 – Was die Reihenfolge von Zugriffen verschiedener Threads festlegt.** (Spec 14.1, 14.2, 14.3, 14.4; F20 C;
+Entwurf 4, Zeile *Threads*; entstanden in Aufgabe M0.11) Nach F20 C (Bedeutung) ist ein Data Race ein Lesen und
+Schreiben bzw. zweimal Schreiben derselben Variable durch zwei Threads "ohne festgelegte Reihenfolge"; ein Data Race ist
+undefiniertes Verhalten (Entwurf 4). Wann die Reihenfolge festgelegt ist, sagen F20 C und Entwurf 4 nicht allgemein.
+Entwurf 4 sagt: "`Thread` hat eine Methode `join()`, Ergebnisse kommen über Referenzparameter zurück." Daraus steht in
+Spec 14.1 (Folgerung des Bauenden): Die Schreibzugriffe eines Threads `t` auf eine Variable, die er als Argument für
+einen Referenzparameter bekommen hat, kommen vor jedem Lesen und Schreiben dieser Variable nach `t.join()` in dem
+Thread, der `t.join()` aufruft. Fest sind außerdem zwei Sonderfälle bei der Initialisierung einer Klasse (Spec 10.6,
+*Other threads*): Nach F124 Teil 3 A sieht ein Thread, der auf die Initialisierung einer Klasse wartet, danach jeden
+Wert, den ein `static`-Feld der Klasse am Ende der Initialisierung hat (*Waiting*). Nach F124 Teil 8 A zählt ein
+Schreiben eines anderen Threads ohne Benutzung der Klasse (z.B. über einen Zeiger) in ein `static`-Feld vor seiner
+Zeile wie ein Schreiben im rechnenden Thread, wenn dieser danach mit `join()` auf den anderen Thread wartet; ohne
+`join()` zählt der Moment, in dem das Feld seinen Wert bekommt, als Schreiben des rechnenden Thread (*Writing without a
+use*). Diese Fälle fragt F135 nicht; jede Option unten gilt nur außerhalb von ihnen. Alles andere ist offen. Die Teile
+hängen nicht voneinander ab; jedes Beispiel betrifft nur seinen Teil. Mit "kommt vor" ist gemeint: Die Reihenfolge der
+beiden Zugriffe ist festgelegt, sie sind kein Data Race, und ein Lesen danach gibt den vorher geschriebenen Wert, wenn
+kein anderer Thread dazwischen schreibt.
+- Teil 1 – Start: Kommt alles, was ein Thread vor `new Thread(…)` tut, vor allem, was der neue Thread tut? Beispiel:
+  ```
+  fn addTo(&i32 total, i32 n) { total += n; }
+
+  fn i32 startAfterWrite() {
+    i32 total = 0;
+    total = 7;
+    Thread t = new Thread(&addTo, ref total, 1);
+    t.join();
+    return total;
+  }
+  ```
+  - A: Ja. `total = 7;` kommt vor `total += n;` im neuen Thread; kein Data Race, `startAfterWrite()` gibt 8.
+    **(Empfehlung; sonst kann ein Thread keinen Wert lesen, den der startende Thread vorbereitet hat)**
+  - B: Nein. Beim Start werden nur die Werte der Argumente ohne `ref` übergeben. `total = 7;` und `total += n;` sind ein
+    Data Race, also undefiniertes Verhalten.
+- Teil 2 – `join()` und andere Variablen: Kommt alles, was ein Thread `t` tut, vor allem, was der Thread, der
+  `t.join()` aufruft, danach tut, auch bei Variablen, die `t` nicht als Argument für einen Referenzparameter bekommen
+  hat (z.B. Felder eines Objekts, `static`-Felder, Variablen hinter einem Zeiger)? Beispiel (nur das Schreiben in `t`
+  und das Lesen nach `join()` sind gemeint):
+  ```
+  class Box {
+    i32 value = 0;
+  }
+
+  fn fill(Box b) { b.value = 9; }
+
+  fn i32 afterJoin(Box b) {
+    Thread t = new Thread(&fill, b);
+    t.join();
+    return b.value;
+  }
+  ```
+  - A: Ja. `b.value = 9;` kommt vor `return b.value;`; `afterJoin` gibt 9. **(Empfehlung; `join()` wartet ohnehin, bis
+    `t` geendet hat)**
+  - B: Nein, nur bei den Variablen der Referenzparameter (und im Fall von Spec 10.6, *Writing without a use*, F124
+    Teil 8 A). `b.value = 9;` und `return b.value;` sind ein Data Race, also undefiniertes Verhalten; man gibt das
+    Ergebnis über einen Referenzparameter zurück.
+- Teil 3 – `volatile`: Spec 14.2 sagt: "Everything a thread wrote before writing a `volatile` variable is visible to
+  another thread once it has read that value." Legt das auch die Reihenfolge im Sinn von Spec 14.4 fest? Beispiel
+  (zwei Threads; der eine führt `produce`, der andere `consume` mit demselben Objekt aus):
+  ```
+  class Shared {
+    i32 data = 0;
+    volatile bool ready = false;
+  }
+
+  fn produce(Shared s) { s.data = 42; s.ready = true; }
+
+  fn i32 consume(Shared s) {
+    while (!s.ready) { }
+    return s.data;
+  }
+  ```
+  - A: Ja. `s.data = 42;` kommt vor `return s.data;`; kein Data Race, `consume` gibt 42. **(Empfehlung; so hat der Satz
+    in Spec 14.2 eine Wirkung)**
+  - B: Nein. Der Satz in Spec 14.2 gilt, aber `s.data = 42;` und `return s.data;` sind trotzdem ein Data Race, also
+    undefiniertes Verhalten; nur `s.ready` selbst ist geschützt.
+- Teil 4 – `synchronized`: Legt das Freigeben eines Locks (Ende eines `synchronized`-Blocks, Spec 14.3, oder Schreiben
+  einer `synchronized`-Variable, Spec 14.2) die Reihenfolge gegenüber einem späteren Nehmen desselben Locks in einem
+  anderen Thread fest, mit allem, was die beiden Threads davor bzw. danach tun? Nach F20 C ist ein Zugriff nur
+  geschützt, wenn beide Zugriffe in Blöcken stehen, die **diese** Variable sperren. Beispiel wie in Teil 3, aber mit
+  `synchronized bool ready = false;` statt `volatile bool ready = false;`; ebenso zwei Threads, die
+  `synchronized (s.ready) { s.data = 42; }` bzw. `synchronized (s.ready) { v = s.data; }` ausführen (`v` ist eine
+  lokale Variable).
+  - A: Ja. Kein Data Race; `consume` gibt 42, und `v` ist 0 oder 42, je nachdem, welcher Block zuerst läuft.
+    **(Empfehlung; ein Lock ordnet die Blöcke, die ihn nehmen)**
+  - B: Nein. `synchronized` schützt nur die gesperrte Variable selbst; die Zugriffe auf `s.data` sind ein Data Race,
+    also undefiniertes Verhalten.
+- Teil 5 – Ist die Berechnung des Startwerts einer Deklaration ein Schreiben im Sinn von F20 C? F20 C (Bedeutung) sagt:
+  "Schreiben schließt `++`, `--`, `+=` und die übrigen Zuweisungsformen ein"; ein Startwert ist keine Zuweisung (Spec
+  5.1, Spec 6). Das wirkt, wenn ein anderer Thread die Variable ohne festgelegte Reihenfolge liest oder schreibt, z.B.
+  ein Feld eines Objekts, das ein Thread erzeugt und über eine `volatile`-Variable einem anderen Thread übergibt, oder
+  (mit Teil 1 B) eine lokale Variable mit Startwert, die ein neuer Thread über `ref` liest.
+  - A: Ja, ein Startwert ist ein Schreiben; er kann Teil eines Data Race sein. **(Empfehlung; jeder Wert, den eine
+    Variable bekommt, zählt gleich)**
+  - B: Nein, ein Startwert ist nie Teil eines Data Race, außer im Fall von Spec 10.6 (*Writing without a use*, F124
+    Teil 8 A), in dem der Moment, in dem ein `static`-Feld seinen Wert bekommt, als Schreiben zählt.
+- Teil 6 – Ist ein Element eines Arrays eine Variable im Sinn von F20 C? Beispiel: Zwei Threads führen ohne festgelegte
+  Reihenfolge `a[0] = 1;` und `a[0] = 2;` mit demselben Array `a` aus, zwei andere `a[0] = 1;` und `a[1] = 2;`.
+  - A: Ja, jedes Element ist eine eigene Variable: `a[0] = 1;` und `a[0] = 2;` sind ein Data Race, `a[0] = 1;` und
+    `a[1] = 2;` nicht. **(Empfehlung; dieselbe Regel wie bei Feldern eines Objekts)**
+  - B: Nein. Zugriffe auf Elemente sind nie ein Data Race; ein Lesen gibt einen der geschriebenen Werte, und nach den
+    beiden Schreibzugriffen hat `a[0]` den Wert 1 oder 2.
+
+**F136 – Referenzparameter eines Threads nach dem Ende der Variable.** (Spec 14.1, 13.1; Entwurf 4, Zeile *Threads*;
+verwandt mit F133 Teil 4; entstanden in Aufgabe M0.11) Ein Referenzparameter steht für die Variable des Aufrufers
+(Spec 13.1). Bei einem gewöhnlichen Aufruf besteht diese Variable, solange die aufgerufene Funktion läuft. Ein Thread
+kann aber weiterlaufen, wenn die Funktion, die ihn gestartet hat, ohne `join()` zurückkehrt; ihre lokalen Variablen
+und Parameter bestehen dann nicht mehr. Was gilt, wenn der Thread dann über den Referenzparameter liest oder schreibt,
+sagt keine Antwort. Beispiel:
+```
+fn addTo(&i32 total, i32 n) { total += n; }
+
+fn startOnly() {
+  i32 total = 0;
+  Thread t = new Thread(&addTo, ref total, 1);
+}                                            // kehrt ohne t.join() zurück; der Thread kann total noch schreiben
+```
+- A: Ein Lesen oder Schreiben über den Referenzparameter, nachdem die Variable nicht mehr besteht, ist undefiniertes
+  Verhalten. Der Compiler übersetzt das Beispiel ohne Meldung. **(Empfehlung; wie bei einem *object reference* auf ein
+  Array mit eigenem Speicher, das nicht mehr besteht, F25 A und Spec 8.1)**
+- B: Wie A zur Laufzeit; zusätzlich gibt der Compiler eine Warnung auf der Zeile von `new Thread(…)`, wenn eine
+  Funktion eine eigene lokale Variable oder einen eigenen Parameter mit `ref` an `new Thread(…)` übergibt und nicht auf
+  jedem Weg danach `join()` dieses Threads aufruft. Das Beispiel gibt eine Warnung.

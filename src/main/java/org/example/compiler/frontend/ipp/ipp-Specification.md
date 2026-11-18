@@ -185,6 +185,8 @@ to an owned array (section 8).
 | `with` block, context object                       | 11      |
 | lambda                                             | 13.2    |
 | function pointer, target type                      | 13.3    |
+| read, write (in section 14)                        | 14.2    |
+| data race                                          | 14.4    |
 | directive                                          | 16.1    |
 | target information                                 | 16.2    |
 | generic class, generic interface, generic function, generic method, generic declaration, constraint, binding | 19 |
@@ -3204,7 +3206,7 @@ the second example.
 - Reaching a static member through an object is an error: `c.created` and `this.created` are errors when `created` is
   a static field. Reaching an instance member through the name of a class is an error: `Counter.value` is an error
   when `value` is an instance field. The only exception is the operand of `&` in `&(K.m)`, where `K` is a placeholder
-  for the name of a class and `m` for an instance method (section 13.3).
+  for the name of a class or of an interface and `m` for an instance method (section 13.3).
 - **No object.** A static method has no `this`: `this` and `super` in its body are errors, and so is a name of an
   instance field or of an instance method without an expression and `.` in front of it. Through an object, as in
   `c.value`, a static method may reach instance members.
@@ -3980,28 +3982,121 @@ fn swap(&i32 a, &i32 b) {
   b = tmp;
 }
 
-swap(x, y);                     // no & at the call
+fn use() {
+  i32 x = 1;
+  i32 y = 2;
+  swap(ref x, ref y);             // x is now 2, y is 1
+}
 ```
-- A parameter written `&T` is a reference to the caller's variable, as `T&` in C++. Reading
-  and assigning use its name directly, without `@`.
-- The argument must be something with an address (a variable, parameter, field or array
-  element) of exactly the type `T`. Literals and other expressions are errors.
-- Parameters without `&` are copies.
+- A parameter written `&T`, where `T` is a placeholder for a type, is a reference parameter (section 0.2). It stands
+  for the variable of the caller that is its argument, that is, for the local variable, parameter, field or array
+  element written after `ref` (below). Its name is used directly, without `@`: a read of the parameter reads that
+  variable, and a value assigned to the parameter is assigned to that variable. Parameters without `&` get a copy of
+  their argument (section 5.2).
+- **`ref`.** In a call, the argument for a reference parameter is written with the keyword `ref` before it, as in
+  `swap(ref x, ref y)`. This holds for every call: of a function, of a method, of a constructor in `new` or with
+  `super(…)` (section 10.3) and through a function pointer (section 13.3). An argument for a reference parameter without
+  `ref` is an error. `ref` before an argument whose parameter is neither a reference parameter nor a parameter of the
+  type of a variable type list (section 19.5) is an error. The only place where an argument for a reference parameter
+  has no `ref` is `args...`, which passes an element `&T` of a variable type list on (section 19.5).
+- **After `ref`.** After `ref` stands, without parentheses around it:
+  - the name of a local variable or of a parameter, also of a reference parameter: `ref x`;
+  - a field: by its name alone, reached with `.` or `->`, or a static field through the name of its class: `ref o.f`,
+    `ref p->f`, `ref K.s`;
+  - an element of an array: `ref a[i]`.
+
+  In these examples, `x`, `o`, `f`, `p`, `K`, `s`, `a` and `i` are placeholders. Any other expression after `ref` is
+  an error, for example a literal (`ref 5`), a call (`ref f()`) or an operator (`ref -x`). `s[i]` of a `str` after
+  `ref` is an error as well (section 8.5). Not fixed yet is whether after `ref` may also stand a constant (a local
+  constant, a global constant or a field declared with `const`), a dereference `@p` or `p[i]`, where `p` is a
+  placeholder for an expression of a pointer type, and one of the allowed forms in parentheses, as in `ref (x)`.
+  Section 8.1 says what is not fixed yet for owned arrays and for the elements of a constant owned array.
+- **Type.** The type of the argument after `ref` must be exactly `T`; otherwise it is an error. Neither the implicit
+  conversions nor the upcasts of section 4.1 apply: an `i64` variable for `&i32` and a `Circle` variable for
+  `&Shape`, where `Circle` is a placeholder for a subclass of `Shape`, are errors.
+- **`synchronized` and `volatile`.** The type of a reference parameter may contain `synchronized`, `volatile` or both,
+  directly after `&` and in the order of section 14.2: `&synchronized i32`, `&volatile i32`,
+  `&synchronized volatile i32`. They belong to the type. The argument must be declared with exactly the same of these
+  modifiers; otherwise it is an error. This holds in both directions: a `synchronized i32` variable for `&i32` and an
+  `i32` variable for `&synchronized i32` are errors. Reads and writes through such a parameter follow section 14.2 as
+  reads and writes of the variable of the caller do, with the lock of that variable (section 14.3). A parameter
+  without `&` must not be declared `synchronized` or `volatile`; otherwise it is an error.
+
+```
+fn add(&synchronized i32 total, i32 step) {
+  total += step;                  // one step under the lock of the caller's variable
+}
+
+fn reset(&i64 v) {
+  v = 0;
+}
+
+fn inc(&i32 v) {
+  v++;
+}
+
+class Account {
+  i64 balance = 5;
+}
+
+fn useAll(Account a, i32[] values) {
+  synchronized i32 sum = 0;
+  add(ref sum, 5);                // sum is now 5
+  reset(ref a.balance);           // a field after ref, without parentheses
+  inc(ref values[0]);             // an array element after ref
+}
+```
+
+Counterexamples:
+
+```
+fn inc(&i32 v) { v++; }
+fn show(i32 v) { … }
+
+fn wrong() {
+  i32 x = 1;
+  i64 w = 2;
+  synchronized i32 s = 3;
+  inc(x);                         // error: the argument for a reference parameter needs ref
+  show(ref x);                    // error: show has no reference parameter
+  inc(ref 5);                     // error: a literal after ref
+  inc(ref w);                     // error: i64 is not exactly i32
+  inc(ref s);                     // error: s is synchronized, the parameter type &i32 is not
+}
+
+fn copyOnly(volatile i32 n) { }   // error: a parameter without & cannot be volatile
+```
 
 ### 13.2 Lambdas
 ```
 lambda i32 (i32 x) { return x * x; }
 lambda (&i8 total, i8 step) { total += step; }
 ```
-- A lambda is a function without a name, written where a value is expected. Its return
-  type stands between `lambda` and `(`; without it, the lambda returns nothing.
-- The same rules as for functions apply: every parameter has a name, and a lambda with a
-  return type needs a `return` with a value on every path.
-- A lambda gets values only through its parameters. It cannot see the local variables or
-  `this` of the code around it, only global declarations and, when it stands in the body of a class `K` or of a
-  subclass of `K` that inherits a static member of `K`, that static member of `K` by its name alone (section 10.6,
-  *Reaching*; `K` is a placeholder for the name of a class).
+- A lambda is a function without a name, written where a value is expected. Its return type stands between `lambda`
+  and `(`; without it, the lambda returns nothing.
+- Every parameter of a lambda has a name, and a lambda with a return type needs a `return` with a value on every
+  path; otherwise it is an error. Whether the rules of sections 6.1, 8.1, 8.4, 8.6, 8.7, 8.8 and 9.4 that name a
+  function or the body of a function also hold for the body of a lambda is not fixed yet (section 8.8 says the same).
+- A lambda gets values only through its parameters. It cannot see the local variables, the local constants, the
+  parameters or `this` of the code around it, only global declarations and, when it stands in the body of a class `K`
+  or of a subclass of `K` that inherits a static member of `K`, that static member of `K` by its name alone (section
+  10.6, *Reaching*; `K` is a placeholder for the name of a class).
 - The value of a lambda is a function pointer (13.3).
+
+```
+class Limits {
+  static i32 max = 10;
+  static fn i32 clamp(i32 v) {
+    @fn i32 (i32) c = lambda i32 (i32 x) { return x > max ? max : x; };   // max by its name alone
+    return c(v);
+  }
+}
+
+fn outside() {
+  i32 local = 1;
+  @fn i32 (i32) e = lambda i32 (i32 v) { return v + local; };   // error: the lambda cannot see local
+}
+```
 
 ### 13.3 Function Pointers
 ```
@@ -4016,12 +4111,15 @@ f = g;                          // same type
 ```
 - The type is `@fn`, the return type (if any) and the parameter types without names, with
   `&` before the type of each reference parameter. Section 19.5 says when the parameter types may end with a variable
-  type list (`@fn (A...)`).
-- A function pointer is created with `&name` from a named function, or by a lambda. A
-  function name without `&` is not a value.
+  type list (`@fn (A...)`). The modifiers `synchronized` and `volatile` of a reference parameter belong to its type
+  here as well: `@fn (&synchronized i32)` (section 13.1). A parameter type without `&` in a function pointer type must
+  not contain `synchronized` or `volatile`; otherwise it is an error.
+- A function pointer is created with `&name` from a named function, with `&(K.m)` from a method (*Methods* below), or
+  by a lambda. A function name without `&` is not a value.
 - The return type, the number and the types of the parameters, and for each parameter whether it is a
   reference parameter, must be the same in the type of a function pointer and in the function or lambda to which it
-  points; otherwise it is an error.
+  points; otherwise it is an error. For a reference parameter, its modifiers `synchronized` and `volatile` are part of
+  its type and must be the same as well.
 - **Overloaded functions.** When several functions have the name `f` (section 5.4, `f` is a placeholder for a
   function name), `&f` needs a **target type**: a function pointer type that selects one of them. `&f` then
   selects the function whose return type, whose number and types of parameters and, for each parameter, whether it
@@ -4057,19 +4155,102 @@ bool d = a == &twice;                              // the type of a selects twic
 run(&twice);                                       // error: run is overloaded, so &twice has no target type
 bool h = &twice == &twice;                         // error: neither operand has a type of its own
 ```
-- The function is called directly through the pointer: `f(3)`.
-- `null` fits every function pointer type; the null warnings of 9.4 apply. There is no
-  arithmetic on function pointers.
+- **Calls.** Every expression of a function pointer type may be called, with the arguments for the parameters of its
+  type in parentheses after it: `f(3)`, `handlers[i](3)`, `make()(3)` and `o.cb(3)`, where `handlers` is a placeholder
+  for an array of function pointers, `make` for a function that returns a function pointer and `cb` for a field of a
+  function pointer type of the object `o`. The arguments follow the same rules as for a call of a function: an
+  argument for a reference parameter is written with `ref` (section 13.1). `(@f)(3)` is an error: the operand of `@`
+  must have a pointer type (section 9.1), and a function pointer is not a pointer (section 0.2). Because a field and
+  a method with the same name in one class are an error (section 10.1), `o.cb(3)` names either a field or a method.
+- `null` fits every function pointer type; the null warnings of 9.4 apply. What a call through a function pointer
+  that is `null` does is not fixed yet. There is no arithmetic on function pointers.
+- **Methods.** `&(K.m)`, where `K` is a placeholder for the name of a class or of an interface and `m` for the name of
+  a method of `K`, gives a pointer to the method `m`:
+  - For an instance method `m`, the first parameter of the pointer has the type `K`, and the parameters of `m` follow
+    it: with `fn i32 m(i32 x)`, the pointer has the type `@fn i32 (K, i32)`. A call through it takes the object as its
+    first argument and runs the method that a call of `m` through an expression of type `K` runs for that object
+    (section 10.3, *Calls*, and section 10.5); what these sections leave open stays open for such a call.
+  - For a static method `m`, the pointer has no parameter for an object: with `static fn i32 m(i32 x)`, the pointer
+    has the type `@fn i32 (i32)`.
+  - `&(o.m)`, where `o` is a placeholder for an expression whose value is an object, is an error: there is no
+    function pointer that is bound to an object.
+  - `&(K.m)` with an instance method `m` is the only place where an instance member is reached through the name of a
+    class or of an interface (section 10.6). The operand of `&` stands in parentheses (section 7.2): `&K.m` is an
+    error.
+  - When `K` is a generic class or a generic interface, `K` is written as a binding (section 19.2), as in
+    `&(Box<i32>.get)`, where `Box` and `get` are placeholders.
+
+  Not fixed yet is what `&(K.m)` gives when `K` has several methods with the name `m` (whether `&(K.m)` then needs a
+  target type, as `&f` above does, or is an error), what `&f` and `&(K.m)` give when `f` is a generic function or `m`
+  a generic method (section 19.3), and what a call through a pointer to an instance method does when its first
+  argument is `null`. Section 10.6 (*Terms*) says what is not fixed yet about `&(K.m)` and the initialization of `K`.
+
+```
+class Shape {
+  fn f64 area() { return 0.0; }
+  static fn Shape unit() { return new Shape(); }
+}
+
+class Square extends Shape {
+  f64 side = 2.0;
+  override fn f64 area() { return side * side; }
+}
+
+fn f64 measure() {
+  @fn f64 (Shape) a = &(Shape.area);      // the object is the first parameter
+  @fn Shape () u = &(Shape.unit);         // a static method: no parameter for an object
+  Shape s = new Square();
+  return a(s);                            // 4.0: the method area of the class Square
+}
+
+fn wrongPointers(Shape s) {
+  @fn f64 () b = &(s.area);               // error: no pointer bound to an object
+  @fn f64 (Shape) c = &Shape.area;        // error: the operand of & needs parentheses
+  @fn f64 (Shape) d = &(Shape.area);
+  f64 e = (@d)(s);                        // error: d is a function pointer, not a pointer
+}
+```
 
 ## 14. Threads and Synchronization
 
 ### 14.1 Starting Threads
-Threads are started through the standard library, with a function pointer and the
-arguments for its parameters:
+Threads are started through the standard library, with a function pointer and the arguments for its parameters,
+written as in a call through the function pointer: an argument for a reference parameter is written with `ref`
+(section 13.1). The thread runs the function to which the pointer points, with these arguments. `new Thread(…)` is
+possible through generics (section 19): the arguments give the type arguments, so `Thread t = new Thread(…);` needs no
+type argument list (section 19.2).
 ```
-Thread t = new Thread(lambda (&i32 counter, i32 step) { counter += step; }, total, 5);
-t.join();
+fn twice(&i32 result, i32 n) {
+  result = n * 2;
+}
+
+fn i32 compute() {
+  i32 result;                     // no starting value: the thread writes it first
+  Thread t = new Thread(&twice, ref result, 5);
+  t.join();                       // waits until the thread has ended
+  return result;                  // 10: the result comes back through the reference parameter
+}
+
+fn i32 withLambda() {
+  i32 total;
+  Thread u = new Thread(lambda (&i32 counter, i32 step) { counter = step; }, ref total, 5);
+  u.join();
+  return total;                   // 5
+}
 ```
+- **Results.** A thread gives its results back through reference parameters: it writes them to the variables of the
+  caller (section 13.1). `t.join()`, where `t` is a placeholder for a `Thread`, waits until the thread `t` has ended.
+  After `t.join()` has returned, the writes that `t` performed to a variable that it got as the argument for a
+  reference parameter are ordered before every read and write of that variable that the thread which called
+  `t.join()` performs afterwards (section 14.4): such a read gives the value that `t` wrote last, unless another thread
+  has written to the variable in between.
+- Whether `new Thread(…)` and `t.join()` also order other reads and writes is not fixed yet (section 14.4), apart from
+  the case of section 10.6 (*Writing without a use*).
+- What holds when a thread reads or writes, through a reference parameter, a variable that no longer exists, for
+  example a local variable of a function that has returned without waiting for the thread with `join()`, is not fixed
+  yet.
+- When a thread cannot be started, the program stops with a runtime error (section 0.2, case 3).
+
 The exact API of the standard library is not specified yet (section 18).
 
 When a thread uses a class while another thread initializes it, it waits until the initialization has ended, unless
@@ -4084,18 +4265,55 @@ for threads that wait for each other in a circle.
 | `synchronized i32 x`          | under the lock               | under the lock                |
 | `synchronized volatile i32 x` | visible, without a lock      | under the lock                |
 
-- `synchronized` and `volatile` may stand on local variables, fields and static fields;
-  not on functions, methods or constants. When both are used, the order is
-  `synchronized volatile`, each at most once.
-- Every variable has its own lock: a field has one per object, a static field one per class.
-- **synchronized:** every single access takes the lock. `x++` and `x += 1` are one step
-  that no other thread can interrupt.
-- **volatile:** every read sees the latest value written by any thread. Everything a thread
-  wrote before writing a `volatile` variable is visible to another thread once it has read
-  that value. `++` and `+=` are allowed, but they are not one step: another thread can
-  write in between.
+- **Read and write.** In section 14, a variable is **written** when it is the left side of an assignment or of a
+  compound assignment or the operand of `++` or `--` (section 6), in any form in which it may stand there, for example
+  by its name, as a field reached with `.` or `->`, through a pointer or through a reference parameter. The left side
+  of a compound assignment and the operand of `++` and `--` are also read, before they are written. Every other use of
+  its value is a **read**. Whether the computation of the starting value of a declaration counts as a write is not
+  fixed yet (section 14.4), apart from the case that section 10.6 (*Writing without a use*, third item) fixes.
+- `synchronized` and `volatile` may stand before the declaration of a local variable and of a field (an instance field
+  or a static field), and after `&` in the type of a reference parameter (section 13.1). Before a function, a method,
+  a constant and a parameter without `&`, each of them is an error. When both are used, the order is
+  `synchronized volatile`, each at most once; whether another order or a modifier written twice is an error is not
+  fixed yet (section 10.8). Section 10.8 also says what is not fixed yet about other declarations.
+- Every variable has its own lock: a local variable one, a field one per object, a static field one per class. A
+  reference parameter has no lock of its own: it uses the lock of the variable of the caller (section 14.3).
+- **synchronized:** every single read and every single write takes the lock of the variable. `x++`, `x += 1` and the
+  other compound assignments are one step that no other thread can interrupt.
+- **volatile:** every read sees the latest value written by any thread. Everything a thread wrote before writing a
+  `volatile` variable is visible to another thread once it has read that value. `++`, `--` and the compound
+  assignments are allowed, but they are not one step: they read the variable and then write it, and another thread
+  can write in between. Two writes of two threads to the same `volatile` variable without a fixed order, also by `++`,
+  are a data race (section 14.4) when the variable is not also declared `synchronized`.
 - **synchronized volatile:** reads see the latest value without taking the lock; writes,
   `++` and `+=` take the lock.
+
+```
+class Status {
+  volatile bool done = false;
+  volatile i32 hits = 0;
+  synchronized i32 count = 0;
+}
+
+fn worker(Status s) {
+  s.done = true;                  // a read of done by another thread without a fixed order: no data race
+  s.count++;                      // one step under the lock
+  s.hits++;                       // undefined behaviour when another thread runs worker without a fixed order
+}
+```
+
+When another thread runs `worker` with the same object without a fixed order, `s.done = true;` is a data race as
+well: two writes of a `volatile` variable (section 14.4).
+
+Counterexamples:
+
+```
+synchronized fn f() { }           // error: synchronized before a function
+fn g(volatile i32 n) { }          // error: volatile before a parameter without &
+fn h() {
+  volatile const i32 LIMIT = 10;  // error: volatile before a constant
+}
+```
 
 ### 14.3 synchronized Blocks
 ```
@@ -4106,15 +4324,103 @@ synchronized (from.balance, to.balance) {
   }
 }
 ```
-- A block locks one or more variables: local variables, parameters, fields or static
-  fields of any type, whether they are declared `synchronized` or not. Expressions,
-  literals and functions cannot be locked.
-- It uses the same lock as the automatic locking of a `synchronized` variable.
-- Several variables are always locked in the same order, whatever order they are written
-  in. Two blocks that lock the same variables can therefore never block each other.
+- A block locks one or more variables: local variables, parameters, fields or static fields of any type, whether they
+  are declared `synchronized` or not. A field may be named by its name alone, reached with `.` or `->`, or, for a
+  static field, through the name of its class. Anything else in the parentheses is an error, for example an
+  expression such as `x + 1`, a literal, the name of a function, an array element `a[i]` or a dereference `@p`, where
+  `x`, `a`, `i` and `p` are placeholders. Whether a constant (a local constant, a global constant or a field declared
+  with `const`) may stand there is not fixed yet.
+- A lock is held by at most one thread at a time. A thread that wants a lock that another thread holds waits until
+  that thread has released it.
+- A `synchronized` block uses the same lock as the automatic locking of a `synchronized` variable (section 14.2).
+- When `a` is a reference parameter, `synchronized (a)` locks the variable of the caller for which `a` stands: it takes
+  the same lock as `synchronized (x)` in the caller, where `a` and `x` are placeholders and `x` is that variable.
+- The variables of one block are always locked in the same order, whatever order they are written in. Two blocks that
+  lock the same variables can therefore never wait for each other in a circle.
 - A thread may lock a variable again that it already holds (reentrant).
-- The locks are released on every way out of the block: its end, `return`, `break`,
-  `continue` and `goto`. A `goto` cannot jump into a `synchronized` block.
+- The locks are released on every way out of the block: its end, `return`, `break`, `continue` and `goto`. A `goto`
+  cannot jump into a `synchronized` block (section 6.1). Section 6.3 says what is not fixed yet about `defer` in a
+  `synchronized` block.
+
+```
+fn lockCallers(&i32 a) {
+  synchronized (a) {              // locks the variable of the caller
+    a++;
+  }
+}
+
+fn leave(i32 n) {
+  i32 plain = 0;
+  synchronized (plain) {
+    if (n > 0) {
+      goto done;                  // allowed: out of the block, the lock is released
+    }
+    plain++;
+  }
+done:
+}
+```
+
+Counterexamples:
+
+```
+fn wrongLocks(i32 x, i32[] a) {
+  synchronized (x + 1) { }        // error: an expression cannot be locked
+  synchronized (a[0]) { }         // error: an array element cannot be locked
+  goto inside;                    // error: a goto into a synchronized block
+  synchronized (x) {
+inside:
+    x++;
+  }
+}
+```
+
+### 14.4 Data Races
+A **data race** happens when two threads read or write the same variable without a fixed order, at least one of the
+two writes it (section 14.2, *Read and write*), the variable is not declared `synchronized`, and not both of them
+stand in `synchronized` blocks that lock this variable (section 14.3). For a variable that is declared `volatile` and
+not `synchronized`, it is a data race only when both of them write it. A data race is undefined behaviour.
+
+- The order of a read or write of one thread and a read or write of another thread is fixed in these cases:
+  - section 14.1 (*Results*): the writes of a thread `t` to a variable that it got as the argument for a reference
+    parameter come before the reads and writes of that variable after `t.join()`;
+  - section 10.6 (*Other threads*): what *Waiting* says about the values of the static fields of a class when its
+    initialization ends, and what *Writing without a use* says about a write of another thread that the same thread
+    waits for with `join()`.
+- Not fixed yet is whether the order is fixed in other cases as well, apart from the cases of section 10.6:
+  - everything that a thread does before `new Thread(…)` and everything that the new thread does;
+  - everything that a thread `t` does and everything that the thread which called `t.join()` does after `t.join()`
+    has returned, for variables other than those of its reference parameters;
+  - a write of a thread before it writes a `volatile` variable and a read of another thread after it has read that
+    value (section 14.2);
+  - a write of a thread before it releases the lock of a variable (section 14.3) or before it writes a `synchronized`
+    variable, and a read or write of another thread after it has taken the same lock.
+- Not fixed yet is also whether the computation of the starting value of a declaration counts as a write (apart from
+  the case of section 10.6, *Writing without a use*), and whether two reads or writes of the same element of an array
+  count as reads or writes of the same variable.
+
+```
+fn addTo(&i32 total, i32 n) {
+  total += n;
+}
+
+fn addLocked(&synchronized i32 total, i32 n) {
+  total += n;
+}
+
+fn races() {
+  i32 plain = 0;
+  Thread a = new Thread(&addTo, ref plain, 1);
+  Thread b = new Thread(&addTo, ref plain, 1);  // undefined behaviour: a and b both write plain without a fixed order
+  synchronized i32 safe = 0;
+  Thread c = new Thread(&addLocked, ref safe, 1);
+  Thread d = new Thread(&addLocked, ref safe, 1);  // no data race: safe is synchronized
+  a.join();
+  b.join();
+  c.join();
+  d.join();
+}
+```
 
 ## 15. Native Libraries
 ```

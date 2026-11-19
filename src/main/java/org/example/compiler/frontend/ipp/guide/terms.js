@@ -153,7 +153,13 @@ window.IPP_TERMS = [
   ["variable type list", "Term", "A type parameter whose name is followed by ..., such as A... in <T, A...>. It stands for a list of types.", "index.html#terms"],
   ["selector", "Term", "The value in parentheses after switch that chooses a case clause: k in switch (k) { … }.", "index.html#terms"],
   ["case clause", "Term", "One choice of a switch or match: case with its values or its condition, or default, followed by -> (new form) or : (old form) and what runs.", "index.html#terms"],
-  ["fall through", "Term", "In the old form of a switch or match: the program goes on from the end of a case clause into the next one, without checking it, until a break;.", "index.html#terms"],
+  ["fall through", "Term", "In the old form of a switch or match: the program goes on from the end of a case clause into the next one, without checking it, until a break; or the end of the last case clause.", "index.html#terms"],
+  ["type pattern", "Term", "T v or T after case in a switch whose selector has the type of a class or an interface: it matches an object for which instanceof T is true.", "index.html#terms"],
+  ["pattern variable", "Term", "The new variable that a type test or a type pattern names: c in s instanceof Circle c and in case Circle c.", "index.html#terms"],
+  ["default method", "Term", "A method of an interface declared with default fn and with a body. A class that does not declare the method itself has it.", "index.html#terms"],
+  ["method lock", "Term", "The lock of a method declared with synchronized without a lock list: one per object, for a static method one for its class.", "index.html#terms"],
+  ["named lock", "Term", "A lock declared with threadlocker in a class. It is not a value; only lock lists and synchronized blocks name it.", "index.html#terms"],
+  ["lock list", "Term", "The list in < > after synchronized before a method, such as <money, balance>. It says which locks a call takes.", "index.html#terms"],
   ["runtime error", "Term", "The running program writes a message to the standard error output and ends with exit code 70; if writing this message fails, it ends with exit code 70 without a message. Exactly these cases are runtime errors: the initialization of static fields runs into a cycle at runtime, there is not enough memory for new, a thread cannot be started, a write that a built-in function such as print or a function of the standard library performs fails (to the standard output, to the standard error output or, if the standard library writes files, to a file), the stack of a thread is not large enough, or the selector of a switch is null and the switch has no case null, also when it has a default clause. A function bound with import_from does not count as a function of the standard library here, even when a module of the standard library binds it and passes it on with export: when a module outside the standard library calls such a function and its write fails, that is not a runtime error, and the program gets the return value of that function.", "index.html#terms"],
   ["undefined behaviour", "Term", "From the moment it happens, the specification fixes nothing more about the program. Output written before stays written.", "index.html#terms"]
 ];
@@ -286,7 +292,7 @@ window.IPP_HEADINGS = [
   ["synchronized blocks", "threads.html#synchronized-blocks"],
   ["synchronized methods", "threads.html#synchronized-methods"],
   ["Named locks: threadlocker", "threads.html#threadlocker"],
-  ["Locking more: synchronized<…>", "threads.html#locking-more"],
+  ["Lock lists: synchronized<…>", "threads.html#locking-more"],
   ["volatile", "threads.html#volatile"],
   ["synchronized volatile", "threads.html#synchronized-volatile"],
   ["Where they may stand", "threads.html#where-they-may-stand"],

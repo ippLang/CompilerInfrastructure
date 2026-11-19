@@ -5265,11 +5265,10 @@ class Account {
 - Teil 17 – Aufgeschobene Anweisungen im Rumpf einer `synchronized`-Methode. (Spec 6.3, 14.5; in der Prüfung von
   82e915b..23ee1d0 gefunden; für einen `synchronized`-Block: F106) Spec 14.5 gibt alle Sperren eines Aufrufs auf jedem
   Weg aus der Methode frei; Spec 6.3 lässt beim Verlassen eines Blocks seine ausstehenden aufgeschobenen Anweisungen
-  laufen. Für die Sperren von Feldern (in der Sperrliste genannt oder über `this` und `this+`) folgt die Reihenfolge aus
-  Spec 14.5: die Methode verhält sich, als stünde ein `synchronized`-Block um ihren Rumpf; der Rumpf ist ein Block in
-  diesem Block, seine aufgeschobenen Anweisungen laufen also, bevor diese Sperren freigegeben werden (Folgerung des
-  Bauenden). Für die Methoden-Sperre und für benannte Sperren gibt es keine solche Regel. Beispiel (`a` ist ein
-  Platzhalter für ein Objekt der Klasse):
+  laufen. Offen ist, was zuerst geschieht. Für die Sperren von Feldern sagt Spec 14.5, die Methode verhalte sich, als
+  stünde ein `synchronized`-Block um ihren Rumpf; ob der Rumpf dabei der Block dieses `synchronized`-Blocks ist (dann
+  gilt die Antwort auf F106) oder ein Block in ihm, legt keine Quelle fest. Für die Methoden-Sperre und für benannte
+  Sperren gibt es keine Regel. Beispiel (`a` ist ein Platzhalter für ein Objekt der Klasse):
   ```
   class Account {
     threadlocker money;
@@ -5277,24 +5276,26 @@ class Account {
     i64 calls = 0;
     synchronized fn close() { defer calls += 1; balance = 0; }
     synchronized<money> fn pay(i64 n) { defer calls += 1; balance -= n; }
+    synchronized<calls> fn count() { defer calls += 1; }
   }
   ```
-  Zwei Threads rufen ohne andere festgelegte Reihenfolge `a.close()` und `a.close()`; in einem zweiten Fall rufen zwei
-  Threads `a.pay(5)` und `a.pay(7)`.
-  - A: Die Methoden-Sperre und benannte Sperren werden wie die Sperren von Feldern erst freigegeben, nachdem die
-    ausstehenden aufgeschobenen Anweisungen des Rumpfs gelaufen sind, unabhängig von der Antwort auf F106. `calls += 1`
-    läuft noch unter der Methoden-Sperre von `close` bzw. unter `money`; zwei Aufrufe `a.close()` (ebenso `a.pay(5)`
-    und `a.pay(7)`) schreiben `calls` ohne Data Race (Spec 14.4). **(Empfehlung; eine Regel für alle Sperren eines
-    Aufrufs, und die aufgeschobene Anweisung steht im Rumpf und läuft wie jede andere Anweisung darin unter seinen
-    Sperren, wie die Empfehlung zu F106 für einen Block)**
-  - B: Für die Methoden-Sperre und benannte Sperren gilt der Rumpf selbst als der gesperrte Block: sie werden
-    freigegeben wie die Sperren eines `synchronized`-Blocks gegenüber dessen eigenen aufgeschobenen Anweisungen, also
-    nach der Antwort auf F106. Wird F106 mit A beantwortet, ergibt das dasselbe wie A. Wird F106 mit B beantwortet, sind
-    die Methoden-Sperre von `close` bzw. `money` schon freigegeben, wenn `calls += 1` läuft; zwei Aufrufe `a.close()`
-    (ebenso `a.pay(5)` und `a.pay(7)`) können `calls` dann ohne festgelegte Reihenfolge schreiben, das ist ein Data
-    Race (Spec 14.4), und das Verhalten ist undefiniert. Die Sperren von Feldern bleiben bis nach den aufgeschobenen
-    Anweisungen: bei `synchronized<money, calls>` liefe `calls += 1` noch unter der Sperre von `calls`, aber nicht
-    mehr unter `money`.
+  Zwei Threads rufen ohne andere festgelegte Reihenfolge zweimal dieselbe Methode für `a`: `a.close()` und
+  `a.close()`, `a.pay(5)` und `a.pay(7)` oder `a.count()` und `a.count()`.
+  - A: Alle Sperren eines Aufrufs (Methoden-Sperre, benannte Sperren, Sperren von Feldern) werden erst freigegeben,
+    nachdem die ausstehenden aufgeschobenen Anweisungen des Rumpfs gelaufen sind, unabhängig von der Antwort auf F106.
+    `calls += 1` läuft in allen drei Methoden noch unter den Sperren des Aufrufs (Methoden-Sperre von `close`,
+    `money`, Sperre von `calls`); zwei Aufrufe derselben Methode für dasselbe Objekt schreiben `calls` ohne Data Race
+    (Spec 14.4). **(Empfehlung; eine Regel für alle Sperren eines Aufrufs, und die aufgeschobene Anweisung steht im
+    Rumpf und läuft wie jede andere Anweisung darin unter seinen Sperren, wie die Empfehlung zu F106 für einen Block)**
+  - B: Der Rumpf ist der Block des gedachten `synchronized`-Blocks; für alle Sperren eines Aufrufs gilt die Antwort auf
+    F106. Wird F106 mit A beantwortet, ergibt das dasselbe wie A. Wird F106 mit B beantwortet, sind alle Sperren des
+    Aufrufs schon frei, wenn `calls += 1` läuft; zwei Aufrufe derselben Methode für dasselbe Objekt können `calls` dann
+    ohne festgelegte Reihenfolge schreiben, das ist ein Data Race (Spec 14.4), und das Verhalten ist undefiniert.
+  - C: Methoden-Sperre und benannte Sperren werden nach der Antwort auf F106 freigegeben, die Sperren von Feldern erst
+    nach den ausstehenden aufgeschobenen Anweisungen des Rumpfs. Wird F106 mit A beantwortet, ergibt das dasselbe wie
+    A. Wird F106 mit B beantwortet, läuft `calls += 1` in `count` noch unter der Sperre von `calls`, in `close` und
+    `pay` aber nicht mehr unter der Methoden-Sperre bzw. unter `money`; zwei Aufrufe `a.close()` (ebenso `a.pay(5)`
+    und `a.pay(7)`) sind dann ein Data Race (Spec 14.4), und das Verhalten ist undefiniert.
 
 **F142 – Default-Methoden in Interfaces.** (Spec 10.5; Entwurf switch-match 5.8; entstanden aus einer Vorschlagsliste
 des Bauenden, aus der der Besitzer am 18.11.2026 „Default-Methoden“ gewählt hat) `Box`, `Crate`, `Parcel`, `Named` und

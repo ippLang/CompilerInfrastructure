@@ -1740,7 +1740,7 @@ The following is not fixed yet:
   `return` does, and whether a `yield` statement in a deferred statement is an error;
 - whether the pending deferred statements of a `synchronized` block run before or after its locks are released
   (section 14.3), and whether the pending deferred statements of the body of a `synchronized` method run before or
-  after its method lock and the named locks of its lock list are released (section 14.5);
+  after the locks that a call of the method takes are released (section 14.5);
 - what happens to pending deferred statements when the program ends in another way than by a runtime error or by
   leaving the body of `main`, for example when a function bound with `import_from` (section 15) ends the process,
   and when `main` is left while another thread still has pending deferred statements.
@@ -4356,11 +4356,12 @@ fn wrongBindings(Shape s, bool k) {
 may have a **type pattern**: `case T v` or `case T`, where `T` is a placeholder for the name of a class or of an
 interface and `v` for a name. A type pattern in a `switch` whose selector has another type is an error.
 
-- **Case clauses.** In such a `switch`, a case clause with a type pattern has exactly one type pattern and nothing else
-  after `case`; besides such case clauses, `case null`, `case null, default` and the `default` clause may stand there.
-  What holds for another case value, for example a string literal, is not fixed yet (section 6.4, *Type of a case
-  value*). Several type patterns in one case clause, as in `case Circle c, Square q` and `case Circle, Square`, and a
-  type pattern together with `null`, as in `case null, Circle c`, are errors.
+- **Case clauses.** In such a `switch`, a case clause with a type pattern has after `case` exactly one type pattern and
+  nothing else, apart from a `when` condition that may follow the type pattern (item *when* below). Besides such case
+  clauses, `case null`, `case null, default` and the `default` clause may stand there. What holds for another case
+  value, for example a string literal, is not fixed yet (section 6.4, *Type of a case value*). Several type patterns
+  in one case clause, as in `case Circle c, Square q` and `case Circle, Square`, and a type pattern together with
+  `null`, as in `case null, Circle c`, are errors.
 - **Matching.** A type pattern with `T` matches the value of the selector when that value is not `null` and a type test
   `x instanceof T` with that value as `x` has the value `true` (first item of *Type test* above). A type pattern never
   matches the value `null`; section 6.4 (item *null*) says what holds for it.
@@ -5249,12 +5250,11 @@ Not fixed yet is
   section 10.4, or a method of an interface, section 10.5) and before a default method (section 10.5);
 - whether a lock list may stand after `synchronized` before a declaration other than a method, for example before a
   field;
-- whether the pending deferred statements of the body (section 6.3) run before or after the method lock and the named
-  locks of a call are released, for example in the class `Account` at the beginning of this section with a further
-  field `i64 calls = 0;` and the methods `synchronized fn close() { defer calls += 1; balance = 0; }` and
-  `synchronized<money> fn pay(i64 n) { defer calls += 1; balance -= n; }`. The locks of fields are released only after
-  these deferred statements have run, since the method behaves as if a `synchronized` block stood around its body
-  (item *Lock list* above) and the body is a block inside it.
+- whether the pending deferred statements of the body (section 6.3) run before or after the locks that the call takes
+  are released, for example in the class `Account` at the beginning of this section with a further field
+  `i64 calls = 0;` and the methods `synchronized fn close() { defer calls += 1; balance = 0; }`,
+  `synchronized<money> fn pay(i64 n) { defer calls += 1; balance -= n; }` and
+  `synchronized<calls> fn count() { defer calls += 1; }`.
 
 Counterexamples:
 

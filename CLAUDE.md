@@ -426,7 +426,7 @@ Funktionszeigertyps braucht einen Startwert). Teil 2 (Typparameter) ist offen un
 **F137 bis F142** (Gruppe V, neue Sprachmittel des Besitzers, Nachtrag vom 18.11.2026; Entwurf
 `docs/superpowers/specs/2026-11-18-switch-match-design.md`) sind teilweise beantwortet: F137 Teil 1 bis 4, F138 Teil 1
 und 2, F139 Teil 1, 2 und 4, F140 Teil 1 bis 3, F141 Teil 1 bis 5 und F142 Teil 1 und 2 am 18.11.2026. Offen sind
-F137 Teil 5 bis 20, F138 Teil 3, F139 Teil 3, F140 Teil 4 bis 7, F141 Teil 6 bis 16 und F142 Teil 3 und 4.
+F137 Teil 5 bis 20, F138 Teil 3, F139 Teil 3, F140 Teil 4 bis 7, F141 Teil 6 bis 17 und F142 Teil 3 und 4.
 
 **F36** (beantwortet am 30.10.2026 mit A) hat der Besitzer am 16.11.2026 bestätigt: Ein Feld, das über eine Methode
 vor seiner Zeile gelesen wird, ergibt den Nullwert. Nach dem Entwurf vom 16.11.2026 gilt das auf jedem Weg außer dem

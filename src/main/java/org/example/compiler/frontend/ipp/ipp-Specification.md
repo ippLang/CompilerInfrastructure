@@ -1739,7 +1739,8 @@ The following is not fixed yet:
 - whether a `yield` statement (section 7.6) that leaves blocks makes their pending deferred statements run, as a
   `return` does, and whether a `yield` statement in a deferred statement is an error;
 - whether the pending deferred statements of a `synchronized` block run before or after its locks are released
-  (section 14.3);
+  (section 14.3), and whether the pending deferred statements of the body of a `synchronized` method run before or
+  after its method lock and the named locks of its lock list are released (section 14.5);
 - what happens to pending deferred statements when the program ends in another way than by a runtime error or by
   leaving the body of `main`, for example when a function bound with `import_from` (section 15) ends the process,
   and when `main` is left while another thread still has pending deferred statements.
@@ -4355,11 +4356,11 @@ fn wrongBindings(Shape s, bool k) {
 may have a **type pattern**: `case T v` or `case T`, where `T` is a placeholder for the name of a class or of an
 interface and `v` for a name. A type pattern in a `switch` whose selector has another type is an error.
 
-- **Case clauses.** In such a `switch`, a case clause is `case null`, `case null, default`, the `default` clause or a
-  case clause with exactly one type pattern and nothing else after `case`. Several type patterns in one case clause, as
-  in `case Circle c, Square q` and `case Circle, Square`, and a type pattern together with `null`, as in
-  `case null, Circle c`, are errors. Section 6.4 (*Type of a case value*) says what is not fixed yet about another case
-  value, for example a string literal.
+- **Case clauses.** In such a `switch`, a case clause with a type pattern has exactly one type pattern and nothing else
+  after `case`; besides such case clauses, `case null`, `case null, default` and the `default` clause may stand there.
+  What holds for another case value, for example a string literal, is not fixed yet (section 6.4, *Type of a case
+  value*). Several type patterns in one case clause, as in `case Circle c, Square q` and `case Circle, Square`, and a
+  type pattern together with `null`, as in `case null, Circle c`, are errors.
 - **Matching.** A type pattern with `T` matches the value of the selector when that value is not `null` and a type test
   `x instanceof T` with that value as `x` has the value `true` (first item of *Type test* above). A type pattern never
   matches the value `null`; section 6.4 (item *null*) says what holds for it.
@@ -4985,10 +4986,11 @@ for threads that wait for each other in a circle.
   fixed yet (section 14.4), apart from the case that section 10.6 (*Writing without a use*, third item) fixes.
 - `synchronized` and `volatile` may stand before the declaration of a local variable and of a field (an instance field
   or a static field), and after `&` in the type of a reference parameter (section 13.1). `synchronized` may also stand
-  before a method (section 14.5). `volatile` before a method, and each of them before a function, a constant and a
-  parameter without `&`, are errors. When both are used, the order is `synchronized volatile`, each at most once;
-  whether another order or a modifier written twice is an error is not fixed yet (section 10.8). Section 10.8 also
-  says what is not fixed yet about other declarations.
+  before a method that is declared with a body in a class (section 14.5); section 14.5 also says what is not fixed
+  yet about a method without a body and about a default method. `volatile` before a method, and each of them before a
+  function, a constant and a parameter without `&`, are errors. When both are used, the order is
+  `synchronized volatile`, each at most once; whether another order or a modifier written twice is an error is not
+  fixed yet (section 10.8). Section 10.8 also says what is not fixed yet about other declarations.
 - Every variable has its own lock: a local variable one, a field one per object, a static field one per class. A
   reference parameter has no lock of its own: it uses the lock of the variable of the caller (section 14.3).
 - **synchronized:** every single read and every single write takes the lock of the variable. `x++`, `x += 1` and the
@@ -5207,7 +5209,8 @@ wait for each other (see the clarification below).
 - **Taking and releasing.** All locks that one call takes are taken in the fixed order of section 14.3. They are
   released on every way out of the method: the end of its body and `return`. A thread may take a lock again that it
   already holds (section 14.3), also a method lock: a `synchronized` method that calls itself does not wait for
-  itself.
+  itself. The list *Not fixed yet* below names what is not fixed yet about the pending deferred statements of the body
+  (section 6.3).
 - **Data races.** Section 14.4 says that two reads or writes that both happen while their threads hold the same
   method lock or the same named lock are no data race.
 
@@ -5245,7 +5248,13 @@ Not fixed yet is
 - whether `synchronized`, with or without a lock list, may stand before a method without a body (an abstract method,
   section 10.4, or a method of an interface, section 10.5) and before a default method (section 10.5);
 - whether a lock list may stand after `synchronized` before a declaration other than a method, for example before a
-  field.
+  field;
+- whether the pending deferred statements of the body (section 6.3) run before or after the method lock and the named
+  locks of a call are released, for example in the class `Account` at the beginning of this section with a further
+  field `i64 calls = 0;` and the methods `synchronized fn close() { defer calls += 1; balance = 0; }` and
+  `synchronized<money> fn pay(i64 n) { defer calls += 1; balance -= n; }`. The locks of fields are released only after
+  these deferred statements have run, since the method behaves as if a `synchronized` block stood around its body
+  (item *Lock list* above) and the body is a block inside it.
 
 Counterexamples:
 

@@ -130,7 +130,7 @@ Circle c = s;                    // error: not every Shape is a Circle</code></p
   <p>Modifiers are written in this order: visibility, then <code>abstract</code> or <code>final</code>, then <code>override</code>. For example <code>export final override fn f64 area()</code>.</p>
 
   <h2 id="interfaces">Interfaces</h2>
-  <p>An interface lists methods without bodies. A class can implement any number of interfaces with <code>implements</code>, after its <code>extends</code>:</p>
+  <p>An interface lists methods without bodies; only a default method (<a href="#default-methods">below</a>) has one. A class can implement any number of interfaces with <code>implements</code>, after its <code>extends</code>:</p>
   <pre><code class="ipp">interface Drawable {
   fn draw();
 }
@@ -147,9 +147,36 @@ class Circle extends Shape implements Drawable, Sized {
 Drawable d = new Circle(2.0);      // a Circle is a Drawable</code></pre>
   <ul>
     <li>An interface has no fields and no constructor.</li>
-    <li>A non-abstract class must implement every method of its interfaces.</li>
+    <li>A non-abstract class must implement every method of its interfaces, except a default method.</li>
     <li><code>extends</code> only takes a class, <code>implements</code> only interfaces.</li>
   </ul>
+
+  <h3 id="default-methods">Default methods</h3>
+  <p>A method of an interface that is written with <code>default fn</code> has a body. A class that implements the interface may leave this method out; it then has the default method:</p>
+  <pre><code class="ipp">interface Greeter {
+  fn str name();
+  default fn greet() { print(this.name()); }   // calls another method of the interface through this
+}
+
+class Robot implements Greeter {
+  override fn str name() { return "R2"; }
+}                                               // greet() is the default method of Greeter</code></pre>
+  <ul>
+    <li>A class may write the method itself. Then <code>override</code> stands in front of it, as for every method of an interface, and the class's own method is used instead of the default method.</li>
+    <li>The body of a default method may call the other methods of the interface through <code>this</code>. An interface still has no fields.</li>
+    <li>When two interfaces of a class bring the same default method, that is an error, unless the class writes the method itself, with <code>override</code>. In it, the class may call the default method of one of them with <code>super&lt;I&gt;.m()</code>, where <code>I</code> is that interface and <code>m</code> the method.</li>
+    <li><code>super&lt;I&gt;.m()</code> is allowed only for an interface that the class itself names after <code>implements</code>.</li>
+  </ul>
+  <pre><code class="ipp">interface Box   { default fn i32 size() { return 1; } }
+interface Crate { default fn i32 size() { return 2; } }
+
+class Parcel implements Box, Crate {
+  override fn i32 size() { return super&lt;Box&gt;.size() + 1; }   // without this method: an error
+}</code></pre>
+  <div class="box">
+    <p class="label">Not fixed yet</p>
+    <p>Whether an interface may extend another interface, and with it default methods over several levels; what holds when two interfaces of a class have a method with the same name without a body, or when one has a default method and the other the same method without a body; and whether a method that the class inherits from a superclass that does not have the interface goes before the default method.</p>
+  </div>
 
   <h2 id="static-members">Static members</h2>
   <p>A <code>static</code> field exists once for the whole class instead of once per object. A <code>static</code> method belongs to the class and is called without an object. Both are reached through the class name, as in Java:</p>
@@ -286,6 +313,31 @@ class Job implements Task {         // error: Task is unsynced, so Job must be d
   <p>This works for local variables and parameters, as long as they are not assigned again in between. A field can be changed from elsewhere at any time, so it is never proven – copy it into a local variable first.</p>
   <p><code>instanceof</code> is also a normal <code>bool</code> expression: <code>bool round = s instanceof Circle;</code>. Testing against a class that can never match, such as a <code>Square</code> against <code>Circle</code>, is an error.</p>
 
+  <h3 id="instanceof-with-a-name">instanceof with a name</h3>
+  <p>Write a name after the type, and the test gives the object this name, with the tested type, at once – no cast needed:</p>
+  <pre><code class="ipp">fn handle(Shape s) {
+  if (s instanceof Circle c) {
+    use(c.radius);                       // c is the Circle that s points to
+  }
+  if (s instanceof Circle c &amp;&amp; c.radius &gt; 1.0) {
+    big(c);
+  }
+  if (!(s instanceof Circle c)) {
+    return;
+  }
+  use(c.radius);                         // c is visible: here the test was surely true
+}</code></pre>
+  <ul>
+    <li><code>c</code> is a new local variable of type <code>Circle</code> that points to the same object as <code>s</code>. <code>use</code> and <code>big</code> stand for any functions.</li>
+    <li><code>c</code> is visible wherever the test was surely <code>true</code> on every path through the function: in the block of the <code>if</code>, to the right of <code>&amp;&amp;</code>, and after <code>if (!(s instanceof Circle c)) { return; }</code>.</li>
+    <li>Where the test was not surely <code>true</code>, <code>c</code> is not visible, so another <code>c</code> may be declared there, also by a second <code>instanceof … c</code> as above. A test with the name <code>c</code> where a variable <code>c</code> is already visible is an error.</li>
+    <li><code>c</code> may get a new value like any local variable.</li>
+  </ul>
+  <div class="box">
+    <p class="label">Not fixed yet</p>
+    <p>Where the specification has not fixed yet which paths count, it is not fixed either where <code>c</code> is visible; this includes whether these rules hold in the bodies of methods and lambdas. What <code>null instanceof T</code> gives is not fixed yet, and the name inherits this question.</p>
+  </div>
+
   <h3 id="unsafe_cast">unsafe_cast</h3>
   <p>When you know better than the compiler, you can force a downcast with <code>unsafe_cast</code>:</p>
   <pre><code class="ipp">Circle c = unsafe_cast&lt;Circle&gt;(s);</code></pre>
@@ -297,6 +349,28 @@ class Job implements Task {         // error: Task is unsynced, so Job must be d
 
 class Square extends shape.Shape { … }     // ok if Shape is exported
 class Frame extends shape.Outline { … }    // only allowed in the package shapes if Outline is protected</code></pre>
+
+  <h2 id="type-patterns-in-switch">Type patterns in switch</h2>
+  <p>A <code>switch</code> (<a href="statements.html#switch">chapter 5</a>) whose selector has the type of a class or an interface chooses by the class of the object. A case value of the form <code>Circle c</code> is a <em>type pattern</em>:</p>
+  <pre><code class="ipp">switch (s) {
+  case null                          -&gt; none();
+  case Circle c when c.radius &gt; 1.0 -&gt; big(c);
+  case Circle c                      -&gt; small(c);
+  case Square q                      -&gt; square(q.side);
+  default                            -&gt; other();
+}</code></pre>
+  <ul>
+    <li><code>case T v</code> matches when <code>s instanceof T</code> is true. <code>v</code> is then a new variable of type <code>T</code> that points to the same object; it is valid only in this case clause and needs no proof as a downcast does. <code>case Circle -&gt;</code> without a name is allowed as well; it declares no variable.</li>
+    <li>After a type pattern, <code>when</code> and a <code>bool</code> condition may follow: the case clause is chosen only when the condition is true as well. <code>when</code> may stand only after a type pattern. Whether <code>when</code> is a keyword is not fixed yet.</li>
+    <li>The case clauses are tried from the top. A case clause is an error when an earlier case clause has the same or a more general type pattern <em>without</em> <code>when</code>, because that one always catches it first: <code>case Shape x -&gt;</code> before <code>case Circle c -&gt;</code>, when <code>Circle</code> is a subclass of <code>Shape</code>. A <code>when</code> never makes a later case clause such an error.</li>
+    <li>A <code>switch</code> with a type pattern must have a <code>default</code> clause.</li>
+    <li><code>case null</code> and <code>case null, default</code> are allowed. When the selector is <code>null</code> and there is no <code>case null</code>, the program stops with a runtime error (<a href="statements.html#null-in-a-switch">chapter 5</a>). Several type patterns in one case clause, as in <code>case Circle c, Square q</code>, and <code>case null, Circle c</code> are errors.</li>
+    <li>Type patterns may stand in both forms. In the old form, falling through into a case clause with a type pattern is an error, also when the pattern has no name (its variable would have no value).</li>
+  </ul>
+  <div class="box">
+    <p class="label">Not fixed yet</p>
+    <p>Whether <code>when</code> is a keyword, and whether the selector and a <code>when</code> count as conditions for the paths that the compiler follows.</p>
+  </div>
 
   <h2 id="the-with-block">The with block</h2>
   <p>A <code>with</code> block runs its statements as if they were written in a method of another object, the context object. Inside the block, the fields and methods of that object can be used directly, without writing <code>object.</code> in front.</p>

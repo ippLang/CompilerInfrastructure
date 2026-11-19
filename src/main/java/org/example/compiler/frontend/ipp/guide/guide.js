@@ -1,5 +1,5 @@
 (function () {
-  var KEYWORDS = "fn const return if else while for break continue goto defer null true false class new this with as import export protected extends implements interface abstract final override super static unsafe_static unsynced instanceof unsafe_cast cast delete ref primitive_type primitive_num synchronized volatile lambda DLL_PATH import_from".split(" ");
+  var KEYWORDS = "fn const return if else while for break continue goto defer switch case default yield match null true false class new this with as import export protected extends implements interface abstract final override super static unsafe_static unsynced instanceof unsafe_cast cast delete ref primitive_type primitive_num synchronized volatile threadlocker lambda DLL_PATH import_from".split(" ");
   var TYPES = "i8 i16 i32 i64 u8 u16 u32 u64 f32 f64 chr bool str".split(" ");
   var TOKEN = new RegExp(
     [

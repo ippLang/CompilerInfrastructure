@@ -17,7 +17,7 @@
 <main class="wrap">
   <p class="eyebrow">Chapter 10</p>
   <h1>Threads</h1>
-  <p class="lede">A thread is a part of the program that runs at the same time as the rest. Threads make programs faster, but as soon as two of them use the same variable, they need rules. i++ has two keywords for that: <code>synchronized</code> and <code>volatile</code>.</p>
+  <p class="lede">A thread is a part of the program that runs at the same time as the rest. Threads make programs faster, but as soon as two of them use the same variable, they need rules. i++ has three keywords for that: <code>synchronized</code>, <code>volatile</code> and <code>threadlocker</code>.</p>
 
   <h2 id="why-shared-variables-need-protection">Why shared variables need protection</h2>
   <p>Take a counter, a <code>static</code> field of a class, that two threads increase at the same time. The code under <code>// thread A</code> and <code>// thread B</code> stands in the functions that the two threads run:</p>
@@ -60,6 +60,50 @@ Shared.counter++;          Shared.counter++;</code></pre>
     <li>The locks are released on every way out of the block: its end, <code>return</code>, <code>break</code>, <code>continue</code> and <code>goto</code>. A <code>goto</code> cannot jump into a <code>synchronized</code> block.</li>
     <li>Only variables can be locked: <code>synchronized (x + 1)</code> and <code>synchronized (42)</code> are errors.</li>
   </ul>
+
+  <h2 id="synchronized-methods">synchronized methods</h2>
+  <p><code>synchronized</code> in front of a method takes a lock on each call. The lock belongs to the object and to the method: <code>a.deposit(5)</code> and <code>b.deposit(7)</code> on two accounts run at the same time, while two calls of <code>deposit</code> on the same account wait for each other.</p>
+  <pre><code class="ipp">class Account {
+  i64 balance = 0;
+
+  synchronized fn deposit(i64 n) { balance += n; }
+  synchronized fn withdraw(i64 n) { balance -= n; }
+}</code></pre>
+  <ul>
+    <li>Every <code>synchronized</code> method has its own lock. <code>a.deposit(5)</code> and <code>a.withdraw(7)</code> on the same account therefore do not wait for each other, and both change <code>balance</code> – these two locks do not protect it. Lock the field itself with <code>synchronized&lt;balance&gt;</code>, or a named lock that both methods share (below).</li>
+    <li>A <code>static synchronized</code> method has one lock for the whole class, again one per method.</li>
+    <li><code>volatile</code> in front of a method, and <code>synchronized</code> or <code>volatile</code> in front of a function outside a class, are errors.</li>
+  </ul>
+
+  <h3 id="threadlocker">Named locks: threadlocker</h3>
+  <p><code>threadlocker money;</code> declares a named lock, <code>threadlocker L1, L2;</code> several. A named lock is not a value: it cannot be read, assigned or passed on, and it only tells the compiler what to lock. Its name may stand only in the list of a <code>synchronized&lt;…&gt;</code> method and in a <code>synchronized</code> block, as in <code>synchronized (money) { … }</code>.</p>
+  <ul>
+    <li>A <code>threadlocker</code> is a member of a class: without <code>static</code> there is one lock per object, with <code>static</code> one for the whole class. At the top level of a module it is not allowed.</li>
+  </ul>
+
+  <h3 id="locking-more">Locking more: <code>synchronized&lt;…&gt;</code></h3>
+  <p>A list in <code>&lt; &gt;</code> after <code>synchronized</code> says what a method locks:</p>
+  <pre><code class="ipp">class Account {
+  threadlocker money;              // a named lock, not a value
+  i64 balance = 0;
+  i64 limit = 100;
+
+  synchronized&lt;money&gt; fn withdraw(i64 n) { balance -= n; }
+  synchronized&lt;balance, limit&gt; fn reset() { balance = 0; limit = 100; }
+  synchronized&lt;this&gt; fn audit() { … }
+  synchronized&lt;this+&gt; fn auditAll() { … }
+}</code></pre>
+  <ul>
+    <li><code>synchronized&lt;money&gt;</code> locks the named lock <code>money</code>.</li>
+    <li><code>synchronized&lt;balance, limit&gt;</code> locks these fields, as <code>synchronized (balance, limit) { … }</code> around the body would.</li>
+    <li><code>synchronized&lt;this&gt;</code> locks every field of this object that the class of the method declares, as if <code>synchronized (…)</code> with all of them stood around the body. <code>const</code> fields, <code>static</code> fields and named locks do not belong to them. <code>synchronized&lt;this+&gt;</code> locks the inherited fields of the superclasses as well; whether inherited <code>const</code> fields, <code>static</code> fields and named locks belong to them is not fixed yet. In a <code>static</code> method, <code>this</code> and <code>this+</code> are errors.</li>
+    <li>The list may mix named locks, fields, <code>this</code> and <code>this+</code>. A method with a list locks exactly what the list names.</li>
+    <li>All locks of one call are taken in one fixed order that is the same for the whole program, as the variables of a <code>synchronized</code> block are. They are released on every way out of the method, and a thread may take a lock again that it already holds.</li>
+  </ul>
+  <div class="box">
+    <p class="label">Not fixed yet</p>
+    <p>Whether two calls wait for each other when the list locks nothing, for example <code>synchronized&lt;this&gt;</code> in a class whose only instance fields are <code>const</code> fields; whether a method that overrides a <code>synchronized</code> method is <code>synchronized</code> as well or must say so itself; whether a call through a method pointer <code>&amp;(K.m)</code> takes the locks too; and where <code>synchronized&lt;…&gt;</code> stands among the other modifiers.</p>
+  </div>
 
   <h2 id="volatile">volatile</h2>
   <p>A <code>volatile</code> variable is read and written without a lock, and two rules hold for it:</p>
@@ -106,7 +150,7 @@ Shared.ready = true;         i32 seen = Shared.data;   // 42: A wrote data befor
   <h2 id="where-they-may-stand">Where they may stand</h2>
   <ul>
     <li>On local variables, fields and static fields. A field has its own lock in every object, a static field one lock for the whole class.</li>
-    <li>Not on functions, methods or constants. There are no <code>synchronized</code> methods as in Java: lock the variables the method works on instead.</li>
+    <li>Not on functions or constants. Of the two words, only <code>synchronized</code> may stand in front of a method (<a href="#synchronized-methods">synchronized methods</a>); <code>volatile</code> in front of a method is an error.</li>
     <li>Both together are written <code>synchronized volatile</code>, in this order. In the modifier order they come after <code>static</code>: <code>protected static synchronized volatile i64 count;</code></li>
   </ul>
 

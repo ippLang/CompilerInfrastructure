@@ -86,7 +86,7 @@ bool fixed = cast&lt;i64&gt;(x) &lt; cast&lt;i64&gt;(y); // ok: both i64</code><
   </div>
 
   <h2 id="literals-adapt">Literals adapt</h2>
-  <p>One exception keeps everyday code short: an integer literal or a character literal takes the integer type that its place expects; its value must fit into that type, otherwise it is an error. A literal also takes the integer type of the other operand of an arithmetic operator, a comparison or one of <code>&amp;</code>, <code>|</code> and <code>^</code>, if that operand is not a literal itself.</p>
+  <p>One exception keeps everyday code short: an integer literal or a character literal takes the integer type that its place expects; its value must fit into that type, otherwise it is an error. A literal also takes the integer type of the other operand of an arithmetic operator, a comparison or one of <code>&amp;</code>, <code>|</code> and <code>^</code>, if that operand is not a literal itself. As a case value of a <code>switch</code> whose selector has an integer type, an integer or character literal takes the type of the selector when its value fits into it (<a href="statements.html#selector-and-case-values">chapter 5</a>).</p>
   <pre><code class="ipp">u8  small = 200;     // ok: 200 fits into u8
 u8  large = 300;     // error: 300 does not fit into u8
 u8  code = 'a';      // ok: 'a' is 97, which fits
@@ -99,7 +99,7 @@ chr c = 65;          // error: an integer literal never becomes a chr
 f64 d = 1;           // error: an integer literal never becomes a floating-point number
 f32 e = 2.5;         // error: 2.5 is an f64; write 2.5f</code></pre>
   <p>Without such a place, and outside the cases below that are not fixed yet, an integer literal has the type <code>i32</code> (its value must fit into <code>i32</code>, otherwise it is an error) and a character literal the type <code>chr</code>. A floating-point literal never adapts: it is an <code>f64</code>, or an <code>f32</code> with the suffix <code>f</code>.</p>
-  <p>Not fixed yet: which type two literals get when they meet in one operator, as in <code>i64 x = 1 + 2;</code>, a literal in parentheses, as in <code>-(128)</code>, a literal inside a cast, a literal as the left operand of <code>&lt;&lt;</code>, <code>&gt;&gt;</code>, <code>&lt;&lt;&lt;</code> or <code>&gt;&gt;&gt;</code> or as the operand of <code>~</code>, as in <code>i64 m = 1 &lt;&lt; n;</code> or <code>u8 k = ~0;</code>, an integer literal used as the width of a shift or rotation or as an index whose value does not fit into <code>i32</code>, and a literal as a branch of the conditional operator in the cases that are not fixed yet at the end of this chapter.</p>
+  <p>Not fixed yet: which type two literals get when they meet in one operator, as in <code>i64 x = 1 + 2;</code>, a literal in parentheses, as in <code>-(128)</code>, a literal inside a cast, a literal as the left operand of <code>&lt;&lt;</code>, <code>&gt;&gt;</code>, <code>&lt;&lt;&lt;</code> or <code>&gt;&gt;&gt;</code> or as the operand of <code>~</code>, as in <code>i64 m = 1 &lt;&lt; n;</code> or <code>u8 k = ~0;</code>, an integer literal used as the width of a shift or rotation or as an index whose value does not fit into <code>i32</code>, a literal as a branch of the conditional operator in the cases that are not fixed yet in the section <a href="#the-conditional-operator">The conditional operator</a>, an integer literal as a case value whose value does not fit into the integer type of the selector, and a literal as a result of a <code>switch</code> or <code>match</code> expression (<a href="#switch-and-match-expressions">below</a>).</p>
 
   <h3 id="negative-literals">Negative literals</h3>
   <p>There are no negative literals: in <code>-128</code> the minus is an operator applied to the literal <code>128</code>. But for the range check, a minus directly before an integer literal counts together with it as one literal with the negative value. So the smallest value of every signed type can be written directly, even though the number without the minus would not fit:</p>
@@ -143,6 +143,20 @@ i32 n = a ? a : b;       // error: the condition is an i32, not a bool
 i64 p = ok ? a : big;    // error: i32 and i64 are different types
 i64 q = ok ? a : b;      // error: the whole expression is an i32, not an i64</code></pre>
   <p>Not fixed yet: which type the expression has, and whether it is an error, when one branch has the type of a class and the other the type of one of its superclasses or interfaces, when the branches have two other different class or interface types (for example two sibling classes), when a branch is an integer or character literal and the other branch is such a literal too or has an integer type (<code>ok ? 1 : big</code>, <code>ok ? 1 : 2</code>), when <code>null</code> stands next to a pointer or a function pointer, and when both branches are <code>null</code>.</p>
+
+  <h2 id="switch-and-match-expressions">switch and match expressions</h2>
+  <p>A <code>switch</code> or <code>match</code> expression (<a href="statements.html#switch-and-match-expressions">chapter 5</a>) has several results, one for each case clause or <code>yield</code>. When all results have the same type, and none of them is an integer literal, a character literal or <code>null</code>, the expression has this type. Like every other value, it must have the type that its place expects, with the same exceptions (<a href="#no-implicit-conversions">above</a>).</p>
+  <pre><code class="ipp">fn sizes(i32 k, i32 small, i32 large) {
+  i32 a = switch (k) {       // both results are i32: the expression is an i32
+    case 1 -&gt; small;
+    default -&gt; large;
+  };
+  i64 b = switch (k) {       // error: the expression is an i32, not an i64
+    case 1 -&gt; small;
+    default -&gt; large;
+  };
+}</code></pre>
+  <p>Not fixed yet: the type, and whether it is an error, in every other case – for example results of different types (an <code>i32</code> and an <code>i64</code>, or a class and its superclass), and results that are integer literals, character literals or <code>null</code>, as in <code>case 1 -&gt; 10;</code>.</p>
 
   <nav class="pager" aria-label="Chapter navigation">
     <a href="literals.html"><span>Previous</span><strong>2 · Literals</strong></a>

@@ -122,6 +122,20 @@ for (i64 i = 0; i &lt; primes.length; i++) {
   // primes[i] is every element in turn
 }</code></pre>
 
+  <h2 id="going-through-all-elements">Going through all elements</h2>
+  <p>A for-each loop (<a href="statements.html#for-each">chapter 5</a>) visits every element in order, from index 0 upwards, without an index variable:</p>
+  <pre><code class="ipp">i32 sum = 0;
+for (i32 p : primes) {
+  sum += p;                  // p is a copy of each element in turn
+}
+for (&amp;i32 p : primes) {
+  p = 0;                     // p stands for the element: every element becomes 0
+}
+for (chr c : "abc") {
+  // c is 'a', then 'b', then 'c': one UTF-16 code unit per iteration
+}</code></pre>
+  <p>The <code>&amp;</code> form writes the elements, so it is an error over a constant owned array and over a <code>str</code>, which must not be written.</p>
+
   <h2 id="delete">delete</h2>
   <p><code>delete x;</code> frees an array created with <code>new</code> (or an object, or a <code>str</code> created while the program runs) and then sets <code>x</code> to <code>null</code>. When <code>x</code> is already <code>null</code>, nothing happens. Only the array itself is freed, not what its elements point to.</p>
   <ul>

@@ -17,7 +17,7 @@
 <main class="wrap">
   <p class="eyebrow">Chapter 5</p>
   <h1>Statements and expressions</h1>
-  <p class="lede">Statements are the steps a program executes: assignments, conditions, loops and jumps. Expressions compute values inside them, like <code>a + b * 2</code>.</p>
+  <p class="lede">Statements are the steps a program executes: assignments, conditions, choices, loops and jumps. Expressions compute values inside them, like <code>a + b * 2</code>.</p>
 
   <h2 id="changing-variables">Changing variables</h2>
   <pre><code class="ipp">x = 5;       // assign
@@ -56,6 +56,206 @@ while (x-- &gt; 0) { }   // error: -- inside the condition</code></pre>
   <pre><code class="ipp">if (x &gt; 0) x = 0;     // error: the body must be a block in braces
 if x &gt; 0 { }          // error: the condition must stand in parentheses</code></pre>
 
+  <h2 id="switch">switch</h2>
+  <p>A <code>switch</code> compares one value, the <em>selector</em>, with the values after <code>case</code> and runs the matching <em>case clause</em>. It comes in two forms, a new one with <code>-&gt;</code> and an old one with <code>:</code>, and it can also stand as an expression (<a href="#switch-and-match-expressions">below</a>).</p>
+
+  <h3 id="the-new-form">The new form: <code>case … -&gt;</code></h3>
+  <pre><code class="ipp">switch (k) {
+  case 1, 2 -&gt; retry();
+  case 3 -&gt; { log(k); stop(); }
+  default -&gt; fail();
+}</code></pre>
+  <p>In the examples of this chapter, <code>retry</code>, <code>log</code>, <code>stop</code>, <code>fail</code> and the like stand for any functions. After <code>-&gt;</code> stands a block, or a call followed by <code>;</code>. When the case clause is chosen, its block or call runs, and then the <code>switch</code> ends: the program never falls into the next case clause. The values of one case clause are separated by <code>,</code>. Whether another statement may stand directly after <code>-&gt;</code>, for example <code>case 1 -&gt; x = 0;</code> or <code>case 1 -&gt; return;</code>, is not fixed yet.</p>
+
+  <h3 id="the-old-form">The old form: <code>case … :</code> and falling through</h3>
+  <pre><code class="ipp">switch (k) {
+  case 1:
+    i32 n = 5;
+    defer log(n);
+  case 2:                  // falls through from case 1: its block ends, log(n) runs
+    count++;
+    break;                 // ends the switch
+  default:
+    fail();
+}</code></pre>
+  <ul>
+    <li>After <code>:</code> stand any number of statements, up to the next <code>case</code>, the next <code>default</code> or the <code>}</code> of the <code>switch</code>. They form a block of their own, although there are no braces: a variable declared in a case clause, like <code>n</code> above, is valid only up to the end of that case clause.</li>
+    <li>When the end of these statements is reached, the program <em>falls through</em>: it goes on with the first statement of the next case clause, without comparing its values, until a <code>break;</code> ends the <code>switch</code> or the end of the last case clause is reached.</li>
+    <li>Falling through ends the block of the case clause that is left, so its deferred statements run first (<a href="#defer">defer</a>).</li>
+  </ul>
+  <p>All case clauses of one <code>switch</code> use the same form. A <code>switch</code> that mixes <code>-&gt;</code> and <code>:</code> is an error.</p>
+
+  <h3 id="selector-and-case-values">Selector and case values</h3>
+  <ul>
+    <li>The selector must have an integer type, the type <code>chr</code> or <code>str</code>, or the type of a class or an interface. A selector of type <code>bool</code>, <code>f32</code> or <code>f64</code> is an error. The selector is evaluated once, before a case clause is chosen. A selector of a class or interface type is used with type patterns (<a href="classes.html#type-patterns-in-switch">chapter 8</a>).</li>
+    <li>For a selector of an integer type, <code>chr</code> or <code>str</code>, each case value other than <code>null</code> must be fixed at compile time: a literal, a global constant, or an expression that is fixed at compile time in the sense of <a href="arrays.html#reading-and-writing-elements">chapter 6</a>. Whether an expression with a cast counts is not fixed yet.</li>
+    <li>An integer or character literal as a case value takes the type of an integer selector when its value fits into that type (<a href="types.html#literals-adapt">chapter 3</a>): <code>case 200</code> with a selector of type <code>u8</code>. Whether a case value that does not fit the selector is an error or a value that never matches is not fixed yet, for example <code>case 300</code> with a selector of type <code>u8</code>, <code>case "a"</code> with a selector of type <code>i32</code>, or a global constant of type <code>i64</code> with a selector of type <code>i32</code>.</li>
+    <li>A case value of an integer type or of type <code>chr</code> matches when it has the same value as the selector. A <code>str</code> case value matches when it has the same contents: unlike <code>==</code>, which compares where two texts lie (<a href="arrays.html#text-str">chapter 6</a>), a <code>switch</code> compares what they contain. What exactly <em>the same contents</em> means, for example the same length and the same UTF-16 code units, is not fixed yet.</li>
+    <li>The same value twice in one <code>switch</code>, in one case clause or in two, is an error: <code>case 1, 1 -&gt;</code>, or <code>case LIMIT -&gt;</code> after <code>case 10 -&gt;</code> when the global constant <code>LIMIT</code> has the value 10. Two <code>str</code> case values spelled the same are the same value; which other <code>str</code> values count as the same is not fixed yet.</li>
+    <li>When no case value matches and the selector is not <code>null</code>, the <code>default</code> clause is chosen. When there is no <code>default</code> clause either, nothing is chosen and the <code>switch</code> statement ends.</li>
+    <li>A case clause that can never be chosen is an error for only two reasons: one of its values already stands in an earlier case clause, or an earlier type pattern always catches it first (<a href="classes.html#type-patterns-in-switch">chapter 8</a>). Apart from a case value that does not fit the selector (not fixed yet, above), no other case clause is an error just because it can never be chosen.</li>
+  </ul>
+
+  <h3 id="null-in-a-switch">null</h3>
+  <p>A selector of type <code>str</code> or of a class or interface type can be <code>null</code>. <code>case null</code> matches <code>null</code>, and <code>case null, default</code> is the <code>default</code> clause and matches <code>null</code> as well. When the selector is <code>null</code> and the <code>switch</code> has no <code>case null</code>, the program stops with a <a href="index.html#terms">runtime error</a> – also when it has a <code>default</code> clause, because <code>default</code> alone never matches <code>null</code>. <code>case null</code> with a selector of any other type is an error. Whether <code>null</code> may stand together with other values in one case clause, as in <code>case null, "a"</code>, is not fixed yet.</p>
+  <pre><code class="ipp">fn texts(str s) {
+  switch (s) {
+    case null -&gt; stop();
+    case "start", "go" -&gt; retry();   // compares the contents of s with "start" and "go"
+    default -&gt; fail();
+  }
+  switch (s) {
+    case "x" -&gt; stop();              // when s is null: a runtime error, there is no case null
+  }
+}</code></pre>
+
+  <h3 id="default-break-and-continue">default, break and continue</h3>
+  <ul>
+    <li>A <code>switch</code> statement may leave out the <code>default</code> clause. A <code>switch</code> expression and a <code>switch</code> with type patterns must have one; otherwise it is an error.</li>
+    <li>In both forms, <code>break;</code> ends the innermost <code>switch</code> statement around it, unless a loop or a <code>match</code> statement inside the <code>switch</code> is nearer. <code>continue;</code> in a <code>switch</code> statement refers to the loop around the <code>switch</code>; without such a loop it is an error.</li>
+  </ul>
+  <div class="box mistake">
+    <p class="label">Not allowed</p>
+    <pre><code class="ipp">const i32 LIMIT = 10;
+
+fn wrongSwitches(i32 k, bool flag, f64 x, i32 limit) {
+  switch (flag) {                  // error: the selector is a bool
+    default -&gt; stop();
+  }
+  switch (x) {                     // error: the selector is an f64
+    default -&gt; stop();
+  }
+  switch (k) {
+    case 1 -&gt; stop();
+    case 2: stop();                // error: the old form after the new form
+  }
+  switch (k) {
+    case 10, 11 -&gt; stop();
+    case LIMIT -&gt; fail();          // error: LIMIT is 10, which already stands above
+  }
+  switch (k) {
+    case limit -&gt; stop();          // error: a parameter is not fixed at compile time
+  }
+  switch (k) {
+    case null -&gt; stop();           // error: case null with a selector of type i32
+  }
+  switch (k) {
+    case 1:
+      i32 n = 5;
+    case 2:
+      n++;                         // error: n is valid only in the case clause of case 1
+  }
+}</code></pre>
+  </div>
+  <div class="box">
+    <p class="label">Not fixed yet</p>
+    <p>Whether the <code>default</code> clause may stand anywhere or only as the last case clause, and whether a <code>switch</code> may have more than one; whether a <code>switch</code> may have no case clause at all, as in <code>switch (k) { }</code>; how a case value is read that contains <code>-&gt;</code> or the conditional operator, and whether it is an error, as in <code>case p-&gt;ok -&gt; f();</code> and <code>case c ? a : b:</code>; what holds for <code>goto</code> and the case clauses (<a href="#where-goto-may-jump">below</a>); and whether <code>break name;</code> may end a <code>switch</code>.</p>
+  </div>
+
+  <h2 id="match">match</h2>
+  <p>A <code>match</code> has no selector. After each <code>case</code> stands a condition of type <code>bool</code>, and the first case clause whose condition is true is chosen:</p>
+  <pre><code class="ipp">match {
+  case isEmpty(queue) -&gt; wait();
+  case count &gt; LIMIT -&gt; flush();
+  default -&gt; push(item);
+}</code></pre>
+  <ul>
+    <li><code>{</code> follows <code>match</code> directly: <code>match (x) { … }</code> and <code>match x { … }</code> are errors.</li>
+    <li>Each condition must have the type <code>bool</code>, as the condition of <code>if</code>; it may be any such expression, also a call. A <code>match</code> never calls a function pointer itself: with a variable <code>check</code> of type <code>@fn bool ()</code>, <code>case check -&gt;</code> is an error; write <code>case check() -&gt;</code>.</li>
+    <li>The conditions are evaluated from the top to the bottom. After the first one that is true, no further condition is evaluated. When none is true, the <code>default</code> clause is chosen; when there is none, the <code>match</code> statement ends.</li>
+    <li>The new form and the old form work as in a <code>switch</code>, and mixing them is an error. In the old form, each case clause is a block of its own, and the program falls through into the following case clauses until a <code>break;</code>, without evaluating their conditions.</li>
+    <li>A <code>match</code> statement may leave out the <code>default</code> clause; a <code>match</code> expression must have one. <code>break;</code> and <code>continue;</code> work as in a <code>switch</code> statement.</li>
+    <li>A <code>match</code> has no type patterns and no <code>when</code>.</li>
+    <li>A condition never makes a case clause an error because it can never be chosen, even when its value does not depend on the running program: in <code>match { case true -&gt; f(); case x &gt; 0 -&gt; g(); }</code> the second case clause is allowed.</li>
+  </ul>
+  <div class="box mistake">
+    <p class="label">Not allowed</p>
+    <pre><code class="ipp">fn wrongMatches(i32 count, bool ready, @fn bool () check) {
+  match {
+    case count -&gt; stop();          // error: count is an i32, not a bool
+  }
+  match {
+    case check -&gt; stop();          // error: match does not call check; write check()
+  }
+  match (ready) {                  // error: a match has no selector
+    case ready -&gt; stop();
+  }
+  match {
+    case ready -&gt; stop();
+    case !ready: stop();           // error: the old form after the new form
+  }
+}</code></pre>
+  </div>
+  <div class="box">
+    <p class="label">Not fixed yet</p>
+    <p>Whether a case clause of a <code>match</code> may have several conditions, separated by <code>,</code>; whether a condition whose value does not depend on the running program, such as <code>true</code>, gives a warning; and, for a <code>match</code> as well, the points of a <code>switch</code> that are not fixed yet: the statements directly after <code>-&gt;</code>, the place and the number of <code>default</code> clauses, a <code>match</code> without case clauses, <code>-&gt;</code> and the conditional operator in a condition, <code>goto</code> and <code>break name;</code>.</p>
+  </div>
+
+  <h2 id="switch-and-match-expressions">switch and match expressions</h2>
+  <p>A <code>switch</code> and a <code>match</code> can also stand as an expression. Its value is the result of the case clause that is chosen:</p>
+  <pre><code class="ipp">fn i32 sizes(i32 k, i32 small, i32 large) {
+  i32 size = switch (k) {          // the new form
+    case 1 -&gt; small;
+    case 2 -&gt; { i32 t = compute(); yield t * 2; }
+    default -&gt; large;
+  };
+  i32 old = switch (k) {           // the old form
+    case 1:
+      log(k);                      // falls through into case 2
+    case 2:
+      yield small;
+    default:
+      yield large;
+  };
+  i32 level = match {
+    case k &gt; LIMIT -&gt; large;
+    default -&gt; small;
+  };
+  return size + old + level;
+}</code></pre>
+  <ul>
+    <li>A <code>switch</code> expression and a <code>match</code> expression must have a <code>default</code> clause.</li>
+    <li>In the new form, after <code>-&gt;</code> stands an expression followed by <code>;</code>, or a block. That expression is a <em>result</em>, and so is the value of every <code>yield</code> that ends the expression.</li>
+    <li><code>yield y;</code> ends the innermost <code>switch</code> or <code>match</code> expression around it, and the value of <code>y</code> becomes its value. A <code>yield</code> with no such expression around it is an error, also inside a <code>switch</code> or <code>match</code> statement.</li>
+    <li>Every way through a block after <code>-&gt;</code> must end with <code>yield</code>; otherwise it is an error. In the old form, a case clause may fall through into the following ones, but every way from the beginning of a case clause must reach a <code>yield</code> before the end of the last case clause. Where the specification has not fixed yet which ways through the code count, this rule is not fixed yet either.</li>
+    <li>A <code>break</code>, <code>continue</code> or <code>return</code> that would leave the expression is an error. Allowed are a <code>break</code> that ends a loop, a <code>switch</code> statement or a <code>match</code> statement inside the expression, a <code>continue</code> for a loop inside the expression, and a <code>return</code> in the body of a lambda inside it, because it ends only the lambda.</li>
+    <li>When all results have the same type, and none of them is an integer literal, a character literal or <code>null</code>, the expression has this type; <a href="types.html#switch-and-match-expressions">chapter 3</a> explains the rest.</li>
+    <li>Such an expression may stand where an expression may stand. Whether it may stand without parentheses as an operand of an operator, or with a postfix part directly after it, as in <code>1 + switch (k) { … }</code> or <code>switch (k) { … }.length</code>, is not fixed yet.</li>
+  </ul>
+  <div class="box mistake">
+    <p class="label">Not allowed</p>
+    <pre><code class="ipp">fn i32 wrongExpressions(i32 k, i32 a) {
+  i32 v = switch (k) {             // error: no default clause
+    case 1 -&gt; a;
+  };
+  for (i32 i = 0; i &lt; 3; i++) {
+    i32 w = switch (k) {
+      case 1 -&gt; {
+        if (a &gt; 0) {
+          break;                   // error: break would leave the switch expression
+        }
+        yield a;
+      }
+      default -&gt; a;
+    };
+  }
+  i32 u = switch (k) {
+    case 1 -&gt; {
+      if (a &gt; 0) {
+        yield a;
+      }
+    }                              // error: one way through the block does not end with yield
+    default -&gt; a;
+  };
+  yield a;                         // error: no switch or match expression around this yield
+  return a;
+}</code></pre>
+  </div>
+  <div class="box">
+    <p class="label">Not fixed yet</p>
+    <p>Whether a <code>yield</code> in the body of a lambda that stands in a <code>switch</code> or <code>match</code> expression refers to that expression or is an error; whether a <code>yield</code> that leaves blocks makes their deferred statements run, as a <code>return</code> does; and whether a <code>yield</code> in a deferred statement is an error.</p>
+  </div>
+
   <h2 id="loops">Loops</h2>
   <h3 id="while">while</h3>
   <p>Repeats as long as the condition is true. The condition is checked before each iteration.</p>
@@ -79,12 +279,39 @@ for (;;) {            // all three parts empty: an empty condition counts as tru
     <li>Not fixed yet: whether a call may stand in the start or the step, and whether a part may hold several of them.</li>
   </ul>
 
+  <h3 id="for-each">for-each</h3>
+  <p>A for-each loop runs its body once for each element of an array, or once for each UTF-16 code unit of a <code>str</code>. It has two forms:</p>
+  <pre><code class="ipp">i32[] values = {1, 2, 3};
+for (i32 x : values) {
+  x = 0;                     // x is a copy: values stays {1, 2, 3}
+}
+for (&amp;i32 x : values) {
+  x = 0;                     // x stands for the element: values becomes {0, 0, 0}
+}</code></pre>
+  <ul>
+    <li><strong>Copy form</strong> <code>for (T x : a)</code>: <code>x</code> is a new local variable, valid in the body. At the beginning of each iteration it gets a copy of the element of that iteration; a value assigned to <code>x</code> does not change the element. A value of the element type must be assignable to <code>T</code> without a cast, otherwise it is an error. Whether <code>T</code> must be exactly the element type, or may be another type to which the element type is assigned without a cast, is not fixed yet.</li>
+    <li><strong><code>&amp;</code> form</strong> <code>for (&amp;T x : a)</code>: <code>x</code> stands for the element of each iteration, as a <a href="variables.html#reference-parameters">reference parameter</a> stands for the caller's variable: reading <code>x</code> reads the element, and assigning to <code>x</code> writes the element. <code>T</code> must be exactly the element type. The <code>&amp;</code> form is an error over a constant owned array and over a <code>str</code>, because their elements must not be written. When <code>a</code> is an object reference to a constant owned array, what an assignment to <code>x</code> does is not fixed yet.</li>
+    <li><code>a</code> must be an array or a <code>str</code>; over a <code>str</code>, the elements have the type <code>chr</code>. <code>a</code> is evaluated once, before the first iteration: the loop keeps running over that array, even when a variable in <code>a</code> gets another value in the body.</li>
+    <li>The iterations take the elements in order, from index 0 upwards. The loop runs <code>a.length</code> times; the length is read while the program runs, so the loop also works on a parameter of type <code>T[]</code> whose length the compiler does not know. When <code>a</code> is <code>null</code>, the same holds as for <code>a.length</code> on <code>null</code>, and that is not fixed yet.</li>
+    <li><code>break</code>, <code>continue</code> and labels work as with <code>for</code>. The head stands in parentheses, and the body is a block. A <code>defer</code> in the body runs at the end of each iteration.</li>
+  </ul>
+  <pre><code class="ipp">const i32[] PRIMES = {2, 3, 5, 7};
+
+fn wrongLoops(i32 n, i32[] values, str s) {
+  for (&amp;i32 p : PRIMES) { }        // error: the &amp; form over a constant owned array
+  for (&amp;chr c : s) { }             // error: the &amp; form over a str
+  for (i32 x : n) { }              // error: n is neither an array nor a str
+  for (str t : values) { }         // error: an i32 is not assigned to a str without a cast
+  for (&amp;i64 v : values) { }        // error: the &amp; form needs exactly the element type i32
+  for (i32 x : values) stop();     // error: the body must be a block
+}</code></pre>
+
   <h3 id="break-and-continue">break and continue</h3>
   <pre><code class="ipp">for (i32 i = 0; i &lt; 100; i++) {
   if (i % 2 == 0) { continue; }   // skip the rest of this iteration (then i++ runs)
   if (i &gt; 50) { break; }          // leave the loop completely
 }</code></pre>
-  <p><code>break</code> and <code>continue</code> refer to the innermost loop around them. Outside a loop they are an error.</p>
+  <p><code>break;</code> ends the innermost loop (also a for-each loop), <code>switch</code> statement or <code>match</code> statement around it. <code>continue;</code> ends the current iteration of the innermost loop around it; a <code>switch</code> or <code>match</code> statement in between changes nothing, so in a <code>switch</code> inside a loop, <code>continue;</code> refers to the loop. A <code>break;</code> with no loop, no <code>switch</code> statement and no <code>match</code> statement around it is an error, and so is a <code>continue;</code> with no loop around it. A <code>switch</code> or <code>match</code> expression is never ended by <code>break;</code> (<a href="#switch-and-match-expressions">above</a>).</p>
 
   <h2 id="return">return</h2>
   <p><code>return value;</code> ends the function and hands back a value; <code>return;</code> ends a function without a return type. See <a href="variables.html#functions">chapter 4</a>.</p>
@@ -105,6 +332,7 @@ for (;;) {            // all three parts empty: an empty condition counts as tru
     <li>The deferred statement runs when the block in which the <code>defer</code> stands directly is left: at its end, or by a <code>return</code>, <code>break</code> or <code>continue</code> that continues the program outside that block.</li>
     <li>Several deferred statements of one block run in the reverse order in which their <code>defer</code> statements were executed: the last one first.</li>
     <li>When a <code>return</code>, <code>break</code> or <code>continue</code> leaves several blocks at once, the blocks are left one after the other, from the innermost to the outermost, and the deferred statements of each block run when that block is left.</li>
+    <li>In the old form of a <code>switch</code> or <code>match</code>, each case clause is a block (<a href="#the-old-form">above</a>). When the program falls through into the next case clause, the deferred statements of the case clause that is left run before the first statement of the next one.</li>
     <li>In the body of a loop, it runs at the end of every iteration: before the third part of a <code>for</code> head and before the condition is evaluated again.</li>
     <li>A <code>defer</code> that is never executed makes nothing wait: when the block is left before the <code>defer</code> is reached, for example by a <code>return</code> above it, its statement does not run.</li>
     <li>The deferred statement reads its values when it runs: <code>defer delete p;</code> frees what <code>p</code> points to when the block is left, even if <code>p</code> got a new value in between. The local variables of the block still exist while its deferred statements run.</li>
@@ -137,7 +365,7 @@ fn mistakes(bool c) {
 }</code></pre>
   <div class="box">
     <p class="label">Not fixed yet</p>
-    <p>Whether <code>return x;</code> computes <code>x</code> before or after the deferred statements run; what holds for <code>goto</code> together with <code>defer</code>; which statements may follow <code>defer</code> without braces: a declaration, a statement with a label in front of it or another <code>defer</code>; whether the deferred statements of a <code>synchronized</code> block run before or after its locks are released; and what happens to waiting deferred statements when the program ends in another way than by a runtime error or by leaving the body of <code>main</code>, for example when a function bound with <code>import_from</code> (<a href="preprocessor.html#native">chapter 11</a>) ends the process, or when <code>main</code> is left while another thread still has deferred statements waiting.</p>
+    <p>Whether <code>return x;</code> computes <code>x</code> before or after the deferred statements run; what holds for <code>goto</code> together with <code>defer</code>; which statements may follow <code>defer</code> without braces: a declaration, a statement with a label in front of it or another <code>defer</code>; whether a <code>yield</code> that leaves blocks makes their deferred statements run, as a <code>return</code> does, and whether a <code>yield</code> in a deferred statement is an error; whether the deferred statements of a <code>synchronized</code> block run before or after its locks are released; and what happens to waiting deferred statements when the program ends in another way than by a runtime error or by leaving the body of <code>main</code>, for example when a function bound with <code>import_from</code> (<a href="preprocessor.html#native">chapter 11</a>) ends the process, or when <code>main</code> is left while another thread still has deferred statements waiting.</p>
   </div>
 
   <h2 id="labels-and-goto">Labels and goto</h2>
@@ -175,6 +403,7 @@ x++;              // error at the goto: the jump to skip bypasses the declaratio
         <tr><td>out of a <code>with</code> block</td><td class="ok">yes</td></tr>
         <tr><td>into a <code>with</code> block</td><td class="no">no – the context would not be set up</td></tr>
         <tr><td>into a <code>synchronized</code> block</td><td class="no">no – the lock would not be taken</td></tr>
+        <tr><td>into a case clause of a <code>switch</code> or <code>match</code>, from one case clause into another of the same one, or out of a <code>switch</code> or <code>match</code> expression</td><td>not fixed yet</td></tr>
         <tr><td>into another function</td><td class="no">no</td></tr>
       </tbody>
     </table>
@@ -182,7 +411,7 @@ x++;              // error at the goto: the jump to skip bypasses the declaratio
   <p>A <code>goto</code> to a label that does not exist in its function is an error.</p>
 
   <h3 id="labeled-break-and-continue">Labeled break and continue</h3>
-  <p>A plain <code>break</code> or <code>continue</code> only affects the innermost loop. To leave or continue an outer loop from inside a nested one, put a label in front of the outer loop and name it:</p>
+  <p>A plain <code>break</code> only affects the innermost loop, <code>switch</code> or <code>match</code> around it, a plain <code>continue</code> only the innermost loop. To leave or continue an outer loop from inside a nested one, put a label in front of the outer loop and name it:</p>
   <pre><code class="ipp">bool found = false;
 
 outer:
@@ -197,7 +426,7 @@ for (i32 i = 0; i &lt; 10; i++) {
     }
   }
 }</code></pre>
-  <p>The label must stand directly in front of a loop that encloses the <code>break</code> or <code>continue</code>.</p>
+  <p>The label must stand directly in front of a loop (also a for-each loop) that encloses the <code>break</code> or <code>continue</code>. Whether <code>break name;</code> may name a label directly in front of a <code>switch</code> or <code>match</code> statement around it, and then end that statement, is not fixed yet.</p>
   <div class="box">
     <p class="label">When to use which</p>
     <p>Prefer <code>break outer;</code> and <code>continue outer;</code> for leaving nested loops: the reader sees right away which loop is meant. Keep <code>goto</code> for cases the structured statements cannot express.</p>

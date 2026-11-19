@@ -292,9 +292,18 @@ for (&amp;i32 x : values) {
     <li><strong>Copy form</strong> <code>for (T x : a)</code>: <code>x</code> is a new local variable, valid in the body. At the beginning of each iteration it gets a copy of the element of that iteration; a value assigned to <code>x</code> does not change the element. A value of the element type must be assignable to <code>T</code> without a cast, otherwise it is an error. Whether <code>T</code> must be exactly the element type, or may be another type to which the element type is assigned without a cast, is not fixed yet.</li>
     <li><strong><code>&amp;</code> form</strong> <code>for (&amp;T x : a)</code>: <code>x</code> stands for the element of each iteration, as a <a href="variables.html#reference-parameters">reference parameter</a> stands for the caller's variable: reading <code>x</code> reads the element, and assigning to <code>x</code> writes the element. <code>T</code> must be exactly the element type. The <code>&amp;</code> form is an error over a constant owned array and over a <code>str</code>, because their elements must not be written. When <code>a</code> is an object reference to a constant owned array, what an assignment to <code>x</code> does is not fixed yet.</li>
     <li><code>a</code> must be an array or a <code>str</code>; over a <code>str</code>, the elements have the type <code>chr</code>. <code>a</code> is evaluated once, before the first iteration: the loop keeps running over that array, even when a variable in <code>a</code> gets another value in the body.</li>
-    <li>The iterations take the elements in order, from index 0 upwards. The loop runs <code>a.length</code> times; the length is read while the program runs, so the loop also works on a parameter of type <code>T[]</code> whose length the compiler does not know. When <code>a</code> is <code>null</code>, the same holds as for <code>a.length</code> on <code>null</code>, and that is not fixed yet.</li>
+    <li>The iterations take the elements in the order of their indices: the first one the element at index 0, each further one the element at the next index, the last one the element at index <code>a.length - 1</code>. In the copy form, the copy of an element is made at the beginning of the iteration that takes it, and not earlier: when the body writes an element that a later iteration takes, that iteration gets a copy of the written value (example below). The loop runs <code>a.length</code> times; the length is read while the program runs, so the loop also works on a parameter of type <code>T[]</code> whose length the compiler does not know. When <code>a</code> is <code>null</code>, the same holds as for <code>a.length</code> on <code>null</code>, and that is not fixed yet.</li>
     <li><code>break</code>, <code>continue</code> and labels work as with <code>for</code>. The head stands in parentheses, and the body is a block. A <code>defer</code> in the body runs at the end of each iteration.</li>
   </ul>
+  <pre><code class="ipp">fn i32 show() {
+  i32[] values = {1, 2, 3};
+  i32 sum = 0;
+  for (i32 x : values) {
+    sum = sum * 10 + x;
+    values[2] = 9;               // the third iteration takes the element 9
+  }
+  return sum;                    // 129: x is 1, then 2, then 9
+}</code></pre>
   <pre><code class="ipp">const i32[] PRIMES = {2, 3, 5, 7};
 
 fn wrongLoops(i32 n, i32[] values, str s) {

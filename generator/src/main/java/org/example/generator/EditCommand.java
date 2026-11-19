@@ -14,6 +14,7 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.PosixFileAttributeView;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -56,14 +57,14 @@ import org.example.generator.Regions.Region;
  * </ul>
  */
 final class EditCommand {
-  /** Grund für jeden Block mit Java-Adresse, bis Teil G2 Java-Adressen baut. */
-  static final String JAVA_NOT_BUILT = "Java-Adressen noch nicht gebaut";
   /** Die gewöhnliche {@link Store}: Hilfsdatei neben der Zieldatei, dann Umbenennung. */
   static final Store FILES = new FileStore();
 
   private static final String OUTSIDE = "Pfad außerhalb von --root und --allow";
   private static final String TARGET = "Ziel: ";
   private static final int MAX_WIDTH = 120;
+  private static final String NO_WRAP = "(kein Umbruch: keine .md-Datei)";
+  private static final String UNWRAPPED = "Absatz nicht umbrochen (Markdown-Struktur)";
 
   private final Path root;
   private final List<Path> bases = new ArrayList<>();
@@ -156,12 +157,29 @@ final class EditCommand {
     }
   }
 
-  /** Neuer Stand einer Datei nach einem Block und die geänderten Zeilen darin (für Warnungen, Entwurf 4.8). */
-  private record Change(FileState file, String state, SortedSet<Integer> changed) {
+  /**
+   * Neuer Stand einer Datei nach einem Block.
+   *
+   * @param changed die geänderten Zeilen (Entwurf 4.7, 4.8)
+   * @param mark die Stelle, deren Zeile die {@code ok}-Zeile nennt, oder -1, wenn sie in einer anderen Datei liegt
+   * @param unwrapped erste Zeilen der Absätze, die wegen der Markdown-Struktur nicht umbrochen wurden
+   */
+  private record Change(FileState file, String state, SortedSet<Integer> changed, int mark, List<Integer> unwrapped) {
+    Change(FileState file, String state, SortedSet<Integer> changed, int mark) {
+      this(file, state, changed, mark, List.of());
+    }
   }
 
-  /** Ergebnis eines gelungenen Blocks: Zeile für die {@code ok}-Zeile, ggf. das Ziel, die Änderungen. */
-  private record Outcome(FileState file, int line, String target, List<Change> changes) {
+  /** Ergebnis eines gelungenen Blocks: Datei der Adresszeile, ggf. das Ziel, die Änderungen. */
+  private record Outcome(FileState file, String target, List<Change> changes) {
+  }
+
+  /** Ein Bereich und, bei einer Java-Adresse, ihre Deklaration (sonst {@code null}). */
+  private record Place(Region region, JavaRegions.Declaration java) {
+  }
+
+  /** Eine Warnung zu einer Zeile; {@code order} 0 für die Längenwarnung, 1 für den Absatz. */
+  private record Warning(int line, int order, String text) {
   }
 
   /** Text nach einem Einfügen; {@code start} ist die Stelle des ersten eingefügten Zeichens. */
@@ -204,12 +222,24 @@ final class EditCommand {
     for(Block block : blocks) {
       try {
         Outcome outcome = apply(block);
+        List<Change> changes = new ArrayList<>();
+        boolean noWrap = false;
         for(Change change : outcome.changes()) {
-          change.file().state = change.state();
+          boolean markdown = change.file().isMarkdown();
+          noWrap |= block.wrap() > 0 && !markdown;
+          changes.add(block.wrap() > 0 && markdown ? wrap(change, block.wrap()) : change);
         }
-        String line = "ok  " + block.number() + "  " + block.addressText() + "  Z. " + outcome.line();
-        print(outcome.target() == null ? line : line + "  → " + outcome.target());
-        for(Change change : outcome.changes()) {
+        int line = 0;
+        for(Change change : changes) {
+          change.file().state = change.state();
+          if(change.mark() >= 0) {
+            line = new TextLines(change.state()).lineAfter(change.mark());
+          }
+        }
+        String ok = "ok  " + block.number() + "  " + block.addressText() + "  Z. " + line;
+        ok += outcome.target() == null ? "" : "  → " + outcome.target();
+        print(noWrap ? ok + "  " + NO_WRAP : ok);
+        for(Change change : changes) {
           warn(block, change, change.file() == outcome.file() ? null : outcome.target());
         }
       }
@@ -229,35 +259,59 @@ final class EditCommand {
     return write(blocks.size());
   }
 
-  /** Längenwarnungen für die geänderten Zeilen einer {@code .md}-Datei (Entwurf 4.8, *Warnungen*). */
+  /** Bricht die geänderten Absätze einer {@code .md}-Datei neu um (Entwurf 4.7). */
+  private static Change wrap(Change change, int width) {
+    Rewrap.Result result = Rewrap.apply(change.state(), change.changed(), change.mark(), width);
+    return new Change(change.file(), result.state(), result.changed(), result.mark(), result.unwrapped());
+  }
+
+  /**
+   * Warnungen zu den Zeilen einer {@code .md}-Datei (Entwurf 4.8, *Warnungen*): aufsteigend nach Zeile, bei
+   * gleicher Zeile zuerst die Längenwarnung.
+   */
   private void warn(Block block, Change change, String target) {
     if(!change.file().isMarkdown()) {
       return;
     }
     TextLines lines = new TextLines(change.state());
+    List<Warning> warnings = new ArrayList<>();
     for(int line : change.changed()) {
       String text = lines.line(line);
       int width = TextLines.width(text);
       boolean table = !lines.isCode(line) && text.startsWith("|");
       if(width > MAX_WIDTH && !table) {
-        String warning = "WARN  " + block.number() + "  Z. " + line + "  " + width + " Zeichen (> " + MAX_WIDTH + ")";
-        print(target == null ? warning : warning + "  in " + target);
+        warnings.add(new Warning(line, 0, width + " Zeichen (> " + MAX_WIDTH + ")"));
       }
+    }
+    for(int line : change.unwrapped()) {
+      warnings.add(new Warning(line, 1, UNWRAPPED));
+    }
+    warnings.sort(Comparator.comparingInt(Warning::line).thenComparingInt(Warning::order));
+    for(Warning warning : warnings) {
+      String text = "WARN  " + block.number() + "  Z. " + warning.line() + "  " + warning.text();
+      print(target == null ? text : text + "  in " + target);
     }
   }
 
   private Outcome apply(Block block) throws Failure {
     Address address = block.address();
-    if(address.form() instanceof Address.Java) {
-      throw new Failure(JAVA_NOT_BUILT);
-    }
     FileState file = open(address.path());
     TextLines lines = new TextLines(file.state);
-    Region region = Regions.find(lines, address.form());
+    boolean core = block.body() instanceof Action action && action.kind() == Kind.ERSETZE;
+    Place place = place(lines, address.form(), core);
     return switch(block.body()) {
-      case Replace replace -> replace(file, lines, region, replace);
-      case Action action -> action(file, lines, region, action);
+      case Replace replace -> replace(file, lines, place.region(), replace);
+      case Action action -> action(file, lines, place, action);
     };
+  }
+
+  /** Bereich einer Form; bei einer Java-Adresse der Kernbereich ({@code core}) oder der volle Bereich (4.11). */
+  private static Place place(TextLines lines, Address.Form form, boolean core) throws Failure {
+    if(form instanceof Address.Java java) {
+      JavaRegions.Declaration declaration = JavaRegions.find(lines, java.member(), core);
+      return new Place(declaration.region(), declaration);
+    }
+    return new Place(Regions.find(lines, form), null);
   }
 
   // ---------------------------------------------------------------------------------------------------------
@@ -381,18 +435,16 @@ final class EditCommand {
     String state = text.substring(0, at) + replacement + text.substring(at + search.length());
     TextLines after = new TextLines(state);
     SortedSet<Integer> changed = new TreeSet<>();
-    int line;
+    int line = after.lineAfter(at);
     if(replacement.isEmpty()) {
-      line = after.lineAfter(at);
       if(after.count() > 0) {
         changed.add(line);
       }
     }
     else {
-      line = after.lineOf(at);
       changed.addAll(range(line, after.lineOf(at + replacement.length() - 1) - line + 1));
     }
-    return new Outcome(file, line, null, List.of(new Change(file, state, changed)));
+    return new Outcome(file, null, List.of(new Change(file, state, changed, at)));
   }
 
   /** Der Zusatz {@code ; nächste: Z. <z>: <Zeile>} bei 0 Vorkommen (Entwurf 4.8), oder {@code ""}. */
@@ -436,8 +488,8 @@ final class EditCommand {
     return new Region(region.first(), region.first(), null);
   }
 
-  private Outcome action(FileState file, TextLines lines, Region found, Action action) throws Failure {
-    Region region = single(found);
+  private Outcome action(FileState file, TextLines lines, Place place, Action action) throws Failure {
+    Region region = single(place.region());
     String text = file.state;
     int from = lines.start(region.first());
     int to = region.last() >= region.first() ? lines.endWithBreak(region.last()) : from;
@@ -445,14 +497,25 @@ final class EditCommand {
       case ERSETZE -> inserted(file, text.substring(0, from) + text.substring(to), from, action.text());
       case DAVOR -> inserted(file, text, from, action.text());
       case DANACH -> inserted(file, text, to, action.text());
-      case ANS_ENDE -> inserted(file, text, endPoint(lines, region), action.text());
+      case ANS_ENDE -> inserted(file, text, endPoint(lines, new Place(region, place.java())), action.text());
       case LOESCHE -> deleted(file, text, from, to);
       case KOPIERE, VERSCHIEBE -> copy(file, lines, from, to, action);
     };
   }
 
-  /** Einfügestelle von {@code ans ende} bei einem Bereich, der kein Java-Bereich ist (Entwurf 4.10). */
-  private static int endPoint(TextLines lines, Region region) {
+  /** Einfügestelle von {@code ans ende} (Entwurf 4.10, *Lage von ans ende*). */
+  private static int endPoint(TextLines lines, Place place) throws Failure {
+    JavaRegions.Declaration java = place.java();
+    if(java != null) {
+      if(!java.type()) {
+        throw new Failure("ans ende nur für Java-Typen");
+      }
+      if(!java.closeAlone()) {
+        throw new Failure("ans ende: schließende Klammer nicht allein auf ihrer Zeile");
+      }
+      return lines.start(java.closeLine());
+    }
+    Region region = place.region();
     for(int line = region.last(); line >= region.first(); line--) {
       if(!TextLines.isEmpty(lines.line(line))) {
         return lines.endWithBreak(line);
@@ -502,39 +565,37 @@ final class EditCommand {
   private static Outcome inserted(FileState file, String base, int at, List<String> text) {
     Insertion insertion = insert(base, at, wholeLines(text));
     int line = new TextLines(insertion.state()).lineOf(insertion.start());
-    return new Outcome(file, line, null, List.of(new Change(file, insertion.state(), range(line, text.size()))));
+    Change change = new Change(file, insertion.state(), range(line, text.size()), insertion.start());
+    return new Outcome(file, null, List.of(change));
   }
 
   private static Outcome deleted(FileState file, String text, int from, int to) {
     Deletion deletion = delete(text, from, to);
     TextLines after = new TextLines(deletion.state());
-    int line = after.lineAfter(from);
-    SortedSet<Integer> changed = after.count() > 0 ? range(line, 1) : new TreeSet<>();
-    return new Outcome(file, line, null, List.of(new Change(file, deletion.state(), changed)));
+    SortedSet<Integer> changed = after.count() > 0 ? range(after.lineAfter(from), 1) : new TreeSet<>();
+    return new Outcome(file, null, List.of(new Change(file, deletion.state(), changed, from)));
   }
 
   private Outcome copy(FileState file, TextLines lines, int from, int to, Action action) throws Failure {
     Address target = action.target();
-    if(target.form() instanceof Address.Java) {
-      throw new Failure(TARGET + JAVA_NOT_BUILT);
-    }
     FileState targetFile;
     TextLines targetLines;
-    Region region;
+    int at;
     try {
       targetFile = open(target.path());
       targetLines = targetFile == file ? lines : new TextLines(targetFile.state);
-      region = single(Regions.find(targetLines, target.form()));
+      Place place = place(targetLines, target.form(), false);
+      Region region = single(place.region());
+      at = switch(action.placement()) {
+        case DAVOR -> targetLines.start(region.first());
+        case DANACH -> region.last() >= region.first() ? targetLines.endWithBreak(region.last())
+            : targetLines.start(region.first());
+        default -> endPoint(targetLines, new Place(region, place.java()));
+      };
     }
     catch(Failure failure) {
       throw new Failure(TARGET + failure.reason());
     }
-    int at = switch(action.placement()) {
-      case DAVOR -> targetLines.start(region.first());
-      case DANACH -> region.last() >= region.first() ? targetLines.endWithBreak(region.last())
-          : targetLines.start(region.first());
-      default -> endPoint(targetLines, region);
-    };
     boolean same = targetFile == file;
     if(same && at >= from && at <= to) {
       throw new Failure("Ziel liegt im Bereich");
@@ -561,24 +622,23 @@ final class EditCommand {
         }
       }
       TextLines after = new TextLines(state);
-      int line = after.lineAfter(start);
-      SortedSet<Integer> changed = range(line, count);
+      SortedSet<Integer> changed = range(after.lineAfter(start), count);
       if(move && after.count() > 0) {
         changed.add(after.lineAfter(deletedAt));
       }
-      return new Outcome(file, line, action.targetText(), List.of(new Change(file, state, changed)));
+      return new Outcome(file, action.targetText(), List.of(new Change(file, state, changed, start)));
     }
     Insertion insertion = insert(targetFile.state, at, block);
     int line = new TextLines(insertion.state()).lineAfter(insertion.start());
-    Change targetChange = new Change(targetFile, insertion.state(), range(line, count));
+    Change targetChange = new Change(targetFile, insertion.state(), range(line, count), insertion.start());
     if(!move) {
-      return new Outcome(file, line, action.targetText(), List.of(targetChange));
+      return new Outcome(file, action.targetText(), List.of(targetChange));
     }
     Deletion deletion = delete(text, from, to);
     TextLines rest = new TextLines(deletion.state());
     SortedSet<Integer> changed = rest.count() > 0 ? range(rest.lineAfter(from), 1) : new TreeSet<>();
-    Change sourceChange = new Change(file, deletion.state(), changed);
-    return new Outcome(file, line, action.targetText(), List.of(sourceChange, targetChange));
+    Change sourceChange = new Change(file, deletion.state(), changed, -1);
+    return new Outcome(file, action.targetText(), List.of(sourceChange, targetChange));
   }
 
   // ---------------------------------------------------------------------------------------------------------

@@ -471,10 +471,11 @@ class EditCommandTest {
   @Test
   void reportsTargetErrors() throws IOException {
     write(Address.SPEC, DOC);
+    write("A.java", "class A {\n  void f( {\n}\n");
     run("@ spec 1 a\nkopiere davor fehlt.md\nkopiere davor spec 9\nkopiere davor java A.java A\n"
         + "@ spec 8\nkopiere davor spec 9\n");
     expect(1, "FEHL  1  spec 1 a  Ziel: Datei fehlt", "FEHL  2  spec 1 a  Ziel: Adresse nicht gefunden: Abschnitt 9",
-        "FEHL  3  spec 1 a  Ziel: Java-Adressen noch nicht gebaut",
+        "FEHL  3  spec 1 a  Ziel: Java nicht lesbar: Z. 2",
         "FEHL  4  spec 8  Adresse nicht gefunden: Abschnitt 8", "nichts geschrieben: 4 Fehler");
   }
 
@@ -496,11 +497,115 @@ class EditCommandTest {
         "ok  3  plan M0  Z. 3", "nichts geschrieben: 2 Fehler");
   }
 
+  private static final String JAVA = String.join("\n", "package p;", "", "/** Typ J. */", "public class J {",
+      "  int a;", "", "  /** Doc f. */", "  @Override", "  public String f() {", "    return \"f\";", "  }", "",
+      "  void g() {", "  }", "}") + "\n";
+
+  /** Die Zeilen von {@link #JAVA} ab 1, für erwartete Inhalte. */
+  private static String javaLines(int from, int to) {
+    return String.join("\n", List.of(JAVA.split("\n")).subList(from - 1, to)) + "\n";
+  }
+
   @Test
-  void javaAddressesAreNotBuiltYet() throws IOException {
-    run("@ java A.java A\nlösche\n@ java A.java A#f\n" + block("x", "y"));
-    expect(1, "FEHL  1  java A.java A  Java-Adressen noch nicht gebaut",
-        "FEHL  2  java A.java A#f  Java-Adressen noch nicht gebaut", "nichts geschrieben: 2 Fehler");
+  void replacesTheCoreAndDeletesTheFullRegion() throws IOException {
+    write("J.java", JAVA);
+    run("@ java J.java J#f\n" + text("ersetze", "  String f() {", "  }"));
+    expect(0, "ok  1  java J.java J#f  Z. 8", "geschrieben: 1 Dateien, 1 Blöcke");
+    assertEquals(javaLines(1, 7) + "  String f() {\n  }\n" + javaLines(12, 15), read("J.java"));
+    write("J.java", JAVA);
+    run("@ java J.java J#f\nlösche\n");
+    expect(0, "ok  1  java J.java J#f  Z. 7", "geschrieben: 1 Dateien, 1 Blöcke");
+    assertEquals(javaLines(1, 6) + javaLines(13, 15), read("J.java"));
+  }
+
+  @Test
+  void insertsAroundJavaMembersAndAtTheEndOfATypes() throws IOException {
+    write("J.java", JAVA);
+    run("@ java J.java J#f\n" + text("davor", "  int b;") + "@ java J.java J#a\n" + text("danach", "  int c;")
+        + "@ java J.java J\n" + text("ans ende", "  void h() {}"));
+    expect(0, "ok  1  java J.java J#f  Z. 7", "ok  2  java J.java J#a  Z. 6", "ok  3  java J.java J  Z. 17",
+        "geschrieben: 1 Dateien, 3 Blöcke");
+    assertEquals(javaLines(1, 5) + "  int c;\n" + javaLines(6, 6) + "  int b;\n" + javaLines(7, 14)
+        + "  void h() {}\n}\n", read("J.java"));
+  }
+
+  @Test
+  void appendsOnlyToJavaTypesWithAClosingBraceOfTheirOwn() throws IOException {
+    write("J.java", JAVA);
+    write("P.java", "record P(int x) {}\n");
+    run("@ java J.java J#f\n" + text("ans ende", "x") + "@ java P.java P\n" + text("ans ende", "x")
+        + "@ java J.java J#g\nkopiere ans ende java J.java J#f\nkopiere davor java J.java X\n");
+    expect(1, "FEHL  1  java J.java J#f  ans ende nur für Java-Typen",
+        "FEHL  2  java P.java P  ans ende: schließende Klammer nicht allein auf ihrer Zeile",
+        "FEHL  3  java J.java J#g  Ziel: ans ende nur für Java-Typen",
+        "FEHL  4  java J.java J#g  Ziel: Adresse nicht gefunden: Typ X", "nichts geschrieben: 4 Fehler");
+  }
+
+  @Test
+  void searchesInsideAJavaMemberWithItsJavadoc() throws IOException {
+    write("J.java", JAVA);
+    write("Bad.java", "class Bad {\n  void f( {\n}\n");
+    run("@ java J.java J#g\n" + block("{", "{ // g") + "@ java J.java J#f\n" + block("Doc f.", "Doc F.")
+        + "@ java Bad.java Bad\nlösche\n");
+    expect(1, "ok  1  java J.java J#g  Z. 13", "ok  2  java J.java J#f  Z. 7",
+        "FEHL  3  java Bad.java Bad  Java nicht lesbar: Z. 2", "nichts geschrieben: 1 Fehler");
+  }
+
+  @Test
+  void copiesAndMovesJavaMembers() throws IOException {
+    write("J.java", JAVA);
+    write("K.java", "class K {\n}\n");
+    run("@ java J.java J#g\nkopiere davor java J.java J#f\n");
+    expect(0, "ok  1  java J.java J#g  Z. 7  → java J.java J#f", "geschrieben: 1 Dateien, 1 Blöcke");
+    assertEquals(javaLines(1, 6) + javaLines(13, 14) + javaLines(7, 15), read("J.java"));
+    write("J.java", JAVA);
+    run("@ java J.java J#f\nverschiebe ans ende java K.java K\n");
+    expect(0, "ok  1  java J.java J#f  Z. 2  → java K.java K", "geschrieben: 2 Dateien, 1 Blöcke");
+    assertEquals(javaLines(1, 6) + javaLines(13, 15), read("J.java"));
+    assertEquals("class K {\n" + javaLines(7, 11) + "}\n", read("K.java"));
+  }
+
+  @Test
+  void wrapsChangedParagraphsInMarkdown() throws IOException {
+    write("a.md", "aaa bbb\nddd\n\nlang lang lang\n");
+    write("e.md", "aaa bbb\nccc\nddd eee\n");
+    write("m.md", "x\nyy zz\n");
+    write("l.md", "a\nb\nc\n");
+    run("umbruch 7\n@ a.md\n" + block("bbb", "bbb ccc") + "umbruch 11\n@ e.md\n" + block("ccc\n", "")
+        + "umbruch 80\n@ m.md\n" + block("yy", "yy") + "@ l.md zeilen 2-2\nlösche\n");
+    expect(0, "ok  1  a.md  Z. 1", "ok  2  e.md  Z. 1", "ok  3  m.md  Z. 1", "ok  4  l.md zeilen 2-2  Z. 1",
+        "geschrieben: 4 Dateien, 4 Blöcke");
+    assertEquals("aaa bbb\nccc ddd\n\nlang lang lang\n", read("a.md"));
+    assertEquals("aaa bbb ddd\neee\n", read("e.md"));
+    assertEquals("x yy zz\n", read("m.md"));
+    assertEquals("a c\n", read("l.md"));
+  }
+
+  @Test
+  void doesNotWrapOtherFiles() throws IOException {
+    write("a.txt", "aaa bbb\n");
+    write("b.md", "");
+    run("umbruch 7\n@ a.txt\n" + block("bbb", "bbb ccc") + "@ a.txt zeilen 1-1\nkopiere ans ende b.md\n"
+        + "umbruch aus\n@ a.txt\n" + block("ccc", "ccc ddd"));
+    expect(0, "ok  1  a.txt  Z. 1  (kein Umbruch: keine .md-Datei)", "ok  2  a.txt zeilen 1-1  Z. 1  → b.md",
+        "ok  3  a.txt  Z. 1", "geschrieben: 2 Dateien, 3 Blöcke");
+    assertEquals("aaa bbb ccc ddd\n", read("a.txt"));
+    assertEquals("aaa bbb\nccc\n", read("b.md"));
+    write("c.md", "aaa\n");
+    run("umbruch 7\n@ c.md\nkopiere ans ende a.txt\n");
+    expect(0, "ok  1  c.md  Z. 2  → a.txt  (kein Umbruch: keine .md-Datei)", "geschrieben: 1 Dateien, 1 Blöcke");
+  }
+
+  @Test
+  void warnsAboutParagraphsThatCannotBeWrapped() throws IOException {
+    write("w.md", "x\n");
+    write("v.md", "short\n");
+    run("umbruch 4\n@ w.md\n" + block("x", "a".repeat(130) + " - c") + "umbruch 120\n@ v.md\n"
+        + block("short", "short " + "b".repeat(125)));
+    expect(0, "ok  1  w.md  Z. 1", "WARN  1  Z. 1  134 Zeichen (> 120)",
+        "WARN  1  Z. 1  Absatz nicht umbrochen (Markdown-Struktur)", "ok  2  v.md  Z. 1",
+        "WARN  2  Z. 2  125 Zeichen (> 120)", "geschrieben: 2 Dateien, 2 Blöcke");
+    assertEquals("short\n" + "b".repeat(125) + "\n", read("v.md"));
   }
 
   @Test

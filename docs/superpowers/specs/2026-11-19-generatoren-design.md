@@ -17,6 +17,8 @@
 > - *Zeichen*: ein Unicode-Codepoint. Längen und Breiten zählen Codepoints, nicht UTF-16-Einheiten.
 > - *Einrückung* einer Zeile: die Zahl der Leerzeichen und Tabulatoren an ihrem Anfang; ein Tabulator zählt als
 >   ein Zeichen.
+> - *Leere Zeile* (in Zieldateien): eine Zeile ohne Zeichen oder nur aus Leerzeichen und Tabulatoren. Das gilt
+>   überall in Abschnitt 4, wo von leeren Zeilen die Rede ist.
 >
 > Alle Angaben in spitzen Klammern, etwa `<Pfad>`, `<n>` oder `<Ordner>`, sind Platzhalter. **Ausnahmen**, wörtlich
 > gemeint: die Markierungszeilen aus 4.4 und 4.10 (`<<<<<<< SEARCH`, `>>>>>>> REPLACE`, `<<<<<<< TEXT`,
@@ -135,8 +137,9 @@ Beide zählen für `<i>` in 4.8 und für Alles-oder-nichts in 4.5.
 |---|---|---|
 | Liste ist kein gültiges UTF-8 | 1 | `kein UTF-8` |
 | `\r` ohne folgendes `\n` | die Zeile mit dem `\r` | `einzelnes \r` |
-| andere Zeile außerhalb eines Blocks | diese Zeile | `unbekannte Zeile` |
+| andere Zeile außerhalb eines Blocks, auch eine Markierungszeile außer `<<<<<<< SEARCH` und `<<<<<<< TEXT` | diese Zeile | `unbekannte Zeile` |
 | Block vor der ersten Adresszeile | die Zeile `<<<<<<< SEARCH` | `Block vor der ersten Adresszeile` |
+| Aktion vor der ersten Adresszeile | die Aktionszeile | `Block vor der ersten Adresszeile` |
 | Adresszeile entspricht keiner Form aus 4.2 | die Adresszeile | `ungültige Adresszeile` |
 | leerer Suchtext (4.4) | die Zeile `=======` | `leerer Suchtext` |
 | Markierungszeile an falscher Stelle (4.4) | diese Markierungszeile | `Markierung an falscher Stelle` |
@@ -144,8 +147,9 @@ Beide zählen für `<i>` in 4.8 und für Alles-oder-nichts in 4.5.
 | Ende der Liste vor `>>>>>>> TEXT` | die Zeile `<<<<<<< TEXT` | `Block nicht abgeschlossen` |
 | Aktion, die einen Text braucht, ohne direkt folgendes `<<<<<<< TEXT` | die Aktionszeile | `Text fehlt` |
 | `<<<<<<< TEXT`, dem keine Aktion mit Text direkt vorausgeht | die Zeile `<<<<<<< TEXT` | `Text ohne Aktion` |
-| Aktion vor der ersten Adresszeile | die Aktionszeile | `Block vor der ersten Adresszeile` |
 | Text einer Aktion ohne Zeile (4.10) | die Zeile `>>>>>>> TEXT` | `leerer Text` |
+
+Treffen auf dieselbe Zeile mehrere Fälle zu, gilt der Fall, der in der Tabelle weiter oben steht.
 | `<Ziel>` einer Aktion entspricht keiner Form aus 4.2 | die Aktionszeile | `ungültiges Ziel` |
 
 ### 4.2 Adresszeilen
@@ -154,7 +158,8 @@ Beide zählen für `<i>` in 4.8 und für Alles-oder-nichts in 4.5.
 Leerzeichen hintereinander oder ein Leerzeichen am Zeilenende sind ein Syntaxfehler. Ein Wort, das mit `"`
 beginnt, reicht bis zum nächsten `"` und darf Leerzeichen enthalten; die beiden `"` gehören nicht zum Wort. Nach
 dem schließenden `"` folgt ein Leerzeichen oder das Zeilenende, sonst ist es ein Syntaxfehler. Ein Wort kann
-deshalb kein `"` enthalten. Ein `"` ohne schließendes `"` ist ein Syntaxfehler. Ein Wort in `"…"` ist nie ein
+deshalb kein `"` enthalten. Ein `"` ohne schließendes `"` ist ein Syntaxfehler, ebenso ein `"` mitten in einem
+Wort, das nicht mit `"` beginnt (z.B. `a"b`). Ein Wort in `"…"` ist nie ein
 Kurzname und nie eines der Schlüsselwörter `zeilen` und `head`.
 
 **Erstes Wort:** Ist es genau `spec`, `q`, `plan` oder `design` (ohne `"…"`), ist es ein *Kurzname*. Ist es genau
@@ -198,7 +203,9 @@ Reihenfolge geprüft; die erste verletzte Bedingung ist der Grund, mit dem der B
 1. Der *normalisierte* Pfad (absolut, ohne `.` und `..`, symbolische Links nicht aufgelöst) liegt unter dem
    normalisierten `--root` oder unter einem normalisierten `--allow`-Ordner. Sonst: `Pfad außerhalb von --root
    und --allow`.
-2. Die Datei existiert. Sonst: `Datei fehlt`.
+2. Die Datei existiert und ist eine normale Datei (kein Ordner). Sonst, auch bei einem Pfad mit Zeichen, die das
+   Dateisystem nicht erlaubt: `Datei fehlt`. Lässt sie sich danach nicht lesen (Ein-/Ausgabefehler): `Datei nicht
+   lesbar`.
 3. Der *echte* Pfad (wie Java `Path.toRealPath()`: zusätzlich symbolische Links aufgelöst, unter Windows mit der
    Schreibweise der Datei) liegt unter dem echten `--root` oder einem echten `--allow`-Ordner. Sonst: `Pfad
    außerhalb von --root und --allow`.
@@ -225,8 +232,9 @@ Tabellenzeile, Fragenbeginn oder Teilbeginn, und sie beendet nie einen Bereich.
   ist der Rest nach diesem Leerzeichen.
 - *Aufzählungspunkt mit Namen*: nach der Einrückung folgt `- **`. Sein *Text* reicht von direkt nach `- **` bis
   vor das nächste `**` in der Zeile; gibt es kein weiteres `**`, bis zum Zeilenende.
-- *Tabellenzeile*: beginnt mit `|`. Ihre *erste Zelle* ist der Text zwischen dem ersten und dem zweiten `|`, ohne
-  Leerraum am Rand, und ohne jedes `*` und jedes Backtick darin.
+- *Tabellenzeile*: beginnt mit `|`. Ihre *erste Zelle* ist der Text zwischen dem ersten und dem zweiten `|`; davon
+  wird zuerst jedes `*` und jedes Backtick entfernt, danach der Leerraum am Rand. Eine Zeile mit nur einem `|` hat
+  keine erste Zelle.
 
 **Bereich einer Form:**
 - `zeilen <a>-<b>`: Gilt nicht `1 ≤ <a> ≤ <b> ≤ <Zahl der Zeilen>`, scheitert der Block mit
@@ -324,12 +332,16 @@ ohne weitere Erklärung.
   den Stand nicht, und die folgenden Blöcke laufen auf dem Stand ohne ihn.
 - Gelingt jeder Block (und fehlt `--dry-run`), schreibt `ippgen` am Ende jede Zieldatei, deren Stand sich
   geändert hat, genau einmal, so:
-  1. Jeder neue Stand kommt zuerst in eine neue Datei im Ordner der Zieldatei.
+  1. Jeder neue Stand kommt zuerst in eine neue Datei im Ordner der Zieldatei. Sie bekommt die Zugriffsrechte der
+     Zieldatei, wo das Dateisystem solche Rechte kennt (POSIX).
   2. Gelingt das für alle, ersetzt je eine Umbenennung die Zieldatei (wo möglich atomar).
   3. Scheitert Schritt 1, löscht `ippgen` die neuen Dateien wieder, keine Zieldatei ist geändert, und es meldet
      `SCHREIBEN  <Pfad>  <Grund>` und `nichts geschrieben: 1 Fehler` (Exit-Code 1).
   4. Scheitert eine Umbenennung in Schritt 2, meldet es `SCHREIBEN  <Pfad>  <Grund>` und
-     `teilweise geschrieben: <d> von <m> Dateien` (Exit-Code 1). Die schon umbenannten Dateien bleiben geändert.
+     `teilweise geschrieben: <d> von <m> Dateien` (Exit-Code 1). Die schon umbenannten Dateien bleiben geändert;
+     die übrigen neuen Dateien löscht `ippgen`.
+  5. In `SCHREIBEN  <Pfad>  <Grund>` ist `<Pfad>` der echte Pfad der Zieldatei (4.2) und `<Grund>` der einfache
+     Name der Java-Ausnahme, `: ` und ihre Meldung.
      *Klarstellung:* Über mehrere Dateien hinweg ist Alles-oder-nichts nur bis Schritt 1 garantiert.
 - Eine Zieldatei, die nicht existiert, lässt jeden Block unter ihrer Adresse mit `Datei fehlt` scheitern. Stufe 1
   legt keine Dateien an.
@@ -340,11 +352,13 @@ ohne weitere Erklärung.
   Adresse mit `kein UTF-8`.
 - Ein BOM am Dateianfang bleibt erhalten und gehört nicht zum Stand.
 - **Zeilenenden:**
-  - Enthält die Datei `\r\n` und kein anderes `\r`, arbeitet `ippgen` auf einem Stand, in dem jedes `\r\n` ein
-    `\n` ist, und schreibt die Datei mit `\r\n` zurück.
-  - Enthält die Datei kein `\r`, bleibt es bei `\n`. Das gilt auch für eine Datei ohne jeden Zeilenumbruch.
-  - Enthält sie `\r\n` und ein `\n` ohne `\r` davor, oder ein `\r` ohne `\n` danach, scheitert jeder Block unter
-    ihrer Adresse mit `gemischte Zeilenenden`.
+  Genau einer dieser drei Fälle trifft zu:
+  - *Nur `\n`:* Die Datei enthält kein `\r`. Es bleibt bei `\n`. Das gilt auch für eine Datei ohne jeden
+    Zeilenumbruch.
+  - *Nur `\r\n`:* Die Datei enthält `\r`, auf jedes `\r` folgt `\n`, und vor jedem `\n` steht `\r`. `ippgen`
+    arbeitet auf einem Stand, in dem jedes `\r\n` ein `\n` ist, und schreibt die Datei mit `\r\n` zurück.
+  - *Gemischt:* jede andere Datei, also auch eine mit einem `\r` ohne folgendes `\n` (mit oder ohne `\r\n` daneben).
+    Jeder Block unter ihrer Adresse scheitert mit `gemischte Zeilenenden`.
 - *Folge:* `ippgen` behandelt das Dateiende nicht gesondert. Ob die Datei danach mit einem Zeilenumbruch endet,
   ergibt sich allein aus den Ersetzungen. Beispiel: Stand `x\ny` (ohne Umbruch am Ende), Suchtext `y`, leerer
   Ersatztext → Stand `x\n`, die Datei endet danach mit Umbruch.
@@ -416,7 +430,7 @@ Alle Zeilen gehen auf die Standardausgabe. Felder sind durch genau zwei Leerzeic
 | Schluss, Fehler | `nichts geschrieben: <f> Fehler` |
 | Schreibfehler (4.5) | `SCHREIBEN  <Pfad>  <Grund>`, danach die Schlusszeile aus 4.5 |
 | Syntaxfehler (Exit-Code 2) | nur die eine Zeile `SYNTAX  Z. <Zeile der Liste>  <Grund>` |
-| falsche Argumente (Exit-Code 2) | nur die eine Zeile `ARGUMENTE  <Grund>` |
+| falsche Argumente (Exit-Code 2) | nur die eine Zeile `ARGUMENTE  <Grund>`; `<Grund>` ist einer von: `Befehl fehlt`, `unbekannter Befehl: <x>`, `unbekannte Option: <x>`, `--root ohne Ordner`, `--allow ohne Ordner`, `--root mehrfach`, `Liste fehlt`, `Argument nach der Liste: <x>`, `kein Ordner: <x>` (auch für ein `--root`/`--allow`, das es nicht gibt), `Liste nicht lesbar: <x>`; `<x>` ist das betroffene Argument |
 
 - Die Wörter `Dateien`, `Blöcke` und `Fehler` stehen immer so, auch bei der Zahl 1.
 - Je Block gibt es genau eine `ok`- oder `FEHL`-Zeile, in der Reihenfolge der Blöcke. Warnungen eines Blocks
@@ -435,7 +449,7 @@ Alle Zeilen gehen auf die Standardausgabe. Felder sind durch genau zwei Leerzeic
   - Eine Warnung lässt den Block nicht scheitern.
 - **Gründe** für `FEHL`: `Adresse nicht gefunden: <was>` (4.3), `Name mehrdeutig: Z. <Zeilen>`, `Suchtext 0-mal
   im Bereich <Lage>` mit optionalem Zusatz (unten), `Suchtext <k>-mal im Bereich: Z. <Zeilen>`, `Datei fehlt`,
-  `kein UTF-8`, `gemischte Zeilenenden`, `Pfad außerhalb von --root und --allow`; aus 4.10:
+  `Datei nicht lesbar`, `kein UTF-8`, `gemischte Zeilenenden`, `Pfad außerhalb von --root und --allow`; aus 4.10:
   `Aktion braucht genau eine Plan-Zeile: Z. <Zeilen>`, `ans ende: schließende Klammer nicht allein auf ihrer
   Zeile`, `ans ende nur für Java-Typen`, `Ziel liegt im Bereich`; aus 4.11: `Java nicht lesbar: Z. <Zeile>`,
   `Deklaration teilt eine Zeile mit anderem Code`.
@@ -446,7 +460,8 @@ Alle Zeilen gehen auf die Standardausgabe. Felder sind durch genau zwei Leerzeic
   - `<Zeilen>`: Zeilennummern, aufsteigend, jede höchstens einmal, getrennt durch `, `. Bei `Suchtext <k>-mal` ist
     es die Zeile des ersten Zeichens jedes Vorkommens; `<k>` zählt alle Vorkommen, auch wenn zwei in derselben
     Zeile beginnen.
-  - `<Lage>`: `(Z. <a>–<b>)` für einen zusammenhängenden Bereich, `(Plan-Zeilen <Zeilen>)` für Plan-Zeilen.
+  - `<Lage>`: `(Z. <a>–<b>)` für einen zusammenhängenden Bereich, `(Plan-Zeilen <Zeilen>)` für Plan-Zeilen,
+    `(leere Datei)` für eine Zieldatei ohne Zeichen.
   - **Zusatz bei 0-mal**, damit ein Tippfehler ohne erneutes Lesen auffällt: `; nächste: Z. <z>: <Zeile>`. Dazu
     nimmt `ippgen` den Suchtext bis vor sein erstes `\n` und sucht den längsten Anfang davon, der in einer Zeile
     des Bereichs irgendwo vorkommt. `<z>` ist die erste solche Zeile, `<Zeile>` ihr Text, gekürzt auf 120 Zeichen.

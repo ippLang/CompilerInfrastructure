@@ -423,15 +423,22 @@ Funktionszeigertyps braucht einen Startwert). Teil 2 (Typparameter) ist offen un
 
 **F127** ist am 16.11.2026 mit A beantwortet (mit Freigabe des Entwurfs).
 
+**F137 bis F142** (Gruppe V, neue Sprachmittel des Besitzers, Nachtrag vom 18.11.2026; Entwurf
+`docs/superpowers/specs/2026-11-18-switch-match-design.md`) sind teilweise beantwortet: F137 Teil 1 bis 4, F138 Teil 1
+und 2, F139 Teil 1, 2 und 4, F140 Teil 1 bis 3, F141 Teil 1 bis 5 und F142 Teil 1 und 2 am 18.11.2026. Offen sind
+F137 Teil 5 bis 20, F138 Teil 3, F139 Teil 3, F140 Teil 4 bis 7, F141 Teil 6 bis 16 und F142 Teil 3 und 4.
+
 **F36** (beantwortet am 30.10.2026 mit A) hat der Besitzer am 16.11.2026 bestätigt: Ein Feld, das über eine Methode
 vor seiner Zeile gelesen wird, ergibt den Nullwert. Nach dem Entwurf vom 16.11.2026 gilt das auf jedem Weg außer dem
 direkten Lesen (Fehler), und die Warnung folgt F124 Teil 12 C.
 
-Die offenen Fragen der letzten vier Gruppen im Fragen-Dokument:
+Die offenen Fragen der letzten fünf Gruppen im Fragen-Dokument:
 - **P** (F103–F116): Speicher, `defer`, Pfade;
 - **Q** (F117–F127): Klassen und statische Initialisierung;
 - **R** (F128–F133): Generics (Spec 19);
-- **S** (F134–F136): Funktionen und Threads (Spec 13 und 14).
+- **S** (F134–F136): Funktionen und Threads (Spec 13 und 14);
+- **V** (F137–F142): neue Sprachmittel (`switch`, `match`, `yield`, for-each, Typmuster, `synchronized`-Methoden,
+  Default-Methoden).
 
 **Fragen, die Teile von M4 zurückhalten** (Arbeitsplan Teil 2.1): F85, F86, F87, F88, F91, F93, F94, F95 Teil 1,
 F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die Antwort in der Spec steht.
@@ -515,6 +522,26 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
   und 19.4). `variables.html` ~123 nennt nur Spec 5.4, Schritt 3; es fehlen das Ableiten der Typargumente aus den
   Argumenten (Spec 19.3) und die offenen Fälle F129 und F130. `index.html` ~105–107 (Begriffe) nennt die neuen
   Begriffe aus Spec 19 nicht (*generic class*, *binding*, *constraint* …).
+- Nachtrag N2 vom 18.11.2026 (Spec 0.2, 10.5, 10.7, 10.8, 14.2 bis 14.5). Der Leitfaden-Commit 9c25880 hat die neuen
+  Sprachmittel schon nach dem Entwurf aufgenommen; hier steht nur, was nicht zur Spec passt:
+  - `classes.html` *Default methods* (~153–178): es fehlen die Fehler `default fn …;` und `default` vor einer Methode
+    einer Klasse, dass `super<I>.m(…)` außerhalb der umsetzenden Methode offen ist (F142 Teil 3) und dass der Name
+    einer Methode des Interfaces allein offen ist (F142 Teil 4); ~167: der Fehler bei zwei Default-Methoden gilt nur,
+    wenn auch keine Oberklasse die Methode deklariert;
+  - `classes.html` *instanceof with a name* (~316–338): "A test with the name c where a variable c is already visible
+    is an error" ist fest nur für lokale Variablen, lokale Konstanten, Parameter und Mustervariablen (Feld und globale
+    Namen offen: F120 Teil 2, F94 Teil 2); es fehlt, dass nur `!`, `&&`, `||` und Klammern den Weg von `true` geben
+    (kein Zweig des Bedingungsoperators, kein `==`), und die offene Frage F140 Teil 7 (Namen neben einer
+    Mustervariable);
+  - `classes.html` *Type patterns in switch* (~353–372): unter *Not fixed yet* fehlen F140 Teil 4 (Wege, wo Spec 8.8
+    offen ist, auch für das Durchfallen), Teil 5 (Typmuster, das nie passen kann), Teil 6 (Warnung bei `when`) und
+    Teil 7;
+  - `threads.html` (~64–105): `threadlocker` ist auch in einem Interface und in einem Rumpf ein Fehler, nicht nur auf
+    oberster Ebene (~81); unter *Not fixed yet* (~105) fehlen F141 Teil 11 bis 16 (nicht sichtbare Felder bei `this+`,
+    weitere Einträge der Liste und Formen im Block, Sichtbarkeit, Vererbung und Namen benannter Sperren,
+    `synchronized` vor einer Methode ohne Rumpf, Sperrliste vor einem Feld, Reihenfolge über diese Sperren);
+  - `index.html` und `terms.js`: die Begriffe *pattern variable*, *default method*, *method lock* und *lock list*
+    (Spec 0.2) fehlen.
 
 ---
 

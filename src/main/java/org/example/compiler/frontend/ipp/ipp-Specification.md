@@ -185,14 +185,15 @@ to an owned array (section 8).
 | visible (member)                                   | 10.2    |
 | superclass, subclass, inheritance cycle, inherited, override, upcast | 10.3 |
 | abstract class, abstract method                    | 10.4    |
-| interface, interfaces of a class, implement        | 10.5    |
+| interface, interfaces of a class, implement, default method | 10.5 |
 | constant starting value, computed at runtime, initialized (class), use (of a class), being initialized, unsynced class, unsynced interface | 10.6 |
-| type test, downcast                                | 10.7    |
+| type test, downcast, pattern variable, type pattern | 10.7   |
 | `with` block, context object                       | 11      |
 | lambda                                             | 13.2    |
 | function pointer, target type                      | 13.3    |
 | read, write (in section 14)                        | 14.2    |
 | data race                                          | 14.4    |
+| method lock, named lock, lock list                 | 14.5    |
 | directive                                          | 16.1    |
 | target information                                 | 16.2    |
 | generic class, generic interface, generic function, generic method, generic declaration, constraint, binding | 19 |
@@ -3172,9 +3173,9 @@ fn @i32 warnings(bool c) {
 ## 10. Classes
 
 This section says how classes and their members are declared (10.1), where members are visible (10.2), how a class
-extends another class (10.3), what `abstract` and `final` mean (10.4), what an interface is (10.5), what holds for
-`static` members and how `static` fields get their values (10.6), how type tests and downcasts work (10.7) and in
-which order modifiers stand (10.8).
+extends another class (10.3), what `abstract` and `final` mean (10.4), what an interface and a default method are
+(10.5), what holds for `static` members and how `static` fields get their values (10.6), how type tests, type patterns
+and downcasts work (10.7) and in which order modifiers stand (10.8).
 
 ### 10.1 Basics
 
@@ -3592,7 +3593,8 @@ class Circle extends Shape implements Drawable, Sized { … }
 ```
 
 - An **interface** is declared with `interface`, its name and its body. The body contains only methods with `;`
-  instead of a body. A field, a constructor, a destructor and a method with a body in an interface are errors.
+  instead of a body and default methods (*Default methods* below). A field, a constructor, a destructor and a method
+  with a body that is not a default method in an interface are errors.
 - In the declaration of a class, `implements` stands after `extends` (when there is one), followed by one or more
   interfaces, separated by `,`. Another order is an error.
 - `extends` takes only a class, and `implements` takes only interfaces; otherwise it is an error.
@@ -3603,22 +3605,28 @@ class Circle extends Shape implements Drawable, Sized { … }
 - A method of a class **implements** a method of one of its interfaces when it has the same name and the same
   parameter types. A method that the class itself declares and that implements a method of one of its interfaces
   must have the same return type and be marked `override`; otherwise it is an error.
-- A class that is not abstract must declare or inherit a method that implements each method of its interfaces;
-  otherwise it is an error, reported on the line of the class. An abstract class need not.
+- A class that is not abstract must declare or inherit a method that implements each method of its interfaces that
+  is not a default method; otherwise it is an error, reported on the line of the class. An abstract class need not.
+  *Default methods* (below) says what holds for a default method.
 - A call of a method `m` of an interface through an expression of an interface type, where `m` is a placeholder,
   runs, among the methods that implement `m`, the one that the actual class `C` of the object declares, or, when `C`
-  declares none, the one that the nearest superclass of `C` that declares such a method declares. The cases that section 10.3 (*Calls*) and the
-  list below leave open stay open for such a call.
+  declares none, the one that the nearest superclass of `C` that declares such a method declares. When neither `C`
+  nor a superclass of `C` declares such a method, the call runs the default method that `C` has (*Default methods*
+  below). The cases that section 10.3 (*Calls*) and the lists below leave open stay open for such a call.
 
 Not fixed yet is
-- whether an interface may extend other interfaces (`interface A extends B`, where `A` and `B` are placeholders);
-- whether modifiers may stand before a method of an interface, where such a method is visible, and which modifier of
-  section 10.2 the method that implements it may or must have;
+- whether an interface may extend other interfaces (`interface A extends B`, where `A` and `B` are placeholders), and
+  with it what holds for default methods over several levels of such interfaces;
+- whether modifiers may stand before a method of an interface, also before a default method, where such a method is
+  visible, and which modifier of section 10.2 the method that implements it may or must have;
 - what holds when two interfaces of a class have a method with the same name and the same parameter types, with the
-  same or with different return types;
+  same or with different return types, when not both of them are default methods (for two default methods: *Default
+  methods* below): two methods without a body, and a default method together with a method without a body;
 - what holds when the method that implements a method of an interface is inherited from a superclass that does not
   have this interface among its interfaces, so that it is not marked `override` for it (for example `class Base { fn
-  draw() { } }` and `class Sub extends Base implements Drawable { }`, where `Base` and `Sub` are placeholders).
+  draw() { } }` and `class Sub extends Base implements Drawable { }`, where `Base` and `Sub` are placeholders), and
+  with it which method a class has and a call runs when such a superclass declares a method with the name and the
+  parameter types of a default method of the interface.
 
 ```
 abstract class Shape implements Drawable {
@@ -3646,6 +3654,85 @@ class ImplementsClass implements Square { }             // error: implements tak
 
 In these examples, `Drawable` is the interface of the first example, and `Shape` and `Square` are the classes of
 the second example.
+
+**Default methods.** A **default method** is a method of an interface that is declared with `default` directly before
+`fn` and that has a body instead of `;`, as `greeting` in the example below.
+
+- A method of an interface with `default` and with `;` instead of a body is an error, and so is `default` before a
+  method of a class.
+- **The class has it.** A class need not declare a method that implements a default method of one of its interfaces.
+  When neither the class nor one of its superclasses declares a method with the name and the parameter types of the
+  default method, the class **has** the default method: it can be named in the body of the class and through an
+  object of the class like a method that the class inherits (section 10.3), a call of it for an object of the class
+  runs the body of the default method, also through an expression whose type is the class, and a method of a subclass
+  with its name and its parameter types overrides it (section 10.3).
+- **The own method first.** When the class declares a method that implements the default method, the rules above
+  hold for that method (the same return type, `override`), and a call runs it instead of the default method. The same
+  holds in a subclass for such a method of a superclass that has the interface among its interfaces.
+- **this.** In the body of a default method, `this` is an object reference to the object for which the method runs,
+  and its type is the interface. Through `this`, the body may call the methods of the interface, as `this.name()` in
+  the example below. An interface has no fields (see above).
+- **Two default methods.** When two interfaces of a class each have a default method with the same name and the same
+  parameter types, and neither the class nor one of its superclasses declares a method with this name and these
+  parameter types, the class must declare such a method itself; otherwise it is an error, reported on the line of the
+  class. This holds also when one of the two interfaces is an interface of the class only through a superclass.
+- **`super<I>.m(…)`.** In the body of a method that a class declares and that implements a default method `m` of an
+  interface `I`, where `m` and `I` are placeholders, `super<I>.m(…)` calls this default method for `this`, with the
+  arguments between `(` and `)`. `I` must be an interface that the class names after its own `implements`, and `I`
+  must have a default method `m`; otherwise it is an error.
+
+Not fixed yet is
+- where else `super<I>.m(…)` may stand, for example in another method of the class, in a constructor or in the
+  destructor, also when the class does not declare a method that implements `m`;
+- whether, in the body of a default method, the name of a method of the interface alone, as `name()` instead of
+  `this.name()`, stands for that method of `this` (section 10.1 says this only for the bodies of a class).
+
+```
+interface Named {
+  fn str name();
+  default fn str greeting() { return this.name(); }   // calls another method of the interface through this
+}
+
+interface Box   { default fn i32 size() { return 1; } }
+interface Crate { default fn i32 size() { return 2; } }
+
+class Robot implements Named {
+  override fn str name() { return "R2"; }             // Robot has the default method greeting
+}
+
+class Small implements Box {
+  override fn i32 size() { return 0; }                // goes before the default method of Box
+}
+
+class Parcel implements Box, Crate {
+  override fn i32 size() {                            // required: Box and Crate both have a default method size
+    return super<Box>.size() + super<Crate>.size();   // 1 + 2
+  }
+}
+
+fn useDefaults() {
+  Named n = new Robot();
+  str g = n.greeting();                               // runs the default method of Named: "R2"
+  Robot r = new Robot();
+  str h = r.greeting();                               // the same through the type of the class
+  Box b = new Small();
+  i32 s = b.size();                                   // 0: the method of Small
+}
+```
+
+Counterexamples, each a separate declaration:
+
+```
+interface NoBody { default fn i32 count(); }              // error: a default method has a body
+interface Plain { fn i32 count() { return 1; } }          // error: a body without default
+class InClass { default fn i32 count() { return 1; } }    // error: default before a method of a class
+class BothDefaults implements Box, Crate { }              // error: two default methods size, no own size
+class WrongSuper implements Crate {
+  override fn i32 size() { return super<Box>.size(); }    // error: WrongSuper does not name Box after implements
+}
+```
+
+In these examples, `Box` and `Crate` are the interfaces of the example above.
 
 ### 10.6 Static Members
 
@@ -4205,6 +4292,174 @@ fn wrong(Shape s, Holder h, Square q, i32 n) {
 }
 ```
 
+**Pattern variable of a type test.** After `T`, a type test may name a new variable: `x instanceof T c`, where `c` is a
+placeholder for a name. `c` is a **pattern variable**: a new local variable of the type `T`. The type test with `c`
+has the type `bool` and the value of `x instanceof T`, and the rules for `x instanceof T` above hold for it. When it
+has the value `true`, `c` gets the value of `x`: an object reference to the same object, with the type `T`, without
+the proof that a downcast needs.
+
+- **Where `c` is visible.** `c` is visible at a place exactly when every path (section 8.8) from the start of the body
+  to that place passes through the type test and, after it passed through the type test for the last time, went the
+  *way of `true`* of the type test (next item) at a condition. At every other place, `c` is not visible: naming it
+  there is an error, and another variable with the name `c` may be declared there, also by a second type test with
+  the pattern variable `c`. For the rules of section 5.1 about names, a pattern variable counts only at the places at
+  which it is visible; the scope of section 5.1 does not apply to it.
+- **Way of `true`.** A condition (section 8.8) in which the type test stands gives the *way of `true`* of the type
+  test when, from the condition down to the type test, only parentheses and the operators `!`, `&&` and `||` stand
+  around the type test, and the condition has a value that, by the rules of these operators (section 7), it can have
+  only when the type test has been evaluated and had the value `true`. The way of `true` is then the way that this
+  value of the condition gives (section 8.8, *Condition*). Examples: `x instanceof T c` and `x instanceof T c && b`
+  (`b` is a placeholder for an expression of type `bool`) for the value `true`; `!(x instanceof T c)` and
+  `!(x instanceof T c) || b` for the value `false`. A type test in a branch of the conditional operator or as an
+  operand of another operator, for example of `==`, gives no way of `true`.
+- **Name.** When a local variable, a local constant, a parameter or a pattern variable with the name `c` is valid
+  (section 5.1) or visible at the type test, it is an error. Whether `c` may have the name of a field or of a method of
+  the class (section 10.1), or of a global constant or of a function (section 5.1), is not fixed yet, as for every
+  local variable.
+- **New value.** `c` may get a new value like any local variable. It keeps its value when `x` gets another value.
+- **null.** Whether the type test has the value `false` when `x` is `null` is not fixed yet (above), and so is what
+  holds for `c` then.
+
+```
+fn bindings(Shape s, Shape t) {
+  if (s instanceof Circle c) {
+    f64 r = c.radius;                      // the test was true on every path to here
+  }
+  if (s instanceof Circle c && c.radius > 1.0) {   // allowed: the first c is not visible here
+    f64 big = c.radius;
+  }
+  if (!(t instanceof Square q)) {
+    return;
+  }
+  f64 side = q.side;                       // every path to here went the way of true of the test
+}
+```
+
+Counterexamples:
+
+```
+fn wrongBindings(Shape s, bool k) {
+  Circle d = new Circle();
+  if (s instanceof Circle d) { }           // error: a local variable d is valid here
+  if (s instanceof Circle c || k) {
+    f64 r = c.radius;                      // error: c is not visible: the block is also reached through k
+  }
+  if (s instanceof Circle e) {
+  } else {
+    f64 r = e.radius;                      // error: e is not visible in the else block
+  }
+}
+```
+
+**Type patterns.** In a `switch` (section 6.4) whose selector has the type of a class or of an interface, a case clause
+may have a **type pattern**: `case T v` or `case T`, where `T` is a placeholder for the name of a class or of an
+interface and `v` for a name. A type pattern in a `switch` whose selector has another type is an error.
+
+- **Case clauses.** In such a `switch`, a case clause is `case null`, `case null, default`, the `default` clause or a
+  case clause with exactly one type pattern and nothing else after `case`. Several type patterns in one case clause, as
+  in `case Circle c, Square q` and `case Circle, Square`, and a type pattern together with `null`, as in
+  `case null, Circle c`, are errors. Section 6.4 (*Type of a case value*) says what is not fixed yet about another case
+  value, for example a string literal.
+- **Matching.** A type pattern with `T` matches the value of the selector when that value is not `null` and a type test
+  `x instanceof T` with that value as `x` has the value `true` (first item of *Type test* above). A type pattern never
+  matches the value `null`; section 6.4 (item *null*) says what holds for it.
+- **Pattern variable.** In `case T v`, `v` is a pattern variable: a new local variable of the type `T`. When the case
+  clause is chosen, `v` gets the value of the selector: an object reference to the same object. `v` is visible only in
+  its case clause: in its `when` condition (next item) and in what follows `->` or `:`. It may get a new value like any
+  local variable. `case T` without a name has no pattern variable.
+- **when.** After a type pattern, `when` and an expression of type `bool` may follow: `case T v when b`, where `b` is a
+  placeholder. A `when` condition of another type is an error, and so is `when` after something that is not a type
+  pattern (a case value, `null` or `default`).
+- **Choosing a case clause.** The case clauses with a type pattern are tried from the top to the bottom. The first one
+  is chosen whose type pattern matches and that has no `when` condition or whose `when` condition has the value
+  `true`; a `when` condition is evaluated only when its type pattern matches, and no case clause after the chosen one
+  is tried. When no case clause is chosen this way and the value is not `null`, the `default` clause is chosen.
+- **Never chosen.** A case clause with a type pattern is an error when an earlier case clause has a type pattern
+  without `when` with the same type or a more general one. A type is more general than a type `T` when it is a
+  superclass of `T` or, when `T` is a class, one of the interfaces of `T` (section 10.5). A `when` never makes a later
+  case clause such an error (section 6.4, item *Never chosen*).
+- **default.** A `switch` with a type pattern must have a `default` clause (section 6.4).
+- **Forms.** A type pattern may stand in the new form and in the old form. In the old form, falling through into a case
+  clause with a type pattern is an error, also when it has no pattern variable: it is an error when a path (section
+  8.8) reaches the end of the statements of the case clause before it.
+
+```
+fn shapes(Shape s) {
+  switch (s) {
+    case null -> none();
+    case Circle c when c.radius > 1.0 -> big(c);
+    case Circle c -> small(c);             // a Circle whose radius is not greater than 1.0
+    case Square q -> square(q.side);
+    default -> other();
+  }
+  switch (s) {
+    case Circle:                           // the old form; a type pattern without a pattern variable
+      round();
+      break;
+    case null, default:
+      other();
+  }
+}
+```
+
+In this example and in the examples below, `none`, `big`, `small`, `square`, `round` and `other` are placeholders for
+functions, and `Shape`, `Circle` and `Square` are the classes of the first example of this section.
+
+Counterexamples:
+
+```
+fn wrongPatterns(Shape s, i32 k) {
+  switch (s) {
+    case Shape x -> other();
+    case Circle c -> small(c);             // error: never chosen, Shape without when comes first
+    default -> other();
+  }
+  switch (s) {                             // error: a type pattern, but no default clause
+    case Circle c -> small(c);
+  }
+  switch (s) {
+    case Circle c, Square q -> other();    // error: two type patterns in one case clause
+    default -> other();
+  }
+  switch (s) {
+    case null, Circle c -> other();        // error: null together with a type pattern
+    default -> other();
+  }
+  switch (s) {
+    case Circle c when k -> small(c);      // error: the when condition has the type i32
+    default -> other();
+  }
+  switch (k) {
+    case Circle c -> small(c);             // error: a type pattern with a selector of type i32
+    case 1 when k > 0 -> other();          // error: when after a case value
+    default -> other();
+  }
+  switch (s) {
+    case null:
+      other();
+    case Circle c:                         // error: falls through from case null into a type pattern
+      small(c);
+      break;
+    default:
+      other();
+  }
+}
+```
+
+Not fixed yet is
+- whether a type pattern is an error when `T` and the type of the selector are two classes of which neither is the
+  same as or a subclass of the other, as in `case Circle c` with a selector of type `Square`; when one of them is an
+  interface, as for the type test above;
+- whether a `when` condition whose value does not depend on the running program, such as `true`, gives a warning;
+- whether the pattern variable of a type pattern may have the name of a local variable, a local constant or a
+  parameter that is valid at the case clause, and whether a local variable may be declared with the name of a pattern
+  variable at a place at which that pattern variable is visible, as `i32 c = 1;` after
+  `if (!(x instanceof T c)) { return; }`;
+- where section 8.8 leaves open which paths count, where a pattern variable of a type test is visible and whether a
+  case clause falls through into a case clause with a type pattern; this includes the bodies of methods,
+  constructors, destructors and lambdas, for which it is not fixed yet whether section 8.8 holds (section 8.8, last
+  paragraph).
+
 ### 10.8 Modifier Order
 
 The modifiers of a declaration stand in this order:
@@ -4226,7 +4481,10 @@ Not fixed yet is
 - which modifiers may stand before which declarations, and which combinations are allowed, beyond what sections
   10.1, 10.4, 10.6, 12.2 and 14 say: for example a modifier written twice, `protected` together with `export`,
   `abstract` together with `final`, `final` or `abstract` before a field, `static` before a class or a constructor,
-  `static` together with `override`, `unsynced` before a declaration that is neither a class nor an interface.
+  `static` together with `override`, `unsynced` before a declaration that is neither a class nor an interface;
+- where `synchronized` with a lock list (section 14.5) stands in this order, for example whether
+  `protected synchronized<money> override fn work()` or `protected override synchronized<money> fn work()` is the
+  right order (`money` and `work` are placeholders).
 
 ## 11. `with` Block
 
@@ -4726,10 +4984,11 @@ for threads that wait for each other in a circle.
   its value is a **read**. Whether the computation of the starting value of a declaration counts as a write is not
   fixed yet (section 14.4), apart from the case that section 10.6 (*Writing without a use*, third item) fixes.
 - `synchronized` and `volatile` may stand before the declaration of a local variable and of a field (an instance field
-  or a static field), and after `&` in the type of a reference parameter (section 13.1). Before a function, a method,
-  a constant and a parameter without `&`, each of them is an error. When both are used, the order is
-  `synchronized volatile`, each at most once; whether another order or a modifier written twice is an error is not
-  fixed yet (section 10.8). Section 10.8 also says what is not fixed yet about other declarations.
+  or a static field), and after `&` in the type of a reference parameter (section 13.1). `synchronized` may also stand
+  before a method (section 14.5). `volatile` before a method, and each of them before a function, a constant and a
+  parameter without `&`, are errors. When both are used, the order is `synchronized volatile`, each at most once;
+  whether another order or a modifier written twice is an error is not fixed yet (section 10.8). Section 10.8 also
+  says what is not fixed yet about other declarations.
 - Every variable has its own lock: a local variable one, a field one per object, a static field one per class. A
   reference parameter has no lock of its own: it uses the lock of the variable of the caller (section 14.3).
 - **synchronized:** every single read and every single write takes the lock of the variable. `x++`, `x += 1` and the
@@ -4759,6 +5018,15 @@ fn worker(Status s) {
 When another thread runs `worker` with the same object without a fixed order, `s.done = true;` is a data race as
 well: two writes of a `volatile` variable (section 14.4).
 
+A method may be declared with `synchronized` (section 14.5):
+
+```
+class Meter {
+  i32 value = 0;
+  synchronized fn add(i32 n) { value += n; }   // a synchronized method
+}
+```
+
 Counterexamples:
 
 ```
@@ -4766,6 +5034,10 @@ synchronized fn f() { }           // error: synchronized before a function
 fn g(volatile i32 n) { }          // error: volatile before a parameter without &
 fn h() {
   volatile const i32 LIMIT = 10;  // error: volatile before a constant
+}
+class Gauge {
+  i32 value = 0;
+  volatile fn i32 read() { return value; }   // error: volatile before a method
 }
 ```
 
@@ -4780,18 +5052,22 @@ synchronized (from.balance, to.balance) {
 ```
 - A block locks one or more variables: local variables, parameters, fields or static fields of any type, whether they
   are declared `synchronized` or not. A field may be named by its name alone, reached with `.` or `->`, or, for a
-  static field, through the name of its class. Anything else in the parentheses is an error, for example an
-  expression such as `x + 1`, a literal, the name of a function, an array element `a[i]` or a dereference `@p`, where
-  `x`, `a`, `i` and `p` are placeholders. Whether a constant (a local constant, a global constant or a field declared
-  with `const`) may stand there is not fixed yet.
+  static field, through the name of its class. A block may also lock a named lock of its class (section 14.5) by its
+  name alone, as in `synchronized (money) { … }` (`money` is a placeholder). Apart from these and the forms of a named
+  lock that section 14.5 leaves open, anything in the parentheses is an error, for example an expression such as
+  `x + 1`, a literal, the name of a function, an array element `a[i]` or a dereference `@p`, where `x`, `a`, `i` and
+  `p` are placeholders. Whether a constant (a local constant, a global constant or a field declared with `const`) may
+  stand there is not fixed yet.
 - A lock is held by at most one thread at a time. A thread that wants a lock that another thread holds waits until
   that thread has released it.
 - A `synchronized` block uses the same lock as the automatic locking of a `synchronized` variable (section 14.2).
 - When `a` is a reference parameter, `synchronized (a)` locks the variable of the caller for which `a` stands: it takes
   the same lock as `synchronized (x)` in the caller, where `a` and `x` are placeholders and `x` is that variable.
-- The variables of one block are always locked in the same order, whatever order they are written in. Two blocks that
-  lock the same variables can therefore never wait for each other in a circle.
-- A thread may lock a variable again that it already holds (reentrant).
+- All locks that one block or one call of a method takes (the locks of variables, and the named locks and method locks
+  of section 14.5) are always taken in one fixed order that is the same for the whole program, whatever order they are
+  written in. Two blocks or calls that take the same locks can therefore never wait for each other in a circle.
+- A thread may take a lock again that it already holds (reentrant): the lock of a variable, a named lock or a method
+  lock (section 14.5).
 - The locks are released on every way out of the block: its end, `return`, `break`, `continue` and `goto`. A `goto`
   cannot jump into a `synchronized` block (section 6.1). Section 6.3 says what is not fixed yet about `defer` in a
   `synchronized` block.
@@ -4831,9 +5107,11 @@ inside:
 
 ### 14.4 Data Races
 A **data race** happens when two threads read or write the same variable without a fixed order, at least one of the
-two writes it (section 14.2, *Read and write*), the variable is not declared `synchronized`, and not both of them
-stand in `synchronized` blocks that lock this variable (section 14.3). For a variable that is declared `volatile` and
-not `synchronized`, it is a data race only when both of them write it. A data race is undefined behaviour.
+two writes it (section 14.2, *Read and write*), the variable is not declared `synchronized`, not both of them stand
+in `synchronized` blocks that lock this variable (section 14.3; section 14.5 says when the body of a method counts as
+such a block), and not both of them happen while their threads hold the same method lock or the same named lock
+(section 14.5). For a variable that is declared `volatile` and not `synchronized`, it is a data race only when both of
+them write it. A data race is undefined behaviour.
 
 - The order of a read or write of one thread and a read or write of another thread is fixed in these cases:
   - section 14.1 (*Results*): the writes of a thread `t` to a variable that it got as the argument for a reference
@@ -4848,7 +5126,9 @@ not `synchronized`, it is a data race only when both of them write it. A data ra
   - a write of a thread before it writes a `volatile` variable and a read of another thread after it has read that
     value (section 14.2);
   - a write of a thread before it releases the lock of a variable (section 14.3) or before it writes a `synchronized`
-    variable, and a read or write of another thread after it has taken the same lock.
+    variable, and a read or write of another thread after it has taken the same lock;
+  - a write of a thread before it releases a method lock or a named lock (section 14.5), and a read or write of another
+    thread after it has taken the same lock.
 - Not fixed yet is also whether the computation of the starting value of a declaration counts as a write (apart from
   the case of section 10.6, *Writing without a use*), and whether two reads or writes of the same element of an array
   count as reads or writes of the same variable.
@@ -4873,6 +5153,116 @@ fn races() {
   b.join();
   c.join();
   d.join();
+}
+```
+
+### 14.5 synchronized Methods and Named Locks
+```
+class Account {
+  threadlocker money;                                   // a named lock, not a value
+  i64 balance = 0;
+  i64 limit = 100;
+
+  synchronized fn deposit(i64 n) { balance += n; }      // the method lock of deposit
+  synchronized<money> fn withdraw(i64 n) { balance -= n; }
+  synchronized<balance, limit> fn reset() { balance = 0; limit = 100; }
+  synchronized<this> fn audit() { … }                   // locks balance and limit
+  synchronized<this+> fn auditAll() { … }
+}
+```
+
+In this example, `…` stands for any statements. The methods of this example take different locks, so they do not all
+wait for each other (see the clarification below).
+
+- **Method lock.** A method that is declared with `synchronized` without a lock list has a **method lock** of its
+  own: an instance method one per object, a static method one for its class. Before its body runs, each call takes
+  the method lock of the method for the object for which it runs (for a static method: for its class). Two calls of
+  the same method for the same object therefore wait for each other; `a.deposit(5)` and `b.deposit(7)` for two
+  objects `a` and `b` (placeholders) do not. Two different methods never share a method lock.
+- **Named locks.** `threadlocker L1, L2;`, where `L1` and `L2` are placeholders for names, declares one or more
+  **named locks**. A named lock declared without `static` exists once per object, one declared with `static` once for
+  its class. `threadlocker` may stand only directly in the body of a class; at the top level, in an interface and in a
+  body it is an error. A named lock is not a value: its name may stand only in a lock list (next item) and in the
+  parentheses of a `synchronized` block (section 14.3); anywhere else it is an error, for example `i64 x = money;`.
+  Its name alone stands for the named lock of the object for which the method runs, or, for a named lock declared
+  with `static`, for that of its class. A named lock declared without `static` in a static method is an error, as an
+  instance field is (section 10.6).
+- **Lock list.** After `synchronized` before a method, a **lock list** may stand: `<`, one or more entries separated
+  by `,`, and `>`. An entry is the name of a named lock that the class declares, the name of a field that the class
+  declares or inherits (section 10.3), `this` or `this+`, and one list may mix them; the list *Not fixed yet* below
+  names further forms that are not fixed yet. A name that is neither the name of a named lock nor the name of a field
+  of the class nor the name of a parameter of the method is an error. Before its body runs, each call of a method with
+  a lock list takes exactly the locks that the list names, and no method lock:
+  - for a named lock, that named lock (previous item);
+  - for a field, the lock of that field (section 14.2) of the object for which the method runs, or, for a static
+    field, of its class: the method behaves as if `synchronized (f)` (section 14.3) stood around its body, where `f`
+    is a placeholder for the field;
+  - for `this`, the locks of all instance fields of that object that the class of the method declares, except the
+    fields declared with `const`; static fields and named locks do not belong to them. The method behaves as if
+    `synchronized (f1, f2, …)` with all these fields stood around its body;
+  - for `this+`, the locks that `this` takes and the locks of the fields that the class inherits from its
+    superclasses (section 10.3), with the limits that the list *Not fixed yet* below names.
+
+  `this` and `this+` in a static method are errors, and so is an instance field in the lock list of a static method.
+- **Taking and releasing.** All locks that one call takes are taken in the fixed order of section 14.3. They are
+  released on every way out of the method: the end of its body and `return`. A thread may take a lock again that it
+  already holds (section 14.3), also a method lock: a `synchronized` method that calls itself does not wait for
+  itself.
+- **Data races.** Section 14.4 says that two reads or writes that both happen while their threads hold the same
+  method lock or the same named lock are no data race.
+
+**Clarification:** Every `synchronized` method has its own method lock. In the class below, `a.deposit(5)` and
+`a.withdraw(7)` for the same object `a` do not wait for each other, and both write `balance`: when two threads make
+these calls without a fixed order, that is a data race (section 14.4), and the behaviour is undefined. A lock list
+`<balance>` before both methods, or a named lock that both lock lists name, avoids it. Two calls `a.deposit(5)` and
+`a.deposit(7)` wait for each other.
+
+```
+class Account {
+  i64 balance = 0;
+  synchronized fn deposit(i64 n) { balance += n; }
+  synchronized fn withdraw(i64 n) { balance -= n; }
+}
+```
+
+Not fixed yet is
+- whether two calls of a method wait for each other when its lock list takes no lock, for example
+  `synchronized<this>` in a class whose instance fields are all declared with `const`;
+- whether a method that overrides a `synchronized` method (section 10.3) takes locks when it is not declared with
+  `synchronized` itself, and which ones;
+- whether a call through a function pointer `&(K.m)` (section 13.3) to a `synchronized` method takes its locks;
+- where `synchronized` with a lock list stands among the modifiers (section 10.8);
+- whether `this+` also takes the locks of the fields of the superclasses that are declared with `const`, of their
+  static fields and of their named locks, and whether it takes the locks of the fields of a superclass that are not
+  visible in the class (section 10.2) and therefore not inherited in the sense of section 10.3;
+- what else may stand in a lock list, and, for a named lock, in the parentheses of a `synchronized` block: for example
+  `this.balance`, a field or a named lock of another object such as `other.money` (`other` is a placeholder for a
+  parameter), a parameter, or a static field or a named lock of another class; and what a name in a lock list stands
+  for when a parameter of the method has the same name;
+- whether a named lock may have a modifier of section 10.2, whether a subclass inherits it and may name it, and
+  whether a named lock may have the name of a field, of a method or of another named lock of its class, also of an
+  inherited one;
+- whether `synchronized`, with or without a lock list, may stand before a method without a body (an abstract method,
+  section 10.4, or a method of an interface, section 10.5) and before a default method (section 10.5);
+- whether a lock list may stand after `synchronized` before a declaration other than a method, for example before a
+  field.
+
+Counterexamples:
+
+```
+threadlocker outside;                                    // error: only in the body of a class
+
+class Wrong {
+  threadlocker money;
+  i64 balance = 0;
+  static i64 count = 0;
+
+  static synchronized<this> fn total() { count++; }      // error: this in a static method
+  synchronized<nothing> fn f() { }                       // error: nothing is neither a field nor a named lock
+  synchronized<> fn g() { }                              // error: an empty lock list
+  fn h() {
+    i64 x = money;                                       // error: a named lock is not a value
+  }
 }
 ```
 

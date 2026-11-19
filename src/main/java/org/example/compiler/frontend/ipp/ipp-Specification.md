@@ -2051,12 +2051,27 @@ fn values() {
   value of `a.length` (sections 8.4 and 8.5); it is taken at runtime, so a for-each loop also runs over an array of
   type `T[]` whose length is not known (section 8.4). When the value of `a` is `null`, what holds is what section
   8.7 says for `a.length` with the value `null`.
-- **Order.** In which order the iterations take the elements is not fixed yet, and so is when the copy form makes
-  the copy of an element: at the beginning of the iteration that takes it, or for all elements before the first
-  iteration. The difference shows when the body writes an element that a later iteration takes, for example with
-  `values[2] = 9;` in the body of a loop over `values`.
+- **Order.** The iterations take the elements in the order of their indices: the first iteration takes the element at
+  index 0, each further iteration the element at the next index, the last one the element at index `a.length - 1`.
+  In the copy form, the copy of an element is made at the beginning of the iteration that takes it, and not earlier.
+  When the body writes an element that a later iteration takes, that iteration therefore gets a copy of the written
+  value. For example, in the following function `x` is 1, then 2, then 9, and `show()` gives 129 (`show` is a
+  placeholder for a function):
+
+  ```
+  fn i32 show() {
+    i32[] values = {1, 2, 3};
+    i32 sum = 0;
+    for (i32 x : values) {
+      sum = sum * 10 + x;
+      values[2] = 9;               // the third iteration takes the element 9
+    }
+    return sum;                    // 129
+  }
+  ```
 - **Copy form.** `x` is a new local variable of type `T`. Its scope is the body of the loop (section 5.1). At the
-  beginning of each iteration, `x` has a copy of the element of that iteration (when the copy is made: item *Order*);
+  beginning of each iteration, the copy of the element of that iteration is made, and `x` has this copy (item
+  *Order*);
   a value assigned to `x` does not change the element. When a value of the element type may not be assigned to a
   variable of type `T` without a cast (section 4.1), it is an error. Whether `T` must be exactly the element type, or
   may also be another type to which a value of the element type may be assigned without a cast, is not fixed yet.

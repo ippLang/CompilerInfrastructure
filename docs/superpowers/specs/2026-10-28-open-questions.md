@@ -4820,7 +4820,7 @@ for (&i32 x : values) { x = 0; }     // x steht für das Element, values wird {0
   **Folgerungen des Bauenden** (keine Antworten des Besitzers):
   - (Quelle: Teil 1, "für das Element", und das Beispiel) In der Kopie-Form hat `x` in jedem Durchlauf eine Kopie des
     Elements dieses Durchlaufs. In welcher Reihenfolge die Schleife die Elemente nimmt und wann die Kopie entsteht,
-    sagen Teil 1 und 2 nicht; das ist Teil 4 (offen).
+    sagen Teil 1 und 2 nicht; das ist Teil 4 (beantwortet am 18.11.2026).
   - (Quelle: Teil 1, "wie ein Referenzparameter"; Spec 13.1, *Type*) In der `&`-Form muss der Typ genau der Elementtyp
     sein.
   - (Quelle: Punkt 2; Spec 8.7) Ist der Wert hinter `:` `null`, gilt, was Spec 8.7 für `a.length` mit dem Wert `null`
@@ -4864,3 +4864,9 @@ for (&i32 x : values) { x = 0; }     // x steht für das Element, values wird {0
   - C: Die Reihenfolge ist nicht festgelegt (der Compiler wählt sie); `x` bekommt die Kopie am Anfang jedes
     Durchlaufs. `show()` liefert je nach Compiler z.B. 129 (Stellen 0, 1, 2) oder 321 (Stellen 2, 1, 0); ein Programm
     darf sich nicht auf eine Reihenfolge verlassen.
+
+  **Antwort (18.11.2026):** zur Reihenfolge „von stelle 0 aufwärts.“, gefolgt von den zwei Zeilen
+  `for (i32 x : values) //Kopie` und `for (&i32 x : values)  //Keine Kopie`; auf die Rückfrage zum Zeitpunkt der Kopie
+  (gezeigt: am Anfang jedes Durchlaufs, `show()` liefert 129, oder alle Kopien vor dem ersten Durchlauf, 123) „je
+  durchlauf.“ **Bedeutung:** Option A: Die Durchläufe nehmen die Elemente von Stelle 0 aufwärts, und `x` bekommt die
+  Kopie am Anfang jedes Durchlaufs (Spec 6.6, *Order*). B und C sind damit erledigt.

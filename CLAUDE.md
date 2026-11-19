@@ -515,16 +515,6 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
   und 19.4). `variables.html` ~123 nennt nur Spec 5.4, Schritt 3; es fehlen das Ableiten der Typargumente aus den
   Argumenten (Spec 19.3) und die offenen Fälle F129 und F130. `index.html` ~105–107 (Begriffe) nennt die neuen
   Begriffe aus Spec 19 nicht (*generic class*, *binding*, *constraint* …).
-- Nachtrag N1 vom 18.11.2026 (Spec 2.3, 4.5, 6, 6.1 bis 6.6, 7.6, 8.8; neue Sprachmittel `switch`, `match`, `yield`,
-  for-each):
-  - `basics.html` ~92 (Zeile *Statements*) nennt `switch`, `case`, `default`, `yield` und `match` nicht, ~97 (Zeile
-    *Functions and threads*) nennt `threadlocker` nicht; ebenso fehlen die sechs Wörter in der Liste `KEYWORDS` in
-    `guide.js` ~2;
-  - `statements.html` ~87 ("refer to the innermost loop around them. Outside a loop they are an error") und ~185:
-    `break;` beendet auch eine `switch`- oder `match`-Anweisung; im Abschnitt zu `defer` (~105–107) fehlt das
-    Durchfallen (Spec 6.3, *Falling through*); es fehlen Abschnitte zu `switch`, `match`, `yield`, zu den Ausdrücken
-    (Spec 7.6) und zu for-each (Spec 6.6) mit ihren offenen Fällen (F137 bis F139);
-  - `arrays.html`: for-each über Arrays und `str` fehlt (Spec 6.6).
 
 ---
 

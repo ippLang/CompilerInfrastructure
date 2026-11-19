@@ -1,0 +1,510 @@
+package org.example.generator;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.PrintStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** Tests für {@code ippgen edit} von der Liste bis zur geschriebenen Datei (Entwurf 3, 4.2 bis 4.10). */
+class EditCommandTest {
+  private static final String DOC = "# T\n## 1 Eins\n- **a** x\n- **b** y\n\n## 2 Zwei\nz\n";
+
+  @TempDir
+  Path dir;
+  private Path root;
+  private int code;
+  private String out;
+
+  @BeforeEach
+  void createRoot() throws IOException {
+    root = Files.createDirectories(dir.resolve("r"));
+  }
+
+  private void run(String list, String... options) {
+    List<String> args = new ArrayList<>(List.of("edit", "--root", root.toString()));
+    args.addAll(List.of(options));
+    args.add("-");
+    runArgs(list, args.toArray(String[]::new));
+  }
+
+  private void runArgs(String list, String... args) {
+    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+    code = Main.run(args, dir, new ByteArrayInputStream(list.getBytes(UTF_8)), new PrintStream(bytes, true, UTF_8));
+    out = bytes.toString(UTF_8);
+  }
+
+  private void expect(int exit, String... lines) {
+    assertEquals(String.join("\n", lines) + "\n", out);
+    assertEquals(exit, code);
+  }
+
+  private void write(String name, String content) throws IOException {
+    Path path = root.resolve(name);
+    Files.createDirectories(path.getParent());
+    Files.writeString(path, content, UTF_8);
+  }
+
+  private String read(String name) throws IOException {
+    return Files.readString(root.resolve(name), UTF_8);
+  }
+
+  private static String block(String search, String replacement) {
+    return "<<<<<<< SEARCH\n" + search + "\n=======\n" + (replacement.isEmpty() ? "" : replacement + "\n")
+        + ">>>>>>> REPLACE\n";
+  }
+
+  private static String text(String action, String... lines) {
+    return action + "\n<<<<<<< TEXT\n" + String.join("\n", lines) + "\n>>>>>>> TEXT\n";
+  }
+
+  @Test
+  void replacesOnceAndWrites() throws IOException {
+    write("a.md", "eins\nzwei\ndrei\n");
+    run("@ a.md\n" + block("zwei", "ZWEI"));
+    expect(0, "ok  1  a.md  Z. 2", "geschrieben: 1 Dateien, 1 Blöcke");
+    assertEquals("eins\nZWEI\ndrei\n", read("a.md"));
+  }
+
+  @Test
+  void searchTextMustOccurExactlyOnce() throws IOException {
+    write("x.txt", "aXa\n");
+    write("y.txt", "aaa\n");
+    write("z.txt", "abc\n");
+    write("v.txt", "aa\na\n");
+    run("@ x.txt\n" + block("a", "b") + "@ y.txt\n" + block("aa", "b") + "@ z.txt\n" + block("bc", "d")
+        + "@ v.txt\n" + block("a", "b"));
+    expect(1, "FEHL  1  x.txt  Suchtext 2-mal im Bereich: Z. 1", "FEHL  2  y.txt  Suchtext 2-mal im Bereich: Z. 1",
+        "ok  3  z.txt  Z. 1", "FEHL  4  v.txt  Suchtext 3-mal im Bereich: Z. 1, 2", "nichts geschrieben: 3 Fehler");
+  }
+
+  @Test
+  void occurrenceMustLieInsideTheRegion() throws IOException {
+    write("r.txt", "x\ny\nz\n");
+    run("@ r.txt zeilen 1-1\n" + block("x\ny", "q"));
+    expect(1, "FEHL  1  r.txt zeilen 1-1  Suchtext 0-mal im Bereich (Z. 1–1); nächste: Z. 1: x",
+        "nichts geschrieben: 1 Fehler");
+  }
+
+  @Test
+  void zeroMatchesNameTheNearestLine() throws IOException {
+    write("h.txt", "alpha beta\ngamma\n" + "a".repeat(130) + "\n");
+    run("@ h.txt\n" + block("gamma delta\nx", "x") + block("q", "x") + block("ab", "x") + block("aaz", "x"));
+    expect(1, "FEHL  1  h.txt  Suchtext 0-mal im Bereich (Z. 1–3); nächste: Z. 2: gamma",
+        "FEHL  2  h.txt  Suchtext 0-mal im Bereich (Z. 1–3)",
+        "FEHL  3  h.txt  Suchtext 0-mal im Bereich (Z. 1–3); nächste: Z. 1: alpha beta",
+        "FEHL  4  h.txt  Suchtext 0-mal im Bereich (Z. 1–3); nächste: Z. 3: " + "a".repeat(120),
+        "nichts geschrieben: 4 Fehler");
+  }
+
+  @Test
+  void oneFailedBlockWritesNothing() throws IOException {
+    write("a.md", "a\n");
+    write("b.md", "b\n");
+    FileTime old = FileTime.fromMillis(1_000_000_000_000L);
+    Files.setLastModifiedTime(root.resolve("a.md"), old);
+    Files.setLastModifiedTime(root.resolve("b.md"), old);
+    run("@ a.md\n" + block("a", "A") + "@ b.md\n" + block("nope", "x") + block("b", "B"));
+    expect(1, "ok  1  a.md  Z. 1", "FEHL  2  b.md  Suchtext 0-mal im Bereich (Z. 1–1)", "ok  3  b.md  Z. 1",
+        "nichts geschrieben: 1 Fehler");
+    assertEquals("a\n", read("a.md"));
+    assertEquals("b\n", read("b.md"));
+    assertEquals(old, Files.getLastModifiedTime(root.resolve("a.md")));
+    assertEquals(old, Files.getLastModifiedTime(root.resolve("b.md")));
+  }
+
+  @Test
+  void laterBlocksSeeEarlierBlocks() throws IOException {
+    write("o.txt", "x\n");
+    write("l.txt", "a\nb\nc\n");
+    run("@ o.txt\n" + block("x", "y") + block("y", "z") + "@ l.txt\n" + block("a", "a\nneu")
+        + "@ l.txt zeilen 3-3\n" + block("b", "B"));
+    expect(0, "ok  1  o.txt  Z. 1", "ok  2  o.txt  Z. 1", "ok  3  l.txt  Z. 1", "ok  4  l.txt zeilen 3-3  Z. 3",
+        "geschrieben: 2 Dateien, 4 Blöcke");
+    assertEquals("z\n", read("o.txt"));
+    assertEquals("a\nneu\nB\nc\n", read("l.txt"));
+  }
+
+  @Test
+  void keepsLineEndings() throws IOException {
+    write("crlf.txt", "a\r\nb\r\n");
+    write("lf.txt", "a\nb");
+    run("@ crlf.txt\n" + block("a\nb", "a\nc") + "@ lf.txt\n" + block("a\nb", "x\ny"));
+    expect(0, "ok  1  crlf.txt  Z. 1", "ok  2  lf.txt  Z. 1", "geschrieben: 2 Dateien, 2 Blöcke");
+    assertEquals("a\r\nc\r\n", read("crlf.txt"));
+    assertEquals("x\ny", read("lf.txt"));
+  }
+
+  @Test
+  void rejectsMixedLineEndings() throws IOException {
+    write("m.txt", "a\r\nb\n");
+    write("c.txt", "a\rb\n");
+    run("@ m.txt\n" + block("a", "b") + "@ c.txt\n" + block("a", "b"));
+    expect(1, "FEHL  1  m.txt  gemischte Zeilenenden", "FEHL  2  c.txt  gemischte Zeilenenden",
+        "nichts geschrieben: 2 Fehler");
+  }
+
+  @Test
+  void keepsBomAndRejectsInvalidUtf8() throws IOException {
+    Files.write(root.resolve("bom.txt"), new byte[] {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF, 'x', '\n'});
+    run("@ bom.txt\n" + block("x", "y"));
+    expect(0, "ok  1  bom.txt  Z. 1", "geschrieben: 1 Dateien, 1 Blöcke");
+    assertArrayEquals(new byte[] {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF, 'y', '\n'},
+        Files.readAllBytes(root.resolve("bom.txt")));
+    Files.write(root.resolve("bad.txt"), new byte[] {(byte) 0xC3, '('});
+    run("@ bad.txt\n" + block("x", "y") + block("y", "z"));
+    expect(1, "FEHL  1  bad.txt  kein UTF-8", "FEHL  2  bad.txt  kein UTF-8", "nichts geschrieben: 2 Fehler");
+  }
+
+  @Test
+  void endOfFileFollowsFromTheReplacements() throws IOException {
+    write("e.txt", "x\ny");
+    write("f.txt", "x\ny\n");
+    write("g.txt", "x");
+    write("h.txt", "x\ny");
+    run("@ e.txt\n" + block("y", "") + "@ f.txt\n" + block("x\n", "") + "@ g.txt\n" + block("x", "")
+        + "@ h.txt\n" + block("y", "y\n"));
+    expect(0, "ok  1  e.txt  Z. 1", "ok  2  f.txt  Z. 1", "ok  3  g.txt  Z. 1", "ok  4  h.txt  Z. 2",
+        "geschrieben: 4 Dateien, 4 Blöcke");
+    assertEquals("x\n", read("e.txt"));
+    assertEquals("y\n", read("f.txt"));
+    assertEquals("", read("g.txt"));
+    assertEquals("x\ny\n", read("h.txt"));
+  }
+
+  @Test
+  void checksPaths() throws IOException {
+    Files.writeString(dir.resolve("o.txt"), "o\n");
+    Files.createDirectories(dir.resolve("other"));
+    Files.writeString(dir.resolve("other/o.txt"), "o\n");
+    Files.createDirectories(root.resolve("sub"));
+    run("@ ../o.txt\n" + block("o", "p") + "@ ../../nichts\n" + block("o", "p") + "@ fehlt.txt\n" + block("o", "p")
+        + "@ sub\n" + block("o", "p") + "@ \"" + dir.resolve("o.txt") + "\"\n" + block("o", "p")
+        + "@ ../other/o.txt\n" + block("o", "p"));
+    String outside = "Pfad außerhalb von --root und --allow";
+    expect(1, "FEHL  1  ../o.txt  " + outside, "FEHL  2  ../../nichts  " + outside, "FEHL  3  fehlt.txt  Datei fehlt",
+        "FEHL  4  sub  Datei fehlt", "FEHL  5  \"" + dir.resolve("o.txt") + "\"  " + outside,
+        "FEHL  6  ../other/o.txt  " + outside, "nichts geschrieben: 6 Fehler");
+    run("@ ../other/o.txt\n" + block("o", "p"), "--allow", "other");
+    expect(0, "ok  1  ../other/o.txt  Z. 1", "geschrieben: 1 Dateien, 1 Blöcke");
+    assertEquals("p\n", Files.readString(dir.resolve("other/o.txt")));
+  }
+
+  @Test
+  void checksTheRealPath() throws IOException {
+    Files.writeString(dir.resolve("o.txt"), "o\n");
+    try {
+      Files.createSymbolicLink(root.resolve("link.txt"), dir.resolve("o.txt"));
+    }
+    catch(IOException | UnsupportedOperationException e) {
+      assumeTrue(false, "keine symbolischen Links möglich");
+    }
+    run("@ link.txt\n" + block("o", "p"));
+    expect(1, "FEHL  1  link.txt  Pfad außerhalb von --root und --allow", "nichts geschrieben: 1 Fehler");
+  }
+
+  @Test
+  void twoAddressesShareOneState() throws IOException {
+    write("a.txt", "a\n");
+    run("@ a.txt\n" + block("a", "b") + "@ sub/../a.txt\n" + block("b", "c"));
+    expect(0, "ok  1  a.txt  Z. 1", "ok  2  sub/../a.txt  Z. 1", "geschrieben: 1 Dateien, 2 Blöcke");
+    assertEquals("c\n", read("a.txt"));
+  }
+
+  @Test
+  void resolvesShortNamesAndDotSlash() throws IOException {
+    write(Address.SPEC, "## 1 A\nx\n");
+    write("spec", "s\n");
+    run("@ spec 1\n" + block("x", "y") + "@ ./spec\n" + block("s", "t"));
+    expect(0, "ok  1  spec 1  Z. 2", "ok  2  ./spec  Z. 1", "geschrieben: 2 Dateien, 2 Blöcke");
+    assertEquals("## 1 A\ny\n", read(Address.SPEC));
+    assertEquals("t\n", read("spec"));
+  }
+
+  @Test
+  void dryRunWritesNothing() throws IOException {
+    write("a.txt", "a\n");
+    run("@ a.txt\n" + block("a", "b"), "--dry-run");
+    expect(0, "ok  1  a.txt  Z. 1", "geprüft: 1 Blöcke, nichts geschrieben (--dry-run)");
+    run("@ a.txt\n" + block("q", "b"), "--dry-run");
+    expect(1, "FEHL  1  a.txt  Suchtext 0-mal im Bereich (Z. 1–1)", "nichts geschrieben: 1 Fehler");
+    assertEquals("a\n", read("a.txt"));
+  }
+
+  @Test
+  void syntaxErrorChecksNoBlock() throws IOException {
+    write("a.txt", "a\n");
+    run("<<<<<<< SEARCH\nx\n=======\ny\n>>>>>>> REPLACE\n");
+    expect(2, "SYNTAX  Z. 1  Block vor der ersten Adresszeile");
+    run("@ a.txt\n" + block("a", "b") + "foo\n");
+    expect(2, "SYNTAX  Z. 7  unbekannte Zeile");
+    assertEquals("a\n", read("a.txt"));
+  }
+
+  @Test
+  void rejectsWrongArguments() throws IOException {
+    runArgs("");
+    expect(2, "ARGUMENTE  Befehl fehlt");
+    runArgs("", "run");
+    expect(2, "ARGUMENTE  unbekannter Befehl: run");
+    runArgs("", "edit");
+    expect(2, "ARGUMENTE  Liste fehlt");
+    runArgs("", "edit", "--root");
+    expect(2, "ARGUMENTE  --root ohne Ordner");
+    runArgs("", "edit", "--root", "r", "--root", "r", "-");
+    expect(2, "ARGUMENTE  --root mehrfach");
+    runArgs("", "edit", "--x", "-");
+    expect(2, "ARGUMENTE  unbekannte Option: --x");
+    runArgs("", "edit", "-", "--dry-run");
+    expect(2, "ARGUMENTE  Argument nach der Liste: --dry-run");
+    runArgs("", "edit", "--allow", "nicht-da", "-");
+    expect(2, "ARGUMENTE  kein Ordner: nicht-da");
+    runArgs("", "edit", "fehlt.txt");
+    expect(2, "ARGUMENTE  Liste nicht lesbar: fehlt.txt");
+  }
+
+  @Test
+  void readsTheListFromAFile() throws IOException {
+    write("a.txt", "a\n");
+    Files.writeString(dir.resolve("liste.txt"), "@ a.txt\n" + block("a", "b"));
+    runArgs("", "edit", "--root", "r", "liste.txt");
+    expect(0, "ok  1  a.txt  Z. 1", "geschrieben: 1 Dateien, 1 Blöcke");
+  }
+
+  @Test
+  void warnsAboutLongMarkdownLines() throws IOException {
+    write("w.md", "a\n| t |\n");
+    write("w.txt", "a\n");
+    String smileys = "😀".repeat(121);
+    run("@ w.md\n" + block("a", "a\n" + smileys) + block("| t |", "| " + "y".repeat(130) + " |")
+        + "@ w.txt\n" + block("a", "x".repeat(130)));
+    expect(0, "ok  1  w.md  Z. 1", "WARN  1  Z. 2  121 Zeichen (> 120)", "ok  2  w.md  Z. 3", "ok  3  w.txt  Z. 1",
+        "geschrieben: 2 Dateien, 3 Blöcke");
+  }
+
+  @Test
+  void reportsWriteErrorsBeforeAnyRename() throws Exception {
+    write("a.txt", "a\n");
+    write("b.txt", "b\n");
+    Path b = root.resolve("b.txt").toRealPath();
+    EditCommand.Store store = new EditCommand.Store() {
+      @Override
+      public Path writeTemp(Path target, byte[] content) throws IOException {
+        if(target.equals(b)) {
+          throw new IOException("kaputt");
+        }
+        return EditCommand.FILES.writeTemp(target, content);
+      }
+
+      @Override
+      public void replace(Path temp, Path target) throws IOException {
+        EditCommand.FILES.replace(temp, target);
+      }
+    };
+    edit(store, "@ a.txt\n" + block("a", "A") + "@ b.txt\n" + block("b", "B"));
+    expect(1, "ok  1  a.txt  Z. 1", "ok  2  b.txt  Z. 1", "SCHREIBEN  " + b + "  IOException: kaputt",
+        "nichts geschrieben: 1 Fehler");
+    assertEquals("a\n", read("a.txt"));
+    assertEquals(List.of("a.txt", "b.txt"), fileNames());
+  }
+
+  @Test
+  void reportsPartialWrites() throws Exception {
+    write("a.txt", "a\n");
+    write("b.txt", "b\n");
+    Path b = root.resolve("b.txt").toRealPath();
+    EditCommand.Store store = new EditCommand.Store() {
+      @Override
+      public Path writeTemp(Path target, byte[] content) throws IOException {
+        return EditCommand.FILES.writeTemp(target, content);
+      }
+
+      @Override
+      public void replace(Path temp, Path target) throws IOException {
+        if(target.equals(b)) {
+          throw new IOException("kaputt");
+        }
+        EditCommand.FILES.replace(temp, target);
+      }
+    };
+    edit(store, "@ a.txt\n" + block("a", "A") + "@ b.txt\n" + block("b", "B"));
+    expect(1, "ok  1  a.txt  Z. 1", "ok  2  b.txt  Z. 1", "SCHREIBEN  " + b + "  IOException: kaputt",
+        "teilweise geschrieben: 1 von 2 Dateien");
+    assertEquals("A\n", read("a.txt"));
+    assertEquals("b\n", read("b.txt"));
+    assertEquals(List.of("a.txt", "b.txt"), fileNames());
+  }
+
+  private void edit(EditCommand.Store store, String list) throws Exception {
+    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+    EditCommand command = new EditCommand(root, List.of(), false, new PrintStream(bytes, true, UTF_8), store);
+    code = command.run(ChangeList.parse(list.getBytes(UTF_8)));
+    out = bytes.toString(UTF_8);
+  }
+
+  private List<String> fileNames() throws IOException {
+    try(Stream<Path> files = Files.list(root)) {
+      return files.map(p -> p.getFileName().toString()).sorted().toList();
+    }
+  }
+
+  @Test
+  void replacesInsertsAndAppendsWholeLines() throws IOException {
+    write(Address.SPEC, DOC);
+    run("@ spec 1 a\n" + text("ersetze", "- **a** neu", "  mehr"));
+    expect(0, "ok  1  spec 1 a  Z. 3", "geschrieben: 1 Dateien, 1 Blöcke");
+    assertEquals("# T\n## 1 Eins\n- **a** neu\n  mehr\n- **b** y\n\n## 2 Zwei\nz\n", read(Address.SPEC));
+    write(Address.SPEC, DOC);
+    run("@ spec 1 b\n" + text("davor", "- **a2** q"));
+    expect(0, "ok  1  spec 1 b  Z. 4", "geschrieben: 1 Dateien, 1 Blöcke");
+    assertEquals("# T\n## 1 Eins\n- **a** x\n- **a2** q\n- **b** y\n\n## 2 Zwei\nz\n", read(Address.SPEC));
+    write(Address.SPEC, DOC);
+    run("@ spec 1 a\n" + text("danach", "", "q"));
+    expect(0, "ok  1  spec 1 a  Z. 4", "geschrieben: 1 Dateien, 1 Blöcke");
+    assertEquals("# T\n## 1 Eins\n- **a** x\n\nq\n- **b** y\n\n## 2 Zwei\nz\n", read(Address.SPEC));
+  }
+
+  @Test
+  void appendsAtTheEndOfARegion() throws IOException {
+    write(Address.SPEC, DOC);
+    run("@ spec 1\n" + text("ans ende", "- **c** neu"));
+    expect(0, "ok  1  spec 1  Z. 5", "geschrieben: 1 Dateien, 1 Blöcke");
+    assertEquals("# T\n## 1 Eins\n- **a** x\n- **b** y\n- **c** neu\n\n## 2 Zwei\nz\n", read(Address.SPEC));
+    write(Address.SPEC, DOC);
+    run("@ spec zeilen 5-5\n" + text("ans ende", "neu"));
+    expect(0, "ok  1  spec zeilen 5-5  Z. 5", "geschrieben: 1 Dateien, 1 Blöcke");
+    assertEquals("# T\n## 1 Eins\n- **a** x\n- **b** y\nneu\n\n## 2 Zwei\nz\n", read(Address.SPEC));
+  }
+
+  @Test
+  void insertsAfterALastLineWithoutBreak() throws IOException {
+    write("n.txt", "a\nb");
+    write("m.txt", "a\nb");
+    run("@ n.txt zeilen 2-2\n" + text("danach", "c") + "@ m.txt zeilen 2-2\n" + text("ersetze", "c"));
+    expect(0, "ok  1  n.txt zeilen 2-2  Z. 3", "ok  2  m.txt zeilen 2-2  Z. 2", "geschrieben: 2 Dateien, 2 Blöcke");
+    assertEquals("a\nb\nc\n", read("n.txt"));
+    assertEquals("a\nc\n", read("m.txt"));
+  }
+
+  @Test
+  void deletesAndJoinsEmptyLines() throws IOException {
+    write(Address.SPEC, DOC);
+    write("b.txt", "a\n\nb\n\nc\n");
+    write("c.txt", "a\n\nb\nc\n");
+    write("d.txt", "a\nb\n\nc\n");
+    run("@ spec 2\nlösche\n@ b.txt zeilen 3-3\nlösche\n@ c.txt zeilen 3-3\nlösche\n@ d.txt zeilen 2-2\nlösche\n");
+    expect(0, "ok  1  spec 2  Z. 5", "ok  2  b.txt zeilen 3-3  Z. 3", "ok  3  c.txt zeilen 3-3  Z. 3",
+        "ok  4  d.txt zeilen 2-2  Z. 2", "geschrieben: 4 Dateien, 4 Blöcke");
+    assertEquals("# T\n## 1 Eins\n- **a** x\n- **b** y\n\n", read(Address.SPEC));
+    assertEquals("a\n\nc\n", read("b.txt"));
+    assertEquals("a\n\nc\n", read("c.txt"));
+    assertEquals("a\n\nc\n", read("d.txt"));
+  }
+
+  @Test
+  void addressCanPointToNothingAfterAnAction() throws IOException {
+    write(Address.SPEC, DOC);
+    run("@ spec 2\nlösche\nlösche\n");
+    expect(1, "ok  1  spec 2  Z. 5", "FEHL  2  spec 2  Adresse nicht gefunden: Abschnitt 2",
+        "nichts geschrieben: 1 Fehler");
+  }
+
+  @Test
+  void copiesWithinAndBetweenFiles() throws IOException {
+    write(Address.SPEC, DOC);
+    run("@ spec 1 a\nkopiere davor spec 2\n");
+    expect(0, "ok  1  spec 1 a  Z. 6  → spec 2", "geschrieben: 1 Dateien, 1 Blöcke");
+    assertEquals("# T\n## 1 Eins\n- **a** x\n- **b** y\n\n- **a** x\n## 2 Zwei\nz\n", read(Address.SPEC));
+    write(Address.SPEC, DOC);
+    write("o.md", "# O\nx\n\n");
+    run("@ spec 1 b\nkopiere ans ende o.md\n");
+    expect(0, "ok  1  spec 1 b  Z. 3  → o.md", "geschrieben: 1 Dateien, 1 Blöcke");
+    assertEquals("# O\nx\n- **b** y\n\n\n", read("o.md"));
+    assertEquals(DOC, read(Address.SPEC));
+  }
+
+  @Test
+  void movesWithinAndBetweenFiles() throws IOException {
+    write(Address.SPEC, DOC);
+    run("@ spec 1 a\nverschiebe danach spec 2\n");
+    expect(0, "ok  1  spec 1 a  Z. 7  → spec 2", "geschrieben: 1 Dateien, 1 Blöcke");
+    assertEquals("# T\n## 1 Eins\n- **b** y\n\n## 2 Zwei\nz\n- **a** x\n", read(Address.SPEC));
+    write(Address.SPEC, DOC);
+    run("@ spec 2\nverschiebe davor spec 1 a\n");
+    expect(0, "ok  1  spec 2  Z. 3  → spec 1 a", "geschrieben: 1 Dateien, 1 Blöcke");
+    assertEquals("# T\n## 1 Eins\n## 2 Zwei\nz\n- **a** x\n- **b** y\n\n", read(Address.SPEC));
+    write(Address.SPEC, DOC);
+    write("o.md", "# O\n");
+    run("@ spec 2\nverschiebe ans ende o.md\n");
+    expect(0, "ok  1  spec 2  Z. 2  → o.md", "geschrieben: 2 Dateien, 1 Blöcke");
+    assertEquals("# T\n## 1 Eins\n- **a** x\n- **b** y\n\n", read(Address.SPEC));
+    assertEquals("# O\n## 2 Zwei\nz\n", read("o.md"));
+  }
+
+  @Test
+  void targetMustNotTouchTheRegion() throws IOException {
+    write(Address.SPEC, DOC);
+    run("@ spec 1 a\nkopiere davor spec 1 a\n@ spec zeilen 3-3\nkopiere danach spec zeilen 2-2\n"
+        + "verschiebe danach spec zeilen 3-3\nkopiere danach spec zeilen 4-4\n");
+    expect(1, "FEHL  1  spec 1 a  Ziel liegt im Bereich", "FEHL  2  spec zeilen 3-3  Ziel liegt im Bereich",
+        "FEHL  3  spec zeilen 3-3  Ziel liegt im Bereich", "ok  4  spec zeilen 3-3  Z. 5  → spec zeilen 4-4",
+        "nichts geschrieben: 3 Fehler");
+  }
+
+  @Test
+  void reportsTargetErrors() throws IOException {
+    write(Address.SPEC, DOC);
+    run("@ spec 1 a\nkopiere davor fehlt.md\nkopiere davor spec 9\nkopiere davor java A.java A\n"
+        + "@ spec 8\nkopiere davor spec 9\n");
+    expect(1, "FEHL  1  spec 1 a  Ziel: Datei fehlt", "FEHL  2  spec 1 a  Ziel: Adresse nicht gefunden: Abschnitt 9",
+        "FEHL  3  spec 1 a  Ziel: Java-Adressen noch nicht gebaut",
+        "FEHL  4  spec 8  Adresse nicht gefunden: Abschnitt 8", "nichts geschrieben: 4 Fehler");
+  }
+
+  @Test
+  void actionsNeedExactlyOnePlanLine() throws IOException {
+    write(Address.PLAN, "| M0 | a |\n| M1 | b |\n| M0 | c |\n");
+    run("@ plan M0\nlösche\n@ plan M1\nkopiere danach plan M0\nkopiere danach plan c\n");
+    expect(1, "FEHL  1  plan M0  Aktion braucht genau eine Plan-Zeile: Z. 1, 3",
+        "FEHL  2  plan M1  Ziel: Aktion braucht genau eine Plan-Zeile: Z. 1, 3", "ok  3  plan M1  Z. 4  → plan c",
+        "nichts geschrieben: 2 Fehler");
+  }
+
+  @Test
+  void searchesEachPlanLineOnItsOwn() throws IOException {
+    write(Address.PLAN, "| M0 | a |\n| M1 | b |\n| M0 | c |\n");
+    run("@ plan M0\n" + block("M0", "MX") + block("| a |\n| M1", "x") + block("c", "C"));
+    expect(1, "FEHL  1  plan M0  Suchtext 2-mal im Bereich: Z. 1, 3",
+        "FEHL  2  plan M0  Suchtext 0-mal im Bereich (Plan-Zeilen 1, 3); nächste: Z. 1: | M0 | a |",
+        "ok  3  plan M0  Z. 3", "nichts geschrieben: 2 Fehler");
+  }
+
+  @Test
+  void javaAddressesAreNotBuiltYet() throws IOException {
+    run("@ java A.java A\nlösche\n@ java A.java A#f\n" + block("x", "y"));
+    expect(1, "FEHL  1  java A.java A  Java-Adressen noch nicht gebaut",
+        "FEHL  2  java A.java A#f  Java-Adressen noch nicht gebaut", "nichts geschrieben: 2 Fehler");
+  }
+
+  @Test
+  void warnsAboutLinesInTheTargetFile() throws IOException {
+    write("w.txt", "x".repeat(130) + "\n");
+    write("o.md", "# O\n");
+    run("@ w.txt\nkopiere ans ende o.md\n");
+    expect(0, "ok  1  w.txt  Z. 2  → o.md", "WARN  1  Z. 2  130 Zeichen (> 120)  in o.md",
+        "geschrieben: 1 Dateien, 1 Blöcke");
+  }
+}

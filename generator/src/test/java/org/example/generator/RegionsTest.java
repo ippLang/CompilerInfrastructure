@@ -1,0 +1,151 @@
+package org.example.generator;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.util.List;
+import org.example.generator.EditCommand.Failure;
+import org.example.generator.Regions.Region;
+import org.junit.jupiter.api.Test;
+
+/** Tests für die Bereiche aus Entwurf 4.3. */
+class RegionsTest {
+  private static final String SPEC = String.join("\n",
+      "# Spec",                    // 1
+      "## 10. Classes",            // 2
+      "text",                      // 3
+      "### 10.6 Static Members",   // 4
+      "#### Foo",                  // 5
+      "a",                         // 6
+      "#### Foo bar",              // 7
+      "- **unsafe_static** rule",  // 8
+      "  more",                    // 9
+      "",                          // 10
+      "  still",                   // 11
+      "- **other**",               // 12
+      "### 10.60 Other",           // 13
+      "### 10.6.1 Deep",           // 14
+      "  ```java",                 // 15
+      "## 11 Fake",                // 16
+      "```",                       // 17
+      "| **`Name`** | x |",        // 18
+      "## 11 Next",                // 19
+      "end") + "\n";               // 20
+
+  private static final String QUESTIONS = String.join("\n",
+      "## Offen",                  // 1
+      "**F1 – Frage eins**",       // 2
+      "text",                      // 3
+      "- Teil 1 – a",              // 4
+      "x",                         // 5
+      "- Teil 2 – b",              // 6
+      "y",                         // 7
+      "**F12 – zwölf**",           // 8
+      "z",                         // 9
+      "## Danach",                 // 10
+      "**F13 – x**") + "\n";       // 11
+
+  private static final String PLAN = "| M0 | Lexer | offen |\ntext Lexer\n| M1 | Parser |\n| M2 | Lexer2 |\n";
+
+  private static Region find(String text, String address) throws Failure {
+    return Regions.find(new TextLines(text), Address.parse(address).form());
+  }
+
+  private static void lines(String text, String address, int first, int last) throws Failure {
+    Region region = find(text, address);
+    assertEquals(first + "-" + last, region.first() + "-" + region.last(), address);
+  }
+
+  private static void fails(String text, String address, String reason) {
+    Failure failure = assertThrows(Failure.class, () -> find(text, address), address);
+    assertEquals(reason, failure.reason(), address);
+  }
+
+  @Test
+  void wholeFileAndLineRanges() throws Failure {
+    lines("a\nb\nc\n", "f zeilen 2-3", 2, 3);
+    lines("a\nb\nc\n", "f", 1, 3);
+    lines("a\nb", "f", 1, 2);
+    lines("", "f", 1, 0);
+    fails("a\nb\nc\n", "f zeilen 3-4", "Adresse nicht gefunden: zeilen 3-4");
+    fails("a\nb\nc\n", "f zeilen 0-1", "Adresse nicht gefunden: zeilen 0-1");
+    fails("a\nb\nc\n", "f zeilen 2-1", "Adresse nicht gefunden: zeilen 2-1");
+    fails("a\n", "f zeilen 1-99999999999999999999", "Adresse nicht gefunden: zeilen 1-99999999999999999999");
+  }
+
+  @Test
+  void sectionsByNumber() throws Failure {
+    lines(SPEC, "spec 10", 2, 18);
+    lines(SPEC, "spec 10.6", 4, 12);
+    lines(SPEC, "spec 10.60", 13, 13);
+    lines(SPEC, "spec 10.6.1", 14, 18);
+    fails(SPEC, "spec 12", "Adresse nicht gefunden: Abschnitt 12");
+    fails("## 10\n", "spec 10", "Adresse nicht gefunden: Abschnitt 10");
+    fails("#### 10 x\n", "spec 10", "Adresse nicht gefunden: Abschnitt 10");
+    lines("## 10.\n", "spec 10", 1, 1);
+  }
+
+  @Test
+  void headingInCodeBlockIsIgnored() throws Failure {
+    lines(SPEC, "spec 11", 19, 20);
+    lines("## 1 A\n```\n## 2 B\n", "spec 1", 1, 3);
+    fails("## 1 A\n```\n## 2 B\n", "spec 2", "Adresse nicht gefunden: Abschnitt 2");
+  }
+
+  @Test
+  void namesExactBeforePrefix() throws Failure {
+    lines(SPEC, "spec 10.6 foo", 5, 6);
+    lines(SPEC, "spec 10.6 \"Foo b\"", 7, 12);
+    fails(SPEC, "spec 10.6 fo", "Name mehrdeutig: Z. 5, 7");
+    fails("## 1 A\n#### Foo bar\n#### Foo baz\n", "spec 1 Foo", "Name mehrdeutig: Z. 2, 3");
+    fails(SPEC, "spec 10.6 nichts", "Adresse nicht gefunden: Name \"nichts\"");
+  }
+
+  @Test
+  void namesInBulletsAndTables() throws Failure {
+    lines(SPEC, "spec 10.6 unsafe", 8, 11);
+    lines(SPEC, "spec 10.6 other", 12, 12);
+    lines(SPEC, "spec 10 name", 18, 18);
+    fails(SPEC, "spec 10.6 unsafe more", "Adresse nicht gefunden: Name \"more\"");
+    lines("## 1 A\n  - **a**\n    x\n  y\n", "spec 1 a", 2, 3);
+    lines("## 1 A\n- **a\n", "spec 1 a", 2, 2);
+  }
+
+  @Test
+  void headingsRankBeforeBulletsAndTables() throws Failure {
+    lines("## 1 A\n- **Foo** x\n| Foo |\n#### Foo\ny\n", "spec 1 foo", 4, 5);
+    lines("## 1 A\n| Foo |\n- **Foo** x\n", "spec 1 foo", 3, 3);
+  }
+
+  @Test
+  void nestedHeadingsNeedHigherLevel() throws Failure {
+    fails("## 1 A\n## 2 Foo\n", "spec 1 Foo", "Adresse nicht gefunden: Name \"Foo\"");
+    lines("## 1 A\n- **b**\n  # Foo\n", "spec 1 b", 2, 3);
+    lines("## 1 A\n#### B\n- **c**\n##### D\nx\n", "spec 1 b c", 3, 3);
+    lines("## 1 A\n#### B\n- **c**\n##### D\nx\n", "spec 1 b \"D\"", 4, 5);
+  }
+
+  @Test
+  void questionsAndParts() throws Failure {
+    lines(QUESTIONS, "q F1", 2, 7);
+    lines(QUESTIONS, "q F12", 8, 9);
+    lines(QUESTIONS, "q F13", 11, 11);
+    lines(QUESTIONS, "q F1 head", 2, 3);
+    lines(QUESTIONS, "q F12 head", 8, 9);
+    lines(QUESTIONS, "q F1 1", 4, 5);
+    lines(QUESTIONS, "q F1 2", 6, 7);
+    fails(QUESTIONS, "q F1 3", "Adresse nicht gefunden: Teil 3");
+    fails(QUESTIONS, "q F2", "Adresse nicht gefunden: Frage F2");
+    fails(QUESTIONS, "q F2 head", "Adresse nicht gefunden: Frage F2");
+  }
+
+  @Test
+  void planLinesNeedNotBeAdjacent() throws Failure {
+    Region region = find(PLAN, "plan Lexer");
+    assertEquals(List.of(1, 4), region.planLines());
+    assertEquals("(Plan-Zeilen 1, 4)", region.lage());
+    assertEquals("(Z. 2–3)", find(PLAN, "plan zeilen 2-3").lage());
+    fails(PLAN, "plan Nix", "Adresse nicht gefunden: Plan-Text \"Nix\"");
+    fails("```\n| Lexer |\n```\n", "plan Lexer", "Adresse nicht gefunden: Plan-Text \"Lexer\"");
+  }
+}

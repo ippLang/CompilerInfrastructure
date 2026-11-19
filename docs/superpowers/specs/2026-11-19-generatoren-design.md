@@ -148,9 +148,9 @@ Beide zählen für `<i>` in 4.8 und für Alles-oder-nichts in 4.5.
 | Aktion, die einen Text braucht, ohne direkt folgendes `<<<<<<< TEXT` | die Aktionszeile | `Text fehlt` |
 | `<<<<<<< TEXT`, dem keine Aktion mit Text direkt vorausgeht | die Zeile `<<<<<<< TEXT` | `Text ohne Aktion` |
 | Text einer Aktion ohne Zeile (4.10) | die Zeile `>>>>>>> TEXT` | `leerer Text` |
+| `<Ziel>` einer Aktion entspricht keiner Form aus 4.2 | die Aktionszeile | `ungültiges Ziel` |
 
 Treffen auf dieselbe Zeile mehrere Fälle zu, gilt der Fall, der in der Tabelle weiter oben steht.
-| `<Ziel>` einer Aktion entspricht keiner Form aus 4.2 | die Aktionszeile | `ungültiges Ziel` |
 
 ### 4.2 Adresszeilen
 
@@ -369,7 +369,9 @@ Die Regel für Markdown-Dateien im Projekt ist: höchstens 120 Zeichen je Zeile,
 geänderte Absätze neu umbrechen. Heute erledigen die Skripte das von Hand. `umbruch <n>` übernimmt es.
 
 - `umbruch <n>` wirkt nur auf Zieldateien mit der Endung `.md`. Bei anderen Dateien wird nicht umbrochen, und die
-  `ok`-Zeile des Blocks trägt den Zusatz `(kein Umbruch: keine .md-Datei)`.
+  `ok`-Zeile des Blocks trägt den Zusatz `(kein Umbruch: keine .md-Datei)`, sobald der Block bei eingeschaltetem
+  `umbruch <n>` irgendeine Datei ohne Endung `.md` ändert (bei `verschiebe` auch, wenn nur eine der beiden Dateien
+  so endet).
 - Die Einstellung gilt ab ihrer Zeile bis zur nächsten Umbruchzeile, auch über Adresszeilen hinweg. Vor der ersten
   Umbruchzeile gilt `umbruch aus`.
 
@@ -438,7 +440,8 @@ Alle Zeilen gehen auf die Standardausgabe. Felder sind durch genau zwei Leerzeic
   in der Zieldatei von `<Ziel>` (4.10); innerhalb jeder Gruppe aufsteigend nach `Z.`, bei gleicher Zeile zuerst
   die Längenwarnung.
 - **Zeilennummern** (`Z. <Zeile>`) gelten für den Stand direkt nach diesem Block, einschließlich Neuumbruch.
-  - In der `ok`-Zeile: die Zeile, auf der danach das erste Zeichen des Ersatztexts steht. Bei leerem Ersatztext:
+  - In der `ok`-Zeile: die Zeile, auf der danach das erste Zeichen des Ersatztexts steht; ist dieses Zeichen
+    Leerraum, den der Neuumbruch entfernt hat, die Zeile des ersten Worts danach. Bei leerem Ersatztext:
     die Zeile des Zeichens direkt nach der Löschstelle; steht danach keines, die letzte Zeile; ist der Stand
     leer, `Z. 1`.
   - Bei `Absatz nicht umbrochen`: die erste Zeile des Absatzes.
@@ -623,7 +626,9 @@ Was ein Agent mit `graph_read(node=["IppLexer#number"])` gelesen hat, ändert er
   `;`; bei einer Enum-Konstante ihr letztes Zeichen; ein `,` oder `;` danach auf derselben Zeile gehört mit dazu).
 - **Voller Bereich:** der Kernbereich und davor der Javadoc-Kommentar, wenn zwischen dem Ende des letzten `/**`-
   Kommentars vor dem ersten Token und diesem Token nur Leerraum steht. Andere Kommentare davor (`//`, `/* */`)
-  gehören nie dazu.
+  gehören nie dazu; `/**/` ist kein Javadoc-Kommentar.
+- **Gleiche Namen:** Gibt es ohne `(…)` mehrere Felder oder Enum-Konstanten dieses Namens (nur in fehlerhaftem
+  Java möglich, das der Parser noch annimmt), scheitert der Block mit `Name mehrdeutig: Z. <Zeilen>`.
 - **Welche Größe wofür:**
 
 | Block | Bereich |
@@ -638,7 +643,8 @@ Was ein Agent mit `graph_read(node=["IppLexer#number"])` gelesen hat, ändert er
   gehört mit zum Bereich (z.B. `int x; // Grund`). Steht auf der ersten Zeile vor dem Anfang oder auf der letzten
   Zeile nach dem Ende anderer Code (außer `,`, `;`, Leerraum und Kommentaren), scheitert der Block mit
   `Deklaration teilt eine Zeile mit anderem Code`. Beispiel: In `int a; int b;` auf einer Zeile hat weder `#a`
-  noch `#b` einen Bereich.
+  noch `#b` einen Bereich. Geprüft wird der Bereich, den der Block benutzt (Tabelle *Welche Größe wofür*); für
+  `ans ende` und für jedes `<Ziel>` ist das der volle Bereich.
 - Innerhalb eines Java-Bereichs wirken auch SEARCH/REPLACE-Blöcke (4.4); ihr Suchtext muss nur in diesem Mitglied
   eindeutig sein und kann deshalb kurz sein.
 

@@ -38,7 +38,7 @@ class ChangeListTest {
 
   @Test
   void skipsBom() throws SyntaxException {
-    assertEquals(1, ChangeList.parse(("﻿@ a.md\n" + S + "x\n" + M + R).getBytes(UTF_8)).size());
+    assertEquals(1, ChangeList.parse(("\uFEFF@ a.md\n" + S + "x\n" + M + R).getBytes(UTF_8)).size());
   }
 
   @Test
@@ -111,6 +111,8 @@ class ChangeListTest {
   void rejectsBlocksBeforeFirstAddress() {
     syntax(S + "x\n" + M + "y\n" + R, 1, "Block vor der ersten Adresszeile");
     syntax("# c\nlösche\n", 2, "Block vor der ersten Adresszeile");
+    syntax("ersetze\n", 1, "Block vor der ersten Adresszeile");
+    syntax("kopiere davor a.md x\n", 1, "Block vor der ersten Adresszeile");
   }
 
   @Test

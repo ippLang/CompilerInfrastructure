@@ -67,6 +67,7 @@ class RegionsTest {
     lines("a\nb\nc\n", "f", 1, 3);
     lines("a\nb", "f", 1, 2);
     lines("", "f", 1, 0);
+    assertEquals("(leere Datei)", find("", "f").lage());
     fails("a\nb\nc\n", "f zeilen 3-4", "Adresse nicht gefunden: zeilen 3-4");
     fails("a\nb\nc\n", "f zeilen 0-1", "Adresse nicht gefunden: zeilen 0-1");
     fails("a\nb\nc\n", "f zeilen 2-1", "Adresse nicht gefunden: zeilen 2-1");
@@ -109,6 +110,8 @@ class RegionsTest {
     fails(SPEC, "spec 10.6 unsafe more", "Adresse nicht gefunden: Name \"more\"");
     lines("## 1 A\n  - **a**\n    x\n  y\n", "spec 1 a", 2, 3);
     lines("## 1 A\n- **a\n", "spec 1 a", 2, 2);
+    lines("## 1 A\n    - **a**\n      x\n  \n      y\nz\n", "spec 1 a", 2, 5);
+    lines("## 1 A\n  - **a**\n    x\n```\nnot\n```\n    y\n  - **b**\n", "spec 1 a", 2, 7);
   }
 
   @Test
@@ -137,6 +140,10 @@ class RegionsTest {
     fails(QUESTIONS, "q F1 3", "Adresse nicht gefunden: Teil 3");
     fails(QUESTIONS, "q F2", "Adresse nicht gefunden: Frage F2");
     fails(QUESTIONS, "q F2 head", "Adresse nicht gefunden: Frage F2");
+    String fenced = "**F1 – a**\n```\n**F2 – b**\n- Teil 1 – c\n## d\n```\n- Teil 1 – e\nx\n";
+    lines(fenced, "q F1", 1, 8);
+    lines(fenced, "q F1 head", 1, 6);
+    lines(fenced, "q F1 1", 7, 8);
   }
 
   @Test

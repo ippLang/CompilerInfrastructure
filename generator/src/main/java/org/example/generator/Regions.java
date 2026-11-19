@@ -46,7 +46,10 @@ final class Regions {
 
     /** {@code <Lage>} aus Entwurf 4.8. */
     String lage() {
-      return isPlan() ? "(Plan-Zeilen " + join(planLines) + ")" : "(Z. " + first + "–" + last + ")";
+      if(isPlan()) {
+        return "(Plan-Zeilen " + join(planLines) + ")";
+      }
+      return last < first ? "(leere Datei)" : "(Z. " + first + "–" + last + ")";
     }
 
     /** Die Zeilen des Bereichs, aufsteigend. */
@@ -214,7 +217,7 @@ final class Regions {
         continue;
       }
       String text = lines.line(k);
-      if(headingLevel(lines, k) > 0 || !text.isEmpty() && TextLines.indentation(text) <= indentation) {
+      if(headingLevel(lines, k) > 0 || !TextLines.isEmpty(text) && TextLines.indentation(text) <= indentation) {
         return k - 1;
       }
     }

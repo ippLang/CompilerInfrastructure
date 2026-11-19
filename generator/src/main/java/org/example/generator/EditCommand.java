@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.PosixFileAttributeView;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -39,8 +40,8 @@ import org.example.generator.Regions.Region;
  * und die folgenden Blöcke laufen weiter (Alles oder nichts, Entwurf 4.5).
  *
  * <p>Geschrieben wird nur, wenn kein Block scheitert: zuerst jede neue Fassung in eine Hilfsdatei neben der
- * Zieldatei, dann je eine Umbenennung (wo möglich atomar). Beides geht über {@link Store}, damit Tests
- * Schreibfehler nachstellen können.
+ * Zieldatei, mit den POSIX-Rechten der Zieldatei, wo es sie gibt, dann je eine Umbenennung (wo möglich atomar).
+ * Beides geht über {@link Store}, damit Tests Schreibfehler nachstellen können.
  *
  * <h2>Recherche</h2>
  *
@@ -103,6 +104,9 @@ final class EditCommand {
       Path temp = Files.createTempFile(target.getParent(), "." + target.getFileName() + ".", ".ippgen");
       try {
         Files.write(temp, content);
+        if(Files.getFileAttributeView(target, PosixFileAttributeView.class) != null) {
+          Files.setPosixFilePermissions(temp, Files.getPosixFilePermissions(target));
+        }
       }
       catch(IOException e) {
         Files.deleteIfExists(temp);
@@ -280,16 +284,25 @@ final class EditCommand {
     catch(IOException e) {
       throw new Failure("Datei fehlt");
     }
+    FileState file = files.get(real);
+    byte[] bytes = null;
+    if(file == null && !broken.containsKey(real)) {
+      try {
+        bytes = Files.readAllBytes(real);
+      }
+      catch(IOException e) {
+        throw new Failure("Datei nicht lesbar");
+      }
+    }
     if(!under(real, realBases)) {
       throw new Failure(OUTSIDE);
     }
     if(broken.containsKey(real)) {
       throw broken.get(real);
     }
-    FileState file = files.get(real);
     if(file == null) {
       try {
-        file = load(real);
+        file = load(real, bytes);
       }
       catch(Failure failure) {
         broken.put(real, failure);
@@ -304,14 +317,7 @@ final class EditCommand {
     return bases.stream().anyMatch(path::startsWith);
   }
 
-  private static FileState load(Path real) throws Failure {
-    byte[] bytes;
-    try {
-      bytes = Files.readAllBytes(real);
-    }
-    catch(IOException e) {
-      throw new Failure("Datei nicht lesbar");
-    }
+  private static FileState load(Path real, byte[] bytes) throws Failure {
     boolean bom = bytes.length >= 3 && bytes[0] == (byte) 0xEF && bytes[1] == (byte) 0xBB && bytes[2] == (byte) 0xBF;
     String text;
     try {
@@ -448,7 +454,7 @@ final class EditCommand {
   /** Einfügestelle von {@code ans ende} bei einem Bereich, der kein Java-Bereich ist (Entwurf 4.10). */
   private static int endPoint(TextLines lines, Region region) {
     for(int line = region.last(); line >= region.first(); line--) {
-      if(!lines.line(line).isBlank()) {
+      if(!TextLines.isEmpty(lines.line(line))) {
         return lines.endWithBreak(line);
       }
     }
@@ -470,13 +476,21 @@ final class EditCommand {
     return new Insertion(state, at + lineBreak.length(), lineBreak.length() + block.length());
   }
 
-  /** Löscht {@code [from, to)} und danach ggf. die untere von zwei nun angrenzenden Leerzeilen. */
+  /**
+   * Löscht die ganzen Zeilen {@code [from, to)}. Sind danach die Zeile davor und die Zeile ab {@code from} beide
+   * leer, wird die untere entfernt (Entwurf 4.10, *Leerzeilen beim Löschen*); {@code removed} zählt ihre Zeichen.
+   */
   private static Deletion delete(String text, int from, int to) {
     String state = text.substring(0, from) + text.substring(to);
-    boolean emptyBefore = from == 1 || from > 1 && state.charAt(from - 2) == '\n';
-    boolean emptyAfter = from < state.length() && state.charAt(from) == '\n';
-    if(from < to && emptyBefore && emptyAfter) {
-      return new Deletion(state.substring(0, from) + state.substring(from + 1), 1);
+    if(from == to || from == 0 || from >= state.length()) {
+      return new Deletion(state, 0);
+    }
+    String before = state.substring(state.lastIndexOf('\n', from - 2) + 1, from - 1);
+    int lineEnd = state.indexOf('\n', from);
+    int afterEnd = lineEnd < 0 ? state.length() : lineEnd + 1;
+    String after = state.substring(from, lineEnd < 0 ? state.length() : lineEnd);
+    if(TextLines.isEmpty(before) && TextLines.isEmpty(after)) {
+      return new Deletion(state.substring(0, from) + state.substring(afterEnd), afterEnd - from);
     }
     return new Deletion(state, 0);
   }

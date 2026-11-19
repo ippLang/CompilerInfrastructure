@@ -118,7 +118,7 @@ final class ChangeList {
     catch(CharacterCodingException e) {
       throw new SyntaxException(1, "kein UTF-8");
     }
-    if(text.startsWith("﻿")) {
+    if(text.startsWith("\uFEFF")) {
       text = text.substring(1);
     }
     return new Reader(text).blocks();

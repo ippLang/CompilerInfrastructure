@@ -12,6 +12,8 @@ import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
+import java.nio.file.attribute.PosixFileAttributeView;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -264,6 +266,8 @@ class EditCommandTest {
     expect(2, "ARGUMENTE  Liste fehlt");
     runArgs("", "edit", "--root");
     expect(2, "ARGUMENTE  --root ohne Ordner");
+    runArgs("", "edit", "--allow");
+    expect(2, "ARGUMENTE  --allow ohne Ordner");
     runArgs("", "edit", "--root", "r", "--root", "r", "-");
     expect(2, "ARGUMENTE  --root mehrfach");
     runArgs("", "edit", "--x", "-");
@@ -506,5 +510,94 @@ class EditCommandTest {
     run("@ w.txt\nkopiere ans ende o.md\n");
     expect(0, "ok  1  w.txt  Z. 2  → o.md", "WARN  1  Z. 2  130 Zeichen (> 120)  in o.md",
         "geschrieben: 1 Dateien, 1 Blöcke");
+  }
+
+  @Test
+  void warnsAboutTheAddressFileFirstAndOmitsInForTheSameFile() throws IOException {
+    write("a.md", "s\n" + "x".repeat(130) + "\n" + "y".repeat(125) + "\n");
+    write("b.md", "");
+    write("c.md", "z".repeat(130) + "\nq\n");
+    run("@ a.md zeilen 2-2\nverschiebe ans ende b.md\n@ c.md zeilen 1-1\nkopiere ans ende c.md zeilen 2-2\n");
+    expect(0, "ok  1  a.md zeilen 2-2  Z. 1  → b.md", "WARN  1  Z. 2  125 Zeichen (> 120)",
+        "WARN  1  Z. 1  130 Zeichen (> 120)  in b.md", "ok  2  c.md zeilen 1-1  Z. 3  → c.md zeilen 2-2",
+        "WARN  2  Z. 3  130 Zeichen (> 120)", "geschrieben: 3 Dateien, 2 Blöcke");
+  }
+
+  @Test
+  void emptyFileHasItsOwnLage() throws IOException {
+    write("e.txt", "");
+    run("@ e.txt\n" + block("x", "y"));
+    expect(1, "FEHL  1  e.txt  Suchtext 0-mal im Bereich (leere Datei)", "nichts geschrieben: 1 Fehler");
+  }
+
+  @Test
+  void crlfWithALoneCrIsMixedAndBomStaysWithCrlf() throws IOException {
+    write("p.txt", "a\r\nb\rc\r\n");
+    write("q.txt", "a\r");
+    run("@ p.txt\n" + block("a", "b") + "@ q.txt\n" + block("a", "b"));
+    expect(1, "FEHL  1  p.txt  gemischte Zeilenenden", "FEHL  2  q.txt  gemischte Zeilenenden",
+        "nichts geschrieben: 2 Fehler");
+    Files.write(root.resolve("bom.txt"), new byte[] {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF, 'x', '\r', '\n'});
+    run("@ bom.txt\n" + block("x", "y\nz"));
+    expect(0, "ok  1  bom.txt  Z. 1", "geschrieben: 1 Dateien, 1 Blöcke");
+    assertArrayEquals(new byte[] {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF, 'y', '\r', '\n', 'z', '\r', '\n'},
+        Files.readAllBytes(root.resolve("bom.txt")));
+  }
+
+  @Test
+  void reportsUnreadableFiles() throws IOException {
+    write("u.txt", "u\n");
+    Path file = root.resolve("u.txt");
+    assumeTrue(Files.getFileAttributeView(file, PosixFileAttributeView.class) != null, "kein POSIX");
+    Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("---------"));
+    assumeTrue(!Files.isReadable(file), "Datei bleibt lesbar (z.B. als root)");
+    run("@ u.txt\n" + block("u", "v"));
+    expect(1, "FEHL  1  u.txt  Datei nicht lesbar", "nichts geschrieben: 1 Fehler");
+  }
+
+  @Test
+  void keepsPosixPermissions() throws IOException {
+    write("x.sh", "a\n");
+    Path file = root.resolve("x.sh");
+    assumeTrue(Files.getFileAttributeView(file, PosixFileAttributeView.class) != null, "kein POSIX");
+    Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rwxr-x---"));
+    run("@ x.sh\n" + block("a", "b"));
+    expect(0, "ok  1  x.sh  Z. 1", "geschrieben: 1 Dateien, 1 Blöcke");
+    assertEquals("rwxr-x---", PosixFilePermissions.toString(Files.getPosixFilePermissions(file)));
+  }
+
+  @Test
+  void linesOfSpacesAndTabsAreEmpty() throws IOException {
+    write("d.txt", "a\n  \nb\n\t\nc\n");
+    write("e.txt", "a\n \n\t\nb\n");
+    write("f.txt", "a\n \n\t\n");
+    run("@ d.txt zeilen 3-3\nlösche\n@ e.txt zeilen 1-3\n" + text("ans ende", "x") + "@ f.txt zeilen 2-3\n"
+        + text("ans ende", "x"));
+    expect(0, "ok  1  d.txt zeilen 3-3  Z. 3", "ok  2  e.txt zeilen 1-3  Z. 2", "ok  3  f.txt zeilen 2-3  Z. 2",
+        "geschrieben: 3 Dateien, 3 Blöcke");
+    assertEquals("a\n  \nc\n", read("d.txt"));
+    assertEquals("a\nx\n \n\t\nb\n", read("e.txt"));
+    assertEquals("a\nx\n \n\t\n", read("f.txt"));
+  }
+
+  @Test
+  void moveJoinsEmptyLinesWithinAndBetweenFiles() throws IOException {
+    write("m.txt", "a\n\nX\n\nb\nc\n");
+    write("s.txt", "a\n\nX\n \nb\n");
+    write("t.txt", "t\n");
+    run("@ m.txt zeilen 3-3\nverschiebe ans ende m.txt zeilen 6-6\n@ s.txt zeilen 3-3\nverschiebe ans ende t.txt\n");
+    expect(0, "ok  1  m.txt zeilen 3-3  Z. 5  → m.txt zeilen 6-6", "ok  2  s.txt zeilen 3-3  Z. 2  → t.txt",
+        "geschrieben: 3 Dateien, 2 Blöcke");
+    assertEquals("a\n\nb\nc\nX\n", read("m.txt"));
+    assertEquals("a\n\nb\n", read("s.txt"));
+    assertEquals("t\nX\n", read("t.txt"));
+  }
+
+  @Test
+  void targetInsideOrAtTheEndOfTheRegion() throws IOException {
+    write(Address.SPEC, DOC);
+    run("@ spec 1\nkopiere davor spec 1 b\n@ spec 1 a\nkopiere davor spec 1 b\n");
+    expect(1, "FEHL  1  spec 1  Ziel liegt im Bereich", "FEHL  2  spec 1 a  Ziel liegt im Bereich",
+        "nichts geschrieben: 2 Fehler");
   }
 }

@@ -140,6 +140,11 @@ final class TextLines {
     return i;
   }
 
+  /** Ob eine Zeile leer ist: ohne Zeichen oder nur aus Leerzeichen und Tabulatoren (Entwurf, Kopf). */
+  static boolean isEmpty(String line) {
+    return indentation(line) == line.length();
+  }
+
   /** Text einer Zeile nach ihrer Einrückung. */
   static String afterIndentation(String line) {
     return line.substring(indentation(line));

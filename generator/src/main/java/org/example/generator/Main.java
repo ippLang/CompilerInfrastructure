@@ -134,13 +134,20 @@ public final class Main {
     }
   }
 
-  /** Der Ordner {@code folder} relativ zu {@code cwd}, absolut; {@code null}, wenn er kein Ordner ist. */
+  /**
+   * Der Ordner {@code folder} relativ zu {@code cwd}, absolut; {@code null}, wenn er kein Ordner ist oder keinen
+   * echten Pfad hat.
+   */
   private static Path folder(Path cwd, String folder) {
     try {
       Path path = cwd.resolve(folder).toAbsolutePath().normalize();
-      return Files.isDirectory(path) ? path : null;
+      if(!Files.isDirectory(path)) {
+        return null;
+      }
+      path.toRealPath();
+      return path;
     }
-    catch(InvalidPathException e) {
+    catch(InvalidPathException | IOException e) {
       return null;
     }
   }

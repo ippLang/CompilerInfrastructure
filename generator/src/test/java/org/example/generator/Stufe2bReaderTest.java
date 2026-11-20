@@ -187,6 +187,12 @@ class Stufe2bReaderTest {
     fehl(gen("enum E", "  x:String", "  BAD(\"a)"), "FEHL  a.gen:4  Argumente ohne passende ')'");
   }
 
+  @Test
+  void enumWithFieldsNeedsAConstant() throws IOException {
+    // Java needs a lone ';' before the first field of an enum without constants; the design does not cover it.
+    fehl(gen("enum E", "  x:String"), "FEHL  a.gen:2  Enum mit Feldern ohne Konstante");
+  }
+
   // ---- Muster hinter ':' (Abschnitt 3) ----
 
   @Test

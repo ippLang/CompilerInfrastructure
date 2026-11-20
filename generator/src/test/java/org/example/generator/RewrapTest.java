@@ -114,4 +114,11 @@ class RewrapTest {
     assertEquals("aaa bbb\nccc\n\nz\n", result.state());
     assertEquals(11, result.mark());
   }
+
+  @Test
+  void removedLineBreakAsFirstReplacedCharMapsToTheNextWord() {
+    Rewrap.Result result = Rewrap.apply("aa bb\ncc\n", new TreeSet<>(List.of(1, 2)), 5, 80);
+    assertEquals("aa bb cc\n", result.state());
+    assertEquals(6, result.mark());
+  }
 }

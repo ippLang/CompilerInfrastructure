@@ -793,4 +793,14 @@ class EditCommandTest {
     expect(1, "FEHL  1  gen a.gen Nix  Adresse nicht gefunden: gen Nix",
         "nichts geschrieben: 1 Fehler");
   }
+
+  @Test
+  void genAddressSelectsTemplateCallInSealed() throws IOException {
+    write("src/main/resources/generatorFiles/a.gen", "vorlage rec(Name, felder…)\n  {{Name}} {{felder}}\nende\n"
+        + "sealed Statement\n  rec IfStmt a:int\n  Other y:int\n");
+    run("@ gen a.gen Statement.IfStmt\n" + block("a:int", "a:long"));
+    expect(0, "ok  1  gen a.gen Statement.IfStmt  Z. 5", "geschrieben: 1 Dateien, 1 Blöcke");
+    assertEquals("vorlage rec(Name, felder…)\n  {{Name}} {{felder}}\nende\nsealed Statement\n"
+        + "  rec IfStmt a:long\n  Other y:int\n", read("src/main/resources/generatorFiles/a.gen"));
+  }
 }

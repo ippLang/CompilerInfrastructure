@@ -3,10 +3,14 @@ package org.example.generator;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import org.example.generator.EditCommand.Failure;
 import org.example.generator.Regions.Region;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /** Tests für die Bereiche aus Entwurf 4.3. */
 class RegionsTest {
@@ -210,5 +214,88 @@ class RegionsTest {
     assertEquals("Adresse nicht gefunden: gen Expr.Nix", assertThrows(Failure.class, () -> gen("Expr.Nix")).reason());
     assertEquals("Adresse nicht gefunden: gen eins.x", assertThrows(Failure.class, () -> gen("eins.x")).reason());
     assertEquals("Adresse nicht gefunden: gen Expr.span", assertThrows(Failure.class, () -> gen("Expr.span")).reason());
+  }
+
+  // ------------------------------------------------------------------------ Aufrufe von Vorlagen (11.6)
+
+  private static final String GEN_PATH = Address.GEN_DIR + "/a.gen";
+
+  @TempDir
+  Path repo;
+
+  private Region genAt(String text, String name) throws Failure, IOException {
+    Path file = repo.resolve(GEN_PATH);
+    Files.createDirectories(file.getParent());
+    Files.writeString(file, text);
+    return Regions.find(new TextLines(text), new Address.Gen(name), repo, GEN_PATH);
+  }
+
+  private static final String CALLS = String.join("\n",
+      "vorlage rec(Name, felder…)",        // 1
+      "  {{Name}} {{felder}}",             // 2
+      "ende",                              // 3
+      "sealed Statement",                  // 4
+      "  gemeinsam x:int",                 // 5
+      "  rec IfStmt a:int b:int",          // 6
+      "  Other y:int",                     // 7
+      "rec Outside q:int") + "\n";         // 8
+
+  @Test
+  void genVorlagenAufrufInSealedIstTreffer() throws Failure, IOException {
+    assertEquals(new Region(6, 6, null), genAt(CALLS, "Statement.IfStmt"));
+    assertEquals(new Region(7, 7, null), genAt(CALLS, "Statement.Other"));
+  }
+
+  @Test
+  void genVorlagenAufrufAusserhalbVonSealedIstKeinTreffer() {
+    assertEquals("Adresse nicht gefunden: gen Statement.Outside",
+        assertThrows(Failure.class, () -> genAt(CALLS, "Statement.Outside")).reason());
+  }
+
+  @Test
+  void genVorlageAusUseIstTreffer() throws Failure, IOException {
+    Path other = repo.resolve(Address.GEN_DIR + "/b.gen");
+    Files.createDirectories(other.getParent());
+    Files.writeString(other, "vorlage rec(Name, felder…)\n  {{Name}} {{felder}}\nende\n");
+    String text = "use b.gen\nsealed Statement\n  rec IfStmt a:int\n";
+    assertEquals(new Region(3, 3, null), genAt(text, "Statement.IfStmt"));
+  }
+
+  @Test
+  void genVorlageMitKlasseKopfZaehltAlsDeklaration() throws Failure, IOException {
+    String text = "vorlage mk(Name)\n  klasse {{Name}}\nende\nmk Foo\n";
+    assertEquals(new Region(4, 4, null), genAt(text, "Foo"));
+  }
+
+  @Test
+  void genZeilenInVorlagenUndMusterRumpfZaehlenNicht() throws Failure, IOException {
+    String text = String.join("\n",
+        "vorlage v(N)",           // 1
+        "  klasse Dup",           // 2
+        "ende",                   // 3
+        "muster M",               // 4
+        "klasse Dup",             // 5
+        "ende",                   // 6
+        "doc",                    // 7
+        "  klasse Dup",           // 8
+        "ende",                   // 9
+        "klasse Dup",             // 10
+        "  methode",              // 11
+        "  klasse Dup",           // 12
+        "  ende") + "\n";         // 13
+    assertEquals(new Region(10, 13, null), genAt(text, "Dup"));
+    assertEquals(new Region(4, 6, null), genAt(text, "M"));
+  }
+
+  @Test
+  void genKaputteVorlageIstKeinTrefferOhneAusnahme() {
+    String text = "vorlage zwei(A, B)\n  klasse {{A}}\nende\nzwei X\n";
+    assertEquals("Adresse nicht gefunden: gen X", assertThrows(Failure.class, () -> genAt(text, "X")).reason());
+  }
+
+  @Test
+  void genVorlagenKopfTrifftMitNameVorDerKlammer() throws Failure, IOException {
+    String text = "vorlage knoten(Name, felder…)\n  {{Name}} {{felder}}\nende\nklasse K\n";
+    assertEquals(new Region(1, 3, null), genAt(text, "knoten"));
   }
 }

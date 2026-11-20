@@ -1,8 +1,11 @@
 package org.example.generator;
 
 import java.math.BigInteger;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.example.generator.EditCommand.Failure;
@@ -71,15 +74,25 @@ final class Regions {
     return lines.stream().map(String::valueOf).collect(Collectors.joining(", "));
   }
 
-  /** Bestimmt den Bereich der Form {@code form} auf dem Stand {@code lines}. */
+  /** Bestimmt den Bereich der Form {@code form} auf dem Stand {@code lines}, ohne Vorlagenaufrufe aufzulösen. */
   static Region find(TextLines lines, Address.Form form) throws Failure {
+    return find(lines, form, null, null);
+  }
+
+  /**
+   * Bestimmt den Bereich der Form {@code form} auf dem Stand {@code lines}.
+   *
+   * @param root der Ordner aus {@code --root}; {@code null}, wenn Vorlagenaufrufe nicht aufgelöst werden sollen
+   * @param path der Pfad der Datei relativ zu {@code root} (Adresse); nur für {@code @ gen} gebraucht
+   */
+  static Region find(TextLines lines, Address.Form form, Path root, String path) throws Failure {
     return switch(form) {
       case Address.Whole whole -> new Region(1, lines.count(), null);
       case Address.Lines range -> range(lines, range);
       case Address.Section section -> section(lines, section);
       case Address.Question question -> question(lines, question);
       case Address.PlanText plan -> plan(lines, plan.text());
-      case Address.Gen gen -> gen(lines, gen.name());
+      case Address.Gen gen -> gen(lines, gen.name(), root, path);
       // Java-Adressen bestimmt EditCommand.place über JavaRegions, bevor es hierher kommt.
       case Address.Java java -> throw new IllegalStateException("Java-Adresse in Regions.find: " + java.member());
     };
@@ -345,31 +358,88 @@ final class Regions {
     return new Region(line, end, null);
   }
 
-  private static Region gen(TextLines lines, String name) throws Failure {
+  /** Wörter, mit denen ein Block bis zum nächsten {@code ende} beginnt; seine Zeilen sind Text. */
+  private static final Set<String> GEN_BLOCKS = Set.of("muster", "vorlage", "doc", "methode");
+
+  /**
+   * Die Zeilen, die im Rumpf eines {@code muster}-, {@code vorlage}-, {@code doc}- oder {@code methode}-Blocks
+   * stehen (bis zum ersten {@code ende}, wie im Leser); die öffnende Zeile und das {@code ende} gehören nicht dazu.
+   * Index = Zeilennummer.
+   */
+  private static boolean[] genBodies(TextLines lines) {
+    boolean[] body = new boolean[lines.count() + 2];
+    for(int line = 1; line <= lines.count(); line++) {
+      String[] words = gwords(lines.line(line));
+      if(words.length == 0 || !GEN_BLOCKS.contains(words[0])) {
+        continue;
+      }
+      int k = line + 1;
+      while(k <= lines.count() && !lines.line(k).strip().equals("ende")) {
+        body[k++] = true;
+      }
+      line = k;
+    }
+    return body;
+  }
+
+  /**
+   * Die Zeilen einer Beschreibung, wie die Regel für {@code @ gen} sie sieht: Aufrufe von Vorlagen sind durch die
+   * erste Zeile ihres Ergebnisses ersetzt (11.6), Zeilen in Rümpfen sind leer. Index = Zeilennummer; {@code calls}
+   * bekommt die Zeilen, die ersetzt wurden.
+   */
+  private static String[] genView(TextLines lines, Path root, String path, Set<Integer> calls) {
+    boolean[] body = genBodies(lines);
+    Map<Integer, String> results = Map.of();
+    String prefix = Address.GEN_DIR + "/";
+    if(root != null && path != null && path.startsWith(prefix)) {
+      results = GenReader.aufrufErgebnisse(root.resolve(Address.GEN_DIR), path.substring(prefix.length()),
+          lines.text());
+    }
+    String[] view = new String[lines.count() + 1];
+    for(int line = 1; line <= lines.count(); line++) {
+      String call = body[line] ? null : results.get(line);
+      if(call != null) {
+        calls.add(line);
+      }
+      view[line] = body[line] ? "" : call != null ? call : lines.line(line);
+    }
+    return view;
+  }
+
+  /** Name der Deklaration: zweites Wort; bei {@code vorlage} der Teil davon vor {@code (}. */
+  private static String genName(String[] words) {
+    int paren = words[1].indexOf('(');
+    return words[0].equals("vorlage") && paren >= 0 ? words[1].substring(0, paren) : words[1];
+  }
+
+  private static Region gen(TextLines lines, String name, Path root, String path) throws Failure {
     int dot = name.indexOf('.');
     String head = dot < 0 ? name : name.substring(0, dot);
     String record = dot < 0 ? null : name.substring(dot + 1);
+    Set<Integer> calls = new HashSet<>();
+    String[] view = genView(lines, root, path, calls);
     List<Integer> hits = new ArrayList<>();
     for(int line = 1; line <= lines.count(); line++) {
-      String[] words = gwords(lines.line(line));
-      if(words.length >= 2 && GEN_KEYWORDS.contains(words[0]) && words[1].equals(head)) {
+      String[] words = gwords(view[line]);
+      if(words.length >= 2 && GEN_KEYWORDS.contains(words[0]) && genName(words).equals(head)) {
         hits.add(line);
       }
     }
     if(hits.size() > 1) {
       throw new Failure("Adresse mehrdeutig: Z. " + join(hits));
     }
-    if(hits.isEmpty() || record != null && !gwords(lines.line(hits.get(0)))[0].equals("sealed")) {
+    if(hits.isEmpty() || record != null && !gwords(view[hits.get(0)])[0].equals("sealed")) {
       throw notFound("gen " + name);
     }
-    Region outer = genRegion(lines, hits.get(0), lines.count());
+    Region outer = calls.contains(hits.get(0)) ? new Region(hits.get(0), hits.get(0), null)
+        : genRegion(lines, hits.get(0), lines.count());
     if(record == null) {
       return outer;
     }
     int childIndentation = -1;
     List<Integer> found = new ArrayList<>();
     for(int line = outer.first() + 1; line <= outer.last(); line++) {
-      String text = lines.line(line);
+      String text = view[line];
       if(TextLines.isEmpty(text)) {
         continue;
       }
@@ -392,6 +462,7 @@ final class Regions {
     if(found.isEmpty()) {
       throw notFound("gen " + name);
     }
-    return genRegion(lines, found.get(0), outer.last());
+    return calls.contains(found.get(0)) ? new Region(found.get(0), found.get(0), null)
+        : genRegion(lines, found.get(0), outer.last());
   }
 }

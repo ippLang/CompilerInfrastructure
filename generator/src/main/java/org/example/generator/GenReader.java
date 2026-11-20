@@ -65,8 +65,6 @@ import org.example.generator.GenWords.Word;
  *   <li>Stufe 2b: Die passende {@code )} der Argumente einer Enum-Konstante sucht der Leser nur über {@code (} und
  *       {@code )} außerhalb von Literalen; eckige und geschweifte Klammern zählen dort nicht (anders als im
  *       Startwert).
- *   <li>Stufe 2b: Ein Enum mit Feldern und ohne Konstante ist ein Fehler (Java bräuchte sonst ein einzelnes
- *       {@code ;}).
  *   <li>Stufe 2b: Eine fehlerhafte Feld- oder Konstantenzeile eines Enums zählt trotzdem als Feld bzw. Konstante;
  *       so entstehen daraus keine Folgefehler wie "Konstante mit Argumenten in einem Enum ohne Felder".
  *   <li>Stufe 2b: Die Typparameter gelten in der Kopfzeile ({@code ist}, {@code erbt}, Schranken) und in den Feld-
@@ -781,7 +779,6 @@ public final class GenReader {
     Set<String> feldNamen = new HashSet<>();
     Set<String> konstNamen = new HashSet<>();
     boolean[] feldZeile = {false};
-    boolean[] konstZeile = {false};
     koerperRoh(c, ein, (zz, kk, s) -> {
       String erstes = erstesWortRumpf(s);
       if(BAU_ZEILEN.contains(erstes)) {
@@ -797,7 +794,6 @@ public final class GenReader {
         felder.add(f);
         return;
       }
-      konstZeile[0] = true;
       String name;
       String argumente = null;
       String kurz;
@@ -859,9 +855,6 @@ public final class GenReader {
       }
     });
     if(feldZeile[0]) {
-      if(!konstZeile[0]) {
-        err(c.d, z.nr(), "Enum mit Feldern ohne Konstante");
-      }
       for(GenModel.Konstante x : konstanten) {
         if(x.argumente() == null) {
           err(c.d, x.zeile(), "Konstante '" + x.name() + "' ohne Argumente in einem Enum mit Feldern");

@@ -366,20 +366,23 @@ ende
 
 # ---- objekt (Entwurf Stufe 2b, 6.1) ----
 
-# Öffentlicher Konstruktor eines objekt: setzt die festen Felder ohne Startwert.
+# Öffentlicher Konstruktor eines objekt: setzt die festen Felder ohne Startwert. Die Form mit Parametern steht im
+# letzten Eintrag von konstruktorFelder und entsteht so genau einmal.
 muster konstruktor
-{{#konstruktorParameter}}
+{{#konstruktorFelder}}
+{{#letzter}}
 /** Neues Objekt; setzt die festen Felder ohne Startwert. */
 public {{klasse}}({{konstruktorParameter}}) {
 {{#konstruktorFelder}}
   this.{{name}} = {{name}};
 {{/konstruktorFelder}}
 }
-{{/konstruktorParameter}}
-{{^konstruktorParameter}}
+{{/letzter}}
+{{/konstruktorFelder}}
+{{^konstruktorFelder}}
 /** Neues Objekt. */
 public {{klasse}}() {}
-{{/konstruktorParameter}}
+{{/konstruktorFelder}}
 ende
 
 # Getter und Setter je Feld; nur der Rahmen setzt dieses Muster ein. Jeder Zugriff beginnt mit einer leeren Zeile.

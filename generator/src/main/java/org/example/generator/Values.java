@@ -66,10 +66,7 @@ import org.example.generator.GenModel.SealedDecl;
  *   <li>Stufe 2b: Jeder Eintrag in {@code typen} hat {@code erster} (wahr beim ersten verschachtelten Typ), damit
  *       ein Rahmen die leere Zeile zwischen verschachtelten Typen setzen kann, ohne eine direkt nach der öffnenden
  *       geschweiften Klammer.
- *   <li>Stufe 2b: {@code konstruktorParameter} ist {@code null}, wenn der Konstruktor kein Feld setzt (wie
- *       {@code istText}), damit das Muster {@code konstruktor} die Form ohne Parameter wählen kann.
- *   <li>Stufe 2b: {@code hatKonstanten} ist auch bei einem Enum mit Konstanten wahr; nur {@code schnittstelle}
- *       benutzt es. Jede Map einer Deklaration enthält alle Werte aus 7.1 und Stufe 2b 6.2 (fehlende Teile als
+ *   <li>Stufe 2b: Jede Map einer Deklaration enthält alle Werte aus 7.1 und Stufe 2b 6.2 (fehlende Teile als
  *       {@code false} bzw. {@code null}), damit ein Name nie aus einem äußeren Kontext kommt.
  *   <li>Stufe 2b: Javadoc-Texte von Feldern ({@code objekt}, Enum) und Konstanten ({@code schnittstelle}) über 120
  *       Zeichen melden {@code WARN} wie der Javadoc des Typs, mit der Zeile der Deklaration.
@@ -392,7 +389,7 @@ final class Values {
       parameter.add(javaTyp(f) + " " + f.name());
     }
     m.put("konstruktorFelder", felder(gesetzt));
-    m.put("konstruktorParameter", parameter.isEmpty() ? null : String.join(", ", parameter));
+    m.put("konstruktorParameter", String.join(", ", parameter));
     boolean hatFelder = !felder.isEmpty();
     boolean hatZugriffe = felder.stream().anyMatch(f -> f.get() || f.set());
     m.put("hatFelder", hatFelder);
@@ -410,7 +407,7 @@ final class Values {
       default -> List.of();
     };
     m.put("konstanten", konstanten);
-    boolean hatKonstanten = !konstanten.isEmpty();
+    boolean hatKonstanten = d instanceof SchnittstelleDecl && !konstanten.isEmpty();
     m.put("hatKonstanten", hatKonstanten);
     String methoden = methoden(methodenVon(d));
     String rumpf = istEnum ? "" : koerper.render(musterVon(d), stack);

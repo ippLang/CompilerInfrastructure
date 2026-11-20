@@ -89,7 +89,7 @@ Schreiben/Prüfen/Übernehmen. Die Muster selbst stehen in `src/main/resources/g
 
 **Interfaces:**
 - Consumes: Task 1 `Mustache.render`, Task 2 `GenModel`.
-- Produces: `Map<Path, String> JavaGenerator.generate(GenModel.Project project)` – relativer Pfad
+- Produces: `JavaGenerator.Result JavaGenerator.generate(GenModel.Project project)` mit `record Result(Map<Path, String> dateien, List<String> warnungen)`; `dateien`: relativer Pfad
   (`src/main/java/…/X.java`) → Text **mit** Kopfzeile, Zeilenende `\n`.
 
 - [ ] Tests mit erwarteten Dateien: Record Kurzform (einzeiliger Javadoc, `javadocEinzeilig`), Kurzform mit
@@ -120,7 +120,7 @@ Schreiben/Prüfen/Übernehmen. Die Muster selbst stehen in `src/main/resources/g
 
 **Files:** Create die Beschreibungen aus E2 10 (`common/common.gen`, `driver/driver.gen`, `frontend/ipp/ipp.gen`,
 `frontend/ipp/ast/program.gen`, `backend/backend.gen`, `ir/ir.gen`, `object/object.gen`), Einträge in
-`common/typen.gen`; Modify die 15 Originale (nur durch `ippgen java --übernehme`); Create
+`common/typen.gen`; Modify die 14 Originale (nur durch `ippgen java --übernehme`); Create
 `generator/src/test/java/…/GeneratedFilesTest.java`; Modify `generator/build.gradle` (System-Property
 `ippgen.root` = Wurzel des Repositorys für den Test).
 

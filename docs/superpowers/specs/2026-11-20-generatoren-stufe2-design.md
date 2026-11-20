@@ -450,6 +450,12 @@ beim Umstellen die Leerzeilen des Standard-Rahmens (Entscheidung 5), sein Javado
    zum zugehörigen `ende`. Die Zeile darf eingerückt sein (Record in `sealed`: erstes Wort ist dort der Name;
    `@ gen <Pfad> <Interface>.<Record>`). Kein oder mehr als ein Treffer: `FEHL` wie bei den anderen Adressen.
    Bereichsregeln, Rückmeldung und Aktionen wie Entwurf 1, 4.3 bis 4.10.
+   **Aufrufe von Vorlagen:** Ein Treffer ist auch eine Zeile, deren erstes Wort der Name einer Vorlage ist, die in
+   `<Pfad>` gilt (dort definiert oder über `use` geladen), wenn die erste Zeile ihres Ergebnisses (5.6), mit der
+   Einrückung der Aufrufzeile, nach der Regel oben ein Treffer für `<Name>` wäre. Der Bereich ist dann die
+   Aufrufzeile allein. Beispiel: In `sealed Statement` trifft `@ gen ast/statements.gen Statement.IfStmt` die
+   eingerückte Zeile `knoten IfStmt Statement bedingung:Expression …`. Lässt sich eine Vorlage nicht einsetzen
+   (Fehler in der Beschreibung), zählt ihre Aufrufzeile nicht als Treffer.
 
 ## 12. Tests
 

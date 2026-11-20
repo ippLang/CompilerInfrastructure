@@ -159,7 +159,58 @@ keinen Code.
   - diesen Regeln;
   - den Orten der Dokumente;
   - den offenen Fragen dieser Etappe;
-  - den Überträgen aus früheren Etappen.
+  - den Überträgen aus früheren Etappen;
+  - einer Liste zu `.gen`-Dateien für die **neue** Etappe (Entscheidung des Besitzers vom 20.11.2026). Wer die
+    Etappen-Beschreibung schreibt, schreibt auch diese Liste, aus Entwurf 5 und 6 und dem Arbeitsplan. Grundlage
+    ist der Generatoren-Entwurf Stufe 2 (`docs/superpowers/specs/2026-11-20-generatoren-stufe2-design.md`, im
+    Folgenden *Gen-Entwurf*). Die Liste steht in der Datei der Etappen-Beschreibung im Ledger (`.superpowers/`,
+    Abschnitt 6) der Sitzung, die die Etappen-Beschreibung schreibt. Dort hält der Controller auch die Gruppen
+    aus Fall B (unten) und die Antworten des Besitzers dazu fest. Die Liste hat zwei Teile:
+    - **Teil 1** enthält genau die neuen Java-Typen der Etappe unter `src/main/java/org/example/compiler/`, die
+      alle drei Bedingungen erfüllen, und die Typen, die Fall A (unten) einträgt:
+      - Sie sind mit den Deklarationsarten aus Gen-Entwurf 5.3, 5.4 und 9.1 (`klasse`, `enum`, `sealed`, Record
+        in `sealed`, `drucker`) beschreibbar.
+      - Sie erfüllen das Kriterium aus Gen-Entwurf 10. Macht eigener Text (z.B. Javadoc je Enum-Konstante wie in
+        `ir/Opcode`) oder Logik in `methode`-Blöcken den Hauptteil eines Typs aus, ist das Kriterium nicht
+        erfüllt, auch wenn sein Paket schon eine `.gen`-Datei hat. `FileSource` und `TargetTriple` stehen nur
+        wegen der Freigabe der Tabelle in Gen-Entwurf 10 (dort *Hinweis des Bauenden*) und sind kein Vorbild
+        (Entscheidung des Besitzers vom 20.11.2026).
+      - Sie fallen nicht unter die Liste *Keine Beschreibung* in Gen-Entwurf 10. Ein Record oder Enum mit
+        `methode`-Blöcken ist dort keine "Klasse mit Verhalten".
+
+      Diese Typen werden nicht von Hand geschrieben. Sie entstehen aus einer `.gen`-Datei unter
+      `src/main/resources/generatorFiles/` mit `ippgen java`. Beispiele, sofern alle drei Bedingungen erfüllt
+      sind: ein versiegeltes Interface, dessen Records nur Felder haben; ein Enum ohne Argumente an den
+      Konstanten.
+    - **Teil 2** enthält jede Gruppe von mindestens drei gleich gebauten Java-Typen oder Methoden unter
+      `src/main/java/org/example/compiler/`, von denen mindestens einer bzw. eine in dieser Etappe neu ist.
+      - Vorhandene Typen und Methoden zählen mit. Erzeugte Typen (Gen-Entwurf 8.1), Typen aus Teil 1 und
+        Methoden in diesen Typen zählen nicht mit und sind kein Mitglied.
+      - *Gleich gebaut* heißt: Typen haben dieselbe Folge von Feldern **und** von Methoden, Methoden dieselbe
+        Folge von Anweisungen. Sie unterscheiden sich nur in Namen, Typen und Konstanten (Entscheidung des
+        Besitzers vom 20.11.2026). Gegenbeispiel: Drei Klassen mit denselben Feldern, aber je einer eigenen
+        Methode mit anderem Inhalt, sind keine Gruppe.
+      - Die Mitglieder einer Gruppe dürfen in verschiedenen Dateien stehen.
+      - **Fall A:** Ein neues Muster nach Gen-Entwurf 6.5, das nur Werte aus Gen-Entwurf 7 benutzt, deckt die
+        Gruppe ab. Außerdem erfüllt danach jeder Typ der Gruppe die drei Bedingungen von Teil 1; bei einer
+        Gruppe von Methoden gilt das für jeden Typ, der eine Methode der Gruppe enthält. Dann legt der Bauende
+        das Muster ohne Freigabe an und trägt diese Typen in Teil 1 ein. Vorhandene, von Hand geschriebene Typen
+        der Gruppe stellt er dabei mit `ippgen java --übernehme` auf die `.gen`-Datei um (Gen-Entwurf 8.1, 8.2;
+        Entscheidung des Besitzers vom 20.11.2026). Meldet `--übernehme` für einen Typ `ABWEICHUNG` und ändert
+        die Abweichung kein Verhalten (z.B. nur Javadoc-Text oder Reihenfolge der Felder), gleicht er den Typ von
+        Hand an das Muster an und stellt ihn dann um. Ändert sie Verhalten, gilt für die Gruppe Fall B.
+      - **Fall B:** In jedem anderen Fall legt der Controller die Gruppe dem Besitzer **sofort** vor, sobald sie
+        erkannt ist, nicht erst am Ende der Etappe (Entscheidung des Besitzers vom 20.11.2026). Erkennt ein
+        Unteragent sie, meldet er sie dem Controller.
+        - Die Vorlage ist ein Vorschlag für eine Erweiterung des Generators, mit einem Beispiel aus der Gruppe
+          und der geschätzten Ersparnis. Sie kommt nicht ins Fragen-Dokument und nicht in Arbeitsplan Teil 2.1.
+        - Bis zur Antwort arbeitet der Bauende an anderen Teilen der Etappe weiter und schreibt die Gruppe
+          nicht.
+        - Gibt der Besitzer die Erweiterung frei, legt er dabei fest, wer den Generator ergänzt. Danach entsteht
+          die Gruppe aus `.gen`-Dateien. Lehnt er ab, schreibt der Bauende die Gruppe von Hand.
+    - Kommt während der Etappe ein Java-Typ oder eine Methode dazu, ordnet der Bauende sie nach Teil 1 und
+      Teil 2 ein und ergänzt die Liste.
+    - Sind beide Teile leer, steht dort: "Keine `.gen`-Dateien in dieser Etappe."
 - **Pause-Protokoll:** Sagt der Besitzer "Pause", beendet jeder Agent nur seinen laufenden Schritt.
   - Schlägt dann kein Test in `./gradlew test` fehl, committet er den Stand. Sonst committet er nichts.
   - In beiden Fällen schreibt er auf, was erledigt ist, was offen ist und wo es weitergeht: in seine Antwort und,

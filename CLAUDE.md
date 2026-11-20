@@ -186,10 +186,18 @@ keinen Code.
   - `./gradlew`;
   - lesende `git`-Befehle;
   - `git add` und `git commit` auf dem eigenen Arbeitsbranch;
-  - Skripte, die sie selbst geschrieben haben. Diese Skripte liegen außerhalb des Repositorys (z.B. im temporären
-    Ordner der Sitzung).
+  - Skripte, die sie selbst geschrieben haben. Diese Skripte liegen außerhalb des Projekts (Projekt: das
+    Repository und jeder seiner Worktrees), z.B. im temporären Ordner der Sitzung.
   - die Skripte im Ordner `tools/` des Ledgers, die der Controller dort ablegt, z.B. `m0check.py` (Entscheidung
     des Besitzers vom 17.11.2026).
+  - `generator/build/install/ippgen/bin/ippgen` (bzw. `ippgen.bat`) und das DevTools-Tool `ippgen_edit` für
+    Änderungslisten (`docs/superpowers/specs/2026-11-19-generatoren-design.md`); Prüfer-Unteragenten (unten)
+    benutzen beide nicht (Entscheidung des Besitzers vom 19.11.2026).
+
+  **Prüfer-Unteragenten** sind die nur lesenden Prüfer aus Abschnitt 2.3, auch Nachprüfer und frische Leser nach
+  Abschnitt 2.2. Sie ändern keine Datei des Projekts. Eigene Python-Skripte dürfen sie schreiben und ausführen,
+  wenn diese keine Datei des Projekts ändern; außerhalb des Projekts dürfen die Skripte schreiben, z.B. im
+  temporären Ordner der Sitzung (Entscheidung des Besitzers vom 19.11.2026).
 
   `git fetch`, `git merge`, `git push`, `git worktree` und Pull Requests führt nur die Hauptsitzung des Strangs aus.
 - Nie `git stash`, `git reset`, `git rebase` oder `--force`.
@@ -251,6 +259,10 @@ keinen Code.
 - Ein Ergebnis wird als **"N ausgeführt / M übersprungen / K fehlgeschlagen"** gemeldet, nie nur als "grün".
   N zählt nur die Tests, die wirklich gelaufen sind, ohne die übersprungenen. N + M ist die Gesamtzahl, die Gradle
   meldet.
+- Die Tests des Teilprojekts `generator/` (Werkzeug `ippgen`) werden in einer eigenen Zeile gemeldet:
+  "Generator: N ausgeführt / M übersprungen / K fehlgeschlagen", aus `generator/build/test-results/test/*.xml`.
+  Alle anderen Zahlen in diesem Dokument zählen nur den Compiler (`build/test-results/test/*.xml`). Gibt es unter
+  `generator/` noch keine Testergebnisse, entfällt die Zeile.
 - Für einen echten Lauf benutzt du `--rerun-tasks`. Sonst meldet Gradle evtl. `UP-TO-DATE` mit alten Zahlen.
 - **Warum "grün" wenig sagt:** Jede `.ipp`-Testdatei trägt eine Etappe (`// stage: M<n>`), ein Java-Test ggf.
   `@Stage("M<n>")`.

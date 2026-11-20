@@ -406,6 +406,12 @@ final class Regions {
     return view;
   }
 
+  /** Name der Deklaration: zweites Wort; bei {@code vorlage} der Teil davon vor {@code (}. */
+  private static String genName(String[] words) {
+    int paren = words[1].indexOf('(');
+    return words[0].equals("vorlage") && paren >= 0 ? words[1].substring(0, paren) : words[1];
+  }
+
   private static Region gen(TextLines lines, String name, Path root, String path) throws Failure {
     int dot = name.indexOf('.');
     String head = dot < 0 ? name : name.substring(0, dot);
@@ -415,7 +421,7 @@ final class Regions {
     List<Integer> hits = new ArrayList<>();
     for(int line = 1; line <= lines.count(); line++) {
       String[] words = gwords(view[line]);
-      if(words.length >= 2 && GEN_KEYWORDS.contains(words[0]) && words[1].equals(head)) {
+      if(words.length >= 2 && GEN_KEYWORDS.contains(words[0]) && genName(words).equals(head)) {
         hits.add(line);
       }
     }

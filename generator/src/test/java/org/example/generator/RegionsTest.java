@@ -292,4 +292,14 @@ class RegionsTest {
     String text = "vorlage zwei(A, B)\n  klasse {{A}}\nende\nzwei X\n";
     assertEquals("Adresse nicht gefunden: gen X", assertThrows(Failure.class, () -> genAt(text, "X")).reason());
   }
+
+  @Test
+  void genVorlagenKopfTrifftMitNameVorDerKlammer() throws Failure, IOException {
+    String text = "vorlage knoten(Name, felder…)
+  {{Name}} {{felder}}
+ende
+klasse K
+";
+    assertEquals(new Region(1, 3, null), genAt(text, "knoten"));
+  }
 }

@@ -446,7 +446,8 @@ Alle Zeilen gehen auf die Standardausgabe. Felder sind durch genau zwei Leerzeic
   die Längenwarnung.
 - **Zeilennummern** (`Z. <Zeile>`) gelten für den Stand direkt nach diesem Block, einschließlich Neuumbruch.
   - In der `ok`-Zeile: die Zeile, auf der danach das erste Zeichen des Ersatztexts steht; ist dieses Zeichen
-    Leerraum, den der Neuumbruch entfernt hat, die Zeile des ersten Worts danach im selben Absatz, und gibt es dort
+    Leerraum oder ein Zeilenumbruch, den der Neuumbruch entfernt hat, die Zeile des ersten Worts danach im selben
+    Absatz, und gibt es dort
     keins, die letzte Zeile dieses Absatzes. Bei leerem Ersatztext:
     die Zeile des Zeichens direkt nach der Löschstelle; steht danach keines, die letzte Zeile; ist der Stand
     leer, `Z. 1`.
@@ -716,12 +717,13 @@ JUnit-Tests im Teilprojekt, je Regel mindestens ein Beispiel und ein Gegenbeispi
 Alle vier Punkte sind freigegeben (Abschnitt 2, Punkt 5); die Ergänzung zu Python-Skripten in Punkt 1 gilt nach
 Abschnitt 2, Punkt 6.
 
-1. **`CLAUDE.md` 2.4** erlaubt Unteragenten nur bestimmte Befehle. Ergänzt wird ein Punkt:
-   "`generator/build/install/ippgen/bin/ippgen` (bzw. `ippgen.bat`) und das DevTools-Tool `ippgen_edit`, außer
-   für nur lesende Prüfer". *Nur lesende Prüfer* sind Prüfer-Unteragenten, die keine Datei des Projekts ändern
-   (Projekt: das Repository und jeder seiner Worktrees). Dazu (Abschnitt 2, Punkt 6): Auch sie dürfen eigene
-   Python-Skripte schreiben und ausführen, wenn diese keine Datei des Projekts ändern. Außerhalb des Projekts
-   dürfen die Skripte schreiben, z.B. im Temp-Ordner der Sitzung.
+1. **`CLAUDE.md` 2.4** erlaubt Unteragenten nur bestimmte Befehle. Ergänzt wird ein Punkt: `ippgen` und das
+   DevTools-Tool `ippgen_edit` sind erlaubt; *Prüfer-Unteragenten* benutzen beide nicht. Prüfer-Unteragenten sind
+   die nur lesenden Prüfer aus `CLAUDE.md` 2.3, auch Nachprüfer und frische Leser nach `CLAUDE.md` 2.2; sie ändern
+   keine Datei des Projekts (Projekt: das Repository und jeder seiner Worktrees). Dazu (Abschnitt 2, Punkt 6):
+   Eigene Python-Skripte dürfen sie schreiben und ausführen, wenn diese keine Datei des Projekts ändern; außerhalb
+   des Projekts dürfen die Skripte schreiben, z.B. im Temp-Ordner der Sitzung. Der genaue Wortlaut steht in
+   `CLAUDE.md` 2.4.
 2. **`CLAUDE.md` 2.6** nennt die Testzahlen von M0 (17 Tests). Die Tests des Teilprojekts kommen hinzu.
    Festgelegt: Sie werden in einer eigenen Zeile gemeldet
    ("Generator: N ausgeführt / M übersprungen / K fehlgeschlagen"),

@@ -13,8 +13,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Einstieg von {@code ippgen}. Stufe 1 kennt einen Befehl:
- * {@code ippgen edit [--root <Ordner>] [--allow <Ordner>]… [--dry-run] <Liste>} (Entwurf 3).
+ * Einstieg von {@code ippgen}. Befehle: {@code ippgen edit [--root <Ordner>] [--allow <Ordner>]… [--dry-run]
+ * <Liste>} (Entwurf 3) und {@code ippgen java [--root <Ordner>] [--check] [--dry-run] [--übernehme]} (Stufe 2).
  *
  * <h2>Umsetzung</h2>
  *
@@ -58,6 +58,9 @@ public final class Main {
   static int run(String[] args, Path cwd, InputStream in, PrintStream out) {
     if(args.length == 0) {
       return argumentError(out, "Befehl fehlt");
+    }
+    if(args[0].equals("java")) {
+      return java(args, cwd, out);
     }
     if(!args[0].equals("edit")) {
       return argumentError(out, "unbekannter Befehl: " + args[0]);
@@ -132,6 +135,52 @@ public final class Main {
     catch(EditCommand.NoFolder e) {
       return argumentError(out, "kein Ordner: " + folders.get(e.index()));
     }
+  }
+
+  /** {@code ippgen java [--root <Ordner>] [--check] [--dry-run] [--übernehme|--uebernehme]} (Stufe 2, 8.2). */
+  private static int java(String[] args, Path cwd, PrintStream out) {
+    String root = null;
+    boolean check = false;
+    boolean dryRun = false;
+    boolean uebernehme = false;
+    int i = 1;
+    while(i < args.length) {
+      String option = args[i];
+      switch(option) {
+        case "--root" -> {
+          if(i + 1 >= args.length) {
+            return argumentError(out, option + " ohne Ordner");
+          }
+          if(root != null) {
+            return argumentError(out, "--root mehrfach");
+          }
+          root = args[i + 1];
+          i += 2;
+        }
+        case "--check" -> {
+          check = true;
+          i++;
+        }
+        case "--dry-run" -> {
+          dryRun = true;
+          i++;
+        }
+        case "--übernehme", "--uebernehme", "--übernehme" -> {
+          uebernehme = true;
+          i++;
+        }
+        default -> {
+          return argumentError(out, option.startsWith("--") ? "unbekannte Option: " + option
+              : "unerwartetes Argument: " + option);
+        }
+      }
+    }
+    String folder = root == null ? "." : root;
+    Path path = folder(cwd, folder);
+    if(path == null) {
+      return argumentError(out, "kein Ordner: " + folder);
+    }
+    return JavaCommand.run(path, check, dryRun, uebernehme, out);
   }
 
   /**

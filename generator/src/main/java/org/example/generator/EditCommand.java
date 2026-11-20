@@ -122,7 +122,7 @@ final class EditCommand {
       Path temp = Files.createTempFile(target.getParent(), "." + target.getFileName() + ".", ".ippgen");
       try {
         Files.write(temp, content);
-        if(Files.getFileAttributeView(target, PosixFileAttributeView.class) != null) {
+        if(Files.exists(target) && Files.getFileAttributeView(target, PosixFileAttributeView.class) != null) {
           Files.setPosixFilePermissions(temp, Files.getPosixFilePermissions(target));
         }
       }

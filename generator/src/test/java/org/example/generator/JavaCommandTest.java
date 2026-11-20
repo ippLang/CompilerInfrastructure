@@ -225,4 +225,18 @@ class JavaCommandTest {
       assertTrue(bytes.toString(UTF_8).startsWith("ARGUMENTE  "));
     }
   }
+
+  @Test
+  void indexListsSealedMembersAsTopLevelTypes() throws Exception {
+    try(InputStream in = getClass().getResourceAsStream("/ast/gen/ast/ast.gen")) {
+      put(GEN + "ast/ast.gen", new String(in.readAllBytes(), UTF_8).replace("\r\n", "\n"));
+    }
+    run(false, false, false);
+    assertEquals(0, code, out);
+    String index = get(GEN + "index.gen");
+    assertTrue(index.contains("org.example.t.ast.Expression  "), index);
+    assertTrue(
+        index.lines().anyMatch(l -> l.startsWith("org.example.t.ast.Binary  ")), index);
+    assertFalse(index.contains(".Expression.Binary"), index);
+  }
 }

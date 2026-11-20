@@ -47,7 +47,8 @@ Schreiben/Prüfen/Übernehmen. Die Muster selbst stehen in `src/main/resources/g
 **Files:** Create `generator/src/main/java/org/example/generator/Mustache.java`; Test `…/MustacheTest.java`
 
 **Interfaces – Produces:**
-- `final class Mustache` mit `static String render(String template, List<Object> contextStack, Function<String, String> partials)`.
+- `final class Mustache` mit `static String render(String template, List<Object> contextStack, Function<String, String>
+  partials)`.
   Kontextwerte sind `Map<String, Object>`, `List<?>`, `Boolean`, `String`, `Integer` oder `null`.
 - `final class MustacheException extends RuntimeException` mit `int line()` (Zeile im Muster, ab 1).
 - Kein Wissen über Java oder `.gen`; `körper`/`methoden` sind für Mustache gewöhnliche Partials.
@@ -89,7 +90,8 @@ Schreiben/Prüfen/Übernehmen. Die Muster selbst stehen in `src/main/resources/g
 
 **Interfaces:**
 - Consumes: Task 1 `Mustache.render`, Task 2 `GenModel`.
-- Produces: `JavaGenerator.Result JavaGenerator.generate(GenModel.Project project)` mit `record Result(Map<Path, String> dateien, List<String> warnungen)`; `dateien`: relativer Pfad
+- Produces: `JavaGenerator.Result JavaGenerator.generate(GenModel.Project project)` mit `record Result(Map<Path, String>
+  dateien, List<String> warnungen)`; `dateien`: relativer Pfad
   (`src/main/java/…/X.java`) → Text **mit** Kopfzeile, Zeilenende `\n`.
 
 - [ ] Tests mit erwarteten Dateien: Record Kurzform (einzeiliger Javadoc, `javadocEinzeilig`), Kurzform mit
@@ -106,7 +108,8 @@ Schreiben/Prüfen/Übernehmen. Die Muster selbst stehen in `src/main/resources/g
 **Files:** Create `JavaCommand.java`; Modify `Main.java` (Befehl `java`, Optionen `--root`, `--check`,
 `--dry-run`, `--übernehme`/`--uebernehme`); Test `JavaCommandTest.java`
 
-**Interfaces – Produces:** `int JavaCommand.run(Path root, boolean check, boolean dryRun, boolean uebernehme, PrintStream out)`.
+**Interfaces – Produces:** `int JavaCommand.run(Path root, boolean check, boolean dryRun, boolean uebernehme,
+PrintStream out)`.
 
 - [ ] Tests: neue Datei → `neu`; geänderte → `geändert`; unveränderte erscheint nicht (Review Focus 5); verwaiste
   mit Kopfzeile → `gelöscht`; Datei ohne Kopfzeile wird nie überschrieben oder gelöscht (Review Focus 2);
@@ -135,7 +138,8 @@ Schreiben/Prüfen/Übernehmen. Die Muster selbst stehen in `src/main/resources/g
 
 **Files:** Modify `Values.java`, `JavaGenerator.java`, `muster.gen` (Rahmen `sealed`, `record`, `drucker`; Muster
 `astknoten`); Create `src/main/java/org/example/compiler/frontend/AstNodes.java` mit
-`static List<AstNode> children(Object... parts)` und Test `src/test/java/org/example/compiler/frontend/AstNodesTest.java`
+`static List<AstNode> children(Object... parts)` und Test
+`src/test/java/org/example/compiler/frontend/AstNodesTest.java`
 (Abdeckung 90 % gilt im Hauptprojekt); Test `AstGeneratorTest.java` mit `generator/src/test/resources/ast/`.
 
 - [ ] Tests: 5 Knoten (`Binary`, `Unary`, `Call` mit Liste, `If` mit `?`, verschachteltes `sealed Literal`),

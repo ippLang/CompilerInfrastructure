@@ -267,13 +267,11 @@ final class JavaCommand {
     int line = d.zeile() > 0 ? d.zeile() : enclosingLine;
     String name = prefix + "." + d.name();
     entries.put(name, d.datei() + ":" + line);
-    List<Decl> inner = switch(d) {
-      case KlasseDecl k -> k.typen();
-      case SealedDecl s -> s.eintraege();
-      default -> List.of();
-    };
-    for(Decl i : inner) {
-      collect(i, name, line, entries);
+    // Eintraege eines sealed liegen als Top-Level-Typen in eigenen Dateien (Entwurf Stufe 2, 5.4).
+    switch(d) {
+      case KlasseDecl k -> k.typen().forEach(i -> collect(i, name, line, entries));
+      case SealedDecl s -> s.eintraege().forEach(i -> collect(i, prefix, line, entries));
+      default -> { }
     }
   }
 

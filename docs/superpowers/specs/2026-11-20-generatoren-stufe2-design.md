@@ -295,7 +295,15 @@ Die Muster sehen nur diese Werte (V7). Die Namen sind deutsch wie die Muster.
 
 Daraus werden die Zeilen von `javadoc` (mit Präfix). Eine Zeile über 120 Zeichen meldet `WARN` mit der Zeile der
 Beschreibung; der Bauende kürzt dann den Text oder nimmt `doc`.
-| `records` | (`sealed`) Liste der Namen; `recordsText`: durch `, ` verbunden |
+| `records` | (`sealed`) Liste der Namen; `recordsText`: durch `, ` verbunden; `permitsUmbruch`: wahr, wenn der Kopf des Interface mit `permits` über 120 Zeichen käme (dann steht `permits …` auf einer Folgezeile) |
+
+**Ergänzungen aus der Umsetzung** (Entscheidungen des Bauenden, freigegeben mit Entscheidung 6):
+- Ein Record in `sealed` hat kein `form`. Der Generator nimmt `einzeilig`, wenn der Kopf in 120 Zeichen passt,
+  sonst `umbruch`, sonst `untereinander`.
+- Ein verschachteltes `sealed` erweitert sein äußeres Interface und erbt dessen `gemeinsam`-Felder und Muster.
+- Ein `klasse`, die über `ist` einen AST-Typ erweitert, ist selbst ein AST-Typ (7.4).
+- Der Rahmen `drucker` bekommt `records`: je Record `name` und `felder` (je `name` und die Feldwerte aus 7.2), über
+  alle genannten Interfaces und ihre verschachtelten Interfaces.
 
 ### 7.2 Feld
 

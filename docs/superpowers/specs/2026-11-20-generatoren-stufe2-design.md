@@ -49,7 +49,10 @@ Wörtlich, alle vom 20.11.2026:
    Leerzeile am Dateiende wichen ab): "die leerzeichen sind mir egal." Folge: Beim Umstellen zählen leere Zeilen
    nicht (Abschnitt 8.1).
 
-Alles Übrige ist Vorschlag des Bauenden; der Besitzer gibt diesen Entwurf als Ganzes frei.
+6. Freigabe dieses Entwurfs mit allen Entscheidungen des Bauenden: "ich will bei zeiten mich wieder auf das
+   eigentliche projekt konzentrieren. Mach einfach."
+
+Alles Übrige ist Vorschlag des Bauenden, mit Punkt 6 freigegeben.
 
 ## 3. Wege
 

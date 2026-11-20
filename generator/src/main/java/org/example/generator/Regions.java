@@ -3,6 +3,7 @@ package org.example.generator;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.example.generator.EditCommand.Failure;
 
@@ -78,6 +79,7 @@ final class Regions {
       case Address.Section section -> section(lines, section);
       case Address.Question question -> question(lines, question);
       case Address.PlanText plan -> plan(lines, plan.text());
+      case Address.Gen gen -> gen(lines, gen.name());
       // Java-Adressen bestimmt EditCommand.place über JavaRegions, bevor es hierher kommt.
       case Address.Java java -> throw new IllegalStateException("Java-Adresse in Regions.find: " + java.member());
     };
@@ -304,5 +306,92 @@ final class Regions {
       throw notFound("Plan-Text \"" + text + "\"");
     }
     return new Region(found.get(0), found.get(found.size() - 1), List.copyOf(found));
+  }
+
+  /** Schlüsselwörter, mit denen eine Zeile einer Beschreibung beginnen darf, um adressiert zu werden (5.2–5.4). */
+  private static final Set<String> GEN_KEYWORDS = Set.of("use", "paket", "typ", "muster", "satz",
+      "recherche", "vorlage", "klasse", "enum", "sealed", "drucker");
+
+  /** Wörter der Zeile, getrennt durch Leerzeichen. */
+  private static String[] gwords(String line) {
+    String body = TextLines.afterIndentation(line).strip();
+    return body.isEmpty() ? new String[0] : body.split(" +");
+  }
+
+  /** Bereich der Deklaration ab Zeile {@code line} bis höchstens {@code last} (Stufe 2, 11.6). */
+  private static Region genRegion(TextLines lines, int line, int last) throws Failure {
+    int indentation = TextLines.indentation(lines.line(line));
+    String keyword = gwords(lines.line(line))[0];
+    int end = line;
+    if(keyword.equals("muster") || keyword.equals("vorlage")) {
+      for(int k = line + 1; k <= last; k++) {
+        String[] words = gwords(lines.line(k));
+        if(words.length == 1 && words[0].equals("ende") && TextLines.indentation(lines.line(k)) == indentation) {
+          return new Region(line, k, null);
+        }
+      }
+      throw new Failure("Adresse ohne ende: Z. " + line);
+    }
+    for(int k = line + 1; k <= last; k++) {
+      String text = lines.line(k);
+      if(TextLines.isEmpty(text)) {
+        continue;
+      }
+      if(TextLines.indentation(text) <= indentation) {
+        break;
+      }
+      end = k;
+    }
+    return new Region(line, end, null);
+  }
+
+  private static Region gen(TextLines lines, String name) throws Failure {
+    int dot = name.indexOf('.');
+    String head = dot < 0 ? name : name.substring(0, dot);
+    String record = dot < 0 ? null : name.substring(dot + 1);
+    List<Integer> hits = new ArrayList<>();
+    for(int line = 1; line <= lines.count(); line++) {
+      String[] words = gwords(lines.line(line));
+      if(words.length >= 2 && GEN_KEYWORDS.contains(words[0]) && words[1].equals(head)) {
+        hits.add(line);
+      }
+    }
+    if(hits.size() > 1) {
+      throw new Failure("Adresse mehrdeutig: Z. " + join(hits));
+    }
+    if(hits.isEmpty() || record != null && !gwords(lines.line(hits.get(0)))[0].equals("sealed")) {
+      throw notFound("gen " + name);
+    }
+    Region outer = genRegion(lines, hits.get(0), lines.count());
+    if(record == null) {
+      return outer;
+    }
+    int childIndentation = -1;
+    List<Integer> found = new ArrayList<>();
+    for(int line = outer.first() + 1; line <= outer.last(); line++) {
+      String text = lines.line(line);
+      if(TextLines.isEmpty(text)) {
+        continue;
+      }
+      int indentation = TextLines.indentation(text);
+      if(childIndentation < 0) {
+        childIndentation = indentation;
+      }
+      if(indentation != childIndentation) {
+        continue;
+      }
+      String[] words = gwords(text);
+      boolean nested = words.length >= 2 && words[0].equals("sealed");
+      if(words[0].equals(record) && !words[0].equals("gemeinsam") || nested && words[1].equals(record)) {
+        found.add(line);
+      }
+    }
+    if(found.size() > 1) {
+      throw new Failure("Adresse mehrdeutig: Z. " + join(found));
+    }
+    if(found.isEmpty()) {
+      throw notFound("gen " + name);
+    }
+    return genRegion(lines, found.get(0), outer.last());
   }
 }

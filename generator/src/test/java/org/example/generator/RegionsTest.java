@@ -155,4 +155,60 @@ class RegionsTest {
     fails(PLAN, "plan Nix", "Adresse nicht gefunden: Plan-Text \"Nix\"");
     fails("```\n| Lexer |\n```\n", "plan Lexer", "Adresse nicht gefunden: Plan-Text \"Lexer\"");
   }
+
+  private static final String GEN = String.join("\n",
+      "paket org.example.t",               // 1
+      "",                                  // 2
+      "muster eins",                       // 3
+      "public int x;",                     // 4
+      "ende",                              // 5
+      "",                                  // 6
+      "klasse Punkt \"P\"",                // 7
+      "  x:int",                           // 8
+      "",                                  // 9
+      "  y:int",                           // 10
+      "  doc",                             // 11
+      "  Text",                            // 12
+      "  ende",                            // 13
+      "",                                  // 14
+      "sealed Expr : eins",                // 15
+      "  gemeinsam span:int",              // 16
+      "  Binary left:Expr right:Expr",     // 17
+      "  sealed Literal",                  // 18
+      "    Int value:int",                 // 19
+      "  Name id:String",                  // 20
+      "enum Punkt",                        // 21
+      "  A") + "\n";                       // 22
+
+  private static Region gen(String name) throws Failure {
+    return Regions.find(new TextLines(GEN), new Address.Gen(name));
+  }
+
+  @Test
+  void genDeclarationWithIndentedBody() throws Failure {
+    assertEquals(new Region(15, 20, null), gen("Expr"));
+    assertEquals(new Region(21, 22, null), Regions.find(new TextLines(GEN.replace("klasse Punkt", "klasse Anders")),
+        new Address.Gen("Punkt")));
+  }
+
+  @Test
+  void genRecordInSealed() throws Failure {
+    assertEquals(new Region(17, 17, null), gen("Expr.Binary"));
+    assertEquals(new Region(18, 19, null), gen("Expr.Literal"));
+    assertEquals(new Region(20, 20, null), gen("Expr.Name"));
+  }
+
+  @Test
+  void genMusterUntilEnde() throws Failure {
+    assertEquals(new Region(3, 5, null), gen("eins"));
+  }
+
+  @Test
+  void genMissingOrAmbiguousFails() {
+    assertEquals("Adresse nicht gefunden: gen Nix", assertThrows(Failure.class, () -> gen("Nix")).reason());
+    assertEquals("Adresse mehrdeutig: Z. 7, 21", assertThrows(Failure.class, () -> gen("Punkt")).reason());
+    assertEquals("Adresse nicht gefunden: gen Expr.Nix", assertThrows(Failure.class, () -> gen("Expr.Nix")).reason());
+    assertEquals("Adresse nicht gefunden: gen eins.x", assertThrows(Failure.class, () -> gen("eins.x")).reason());
+    assertEquals("Adresse nicht gefunden: gen Expr.span", assertThrows(Failure.class, () -> gen("Expr.span")).reason());
+  }
 }

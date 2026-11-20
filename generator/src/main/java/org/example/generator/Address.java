@@ -13,7 +13,8 @@ import java.util.regex.Pattern;
  *
  * <p>{@link #parse(String)} zerlegt den Text zuerst in Wörter ({@link #words(String)}): genau ein Leerzeichen
  * trennt zwei Wörter, ein Wort in {@code "…"} darf Leerzeichen enthalten. Danach entscheidet das erste Wort über
- * die Form: ein Kurzname ({@code spec}, {@code q}, {@code plan}, {@code design}), {@code java} oder ein Pfad.
+ * die Form: ein Kurzname ({@code spec}, {@code q}, {@code plan}, {@code design}), {@code java}, {@code gen} oder
+ * ein Pfad.
  * Kurznamen werden hier schon in ihren Pfad relativ zu {@code --root} übersetzt. Ob die Datei existiert und ob
  * der Bereich etwas findet, prüft erst die Ausführung ({@link EditCommand}, {@link Regions}).
  *
@@ -40,6 +41,9 @@ record Address(String path, Form form) {
   /** Pfad des Kurznamens {@code design}. */
   static final String DESIGN = "docs/superpowers/specs/2026-10-28-ipp-reference-compiler-design.md";
 
+  /** Ordner der Beschreibungen, relativ zu {@code --root}; die Adresse {@code @ gen} gilt darin. */
+  static final String GEN_DIR = "src/main/resources/generatorFiles";
+
   private static final Pattern RANGE = Pattern.compile("([0-9]+)-([0-9]+)");
   private static final Pattern NUMBER = Pattern.compile("[0-9]+(\\.[0-9]+)*");
   private static final Pattern QUESTION = Pattern.compile("F[0-9]+");
@@ -50,7 +54,7 @@ record Address(String path, Form form) {
       + "(\\((" + PARAM + "(," + PARAM + ")*)?\\))?)?");
 
   /** Der Bereich einer Adresse (Entwurf 4.2, Tabelle "Erlaubte Formen"). */
-  sealed interface Form permits Whole, Lines, Section, Question, PlanText, Java {
+  sealed interface Form permits Whole, Lines, Section, Question, PlanText, Java, Gen {
   }
 
   /** Die ganze Zieldatei. */
@@ -75,6 +79,13 @@ record Address(String path, Form form) {
 
   /** Eine Java-Adresse ({@code <Typ>}, {@code <Typ>#<Mitglied>} …), wie geschrieben (Entwurf 4.11). */
   record Java(String member) implements Form {
+  }
+
+  /**
+   * Eine Deklaration einer Beschreibung ({@code @ gen <Pfad> <Name>}, Stufe 2, 11.6): {@code name} ist der Name
+   * oder {@code <Interface>.<Record>}.
+   */
+  record Gen(String name) implements Form {
   }
 
   /** Ein Wort einer Adresse; {@code quoted}, wenn es in {@code "…"} stand. */
@@ -120,6 +131,10 @@ record Address(String path, Form form) {
         return lines(PLAN, words);
       }
       return words.size() == 2 ? new Address(PLAN, new PlanText(words.get(1).text())) : null;
+    }
+    if(first.is("gen")) {
+      return words.size() == 3 ? new Address(GEN_DIR + "/" + words.get(1).text(), new Gen(words.get(2).text()))
+          : null;
     }
     if(first.is("java")) {
       if(words.size() != 3 || !JAVA.matcher(words.get(2).text()).matches()) {

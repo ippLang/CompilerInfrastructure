@@ -14,7 +14,8 @@ import java.util.List;
 
 /**
  * Einstieg von {@code ippgen}. Befehle: {@code ippgen edit [--root <Ordner>] [--allow <Ordner>]… [--dry-run]
- * <Liste>} (Entwurf 3) und {@code ippgen java [--root <Ordner>] [--check] [--dry-run] [--übernehme]} (Stufe 2).
+ * <Liste>} (Entwurf 3), {@code ippgen java [--root <Ordner>] [--check] [--dry-run] [--übernehme]} und
+ * {@code ippgen cases [--root <Ordner>] <Java-Datei>} (Stufe 2).
  *
  * <h2>Umsetzung</h2>
  *
@@ -61,6 +62,9 @@ public final class Main {
     }
     if(args[0].equals("java")) {
       return java(args, cwd, out);
+    }
+    if(args[0].equals("cases")) {
+      return cases(args, cwd, out);
     }
     if(!args[0].equals("edit")) {
       return argumentError(out, "unbekannter Befehl: " + args[0]);
@@ -181,6 +185,48 @@ public final class Main {
       return argumentError(out, "kein Ordner: " + folder);
     }
     return JavaCommand.run(path, check, dryRun, uebernehme, out);
+  }
+
+  /** {@code ippgen cases [--root <Ordner>] <Java-Datei>} (Stufe 2, 9.2). */
+  private static int cases(String[] args, Path cwd, PrintStream out) {
+    String root = null;
+    int i = 1;
+    while(i < args.length && args[i].startsWith("--")) {
+      if(!args[i].equals("--root")) {
+        return argumentError(out, "unbekannte Option: " + args[i]);
+      }
+      if(i + 1 >= args.length) {
+        return argumentError(out, "--root ohne Ordner");
+      }
+      if(root != null) {
+        return argumentError(out, "--root mehrfach");
+      }
+      root = args[i + 1];
+      i += 2;
+    }
+    if(i >= args.length) {
+      return argumentError(out, "Java-Datei fehlt");
+    }
+    String shown = args[i];
+    if(i + 1 < args.length) {
+      return argumentError(out, "Argument nach der Datei: " + args[i + 1]);
+    }
+    String folder = root == null ? "." : root;
+    Path path = folder(cwd, folder);
+    if(path == null) {
+      return argumentError(out, "kein Ordner: " + folder);
+    }
+    Path file;
+    try {
+      file = cwd.resolve(shown).toAbsolutePath().normalize();
+    }
+    catch(InvalidPathException e) {
+      return argumentError(out, "Java-Datei nicht lesbar: " + shown);
+    }
+    if(!Files.isRegularFile(file)) {
+      return argumentError(out, "Java-Datei nicht lesbar: " + shown);
+    }
+    return CasesCommand.run(path, file, shown, out);
   }
 
   /**

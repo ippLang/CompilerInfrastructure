@@ -143,7 +143,8 @@ PrintStream out)`.
 (Abdeckung 90 % gilt im Hauptprojekt); Test `AstGeneratorTest.java` mit `generator/src/test/resources/ast/`.
 
 - [ ] Tests: 5 Knoten (`Binary`, `Unary`, `Call` mit Liste, `If` mit `?`, verschachteltes `sealed Literal`),
-  erwartete Dateien; `kinder` nach 7.4; Printer-Ausgabe für `(Binary ADD (Name "a") (Binary MUL (Name "b") (Name "c")))`
+  erwartete Dateien; `kinder` nach 7.4; Printer-Ausgabe für
+  `(Binary ADD (Name "a") (Binary MUL (Name "b") (Name "c")))`
   über kompilierte Klassen (`javax.tools`, Stubs für `AstNode`, `AstNodes`, `SourceSpan`, Enum `BinaryOperator`);
   `AstNodesTest`: Knoten, Liste ausgerollt, `null` übersprungen.
 - [ ] Umsetzen nach E2 5.4, 7.4, 9.1; Tests grün; Commit `Generator: sealed AST records, children and printer`.

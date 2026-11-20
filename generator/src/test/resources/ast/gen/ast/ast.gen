@@ -1,0 +1,17 @@
+use common/muster.gen
+use common/typen.gen
+typ SourceSpan org.example.compiler.common.SourceSpan
+typ BinaryOperator org.example.t.ast.BinaryOperator
+paket org.example.t.ast
+
+sealed Expression ist AstNode : astknoten "Ein Ausdruck."
+  gemeinsam span:SourceSpan
+  Binary operator:BinaryOperator left:Expression right:Expression "Eine Rechnung."
+  Unary negated:boolean operand:Expression
+  Call callee:Expression arguments:Expression* "Ein Aufruf."
+  If condition:Expression thenBranch:Expression elseBranch:Expression?
+  sealed Literal "Ein Wert im Quelltext."
+    Name text:String
+    IntLiteral value:long
+
+drucker AstPrinter : Expression

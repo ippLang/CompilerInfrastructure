@@ -200,3 +200,117 @@ public static final class Builder {
   }
 }
 ende
+
+# ---- AST (Entwurf Stufe 2, 5.4, 7.4, 9.1) ----
+
+# Schnittstelle eines sealed; die Records kommen in eigenen Dateien (Rahmen record). Ist die Zeile zu lang, steht
+# permits auf einer Folgezeile (permitsUmbruch).
+muster sealed
+{{> datei-kopf}}
+{{> javadoc-typ}}
+{{#permitsUmbruch}}
+public sealed interface {{klasse}}{{#istText}} extends {{istText}}{{/istText}}
+    permits {{recordsText}} {}
+{{/permitsUmbruch}}
+{{^permitsUmbruch}}
+public sealed interface {{klasse}}{{#istText}} extends {{istText}}{{/istText}} permits {{recordsText}} {}
+{{/permitsUmbruch}}
+ende
+
+# Ein Record eines sealed: wie klasse, aber mit den gemeinsamen Feldern zuerst und dem Interface in ist.
+muster record
+{{> datei-kopf}}
+{{> klasse-innen}}
+ende
+
+muster astknoten importiert List AstNode AstNodes
+@Override
+public List<? extends AstNode> children() {
+  return AstNodes.children({{kinder}});
+}
+ende
+
+# Printer (9.1): ein Fall je Record der genannten Interfaces; die Hilfsmethoden sind für alle Fälle gleich.
+muster drucker importiert AstNode List
+{{> datei-kopf}}
+/**
+ * Schreibt AST-Knoten in Klammerform ohne die gemeinsamen Felder, z.B. {@code (Binary ADD (Name "a") (Name "b"))}.
+ * Listen stehen in eckigen Klammern, {@code null} als {@code -}, Texte als Java-Zeichenkettenliteral.
+ */
+public final class {{klasse}} {
+  private {{klasse}}() {}
+
+  /** Der Knoten in Klammerform. */
+  public static String print(AstNode node) {
+    StringBuilder sb = new StringBuilder();
+    wert(sb, node);
+    return sb.toString();
+  }
+
+  private static void schreibe(StringBuilder sb, AstNode node) {
+    switch(node) {
+{{#records}}
+      case {{name}} n -> knoten(sb, "{{name}}"{{#felder}}, n.{{name}}(){{/felder}});
+{{/records}}
+      default -> throw new IllegalArgumentException("unbekannter Knoten: " + node.getClass().getName());
+    }
+  }
+
+  private static void knoten(StringBuilder sb, String name, Object... felder) {
+    sb.append('(').append(name);
+    for(Object feld : felder) {
+      sb.append(' ');
+      wert(sb, feld);
+    }
+    sb.append(')');
+  }
+
+  private static void wert(StringBuilder sb, Object wert) {
+    if(wert == null) {
+      sb.append('-');
+    }
+    else if(wert instanceof AstNode kind) {
+      schreibe(sb, kind);
+    }
+    else if(wert instanceof List<?> liste) {
+      sb.append('[');
+      for(int i = 0; i < liste.size(); i++) {
+        if(i > 0) {
+          sb.append(' ');
+        }
+        wert(sb, liste.get(i));
+      }
+      sb.append(']');
+    }
+    else if(wert instanceof String text) {
+      text(sb, text);
+    }
+    else {
+      sb.append(wert);
+    }
+  }
+
+  private static void text(StringBuilder sb, String text) {
+    sb.append('"');
+    for(int i = 0; i < text.length(); i++) {
+      char c = text.charAt(i);
+      switch(c) {
+        case '"' -> sb.append("\\\"");
+        case '\\' -> sb.append("\\\\");
+        case '\n' -> sb.append("\\n");
+        case '\r' -> sb.append("\\r");
+        case '\t' -> sb.append("\\t");
+        default -> {
+          if(c < ' ') {
+            sb.append(String.format("\\u%04x", (int) c));
+          }
+          else {
+            sb.append(c);
+          }
+        }
+      }
+    }
+    sb.append('"');
+  }
+}
+ende

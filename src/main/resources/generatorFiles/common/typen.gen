@@ -19,3 +19,4 @@ typ MachineFunction org.example.compiler.backend.MachineFunction
 typ Token org.example.compiler.frontend.Token
 typ TokenKind org.example.compiler.frontend.TokenKind
 typ AstNode org.example.compiler.frontend.AstNode wurzel
+typ AstNodes org.example.compiler.frontend.AstNodes

@@ -1,14 +1,19 @@
 package org.example.generator;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.example.generator.GenModel.Decl;
 import org.example.generator.GenModel.Doc;
+import org.example.generator.GenModel.DruckerDecl;
 import org.example.generator.GenModel.EnumDecl;
 import org.example.generator.GenModel.Feld;
 import org.example.generator.GenModel.KlasseDecl;
@@ -16,6 +21,8 @@ import org.example.generator.GenModel.Konstante;
 import org.example.generator.GenModel.Link;
 import org.example.generator.GenModel.Project;
 import org.example.generator.GenModel.Recherche;
+import org.example.generator.GenModel.RecordDecl;
+import org.example.generator.GenModel.SealedDecl;
 
 /**
  * Berechnet die Werte, die Muster sehen (Entwurf Stufe 2, Abschnitt 7): aus einer Deklaration eine Map mit den
@@ -42,6 +49,17 @@ import org.example.generator.GenModel.Recherche;
  *   <li>Primitive Typen als Listenelement werden zum Hüllentyp ({@code int*} ergibt {@code List<Integer>}).
  *   <li>Die Warnung über 120 Zeichen misst die Zeile mit der Einrückung, die sie in der Datei hat, und nennt die
  *       Zeile der Deklaration (ein Feld kennt seine Zeile nicht).
+ *   <li>{@code sealed} (5.4): Das Interface und jeder Record sind je ein {@link KlasseDecl} (das Interface ohne
+ *       Felder und Rumpf, der Record mit den Mustern des {@code sealed}). Ein verschachteltes {@code sealed} erbt
+ *       {@code gemeinsam} und Muster seiner Eltern (die der Eltern zuerst, ohne Doppelte) und erweitert sein
+ *       Eltern-Interface ({@code ist} beginnt mit ihm); ein Record implementiert sein Interface zuerst, dann
+ *       seine eigenen {@code ist}-Typen.
+ *   <li>Zeilen über 120 Zeichen bricht der Generator bei {@code sealed} selbst (5.3 verbietet es nur für
+ *       {@code klasse}): {@code permits} kommt dann auf eine Folgezeile ({@code permitsUmbruch}); ein Record
+ *       wechselt von {@code einzeilig} zu {@code umbruch}, wenn sein Kopf sonst zu lang wäre, und zu
+ *       {@code untereinander}, wenn auch das nicht reicht.
+ *   <li>Ein Typ ist AST-Typ (7.4), wenn er den {@code wurzel}-Typ oder einen AST-Typ in {@code ist} nennt oder
+ *       in einem AST-{@code sealed} steht; das gilt auch für {@code klasse}.
  * </ul>
  */
 final class Values {
@@ -74,25 +92,238 @@ final class Values {
   private final List<String> warnungen;
   private final Koerper koerper;
 
+  /** Das {@code sealed}, in dem ein Record oder ein verschachteltes {@code sealed} (nach Name) steht. */
+  private final Map<String, SealedDecl> elternVon = new HashMap<>();
+
+  private final Map<String, SealedDecl> sealeds = new HashMap<>();
+  private final Set<String> astTypen = new HashSet<>();
+
   Values(Project project, List<String> warnungen, Koerper koerper) {
     this.project = project;
     this.typen = project.alleTypen();
     this.warnungen = warnungen;
     this.koerper = koerper;
+    for(Decl d : project.decls()) {
+      indexiere(d, null);
+    }
+    berechneAstTypen();
+  }
+
+  private void indexiere(Decl d, SealedDecl elter) {
+    if(elter != null) {
+      elternVon.put(d.name(), elter);
+    }
+    if(d instanceof SealedDecl s) {
+      sealeds.put(s.name(), s);
+      for(Decl e : s.eintraege()) {
+        indexiere(e, s);
+      }
+    }
+  }
+
+  /** Der Abschluss von 7.4: der {@code wurzel}-Typ und alles, was ihn über {@code ist} oder ein sealed erreicht. */
+  private void berechneAstTypen() {
+    if(project.wurzel() == null) {
+      return;
+    }
+    astTypen.add(project.wurzel());
+    boolean geaendert = true;
+    while(geaendert) {
+      geaendert = false;
+      for(Decl d : project.decls()) {
+        geaendert |= astPruefe(d);
+      }
+    }
+  }
+
+  private boolean astPruefe(Decl d) {
+    List<String> ist = switch(d) {
+      case KlasseDecl k -> k.ist();
+      case SealedDecl s -> s.ist();
+      case RecordDecl x -> x.ist();
+      default -> null;
+    };
+    boolean r = false;
+    if(ist != null) {
+      SealedDecl elter = elternVon.get(d.name());
+      boolean ast = ist.stream().anyMatch(astTypen::contains) || elter != null && astTypen.contains(elter.name());
+      r = ast && astTypen.add(d.name());
+    }
+    if(d instanceof SealedDecl s) {
+      for(Decl e : s.eintraege()) {
+        r |= astPruefe(e);
+      }
+    }
+    return r;
   }
 
   /**
-   * Berechnet die Werte einer Deklaration der obersten Ebene, mit den Importen der ganzen Datei.
+   * Berechnet die Werte einer Deklaration, die eine Datei ergibt, mit den Importen der ganzen Datei.
    *
-   * @param d {@link KlasseDecl} oder {@link EnumDecl}
+   * @param d {@link KlasseDecl}, {@link EnumDecl}, {@link SealedDecl} (das Interface), {@link RecordDecl} (ein
+   *     Record eines {@code sealed}) oder {@link DruckerDecl}
    * @return die Map der Werte
    */
   Map<String, Object> datei(Decl d) {
-    Map<String, Object> m = decl(d, new ArrayList<>(), 0);
-    List<String> importe = importe(d);
+    if(d instanceof DruckerDecl dr) {
+      return drucker(dr);
+    }
+    Decl modell = switch(d) {
+      case SealedDecl s -> schnittstelle(s);
+      case RecordDecl r -> record(r);
+      default -> d;
+    };
+    Map<String, Object> m = decl(modell, new ArrayList<>(), 0);
+    List<String> importe = importe(modell);
     m.put("importe", importe);
     m.put("hatImporte", !importe.isEmpty());
+    if(d instanceof SealedDecl s) {
+      permits(m, s);
+    }
     return m;
+  }
+
+  // ---------------------------------------------------------------- sealed und Record (5.4)
+
+  /** Die Eltern von {@code name} von der Wurzel bis zum nächsten, ohne {@code name} selbst. */
+  private List<SealedDecl> kette(String name) {
+    List<SealedDecl> r = new ArrayList<>();
+    for(SealedDecl e = elternVon.get(name); e != null; e = elternVon.get(e.name())) {
+      r.add(0, e);
+    }
+    return r;
+  }
+
+  private List<Feld> alleGemeinsam(SealedDecl s) {
+    List<Feld> r = new ArrayList<>();
+    for(SealedDecl e : kette(s.name())) {
+      r.addAll(e.gemeinsam());
+    }
+    r.addAll(s.gemeinsam());
+    return r;
+  }
+
+  private List<String> alleMuster(SealedDecl s) {
+    Set<String> r = new LinkedHashSet<>();
+    for(SealedDecl e : kette(s.name())) {
+      r.addAll(e.muster());
+    }
+    r.addAll(s.muster());
+    return new ArrayList<>(r);
+  }
+
+  /** Das Interface als Deklaration ohne Felder, Rumpf und Methoden; {@code ist} beginnt mit dem Eltern-Interface. */
+  private KlasseDecl schnittstelle(SealedDecl s) {
+    List<String> ist = new ArrayList<>();
+    SealedDecl elter = elternVon.get(s.name());
+    if(elter != null) {
+      ist.add(elter.name());
+    }
+    ist.addAll(s.ist());
+    return new KlasseDecl(
+        s.datei(), s.zeile(), s.paket(), s.name(), "einzeilig", List.copyOf(ist), List.of(), s.doc(), List.of(),
+        List.of(), List.of(), List.of(), List.of());
+  }
+
+  /** Der Record als Deklaration: gemeinsame Felder zuerst, das Interface zuerst in {@code ist}, Muster des sealed. */
+  private KlasseDecl record(RecordDecl r) {
+    SealedDecl s = elternVon.get(r.name());
+    List<Feld> felder = new ArrayList<>(alleGemeinsam(s));
+    felder.addAll(r.felder());
+    List<String> ist = new ArrayList<>();
+    ist.add(s.name());
+    ist.addAll(r.ist());
+    String form = recordForm(r.name(), felder, ist);
+    return new KlasseDecl(
+        r.datei(), r.zeile(), r.paket(), r.name(), form, List.copyOf(ist), alleMuster(s),
+        r.doc() == null ? Doc.KEIN : new Doc(r.doc(), null, false), List.copyOf(felder), List.of(), List.of(),
+        List.of(), List.of());
+  }
+
+  private static String recordForm(String name, List<Feld> felder, List<String> ist) {
+    List<String> komponenten = new ArrayList<>();
+    for(Feld f : felder) {
+      komponenten.add(javaTyp(f) + " " + f.name());
+    }
+    String komp = String.join(", ", komponenten);
+    String ende = ") implements " + String.join(", ", ist) + " {";
+    if(("public record " + name + "(" + komp + ende).length() <= MAX_ZEILE) {
+      return "einzeilig";
+    }
+    return (4 + komp.length() + ende.length()) <= MAX_ZEILE ? "umbruch" : "untereinander";
+  }
+
+  /** Setzt {@code records}, {@code recordsText} und {@code permitsUmbruch} (7.1) des Interface. */
+  private void permits(Map<String, Object> m, SealedDecl s) {
+    List<String> namen = new ArrayList<>();
+    for(Decl e : s.eintraege()) {
+      namen.add(e.name());
+    }
+    if(namen.isEmpty()) {
+      throw new IllegalArgumentException("sealed " + s.name() + " hat keinen Record");
+    }
+    String text = String.join(", ", namen);
+    m.put("records", namen);
+    m.put("recordsText", text);
+    String ist = m.get("istText") == null ? "" : " extends " + m.get("istText");
+    int laenge = ("public sealed interface " + s.name() + ist + " permits " + text + " {}").length();
+    m.put("permitsUmbruch", laenge > MAX_ZEILE);
+    if(laenge > MAX_ZEILE && ("    permits " + text + " {}").length() > MAX_ZEILE) {
+      warnungen.add(
+          "WARN  " + s.datei() + ":" + s.zeile() + "  Zeile mit permits hat über " + MAX_ZEILE + " Zeichen");
+    }
+  }
+
+  // ---------------------------------------------------------------- drucker (9.1)
+
+  private Map<String, Object> drucker(DruckerDecl d) {
+    Map<String, Object> m = new LinkedHashMap<>();
+    m.put("datei", d.datei());
+    m.put("paket", d.paket());
+    m.put("klasse", d.name());
+    List<RecordDecl> alle = new ArrayList<>();
+    for(String name : d.interfaces()) {
+      SealedDecl s = sealeds.get(name);
+      if(s == null) {
+        throw new IllegalArgumentException("drucker " + d.name() + ": '" + name + "' ist kein sealed");
+      }
+      records(s, alle);
+    }
+    List<Object> records = new ArrayList<>();
+    TreeSet<String> importe = new TreeSet<>();
+    GenModel.Muster muster = project.muster().get("drucker");
+    if(muster != null) {
+      for(String e : muster.importiert()) {
+        fuege(importe, e.contains(".") ? e : typen.get(e), d.paket());
+      }
+    }
+    for(RecordDecl r : alle) {
+      Map<String, Object> rm = new LinkedHashMap<>();
+      rm.put("name", r.name());
+      List<Object> felder = new ArrayList<>();
+      for(Feld f : r.felder()) {
+        felder.add(Map.of("name", f.name()));
+      }
+      rm.put("felder", felder);
+      records.add(rm);
+      fuege(importe, typen.get(r.name()), d.paket());
+    }
+    m.put("records", records);
+    m.put("importe", new ArrayList<>(importe));
+    m.put("hatImporte", !importe.isEmpty());
+    return m;
+  }
+
+  /** Alle Records unter {@code s}, verschachtelte sealed an ihrer Stelle aufgelöst. */
+  private static void records(SealedDecl s, List<RecordDecl> r) {
+    for(Decl e : s.eintraege()) {
+      if(e instanceof SealedDecl n) {
+        records(n, r);
+      }
+      else if(e instanceof RecordDecl x && !r.contains(x)) {
+        r.add(x);
+      }
+    }
   }
 
   private Map<String, Object> decl(Decl d, List<Object> eltern, int tiefe) {
@@ -127,6 +358,7 @@ final class Values {
       komponenten.add(javaTyp(f) + " " + f.name());
     }
     m.put("alleNamen", String.join(", ", namen));
+    m.put("kinder", kinder(felder));
     m.put("komponenten", String.join(", ", komponenten));
     List<Object> verschachtelt = new ArrayList<>();
     List<Decl> typenListe = istEnum ? List.of() : ((KlasseDecl) d).typen();
@@ -243,6 +475,17 @@ final class Values {
           "WARN  " + datei + ":" + zeile + "  Javadoc-Zeile hat " + laenge + " Zeichen (über " + MAX_ZEILE
               + "), Anfang: " + anfang);
     }
+  }
+
+  /** Wert {@code kinder} (7.4): die Felder, deren Typ ein AST-Typ oder eine Liste davon ist, durch Komma verbunden. */
+  private String kinder(List<Feld> felder) {
+    List<String> r = new ArrayList<>();
+    for(Feld f : felder) {
+      if(astTypen.contains(f.typ())) {
+        r.add(f.name());
+      }
+    }
+    return String.join(", ", r);
   }
 
   private List<Object> konstanten(EnumDecl e, int einrueckung) {

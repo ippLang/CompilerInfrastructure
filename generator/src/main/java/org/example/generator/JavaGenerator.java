@@ -6,15 +6,19 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.example.generator.GenModel.Decl;
+import org.example.generator.GenModel.DruckerDecl;
 import org.example.generator.GenModel.EnumDecl;
 import org.example.generator.GenModel.KlasseDecl;
 import org.example.generator.GenModel.Muster;
 import org.example.generator.GenModel.Project;
+import org.example.generator.GenModel.RecordDecl;
+import org.example.generator.GenModel.SealedDecl;
 
 /**
- * Erzeugt aus den gelesenen Beschreibungen Java-Dateien (Entwurf Stufe 2, Abschnitte 6 bis 8). Diese Stufe kennt
- * {@code klasse} und {@code enum}; {@code sealed}, {@code record} und {@code drucker} kommen später und werden
- * hier übergangen.
+ * Erzeugt aus den gelesenen Beschreibungen Java-Dateien (Entwurf Stufe 2, Abschnitte 6 bis 9). Das Schlüsselwort
+ * der Deklaration wählt den Rahmen (6.4): {@code klasse}, {@code enum}, {@code sealed} (das Interface; jeder Record
+ * und jedes verschachtelte {@code sealed} ergibt eine eigene Datei, mit dem Rahmen {@code record} bzw.
+ * {@code sealed}) und {@code drucker}.
  *
  * <h2>Umsetzung</h2>
  *
@@ -67,33 +71,40 @@ public final class JavaGenerator {
     Map<Path, String> dateien = new LinkedHashMap<>();
     Values values = new Values(project, warnungen, this::koerper);
     for(Decl d : project.decls()) {
-      String rahmen;
-      if(d instanceof KlasseDecl) {
-        rahmen = "klasse";
-      }
-      else if(d instanceof EnumDecl) {
-        rahmen = "enum";
-      }
-      else {
-        continue;
-      }
-      try {
-        Muster muster = project.muster().get(rahmen);
-        if(muster == null) {
-          throw new IllegalArgumentException("das Muster '" + rahmen + "' (Rahmen) gibt es nicht");
-        }
-        Map<String, Object> werte = values.datei(d);
-        String text = Mustache.renderWith(muster.text(), List.of(werte), partials);
-        dateien.put(Path.of("src/main/java/" + d.paket().replace('.', '/') + "/" + d.name() + ".java"), text);
-      }
-      catch(MustacheException | IllegalArgumentException e) {
-        fehler.add("FEHL  " + d.datei() + ":" + d.zeile() + "  " + meldung(e.getMessage()));
-      }
+      erzeuge(d, values, dateien);
     }
     if(!fehler.isEmpty()) {
       throw new GenException(fehler);
     }
     return new Result(dateien, List.copyOf(warnungen));
+  }
+
+  /** Erzeugt die Datei einer Deklaration und, bei {@code sealed}, die ihrer Records und verschachtelten sealed. */
+  private void erzeuge(Decl d, Values values, Map<Path, String> dateien) {
+    String rahmen = switch(d) {
+      case KlasseDecl k -> "klasse";
+      case EnumDecl e -> "enum";
+      case SealedDecl s -> "sealed";
+      case RecordDecl r -> "record";
+      case DruckerDecl x -> "drucker";
+    };
+    try {
+      Muster muster = project.muster().get(rahmen);
+      if(muster == null) {
+        throw new IllegalArgumentException("das Muster '" + rahmen + "' (Rahmen) gibt es nicht");
+      }
+      Map<String, Object> werte = values.datei(d);
+      String text = Mustache.renderWith(muster.text(), List.of(werte), partials);
+      dateien.put(Path.of("src/main/java/" + d.paket().replace('.', '/') + "/" + d.name() + ".java"), text);
+    }
+    catch(MustacheException | IllegalArgumentException e) {
+      fehler.add("FEHL  " + d.datei() + ":" + d.zeile() + "  " + meldung(e.getMessage()));
+    }
+    if(d instanceof SealedDecl s) {
+      for(Decl e : s.eintraege()) {
+        erzeuge(e, values, dateien);
+      }
+    }
   }
 
   private static String meldung(String text) {

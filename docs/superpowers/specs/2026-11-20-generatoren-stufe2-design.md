@@ -441,8 +441,9 @@ beim Umstellen die Leerzeilen des Standard-Rahmens (Entscheidung 5), sein Javado
    auch die CI, dass kein erzeugtes Java von Hand geändert wurde und keines veraltet ist.
 4. **DevTools (lokal):** Das Modul `ippgen` bekommt die Werkzeuge `ippgen_java(worktree, check, dryRun)` und
    `ippgen_cases(worktree, datei)`.
-5. **CLAUDE.md** (Abschnitt 2.4): ein Satz zu Punkt 1 und 3; Prüfer dürfen `ippgen java --check` aufrufen, es
-   schreibt nichts.
+5. **CLAUDE.md** (Abschnitt 2.4): erzeugte Dateien ändert niemand von Hand (Punkt 1, zweiter Satz) und Punkt 3;
+   Prüfer dürfen `ippgen java --check` aufrufen, es schreibt nichts. Die Leseregel aus Punkt 1 ("nicht lesen") ist
+   eine Sparregel und bleibt lokal (Besitzer: "die sparregeln sind eine Lokale angelegenheit.").
 6. **Adresse `@ gen` in Änderungslisten** (angekündigt in Entwurf 1, Abschnitt 8): `@ gen <Pfad> <Name>` wählt
    in der Beschreibung `<Pfad>` (relativ zu `generatorFiles`) die Zeile, deren erstes Wort ein Schlüsselwort aus
    5.2 bis 5.4 und deren zweites Wort `<Name>` ist, samt allen folgenden Zeilen mit größerer Einrückung bzw. bis

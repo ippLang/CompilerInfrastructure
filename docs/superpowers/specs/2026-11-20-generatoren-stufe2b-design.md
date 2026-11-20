@@ -4,7 +4,8 @@
 > Unteragenten) Tokens spart. Es legt **kein Sprachverhalten** von i++ fest und ändert weder Spec noch Tests des
 > Compilers.
 >
-> **Stand:** 20.11.2026, Branch `ipp-gen` (auf `origin/ipp-reference`, `e097650`).
+> **Stand:** 20.11.2026, ergänzt am 21.11.2026 (Entscheidung 3 in Abschnitt 1), Branch `ipp-gen` (auf
+> `origin/ipp-reference`, `e097650`).
 >
 > **Baut auf:** Entwurf Stufe 2, `docs/superpowers/specs/2026-11-20-generatoren-stufe2-design.md` (im Folgenden
 > *Stufe 2*). Alles dort gilt weiter, soweit dieser Entwurf nichts anderes sagt. Abschnittsnummern ohne Zusatz
@@ -31,6 +32,11 @@ Entscheidungen des Besitzers, wörtlich, vom 20.11.2026:
 2. Freigabe dieses Entwurfs in der Form: drei neue Fälle (`objekt`, `schnittstelle`, `enum` mit Feldern),
    vorhandene Klassen werden nicht umgestellt, Kriterium aus Stufe 2 10 bleibt, Bau auf eigenem Branch mit Tests
    und Pull Request. Antwort: "Passt, bauen".
+
+Entscheidung des Besitzers vom 21.11.2026 (sinngemäß):
+
+3. Ein Enum mit Feldern und ohne Konstante ist ein Fehler `Enum mit Feldern ohne Konstante` mit der Zeile des
+   Enums (Abschnitt 5, *Konstanten nötig*).
 
 Alles Übrige ist Vorschlag des Bauenden, freigegeben mit Punkt 2.
 
@@ -90,6 +96,9 @@ Die Kopfzeile steht in der Beschreibung auf **einer** Zeile; der Umbruch oben di
     `x:int = 0 fest get` ist gültig und gleichbedeutend mit `x:int fest = 0 get`.
   - Gegenbeispiele: `x:int get get` ist ein Fehler (`get` zweimal). In `objekt Puffer : konstruktor final` ist
     `final` der Name eines Musters, nicht der Modifikator.
+  - Ein zweites Wort `=` ist nur dann ein Fehler (`=` zweimal), wenn es hinter dem Ende des Startwerts steht, z.B.
+    `x:int = 1 get = 2`. Steht es vor diesem Ende, gehört es zum Startwert (*Startwert*, Punkt 1 der Endbedingung
+    nennt `=` nicht): `x:int = a = b get` hat den Startwert `a = b` und einen Getter, ohne Fehler.
 - **Name und Typparameter:** Steht im zweiten Wort (gebildet nach der *Klarstellung (Wörter mit `<…>`)* oben)
   direkt hinter dem Namen ein `<`, ist alles bis zum passenden `>`, auch Leerzeichen, der Wert `typParameter`
   (samt `<` und `>`). Der Name ist der Teil davor. Er ist der Wert `klasse`, der Dateiname (`<Name>.java`), der
@@ -104,8 +113,17 @@ Die Kopfzeile steht in der Beschreibung auf **einer** Zeile; der Umbruch oben di
 - **Namen der Typparameter:** Der Text zwischen `<` und `>` wird an jedem `,` geteilt, das außerhalb weiterer
   `<…>` steht. Das erste Wort jedes Teils ist ein Typparameter, der Rest des Teils seine Schranke. Beispiel:
   `<K, V extends Comparable<V>>` hat die Typparameter `K` (ohne Schranke) und `V` (Schranke
-  `extends Comparable<V>`). Die Typparameter gelten in dieser Deklaration als bekannte Typen (Stufe 2 5.5), nicht
-  in ihren verschachtelten Typen.
+  `extends Comparable<V>`).
+  - Ist das erste Wort eines Teils kein Name, ist das ein Fehler mit Zeile der Kopfzeile, z.B. `objekt A<>` und
+    `objekt A<T,>` (ein leerer Teil).
+  - Die Typparameter gelten als bekannte Typen (Stufe 2 5.5) genau an diesen Stellen derselben Deklaration: in
+    der Kopfzeile (Typen hinter `ist` und `erbt`, Schranken), in den Feldtypen eines `objekt` und in den Typen der
+    `konstante`-Zeilen einer `schnittstelle`. In verschachtelten Typen gelten sie nicht.
+  - Beispiel: In `objekt Tabelle<K extends Comparable<K>, V> erbt Basis<K>` mit der Feldzeile `werte:V* get` sind
+    `K` in `Comparable<K>` und in `Basis<K>` und `V` im Feldtyp bekannt; ein Fehler *unbekannter Typ* entsteht für
+    sie nie.
+  - Gegenbeispiel: Ein verschachteltes `objekt Knoten` in `objekt Baum<T>` mit der Feldzeile `wert:T get` meldet
+    `T` als unbekannten Typ (Fehler), sofern `T` nicht anders bekannt ist (z.B. über eine `typ`-Zeile).
 - `abstrakt` → `abstract`, `final` → `final`. Beide zusammen sind ein Fehler.
 - `erbt <Typ>` → `extends <Typ>`; `ist` → `implements` (wie bei `klasse`).
 - **Muster `zugriffe` und `konstruktor` hinter `:`** (Abschnitt 6.1): `zugriffe` hinter `:` ist bei jeder
@@ -202,6 +220,10 @@ Die Kopfzeile steht in der Beschreibung auf **einer** Zeile; der Umbruch oben di
   - Feldtexte zählen deshalb nicht für `javadocEinzeilig` (Stufe 2 7.1): `objekt A "Typ"` mit dem Feld
     `x:int "Feld"` ergibt `/** Typ */` über der Klasse und `/** Feld */` über dem Feld.
   - Ein Feldtext ist auch neben einem `doc`-Block des Typs erlaubt.
+  - **Länge:** Ist die Zeile `/** <Text> */` eines Feldtexts samt ihrer Einrückung im Java länger als 120 Zeichen,
+    meldet der Generator `WARN` wie beim Javadoc des Typs (Stufe 2 7.1). Die Meldung nennt die Zeile der
+    Kopfzeile der Deklaration, nicht die Zeile des Felds. Dasselbe gilt für den Text einer `konstante`
+    (Abschnitt 4) und eines Enum-Felds (Abschnitt 5).
 - **Rumpf** in dieser Reihenfolge, getrennt durch je eine leere Zeile (wie Stufe 2 6.3):
   1. die Felder, ohne leere Zeilen dazwischen, auch wenn ein Feld Javadoc hat;
   2. `{{> körper}}`, also die Muster hinter `:`;
@@ -283,10 +305,13 @@ schnittstelle <Name>[<Typparameter>] [ist <Typ>[, <Typ>]…] [: <Muster oder Sat
 - **Kopf:** `public interface <Name>[<Typparameter>][ extends <ist…>] {`. `ist` heißt hier `extends`, wie bei
   `sealed` (Stufe 2 5.4). Name und Typparameter wie bei `objekt` (Abschnitt 3).
 - **Teile der Kopfzeile:** nur `ist …`, `: …` und der Javadoc-Text, in beliebiger Reihenfolge, jeder höchstens
-  einmal (wie bei `objekt`); der Javadoc-Text steht am Zeilenende. Die Liste hinter `ist` endet vor einem Wort,
-  das mit `:` beginnt, und vor einem Wort in `"…"`.
+  einmal (wie bei `objekt`); der Javadoc-Text steht am Zeilenende. Die Liste hinter `ist` endet wie bei `objekt`
+  vor dem nächsten Wort `abstrakt`, `final` oder `erbt`, vor einem Wort, das mit `:` beginnt, und vor einem Wort in
+  `"…"`.
   - `abstrakt`, `final` und `erbt` außerhalb der Liste hinter `:` sind bei `schnittstelle` Fehler mit Zeile der
     Kopfzeile. Innerhalb der Liste hinter `:` sind sie Namen von Mustern (wie bei `objekt`).
+  - Beispiel: In `schnittstelle S ist A final` endet die Liste hinter `ist` vor `final`; der Fehler betrifft
+    `final`. Gegenbeispiel: `final` wird nie als zweiter Typ der Liste hinter `ist` gelesen.
   - Beispiel: `schnittstelle Grenzen final "Feste Grenzen."` ist ein Fehler (`final`).
   - Gegenbeispiel: Ein `public interface Grenzen {}`, das `final` stillschweigend übergeht, entsteht nie.
 - `konstante` erzeugt `<Typ> <NAME> = <Wert>;`, mit Javadoc-Text steht `/** <Text> */` darüber.
@@ -389,11 +414,37 @@ enum <Name> [ist <Typ>[, <Typ>]…] ["<Javadoc>"]
   - Beispiele: `ADD("+", 2) "Addition"`, `RPAREN(")")`, `BACKSLASH("\\")` (das Literal enthält einen Backslash
     und endet am zweiten `"`), `QUOTE('\'')` (das Literal enthält ein `'`).
   - Gegenbeispiel: `BAD("a)` ist ein Fehler (Argumente ohne passende `)`), weil das Literal `"a)` nicht endet.
-  - Dieselbe Regel erkennt Literale in einem Startwert und in `<Wert>` einer `konstante` (Abschnitte 3 und 4).
+  - Dieselbe Regel für Literale (die ersten drei Punkte dieser Liste) erkennt Literale in einem Startwert und in
+    `<Wert>` einer `konstante` (Abschnitte 3 und 4).
+  - **Nur runde Klammern:** Außerhalb von Literalen zählt der Generator bei den Argumenten einer Enum-Konstante nur
+    `(` und `)`. `[`, `]`, `{` und `}` zählen hier nicht (anders als im Startwert, Abschnitt 3, *Lesen*) und stehen
+    wörtlich in den Argumenten. Beispiel: `X(a])` in einem Enum mit Feldern hat die Argumente `a]`; der Generator
+    meldet dazu keinen Fehler, erst `javac`. Gegenbeispiel: Zu `[`, `]`, `{` und `}` in den Argumenten einer
+    Enum-Konstante entsteht nie ein Fehler *Klammer ohne Gegenstück*. Eine fehlende `)` bleibt der Fehler
+    *Argumente ohne passende `)`*.
 - **Leere Klammern:** `X()` hat Argumente mit leerem Text. Bei einem Enum ohne Felder ist das ein Fehler, bei
   einem Enum mit Feldern nicht.
 - Hat das Enum Felder, braucht jede Konstante Argumente; ohne Felder darf keine Konstante Argumente haben. Die
   Zahl der Argumente prüft der Generator nicht (das tut `javac`).
+- **Konstanten nötig** (Entscheidung 3 des Besitzers, Abschnitt 1): Ein Enum mit mindestens einem Feld und ohne
+  Konstante ist ein Fehler `Enum mit Feldern ohne Konstante`. Die Meldung nennt die Zeile des Enums (die Kopfzeile
+  `enum …`), nicht die Zeile des Felds.
+  - Beispiel: `enum Leer` mit der einzigen Zeile `  wert:int get` darunter ergibt `FEHL` mit der Zeile von
+    `enum Leer` und dem Text `Enum mit Feldern ohne Konstante`.
+  - Gegenbeispiel: Eine Java-Datei für `Leer` (nur `;`, Feld, Konstruktor und Getter) entsteht dafür nie.
+- **Fehlerhafte Zeilen zählen mit:** Eine Feldzeile eines Enums, die selbst ein Fehler ist, zählt trotzdem als
+  Feld. Eine Konstantenzeile, die selbst ein Fehler ist, zählt trotzdem als Konstante. Für die Regel über
+  Argumente (Punkt oben) und für *Konstanten nötig* hat das Enum also Felder bzw. eine Konstante. So entstehen aus
+  einer fehlerhaften Zeile keine Folgefehler in anderen Zeilen.
+  - Das gilt nur für Zeilen mit der richtigen Einrückung. Eine Zeile mit falscher Einrückung (Fehler
+    *Einrückung*) liest der Generator nicht; sie zählt weder als Feld noch als Konstante.
+  - Beispiel: `enum E` mit den Zeilen `   wert:int get` (drei Leerzeichen) und `  A(1)` ergibt zwei Fehler: die
+    Einrückung und *Konstante mit Argumenten in einem Enum ohne Felder* zu `A(1)`.
+  - Beispiel: `enum E` mit den Zeilen `  wert:int set` und `  A(1)` ergibt genau einen Fehler, in der Zeile
+    `wert:int set` (`set` an einem Enum-Feld). Gegenbeispiel: Ein Fehler *Konstante mit Argumenten in einem Enum
+    ohne Felder* zu `A(1)` entsteht dabei nie.
+  - Beispiel: `enum E` mit den Zeilen `  wert:int get` und `  A(1` ergibt genau einen Fehler, in der Zeile `A(1`
+    (Argumente ohne passende `)`). Gegenbeispiel: Ein Fehler `Enum mit Feldern ohne Konstante` entsteht dabei nie.
 - **Erzeugt,** getrennt durch je eine leere Zeile:
   1. die Konstanten mit Argumenten, ohne leere Zeilen dazwischen, `;` hinter der letzten, wenn das Enum Felder
      oder Methoden hat;
@@ -485,6 +536,7 @@ Deklaration:
 | `leer` | (geändert für `objekt`, `schnittstelle` und Enums mit Feldern) siehe unter der Tabelle |
 | `istObjekt`, `istSchnittstelle` | bei verschachtelten Typen, neben `istKlasse` und `istEnum` (Stufe 2 7.1) |
 | `istKlasse` | (geändert) siehe unter der Tabelle |
+| `erster` | im Eintrag eines verschachtelten Typs in `typen`: wahr beim ersten, sonst falsch; in der Map einer Deklaration der obersten Ebene immer wahr |
 
 - **`leer`:**
   - bei `objekt` wahr, wenn `hatFelder`, `hatKörper`, `hatZugriffe`, `hatTypen` und `hatMethoden` alle falsch
@@ -494,9 +546,28 @@ Deklaration:
   - bei `klasse`, `sealed` und Enums ohne Felder weiter wie Stufe 2 7.1.
   - Beispiel: `objekt Zaehler` mit der einzigen Zeile `n:int get set` hat `leer` falsch; es entsteht nie
     `public class Zaehler {}`.
-- **`istKlasse`:** wahr nur bei `klasse`; bei `objekt`, `schnittstelle` und `enum` falsch. Von `istKlasse`,
+- **`istKlasse`:** wahr bei `klasse`; bei `objekt`, `schnittstelle` und `enum` falsch. Wie in Stufe 2 ist es
+  auch in den Maps eines `sealed` und seiner Records wahr; diese stehen nie in `typen`. Von `istKlasse`,
   `istEnum`, `istObjekt` und `istSchnittstelle` ist bei jedem Eintrag in `typen` genau einer wahr. Gegenbeispiel:
   Ein verschachteltes `objekt` setzt der Rahmen `klasse-innen` nie über `{{#istKlasse}}` als Record ein.
+- **`erster`:** Damit setzt ein Rahmen die leere Zeile zwischen zwei verschachtelten Typen (`{{^erster}}` vor
+  jedem Eintrag), aber keine direkt nach `{` (Abschnitt 3, *Klarstellung (Rand des Rumpfs)*).
+- **Alle Werte in jeder Map:** Die Map jeder Deklaration außer `drucker` (auch jedes Eintrags in `typen`) enthält
+  alle Werte aus Stufe 2 7.1 und aus dieser Tabelle, außer `records`, `recordsText` und `permitsUmbruch`: Diese drei
+  stehen nur in der Map eines `sealed`; in jeder anderen Map dieser Deklarationen ist ein Muster, das sie benutzt,
+  ein Fehler (Stufe 2 6.1, *Strenge Namen*). Die Map von `drucker` bleibt wie in Stufe 2 (7.1, letzte *Ergänzung*)
+  und hat ihr eigenes `records`.
+  - Ein Wert, der für die Art der Deklaration nicht gilt, steht trotzdem in der Map: ein Wahrheitswert als falsch
+    (Ausnahme: `einzeilig` ist bei `objekt`, `schnittstelle`, `enum` und dem Interface eines `sealed` wahr,
+    `umbruch` und `untereinander` sind dort falsch, als hätten sie `form einzeilig`), eine Liste als leere Liste,
+    ein Text als `null` (`typParameter` und `erbt`, wo sie nicht gelten) bzw. als leerer Text
+    (`konstruktorParameter` immer dann, wenn `konstruktorFelder` leer ist, also bei `klasse`, `schnittstelle`,
+    `sealed`, Records, Enums ohne Felder und bei einem `objekt` ohne `fest`-Felder ohne Startwert).
+  - Ein leerer Text ist ein vorhandener Wert (Stufe 2 6.1):
+    `{{#konstruktorParameter}}X{{/konstruktorParameter}}` ergibt `X` auch bei leerem Text einmal,
+    `{{#erbt}}X{{/erbt}}` bei `null` nichts.
+  - So kommt ein Name nie aus der Map eines äußeren Typs. Beispiel: In einem `objekt Knoten` ohne `erbt`,
+    verschachtelt in `objekt Baum erbt Basis`, ist `erbt` `null`; der Kopf von `Knoten` hat kein `extends Basis`.
 
 Feld:
 
@@ -541,6 +612,8 @@ Feld:
   - `set`, `fest`, `=` oder `prüfe` an einem Enum-Feld;
   - Enum mit Feldern und einer Konstante ohne Argumente; Enum ohne Felder und einer Konstante mit Argumenten,
     auch `X()`; ein weiteres Wort hinter den Argumenten außer dem Javadoc-Text;
+  - Enum mit Feldern ohne Konstante (`enum Leer` mit der einzigen Zeile `wert:int get`; erwartet wird die Zeile
+    von `enum Leer` und der Text `Enum mit Feldern ohne Konstante`);
   - Typparameter ohne passendes `>`; ein Zeichen direkt hinter dem passenden `>` (`objekt A<T>B`); Argumente
     ohne passende `)`;
   - `abstrakt`, `final` und `erbt` an `schnittstelle`;

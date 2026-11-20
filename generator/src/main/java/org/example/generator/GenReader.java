@@ -65,8 +65,9 @@ import org.example.generator.GenWords.Word;
  *   <li>Stufe 2b: Die passende {@code )} der Argumente einer Enum-Konstante sucht der Leser nur über {@code (} und
  *       {@code )} außerhalb von Literalen; eckige und geschweifte Klammern zählen dort nicht (anders als im
  *       Startwert).
- *   <li>Stufe 2b: Ein Enum mit Feldern und ohne Konstante ist ein Fehler (Java bräuchte sonst ein einzelnes
- *       {@code ;}). Der Entwurf legt den Fall nicht fest; die Meldung gilt, bis der Besitzer entscheidet.
+ *   <li>Stufe 2b: Ein Enum mit Feldern und ohne Konstante ist ein Fehler mit der Zeile des Enums (Java bräuchte
+ *       sonst ein einzelnes {@code ;}). Entscheidung des Besitzers vom 21.11.2026, im Entwurf Stufe 2b, Abschnitt 5,
+ *       <i>Konstanten nötig</i>.
  *   <li>Stufe 2b: Eine fehlerhafte Feld- oder Konstantenzeile eines Enums zählt trotzdem als Feld bzw. Konstante;
  *       so entstehen daraus keine Folgefehler wie "Konstante mit Argumenten in einem Enum ohne Felder".
  *   <li>Stufe 2b: Die Typparameter gelten in der Kopfzeile ({@code ist}, {@code erbt}, Schranken) und in den Feld-

@@ -62,6 +62,12 @@ class Stufe2bReaderTest {
   }
 
   @Test
+  void emptyTypeParameter() throws IOException {
+    fehl(gen("objekt A<>"), "FEHL  a.gen:2  ungültiger Typparameter ''");
+    fehl(gen("objekt A<T,>"), "FEHL  a.gen:2  ungültiger Typparameter ''");
+  }
+
+  @Test
   void unknownTypeBehindErbtAndInBound() throws IOException {
     fehl(gen("objekt A erbt Nope"), "FEHL  a.gen:2  unbekannter Typ 'Nope'");
     fehl(gen("objekt A<T extends Nope>"), "FEHL  a.gen:2  unbekannter Typ 'Nope'");
@@ -79,6 +85,7 @@ class Stufe2bReaderTest {
     fehl(gen("objekt A", "  x:int get get"), "FEHL  a.gen:3  'get' doppelt");
     fehl(gen("objekt A", "  x:int = 1 set set"), "FEHL  a.gen:3  'set' doppelt");
     fehl(gen("objekt A", "  x:int fest = 1 fest"), "FEHL  a.gen:3  'fest' doppelt");
+    fehl(gen("objekt A", "  x:int = 1 get = 2"), "FEHL  a.gen:3  '=' doppelt");
   }
 
   @Test
@@ -189,7 +196,7 @@ class Stufe2bReaderTest {
 
   @Test
   void enumWithFieldsNeedsAConstant() throws IOException {
-    // Java needs a lone ';' before the first field of an enum without constants; the design does not cover it.
+    // Owner decision of 21.11.2026 (design 2b, section 5, "Konstanten nötig"): error with the line of the enum.
     fehl(gen("enum E", "  x:String"), "FEHL  a.gen:2  Enum mit Feldern ohne Konstante");
   }
 

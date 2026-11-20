@@ -95,6 +95,29 @@ class JavaRegionsTest {
     assertEquals(45, p.closeLine());
     assertFalse(p.closeAlone());
     assertFalse(find(SRC, "A#f", false).type());
+    assertFalse(find("enum E {\n  A\n;}\n", "E", false).closeAlone());
+    assertFalse(find("enum E {\n  A\n,}\n", "E", false).closeAlone());
+    assertFalse(find("class C {\n  /* c */ }\n", "C", false).closeAlone());
+    assertTrue(find("class C {\n \t}\n", "C", false).closeAlone());
+  }
+
+  @Test
+  void emptyBlockCommentIsNoJavadoc() throws Failure {
+    Declaration x = find("class C {\n  /**/\n  int x;\n}\n", "C#x", false);
+    assertEquals("3-3", x.region().first() + "-" + x.region().last());
+  }
+
+  @Test
+  void twoFieldsOfTheSameName() {
+    fails("class C {\n  int x;\n  String x;\n}\n", "C#x", "Name mehrdeutig: Z. 2, 3");
+  }
+
+  @Test
+  void commaOrSemicolonBeforeTheStartIsAllowed() throws Failure {
+    Declaration b = find("enum E {\n  A\n  , B\n}\n", "E#B", false);
+    assertEquals("3-3", b.region().first() + "-" + b.region().last());
+    Declaration y = find("class C {\n  int x;\n  ; int y;\n}\n", "C#y", false);
+    assertEquals("3-3", y.region().first() + "-" + y.region().last());
   }
 
   @Test

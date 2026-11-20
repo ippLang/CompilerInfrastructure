@@ -78,7 +78,8 @@ final class Regions {
       case Address.Section section -> section(lines, section);
       case Address.Question question -> question(lines, question);
       case Address.PlanText plan -> plan(lines, plan.text());
-      case Address.Java java -> JavaRegions.find(lines, java.member(), false).region();
+      // Java-Adressen bestimmt EditCommand.place über JavaRegions, bevor es hierher kommt.
+      case Address.Java java -> throw new IllegalStateException("Java-Adresse in Regions.find: " + java.member());
     };
   }
 

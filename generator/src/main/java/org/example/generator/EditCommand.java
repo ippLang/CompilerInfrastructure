@@ -65,6 +65,9 @@ final class EditCommand {
   private static final int MAX_WIDTH = 120;
   private static final String NO_WRAP = "(kein Umbruch: keine .md-Datei)";
   private static final String UNWRAPPED = "Absatz nicht umbrochen (Markdown-Struktur)";
+  /** Grund, wenn {@code ippgen} ohne JDK läuft und eine Java-Adresse bestimmen soll (Entwurf 4.8). */
+  static final String NO_JDK = "kein JDK: Modul jdk.compiler fehlt";
+  private static final boolean JDK = ModuleLayer.boot().findModule("jdk.compiler").isPresent();
 
   private final Path root;
   private final List<Path> bases = new ArrayList<>();
@@ -86,6 +89,20 @@ final class EditCommand {
 
     String reason() {
       return reason;
+    }
+  }
+
+  /** Ein Ordner aus {@code --root} und {@code --allow} hat keinen echten Pfad; {@code index} zählt ab 0. */
+  static final class NoFolder extends Exception {
+    private final int index;
+
+    NoFolder(int index, IOException cause) {
+      super("kein Ordner: " + index, cause);
+      this.index = index;
+    }
+
+    int index() {
+      return index;
     }
   }
 
@@ -196,16 +213,21 @@ final class EditCommand {
    * @param dryRun {@code --dry-run}
    * @param out Ziel der Rückmeldung
    * @param store wie geschrieben wird
-   * @throws IOException wenn ein Ordner keinen echten Pfad hat
+   * @throws NoFolder wenn ein Ordner keinen echten Pfad hat; der Index zählt {@code root} als 0
    */
-  EditCommand(Path root, List<Path> allows, boolean dryRun, PrintStream out, Store store) throws IOException {
+  EditCommand(Path root, List<Path> allows, boolean dryRun, PrintStream out, Store store) throws NoFolder {
     this.root = root.toAbsolutePath().normalize();
     bases.add(this.root);
     for(Path allow : allows) {
       bases.add(allow.toAbsolutePath().normalize());
     }
-    for(Path base : bases) {
-      realBases.add(base.toRealPath());
+    for(int k = 0; k < bases.size(); k++) {
+      try {
+        realBases.add(bases.get(k).toRealPath());
+      }
+      catch(IOException e) {
+        throw new NoFolder(k, e);
+      }
     }
     this.dryRun = dryRun;
     this.out = out;
@@ -278,7 +300,7 @@ final class EditCommand {
     for(int line : change.changed()) {
       String text = lines.line(line);
       int width = TextLines.width(text);
-      boolean table = !lines.isCode(line) && text.startsWith("|");
+      boolean table = TextLines.afterIndentation(text).startsWith("|");
       if(width > MAX_WIDTH && !table) {
         warnings.add(new Warning(line, 0, width + " Zeichen (> " + MAX_WIDTH + ")"));
       }
@@ -308,6 +330,9 @@ final class EditCommand {
   /** Bereich einer Form; bei einer Java-Adresse der Kernbereich ({@code core}) oder der volle Bereich (4.11). */
   private static Place place(TextLines lines, Address.Form form, boolean core) throws Failure {
     if(form instanceof Address.Java java) {
+      if(!JDK) {
+        throw new Failure(NO_JDK);
+      }
       JavaRegions.Declaration declaration = JavaRegions.find(lines, java.member(), core);
       return new Place(declaration.region(), declaration);
     }

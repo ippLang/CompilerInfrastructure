@@ -3,6 +3,7 @@ package org.example.generator;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.ByteArrayInputStream;
@@ -704,5 +705,80 @@ class EditCommandTest {
     run("@ spec 1\nkopiere davor spec 1 b\n@ spec 1 a\nkopiere davor spec 1 b\n");
     expect(1, "FEHL  1  spec 1  Ziel liegt im Bereich", "FEHL  2  spec 1 a  Ziel liegt im Bereich",
         "nichts geschrieben: 2 Fehler");
+  }
+
+  @Test
+  void javaTargetMustNotShareALine() throws IOException {
+    write(Address.SPEC, DOC);
+    write("S.java", "class S {\n  int a; int b;\n}\n");
+    run("@ spec 1 a\nkopiere davor java S.java S#a\n");
+    expect(1, "FEHL  1  spec 1 a  Ziel: Deklaration teilt eine Zeile mit anderem Code", "nichts geschrieben: 1 Fehler");
+  }
+
+  @Test
+  void moveFromTxtToMdWrapsTheTargetAndNamesTheTxtFile() throws IOException {
+    write("s.txt", "aaa\n");
+    write("d.md", "x\n");
+    run("umbruch 80\n@ s.txt\nverschiebe ans ende d.md\n");
+    expect(0, "ok  1  s.txt  Z. 1  → d.md  (kein Umbruch: keine .md-Datei)", "geschrieben: 2 Dateien, 1 Blöcke");
+    assertEquals("", read("s.txt"));
+    assertEquals("x aaa\n", read("d.md"));
+  }
+
+  @Test
+  void movesAJavaMemberWithinTheSameFile() throws IOException {
+    write("J.java", JAVA);
+    run("@ java J.java J#g\nverschiebe davor java J.java J#f\n");
+    expect(0, "ok  1  java J.java J#g  Z. 7  → java J.java J#f", "geschrieben: 1 Dateien, 1 Blöcke");
+    assertEquals(javaLines(1, 6) + javaLines(13, 14) + javaLines(7, 12) + javaLines(15, 15), read("J.java"));
+  }
+
+  @Test
+  void appendsNotBeforeASemicolonBrace() throws IOException {
+    write("E.java", "enum E {\n  A\n;}\n");
+    run("@ java E.java E\n" + text("ans ende", "x"));
+    expect(1, "FEHL  1  java E.java E  ans ende: schließende Klammer nicht allein auf ihrer Zeile",
+        "nichts geschrieben: 1 Fehler");
+  }
+
+  @Test
+  void indentedTableRowsGetNoLengthWarning() throws IOException {
+    write("t.md", "a\nb\n");
+    run("@ t.md\n" + block("a", "  | " + "y".repeat(130) + " |") + block("b", "\t|" + "z".repeat(130)));
+    expect(0, "ok  1  t.md  Z. 1", "ok  2  t.md  Z. 2", "geschrieben: 1 Dateien, 2 Blöcke");
+  }
+
+  @Test
+  void removedSpaceAtTheEndOfAParagraphReportsItsLastLine() throws IOException {
+    write("w.md", "aaa bbb ccc\n\nz\n");
+    run("umbruch 7\n@ w.md\n" + block("ccc\n\nz", "ccc \n\nz"));
+    expect(0, "ok  1  w.md  Z. 2", "geschrieben: 1 Dateien, 1 Blöcke");
+    assertEquals("aaa bbb\nccc\n\nz\n", read("w.md"));
+  }
+
+  @Test
+  void unrealFolderIsNamedByItsIndex() {
+    EditCommand.NoFolder e = assertThrows(EditCommand.NoFolder.class, () -> new EditCommand(root,
+        List.of(dir.resolve("fehlt")), false, new PrintStream(new ByteArrayOutputStream(), true, UTF_8), null));
+    assertEquals(1, e.index());
+  }
+
+  @Test
+  void javaAddressWithoutJdkFails() throws Exception {
+    write("J.java", JAVA);
+    write("a.md", "a\n");
+    Path list = dir.resolve("l.txt");
+    Files.writeString(list, "@ java J.java J#f\nlösche\n@ a.md\nkopiere ans ende java J.java J\n@ a.md\n"
+        + block("a", "b"), UTF_8);
+    String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
+    String classes = Path.of(Main.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toString();
+    Process process = new ProcessBuilder(java, "--limit-modules", "java.base", "-cp", classes,
+        "org.example.generator.Main", "edit", "--root", root.toString(), "--dry-run", list.toString())
+        .directory(dir.toFile()).redirectErrorStream(true).start();
+    String output = new String(process.getInputStream().readAllBytes(), UTF_8);
+    assertEquals(1, process.waitFor(), output);
+    assertEquals("FEHL  1  java J.java J#f  kein JDK: Modul jdk.compiler fehlt\n"
+        + "FEHL  2  a.md  Ziel: kein JDK: Modul jdk.compiler fehlt\nok  3  a.md  Z. 1\nnichts geschrieben: 2 Fehler\n",
+        output);
   }
 }

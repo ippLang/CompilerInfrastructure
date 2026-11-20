@@ -132,9 +132,9 @@ class ChangeListTest {
 
   @Test
   void rejectsMisplacedMarkers() {
-    syntax("@ a.md\n" + S + "x\n" + S, 4, "Markierung an falscher Stelle");
+    syntax("@ a.md\n" + S + "x\n" + S + M + R, 4, "Markierung an falscher Stelle");
     syntax("@ a.md\n" + S + "x\n" + M + "y\n" + M + R, 6, "Markierung an falscher Stelle");
-    syntax("@ a.md\n" + S + "x\n" + R, 4, "Markierung an falscher Stelle");
+    syntax("@ a.md\n" + S + "x\n" + R + M + R, 4, "Markierung an falscher Stelle");
     syntax("@ a.md\n" + S + "x\n" + TE + M + R, 4, "Markierung an falscher Stelle");
     syntax("@ a.md\nersetze\n" + TB + S + TE, 4, "Markierung an falscher Stelle");
   }
@@ -166,5 +166,25 @@ class ChangeListTest {
   @Test
   void reportsOnlyTheFirstError() {
     syntax("@ a.md\nfoo\n" + S + "x\n", 2, "unbekannte Zeile");
+  }
+
+  @Test
+  void firstErrorIsTheSmallestLine() {
+    syntax("@ a.md\n" + S + "x\n" + TB, 2, "Block nicht abgeschlossen");
+    syntax("@ a.md\n" + S + "x\n" + S, 2, "Block nicht abgeschlossen");
+    syntax("@ a.md\n" + S + M + "y\n", 2, "Block nicht abgeschlossen");
+    syntax("@ a.md\n" + S + "x\ry\n" + M, 2, "Block nicht abgeschlossen");
+    syntax("@ a.md\nersetze\n" + TB + S + "x\n", 3, "Block nicht abgeschlossen");
+    syntax("@ a.md\n" + S + "x\ry\n" + M + R, 3, "einzelnes \\r");
+    syntax("@ a.md\nersetze\n" + TB + "x\ry\n" + TE, 4, "einzelnes \\r");
+    syntax("@ a.md\n" + S + M + M + R, 3, "leerer Suchtext");
+    syntax("@ a.md\ndanach\n" + TB + S + TE, 4, "Markierung an falscher Stelle");
+  }
+
+  @Test
+  void sameLineFollowsTheTableOrder() {
+    syntax("@ a.md\n" + TB + "x\n", 2, "Text ohne Aktion");
+    syntax("@ a.md\nlösche\n" + TB + "x\n", 3, "Text ohne Aktion");
+    syntax("ersetze\n" + TB + "x\n", 1, "Block vor der ersten Adresszeile");
   }
 }

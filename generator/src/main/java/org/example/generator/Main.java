@@ -129,8 +129,8 @@ public final class Main {
     try {
       return new EditCommand(paths.get(0), paths.subList(1, paths.size()), dryRun, out, EditCommand.FILES).run(blocks);
     }
-    catch(IOException e) {
-      return argumentError(out, "kein Ordner: " + e.getMessage());
+    catch(EditCommand.NoFolder e) {
+      return argumentError(out, "kein Ordner: " + folders.get(e.index()));
     }
   }
 

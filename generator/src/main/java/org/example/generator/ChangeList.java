@@ -20,8 +20,11 @@ import java.util.regex.Pattern;
  * {@code \n} gehört nicht zur Zeile, jedes andere {@code \r} merkt sich die Zeile als Syntaxfehler. Ein
  * Zustandsautomat läuft danach von oben nach unten über die Zeilen: außerhalb eines Blocks bestimmt jede Zeile
  * ihre Art (Leerzeile, Kommentar, Adresszeile, Umbruchzeile, Blockbeginn, Aktionszeile); ein Blockbeginn liest
- * bis {@code >>>>>>> REPLACE}, eine Aktion mit Text bis {@code >>>>>>> TEXT}. Der erste Syntaxfehler bricht ab
- * ({@link SyntaxException}); geprüft wird dann kein Block.
+ * bis {@code >>>>>>> REPLACE}, eine Aktion mit Text bis {@code >>>>>>> TEXT}. Gemeldet wird der Syntaxfehler mit
+ * der kleinsten Zeilennummer, bei gleicher Zeile der weiter oben in der Tabelle aus 4.1
+ * ({@link SyntaxException}); geprüft wird dann kein Block. Weil {@code Block nicht abgeschlossen} an der ersten
+ * Zeile des Blocks steht, merkt sich der Automat einen Fehler innerhalb eines Blocks und liest den Block bis zu
+ * seinem Ende weiter; jeder andere Fehler bricht sofort ab.
  *
  * <p>Jeder Block bekommt die zuletzt gelesene Adresse und die zuletzt gelesene Umbruch-Einstellung mit, damit die
  * Ausführung die Liste nicht noch einmal ansehen muss.
@@ -225,23 +228,34 @@ final class ChangeList {
         throw new SyntaxException(number, "Text fehlt");
       }
       List<String> text = new ArrayList<>();
+      SyntaxException first = null;
       int k = i + 2;
       while(true) {
         if(k >= lines.size()) {
           throw new SyntaxException(i + 2, "Block nicht abgeschlossen");
         }
-        String textLine = line(k);
-        if(textLine.equals(TEXT_END)) {
-          if(text.isEmpty()) {
-            throw new SyntaxException(k + 1, "leerer Text");
+        String textLine = lines.get(k);
+        SyntaxException error = null;
+        if(loneCr.get(k)) {
+          error = new SyntaxException(k + 1, "einzelnes \\r");
+        }
+        else if(textLine.equals(TEXT_END)) {
+          if(first == null && text.isEmpty()) {
+            first = new SyntaxException(k + 1, "leerer Text");
           }
           break;
         }
-        if(isMarker(textLine)) {
-          throw new SyntaxException(k + 1, "Markierung an falscher Stelle");
+        else if(isMarker(textLine)) {
+          error = new SyntaxException(k + 1, "Markierung an falscher Stelle");
         }
-        text.add(textLine);
+        else {
+          text.add(textLine);
+        }
+        first = first == null ? error : first;
         k++;
+      }
+      if(first != null) {
+        throw first;
       }
       Action withText = new Action(action.kind(), null, null, null, List.copyOf(text));
       blocks.add(new Block(blocks.size() + 1, number, addressText, address, wrap, withText));
@@ -295,23 +309,32 @@ final class ChangeList {
       return null;
     }
 
-    /** Liest einen SEARCH/REPLACE-Block, dessen erste Zeile den Index {@code start} hat. */
+    /**
+     * Liest einen SEARCH/REPLACE-Block, dessen erste Zeile den Index {@code start} hat. Ein Fehler im Block wird
+     * gemerkt und erst gemeldet, wenn der Block abgeschlossen ist; endet die Liste vorher, gilt
+     * {@code Block nicht abgeschlossen} an der früheren Zeile {@code <<<<<<< SEARCH}.
+     */
     private int replaceBlock(int start) throws SyntaxException {
       List<String> search = new ArrayList<>();
       List<String> replacement = new ArrayList<>();
       boolean divided = false;
+      SyntaxException first = null;
       int k = start + 1;
       while(true) {
         if(k >= lines.size()) {
           throw new SyntaxException(start + 1, "Block nicht abgeschlossen");
         }
-        String line = line(k);
-        if(line.equals(DIVIDER)) {
+        String line = lines.get(k);
+        SyntaxException error = null;
+        if(loneCr.get(k)) {
+          error = new SyntaxException(k + 1, "einzelnes \\r");
+        }
+        else if(line.equals(DIVIDER)) {
           if(divided) {
-            throw new SyntaxException(k + 1, "Markierung an falscher Stelle");
+            error = new SyntaxException(k + 1, "Markierung an falscher Stelle");
           }
-          if(search.isEmpty() || search.size() == 1 && search.get(0).isEmpty()) {
-            throw new SyntaxException(k + 1, "leerer Suchtext");
+          else if(search.isEmpty() || search.size() == 1 && search.get(0).isEmpty()) {
+            error = new SyntaxException(k + 1, "leerer Suchtext");
           }
           divided = true;
         }
@@ -319,12 +342,16 @@ final class ChangeList {
           break;
         }
         else if(isMarker(line)) {
-          throw new SyntaxException(k + 1, "Markierung an falscher Stelle");
+          error = new SyntaxException(k + 1, "Markierung an falscher Stelle");
         }
         else {
           (divided ? replacement : search).add(line);
         }
+        first = first == null ? error : first;
         k++;
+      }
+      if(first != null) {
+        throw first;
       }
       Replace body = new Replace(String.join("\n", search), String.join("\n", replacement));
       blocks.add(new Block(blocks.size() + 1, start + 1, addressText, address, wrap, body));

@@ -77,7 +77,8 @@ final class JavaRegions {
    * @param region der Bereich: Kernbereich oder voller Bereich (mit Javadoc), je nach Anfrage
    * @param type ob die Adresse einen Typ meint (nicht ein Mitglied)
    * @param closeLine bei einem Typ die Zeile seiner schließenden Klammer, sonst 0
-   * @param closeAlone ob auf dieser Zeile vor der Klammer nur Leerraum und Kommentare stehen
+   * @param closeAlone ob auf dieser Zeile vor der Klammer nur Leerraum steht (Entwurf 4.10, *Lage von
+   *     {@code ans ende}*)
    */
   record Declaration(Region region, boolean type, int closeLine, boolean closeAlone) {
   }
@@ -120,7 +121,17 @@ final class JavaRegions {
       return new Declaration(region, false, 0, false);
     }
     int closeLine = lines.lineOf(last);
-    return new Declaration(region, true, closeLine, !scan.otherCode(lines.start(closeLine), last));
+    return new Declaration(region, true, closeLine, onlySpace(lines.text(), lines.start(closeLine), last));
+  }
+
+  /** Ob in {@code [from, to)} nur Leerraum steht (Leerzeichen und Tabulatoren, Entwurf, Kopf). */
+  private static boolean onlySpace(String text, int from, int to) {
+    for(int i = from; i < to; i++) {
+      if(text.charAt(i) != ' ' && text.charAt(i) != '\t') {
+        return false;
+      }
+    }
+    return true;
   }
 
   private static Failure notFound(String what) {
@@ -131,7 +142,7 @@ final class JavaRegions {
   private static Parsed parse(TextLines lines) throws Failure {
     JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
     if(compiler == null) {
-      throw new IllegalStateException("ippgen braucht ein JDK (Modul jdk.compiler) für Java-Adressen");
+      throw new Failure(EditCommand.NO_JDK);
     }
     String text = lines.text();
     JavaFileObject source = new SimpleJavaFileObject(URI.create("string:///Ziel.java"), JavaFileObject.Kind.SOURCE) {

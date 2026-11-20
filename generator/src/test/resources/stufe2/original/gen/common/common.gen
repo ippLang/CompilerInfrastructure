@@ -1,0 +1,30 @@
+use common/muster.gen
+paket org.example.compiler.common
+
+typ SourceSpan org.example.compiler.common.SourceSpan
+
+klasse Diagnostic
+  doc
+  Eine Meldung des Compilers an den Benutzer: Fehler, Warnung oder Hinweis.
+
+  <p>Jede Phase kann Diagnosen erzeugen: der Lexer ("unbekanntes Zeichen '$'"), der Parser ("';' erwartet"),
+  die semantische Analyse ("Typ int erwartet, aber bool gefunden"), der Linker ("undefiniertes Symbol
+  printf"). Statt eine Exception zu werfen, wird die Diagnose an den {@link DiagnosticReporter} gemeldet und
+  die Arbeit fortgesetzt – so sieht der Benutzer möglichst alle Fehler auf einmal.
+
+  <h2>Recherche</h2>
+
+  <ul>
+    <li><a href="https://clang.llvm.org/diagnostics.html">Clang – Expressive Diagnostics</a> (Beispiele für
+        verständliche Fehlermeldungen)
+  </ul>
+
+  @param span Position im Quelltext; {@code null}, wenn es keine gibt (z.B. bei Linker-Fehlern)
+  ende
+  severity:Severity
+  message:String
+  span:SourceSpan
+  enum Severity
+    ERROR "Das Programm ist ungültig; es wird keine Ausgabedatei erzeugt."
+    WARNING "Das Programm ist gültig, aber vermutlich nicht so gemeint (z.B. unbenutzte Variable)."
+    INFO "Zusatzinformation zu einer vorherigen Meldung, z.B. \"erste Deklaration war hier\"."

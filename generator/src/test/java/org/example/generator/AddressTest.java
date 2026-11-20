@@ -84,4 +84,14 @@ class AddressTest {
       assertNull(Address.parse(s), s);
     }
   }
+
+  @Test
+  void parsesGenAddresses() {
+    String dir = "src/main/resources/generatorFiles/";
+    assertEquals(new Address(dir + "common/a.gen", new Address.Gen("Punkt")), Address.parse("gen common/a.gen Punkt"));
+    assertEquals(new Address(dir + "a.gen", new Address.Gen("Expr.Binary")), Address.parse("gen a.gen Expr.Binary"));
+    assertNull(Address.parse("gen a.gen"));
+    assertNull(Address.parse("gen a.gen X Y"));
+    assertEquals(new Address("gen", new Whole()), Address.parse("\"gen\""));
+  }
 }

@@ -1,0 +1,19 @@
+use common/muster.gen
+use common/typen.gen
+paket org.example.compiler.frontend.ipp.ast
+
+klasse Program ist AstNode
+  doc
+  Wurzelknoten des AST: ein komplettes i++-Programm (eine Quelldatei).
+
+  <p>TODO: Felder für die globalen Konstanten und die Funktionen ergänzen, z.B. {@code List<VarDecl>
+  constants} und {@code List<Function> functions}.
+  ende
+  span:SourceSpan
+  import java.util.List
+  methode
+  @Override
+  public List<? extends AstNode> children() {
+    throw new UnsupportedOperationException("TODO: Program.children");
+  }
+  ende

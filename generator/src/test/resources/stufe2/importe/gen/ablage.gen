@@ -1,0 +1,12 @@
+use common/muster.gen
+paket org.example.t
+
+klasse Ablage "Eine Ablage."
+  pfade:Path*
+  index:Map<String, Path>
+  menge:Set<Name>?
+  fremd:Fremd
+  zahl:Integer
+  import java.io.IOException
+klasse Name "Ein Name."
+  wert:String

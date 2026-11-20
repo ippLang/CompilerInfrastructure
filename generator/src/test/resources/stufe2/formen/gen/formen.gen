@@ -1,0 +1,28 @@
+use common/muster.gen
+paket org.example.t
+
+klasse Eins ist Comparable<Eins>, Runnable "Einzeilig mit ist."
+  a:int
+klasse Zwei form umbruch "Umbruch mit Rumpf."
+  a:int
+  b:String
+  methode
+  /** Der erste Wert. */
+  public int summe() {
+    return a;
+  }
+  ende
+klasse Drei form untereinander "Untereinander ohne Rumpf."
+  a:int
+  b:String
+klasse Vier form untereinander ist Runnable "Untereinander mit Rumpf."
+  a:int
+  b:String
+  methode
+  @Override
+  public void run() {}
+  ende
+klasse Fuenf form untereinander "Ohne Felder."
+klasse Sechs form umbruch ist Runnable "Umbruch ohne Rumpf."
+  a:int
+  b:String

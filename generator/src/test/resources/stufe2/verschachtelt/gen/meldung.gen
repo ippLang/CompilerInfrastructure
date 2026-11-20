@@ -1,0 +1,25 @@
+use common/muster.gen
+paket org.example.t
+
+klasse Meldung "Eine Meldung."
+  art:Art
+  ort:Ort
+  text:String
+  enum Art
+    FEHLER "Ein <Fehler> & mehr."
+    HINWEIS
+    WARNUNG
+      doc
+      Eine <b>Warnung</b>
+      mit zwei Zeilen.
+      ende
+  klasse Ort "Ein Ort."
+    zeile:int
+    spalte:int
+  enum Stufe ist Runnable "Mit Methode."
+    EINS
+    ZWEI
+    methode
+    @Override
+    public void run() {}
+    ende

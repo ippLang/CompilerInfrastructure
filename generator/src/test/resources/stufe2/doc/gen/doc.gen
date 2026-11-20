@@ -1,0 +1,16 @@
+use common/muster.gen
+paket org.example.t
+
+klasse Lang
+  x:int
+  doc
+  Ein langer Text.
+
+  <p>Mit leerer Zeile und {@code Code}.
+    Eingerückte Zeile.
+  ende
+klasse Kurz
+  x:int
+  doc einzeilig
+  Nur eine Zeile & <i>roh</i>.
+  ende

@@ -1,3 +1,4 @@
+// ERZEUGT aus object/object.gen – nicht von Hand ändern.
 package org.example.compiler.object;
 
 /**

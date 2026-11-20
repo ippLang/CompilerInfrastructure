@@ -1,3 +1,4 @@
+// ERZEUGT aus ir/ir.gen – nicht von Hand ändern.
 package org.example.compiler.ir;
 
 /**

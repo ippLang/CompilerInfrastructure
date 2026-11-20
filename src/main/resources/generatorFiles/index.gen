@@ -1,0 +1,15 @@
+org.example.compiler.backend.MachineModule  backend/backend.gen:5
+org.example.compiler.common.Diagnostic  common/common.gen:49
+org.example.compiler.common.Diagnostic.Severity  common/common.gen:70
+org.example.compiler.common.EmitKind  common/common.gen:75
+org.example.compiler.common.FileSource  common/common.gen:119
+org.example.compiler.common.OptimizationLevel  common/common.gen:94
+org.example.compiler.common.SourceSpan  common/common.gen:5
+org.example.compiler.common.TargetTriple  common/common.gen:134
+org.example.compiler.driver.CompilationResult  driver/driver.gen:32
+org.example.compiler.driver.CompilerInvocation  driver/driver.gen:5
+org.example.compiler.frontend.ipp.IppToken  frontend/ipp/ipp.gen:5
+org.example.compiler.frontend.ipp.ast.Program  frontend/ipp/ast/program.gen:5
+org.example.compiler.ir.Linkage  ir/ir.gen:5
+org.example.compiler.object.ObjectFormat  object/object.gen:5
+org.example.compiler.object.SectionKind  object/object.gen:39

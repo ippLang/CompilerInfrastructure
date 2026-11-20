@@ -25,6 +25,19 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
+// Die Rahmen und Kurznamen liegen im Repository unter src/main/resources/generatorFiles/common; die Tests brauchen sie
+// auch als Ressource.
+sourceSets {
+    main {
+        resources {
+            srcDir rootProject.file('src/main/resources')
+            include 'generatorFiles/common/**'
+        }
+    }
+}
+
 test {
     useJUnitPlatform()
+    // Wurzel des Repositorys für GeneratedFilesTest
+    systemProperty 'ippgen.root', rootDir.absolutePath
 }

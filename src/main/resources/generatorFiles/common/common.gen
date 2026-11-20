@@ -1,0 +1,191 @@
+use common/muster.gen
+use common/typen.gen
+paket org.example.compiler.common
+
+klasse SourceSpan
+  doc
+  Ein Bereich im Quelltext, z.B. "Zeile 3, Spalte 5 bis 9". Jedes Token, jeder AST-Knoten und jede
+  Fehlermeldung trägt so einen Bereich mit sich.
+
+  <p><b>Wozu?</b> Damit Fehlermeldungen auf die richtige Stelle zeigen können:
+
+  <pre>
+  beispiel.mini:3:5: error: Variable 'y' ist nicht deklariert
+      x = y + 1;
+          ^
+  </pre>
+
+  <p>Der Bereich wird einmal im {@link org.example.compiler.frontend.Lexer} berechnet und dann vom Parser an
+  die AST-Knoten weitergereicht (ein Knoten reicht vom Anfang seines ersten bis zum Ende seines letzten
+  Tokens).
+
+  <p>{@code start} und {@code end} sind Zeichenpositionen im gesamten Text (zum Ausschneiden mit {@code
+  substring}); {@code line} und {@code column} sind für Menschen gedacht.
+
+  <h2>Umsetzung</h2>
+
+  <p>Der Lexer zählt beim Lesen mit: bei jedem {@code '\n'} wird die Zeile erhöht und die Spalte auf 1
+  zurückgesetzt. Alternativ speichert man nur Offsets und rechnet Zeile/Spalte erst bei der Fehlerausgabe
+  aus (Liste der Zeilenanfänge + Binärsuche).
+
+  <h2>Recherche</h2>
+
+  <ul>
+    <li><a href="https://craftinginterpreters.com/scanning.html">Crafting Interpreters – Scanning</a> (zeigt,
+        wie der Lexer die Zeilennummer mitführt)
+  </ul>
+
+  @param start Offset des ersten Zeichens im Text (inklusive), beginnend bei 0
+  @param end Offset hinter dem letzten Zeichen (exklusive)
+  @param line Zeile von {@code start}, beginnend bei 1
+  @param column Spalte von {@code start}, beginnend bei 1
+  ende
+  file:SourceFile
+  start:int
+  end:int
+  line:int
+  column:int
+
+klasse Diagnostic
+  doc
+  Eine Meldung des Compilers an den Benutzer: Fehler, Warnung oder Hinweis.
+
+  <p>Jede Phase kann Diagnosen erzeugen: der Lexer ("unbekanntes Zeichen '$'"), der Parser ("';' erwartet"),
+  die semantische Analyse ("Typ int erwartet, aber bool gefunden"), der Linker ("undefiniertes Symbol
+  printf"). Statt eine Exception zu werfen, wird die Diagnose an den {@link DiagnosticReporter} gemeldet und
+  die Arbeit fortgesetzt – so sieht der Benutzer möglichst alle Fehler auf einmal.
+
+  <h2>Recherche</h2>
+
+  <ul>
+    <li><a href="https://clang.llvm.org/diagnostics.html">Clang – Expressive Diagnostics</a> (Beispiele für
+        verständliche Fehlermeldungen)
+  </ul>
+
+  @param span Position im Quelltext; {@code null}, wenn es keine gibt (z.B. bei Linker-Fehlern)
+  ende
+  severity:Severity
+  message:String
+  span:SourceSpan
+  enum Severity
+    ERROR "Das Programm ist ungültig; es wird keine Ausgabedatei erzeugt."
+    WARNING "Das Programm ist gültig, aber vermutlich nicht so gemeint (z.B. unbenutzte Variable)."
+    INFO "Zusatzinformation zu einer vorherigen Meldung, z.B. \"erste Deklaration war hier\"."
+
+enum EmitKind
+  doc
+  Bis zu welcher Phase übersetzt wird und was am Ende herauskommt.
+
+  <p>Die Zwischenergebnisse ausgeben zu können ist beim Entwickeln Gold wert: Läuft das fertige Programm
+  falsch, schaut man sich die IR an – ist die schon falsch, liegt der Fehler im Frontend, sonst im Backend.
+
+  <h2>Recherche</h2>
+
+  <ul>
+    <li><a href="https://clang.llvm.org/docs/CommandGuide/clang.html">Clang Command Guide</a>, Abschnitt
+        "Stage Selection Options" ({@code -E}, {@code -S}, {@code -c})
+  </ul>
+  ende
+  IR "Textuelle IR nach dem Middle End (bei Clang: {@code -S -emit-llvm}, erzeugt eine {@code .ll}-Datei)."
+  ASSEMBLY "Assembler-Quelltext, also Maschinenbefehle als lesbarer Text (bei Clang: {@code -S}, erzeugt {@code .s})."
+  OBJECT "Objektdatei ohne Linken (bei Clang: {@code -c}, erzeugt {@code .o} bzw. {@code .obj})."
+  EXECUTABLE "Fertig gelinktes, startbares Programm bzw. Bibliothek (Standard, wenn nichts angegeben ist)."
+
+enum OptimizationLevel
+  doc
+  Wie stark der Compiler optimieren soll – entspricht den Optionen {@code -O0} bis {@code -O3} und {@code
+  -Os} von GCC und Clang.
+
+  <p>Optimieren heißt: das Programm so umbauen, dass es schneller läuft oder kleiner wird, ohne sein
+  Verhalten zu ändern. Mehr Optimierung kostet mehr Übersetzungszeit und macht Debugging schwerer (Variablen
+  verschwinden, Code wird umsortiert). Welche Passes für welche Stufe laufen, legt der {@link
+  org.example.compiler.middleend.PassPipelineBuilder} fest.
+
+  <h2>Recherche</h2>
+
+  <ul>
+    <li><a href="https://gcc.gnu.org/onlinedocs/gcc/Optimize-Options.html">GCC – Optimize Options</a> (listet
+        auf, welche Optimierungen in welcher Stufe aktiv sind)
+    <li>Im <a href="https://godbolt.org">Compiler Explorer</a> denselben Code mit {@code -O0} und {@code -O2}
+        vergleichen
+  </ul>
+  ende
+  O0 "Keine Optimierung. Schnellste Übersetzung, Code entspricht 1:1 dem Quelltext – ideal zum Debuggen."
+  O1 "Einfache, billige Optimierungen (z.B. Konstanten ausrechnen, toten Code entfernen)."
+  O2 "Der übliche Standard für Release-Builds: alle Optimierungen ohne großen Größenzuwachs."
+  O3 "Zusätzlich aggressive Optimierungen, die den Code größer machen können (mehr Inlining, Schleifen aufrollen)."
+  OS "Optimiert auf kleinen Code statt auf Geschwindigkeit (wenig Inlining)."
+
+klasse FileSource ist SourceFile
+  path:Path
+  content:String
+  import java.io.IOException
+  import java.nio.file.Files
+  methode
+  public static FileSource read(Path path) throws IOException {
+    return new FileSource(path, normalizeFileEndings(Files.readString(path)));
+  }
+
+  private static String normalizeFileEndings(String s){
+    return s.replace("\r\n","\n").replace('\r', '\n');
+  }
+  ende
+
+klasse TargetTriple
+  doc
+  Beschreibt, für welches System der Compiler Code erzeugt – im LLVM-Format {@code
+  architektur-hersteller-betriebssystem[-umgebung]}.
+
+  <p>Beispiele:
+
+  <ul>
+    <li>{@code x86_64-pc-windows-msvc} – 64-Bit-Intel/AMD, Windows, Microsoft-Laufzeitbibliothek
+    <li>{@code x86_64-unknown-linux-gnu} – 64-Bit-Intel/AMD, Linux, GNU-Laufzeitbibliothek (glibc)
+    <li>{@code aarch64-apple-darwin} – Apple-Silicon (ARM 64 Bit), macOS
+    <li>{@code riscv64-unknown-linux-gnu} – RISC-V 64 Bit, Linux
+  </ul>
+
+  <p><b>Wozu?</b> Jeder Teil beeinflusst andere Phasen:
+
+  <ul>
+    <li><b>Architektur</b> → welches {@link org.example.compiler.backend.Backend} (welche Maschinenbefehle,
+        welche Register)
+    <li><b>Betriebssystem</b> → Format der Objektdatei (Windows: COFF/PE, Linux: ELF, macOS: Mach-O) und die
+        Aufrufkonvention (Windows und Linux übergeben Funktionsargumente in unterschiedlichen Registern!)
+    <li><b>Umgebung</b> → mit welcher Laufzeitbibliothek gelinkt wird
+  </ul>
+
+  <p>Der Hersteller-Teil ({@code pc}, {@code apple}, {@code unknown}) ist meist bedeutungslos.
+
+  <h2>Recherche</h2>
+
+  <ul>
+    <li><a href="https://clang.llvm.org/docs/CrossCompilation.html">Clang – Cross-compilation</a>, Abschnitt
+        "Target Triple"
+    <li>Eigenes System herausfinden: {@code clang -print-target-triple} bzw. {@code clang --version}
+  </ul>
+
+  @param environment leer, wenn nicht angegeben
+  ende
+  architecture:String
+  vendor:String
+  operatingSystem:String
+  environment:String
+  methode
+  /** Zerlegt z.B. {@code "x86_64-pc-windows-msvc"} in seine Teile; fehlende Teile werden aufgefüllt. */
+  public static TargetTriple parse(String triple) {
+    String[] parts = triple.split("-", 4);
+    return new TargetTriple(
+        part(parts, 0, "unknown"), part(parts, 1, "unknown"), part(parts, 2, "unknown"), part(parts, 3, ""));
+  }
+
+  private static String part(String[] parts, int index, String fallback) {
+    return index < parts.length ? parts[index] : fallback;
+  }
+
+  @Override
+  public String toString() {
+    String base = architecture + "-" + vendor + "-" + operatingSystem;
+    return environment.isEmpty() ? base : base + "-" + environment;
+  }
+  ende

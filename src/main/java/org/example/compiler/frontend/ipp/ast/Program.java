@@ -1,3 +1,4 @@
+// ERZEUGT aus frontend/ipp/ast/program.gen – nicht von Hand ändern.
 package org.example.compiler.frontend.ipp.ast;
 
 import java.util.List;

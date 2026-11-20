@@ -193,6 +193,14 @@ keinen Code.
   - `generator/build/install/ippgen/bin/ippgen` (bzw. `ippgen.bat`) und das DevTools-Tool `ippgen_edit` für
     Änderungslisten (`docs/superpowers/specs/2026-11-19-generatoren-design.md`); Prüfer-Unteragenten (unten)
     benutzen beide nicht (Entscheidung des Besitzers vom 19.11.2026).
+  - dasselbe `ippgen` mit den Befehlen `java` und `cases` und die DevTools-Tools `ippgen_java` und `ippgen_cases`
+    (`docs/superpowers/specs/2026-11-20-generatoren-stufe2-design.md`). Ausnahme für Prüfer-Unteragenten:
+    `ippgen java --check` (bzw. `ippgen_java` mit `check=true`) dürfen sie aufrufen, weil es keine Datei schreibt.
+
+  **Erzeugte Java-Dateien:** Eine Java-Datei, deren erste Zeile mit `// ERZEUGT aus` beginnt, entsteht aus der dort
+  genannten Beschreibung unter `src/main/resources/generatorFiles/`. Niemand ändert sie von Hand: Geändert wird die
+  Beschreibung, danach erzeugt `ippgen java` die Datei neu. Ein Test im Teilprojekt `generator/` schlägt fehl, wenn
+  eine erzeugte Datei nicht zu ihrer Beschreibung passt.
 
   **Prüfer-Unteragenten** sind die nur lesenden Prüfer aus Abschnitt 2.3, auch Nachprüfer und frische Leser nach
   Abschnitt 2.2. Sie ändern keine Datei des Projekts. Eigene Python-Skripte dürfen sie schreiben und ausführen,

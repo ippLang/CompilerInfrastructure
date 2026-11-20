@@ -1,3 +1,4 @@
+// ERZEUGT aus backend/backend.gen – nicht von Hand ändern.
 package org.example.compiler.backend;
 
 import java.util.List;

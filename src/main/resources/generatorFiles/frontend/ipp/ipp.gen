@@ -1,0 +1,8 @@
+use common/muster.gen
+use common/typen.gen
+paket org.example.compiler.frontend.ipp
+
+klasse IppToken ist Token "Ein Token aus einem i++-Quelltext. Siehe {@link Token}."
+  kind:TokenKind
+  lexeme:String
+  span:SourceSpan

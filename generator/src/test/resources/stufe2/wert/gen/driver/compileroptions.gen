@@ -1,0 +1,25 @@
+use common/muster.gen
+paket org.example.compiler.driver
+
+recherche record-builder
+  https://openjdk.org/jeps/395 "JEP 395 – Records"
+  https://en.wikipedia.org/wiki/Builder_pattern "Wikipedia – Builder pattern"
+
+satz wertobjekt = wert with builder
+
+klasse ToolOptions form untereinander : wertobjekt "Optionen des Treibers ippc (Entwurf 6.10)."
+  recherche record-builder
+  quelle:Path "Quellordner mit den .ipp-Dateien."
+  ausgabe:Path "Ausgabedatei (-o)."
+  emit:Emit = EXE "Art der Ausgabe (--emit)."
+  optLevel:int = 0 prüfe 0..2 "Optimierungsstufe (-O0 bis -O2)."
+  threads:int = 1 prüfe 1.. "Anzahl der Threads."
+  hoechstens:int = 5 prüfe ..9 "Obergrenze."
+  importPaths:Path* = [] "Ordner für import <…> (--path), in Reihenfolge."
+  standardLibrary:Path? "Wurzel der Standardbibliothek (--stdlib)."
+
+enum Emit "Was ippc schreibt."
+  IR "Textuelle IR."
+  ASM
+  OBJ
+  EXE

@@ -1,0 +1,316 @@
+# Alle Muster der Rahmen und Werte-Muster (Entwurf Stufe 2, Abschnitt 6).
+# Jedes Muster ist Java-Text mit Mustache-Platzhaltern; kein Text hier wird ausgelegt.
+# Die Einrückung im Java entsteht allein aus den Rahmen: Muster des Rumpfs (hinter ':' einer Deklaration) stehen
+# hier ohne Einrückung, der Rahmen setzt sie mit {{> körper}} ein.
+
+# ---- Rahmen: das Schlüsselwort der Deklaration wählt das gleichnamige Muster (6.4) ----
+
+muster klasse
+{{> datei-kopf}}
+{{> klasse-innen}}
+ende
+
+muster enum
+{{> datei-kopf}}
+{{> enum-innen}}
+ende
+
+# Verschachtelter Record; auch der Rumpf der Datei, ohne Kopfzeile, Paket und Importe.
+# Leere Zeilen: eine nach '{', dann je eine vor Körper, jedem verschachtelten Typ und den Methoden.
+muster klasse-innen
+{{> javadoc-typ}}
+{{> record-kopf}}
+{{^leer}}
+{{#hatKörper}}
+
+  {{> körper}}
+{{/hatKörper}}
+{{#typen}}
+
+{{#istKlasse}}
+  {{> klasse-innen}}
+{{/istKlasse}}
+{{#istEnum}}
+  {{> enum-innen}}
+{{/istEnum}}
+{{/typen}}
+{{#hatMethoden}}
+
+  {{> methoden}}
+{{/hatMethoden}}
+}
+{{/leer}}
+ende
+
+# Enum: eine Konstante je Zeile, ',' hinter jeder außer der letzten; ';' hinter der letzten nur mit Methoden.
+muster enum-innen
+{{> javadoc-typ}}
+public enum {{klasse}}{{#istText}} implements {{istText}}{{/istText}} {
+{{#konstanten}}
+{{#hatJavadoc}}
+  /**
+{{#javadoc}}
+  {{.}}
+{{/javadoc}}
+   */
+{{/hatJavadoc}}
+{{#doc}}
+  /** {{.}} */
+{{/doc}}
+  {{name}}{{^letzter}},{{/letzter}}{{#letzter}}{{#hatMethoden}};{{/hatMethoden}}{{/letzter}}
+{{/konstanten}}
+{{#hatMethoden}}
+
+  {{> methoden}}
+{{/hatMethoden}}
+}
+ende
+
+# ---- Teile der Rahmen ----
+
+muster datei-kopf
+// ERZEUGT aus {{datei}} – nicht von Hand ändern.
+package {{paket}};
+
+{{#importe}}
+import {{.}};
+{{/importe}}
+{{#hatImporte}}
+
+{{/hatImporte}}
+ende
+
+muster javadoc-typ
+{{#javadocEinzeilig}}
+/** {{.}} */
+{{/javadocEinzeilig}}
+{{#hatJavadoc}}
+/**
+{{#javadoc}}
+{{.}}
+{{/javadoc}}
+ */
+{{/hatJavadoc}}
+ende
+
+# Kopf des Records in den drei Formen (5.3). Neue Begrenzer, weil hinter '{' ein Tag folgt (V4).
+muster record-kopf
+{{=<% %>=}}
+<%#einzeilig%>
+public record <%klasse%>(<%komponenten%>)<%#istText%> implements <%istText%><%/istText%> {<%#leer%>}<%/leer%>
+<%/einzeilig%>
+<%#umbruch%>
+public record <%klasse%>(
+    <%komponenten%>)<%#istText%> implements <%istText%><%/istText%> {<%#leer%>}<%/leer%>
+<%/umbruch%>
+<%#untereinander%>
+public record <%klasse%>(
+<%#felder%>
+    <%typ%> <%name%><%^letzter%>,<%/letzter%><%#letzter%>)<%#istText%> implements <%istText%><%/istText%> {<%#leer%>}<%/leer%><%/letzter%>
+<%/felder%>
+<%/untereinander%>
+ende
+
+# ---- Muster des Rumpfs (6.5) ----
+
+muster wert importiert Objects List
+/** Prüft Pflichtfelder und Bereiche und kopiert Listen unveränderlich. */
+public {{klasse}} {
+{{#felder}}
+{{#pflicht}}
+  Objects.requireNonNull({{name}}, "{{name}}");
+{{/pflicht}}
+{{#bereich}}
+{{#min}}
+{{#max}}
+  if({{name}} < {{min}} || {{name}} > {{max}}) {
+    throw new IllegalArgumentException("{{name}} muss zwischen {{min}} und {{max}} liegen: " + {{name}});
+  }
+{{/max}}
+{{^max}}
+  if({{name}} < {{min}}) {
+    throw new IllegalArgumentException("{{name}} muss mindestens {{min}} sein: " + {{name}});
+  }
+{{/max}}
+{{/min}}
+{{^min}}
+  if({{name}} > {{max}}) {
+    throw new IllegalArgumentException("{{name}} darf höchstens {{max}} sein: " + {{name}});
+  }
+{{/min}}
+{{/bereich}}
+{{#liste}}
+  {{name}} = List.copyOf({{name}});
+{{/liste}}
+{{/felder}}
+}
+ende
+
+muster with
+{{#felder}}
+/** Kopie mit anderem Wert für {@code {{name}}}. */
+public {{klasse}} with{{Name}}({{typ}} {{name}}) {
+  return new {{klasse}}({{alleNamen}});
+}
+{{^letzter}}
+
+{{/letzter}}
+{{/felder}}
+ende
+
+muster builder importiert ArrayList List
+/** Neuer Builder mit den Standardwerten. */
+public static Builder builder() {
+  return new Builder();
+}
+
+/** Baut {@link {{klasse}}} Schritt für Schritt; nicht gesetzte Felder bekommen ihren Standardwert. */
+public static final class Builder {
+{{#felder}}
+{{#liste}}
+  private final {{typ}} {{name}} = new ArrayList<>();
+{{/liste}}
+{{^liste}}
+  private {{typ}} {{name}}{{#standard}} = {{standard}}{{/standard}};
+{{/liste}}
+{{/felder}}
+
+  private Builder() {}
+{{#felder}}
+
+{{#liste}}
+  /** Hängt einen Eintrag an {@code {{name}}} an. */
+  public Builder {{einzeln}}({{elementTyp}} {{einzeln}}) {
+    this.{{name}}.add({{einzeln}});
+    return this;
+  }
+{{/liste}}
+{{^liste}}
+  /** Setzt {@code {{name}}}. */
+  public Builder {{name}}({{typ}} {{name}}) {
+    this.{{name}} = {{name}};
+    return this;
+  }
+{{/liste}}
+{{/felder}}
+
+  /** Baut das Objekt; prüft dabei wie der Konstruktor. */
+  public {{klasse}} build() {
+    return new {{klasse}}({{alleNamen}});
+  }
+}
+ende
+
+# ---- AST (Entwurf Stufe 2, 5.4, 7.4, 9.1) ----
+
+# Schnittstelle eines sealed; die Records kommen in eigenen Dateien (Rahmen record). Ist die Zeile zu lang, steht
+# permits auf einer Folgezeile (permitsUmbruch).
+muster sealed
+{{> datei-kopf}}
+{{> javadoc-typ}}
+{{#permitsUmbruch}}
+public sealed interface {{klasse}}{{#istText}} extends {{istText}}{{/istText}}
+    permits {{recordsText}} {}
+{{/permitsUmbruch}}
+{{^permitsUmbruch}}
+public sealed interface {{klasse}}{{#istText}} extends {{istText}}{{/istText}} permits {{recordsText}} {}
+{{/permitsUmbruch}}
+ende
+
+# Ein Record eines sealed: wie klasse, aber mit den gemeinsamen Feldern zuerst und dem Interface in ist.
+muster record
+{{> datei-kopf}}
+{{> klasse-innen}}
+ende
+
+muster astknoten importiert List AstNode AstNodes
+@Override
+public List<? extends AstNode> children() {
+  return AstNodes.children({{kinder}});
+}
+ende
+
+# Printer (9.1): ein Fall je Record der genannten Interfaces; die Hilfsmethoden sind für alle Fälle gleich.
+muster drucker importiert AstNode List
+{{> datei-kopf}}
+/**
+ * Schreibt AST-Knoten in Klammerform ohne die gemeinsamen Felder, z.B. {@code (Binary ADD (Name "a") (Name "b"))}.
+ * Listen stehen in eckigen Klammern, {@code null} als {@code -}, Texte als Java-Zeichenkettenliteral.
+ */
+public final class {{klasse}} {
+  private {{klasse}}() {}
+
+  /** Der Knoten in Klammerform. */
+  public static String print(AstNode node) {
+    StringBuilder sb = new StringBuilder();
+    wert(sb, node);
+    return sb.toString();
+  }
+
+  private static void schreibe(StringBuilder sb, AstNode node) {
+    switch(node) {
+{{#records}}
+      case {{name}} n -> knoten(sb, "{{name}}"{{#felder}}, n.{{name}}(){{/felder}});
+{{/records}}
+      default -> throw new IllegalArgumentException("unbekannter Knoten: " + node.getClass().getName());
+    }
+  }
+
+  private static void knoten(StringBuilder sb, String name, Object... felder) {
+    sb.append('(').append(name);
+    for(Object feld : felder) {
+      sb.append(' ');
+      wert(sb, feld);
+    }
+    sb.append(')');
+  }
+
+  private static void wert(StringBuilder sb, Object wert) {
+    if(wert == null) {
+      sb.append('-');
+    }
+    else if(wert instanceof AstNode kind) {
+      schreibe(sb, kind);
+    }
+    else if(wert instanceof List<?> liste) {
+      sb.append('[');
+      for(int i = 0; i < liste.size(); i++) {
+        if(i > 0) {
+          sb.append(' ');
+        }
+        wert(sb, liste.get(i));
+      }
+      sb.append(']');
+    }
+    else if(wert instanceof String text) {
+      text(sb, text);
+    }
+    else {
+      sb.append(wert);
+    }
+  }
+
+  private static void text(StringBuilder sb, String text) {
+    sb.append('"');
+    for(int i = 0; i < text.length(); i++) {
+      char c = text.charAt(i);
+      switch(c) {
+        case '"' -> sb.append("\\\"");
+        case '\\' -> sb.append("\\\\");
+        case '\n' -> sb.append("\\n");
+        case '\r' -> sb.append("\\r");
+        case '\t' -> sb.append("\\t");
+        default -> {
+          if(c < ' ') {
+            sb.append(String.format("\\u%04x", (int) c));
+          }
+          else {
+            sb.append(c);
+          }
+        }
+      }
+    }
+    sb.append('"');
+  }
+}
+ende

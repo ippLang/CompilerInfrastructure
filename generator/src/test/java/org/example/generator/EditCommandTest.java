@@ -781,4 +781,16 @@ class EditCommandTest {
         + "FEHL  2  a.md  Ziel: kein JDK: Modul jdk.compiler fehlt\nok  3  a.md  Z. 1\nnichts geschrieben: 2 Fehler\n",
         output);
   }
+
+  @Test
+  void genAddressSelectsDeclaration() throws IOException {
+    write("src/main/resources/generatorFiles/a.gen", "paket x\n\nklasse A\n  a:int\nklasse B\n  b:int\n");
+    run("@ gen a.gen A\n" + block("a:int", "a:long"));
+    expect(0, "ok  1  gen a.gen A  Z. 4", "geschrieben: 1 Dateien, 1 Blöcke");
+    assertEquals("paket x\n\nklasse A\n  a:long\nklasse B\n  b:int\n",
+        read("src/main/resources/generatorFiles/a.gen"));
+    run("@ gen a.gen Nix\n" + block("b:int", "c"));
+    expect(1, "FEHL  1  gen a.gen Nix  Adresse nicht gefunden: gen Nix",
+        "nichts geschrieben: 1 Fehler");
+  }
 }

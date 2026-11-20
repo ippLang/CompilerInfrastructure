@@ -1,0 +1,20 @@
+use common/muster.gen
+paket org.example.t
+
+klasse M "Mit Methoden."
+  x:int
+  methode
+  /** Eins. */
+  public int eins() {
+    return 1;
+  }
+  ende
+  methode
+  /** Zwei. */
+  public int zwei() {
+    return 2;
+  }
+
+  /** Drei. */
+  public int drei() { return 3; }
+  ende

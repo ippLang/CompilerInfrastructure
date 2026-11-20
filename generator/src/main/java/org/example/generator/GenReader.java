@@ -97,6 +97,11 @@ public final class GenReader {
   private final List<TypRef> typRefs = new ArrayList<>();
   private String wurzel;
   private String wurzelZeile;
+  /** Nur für {@link #aufrufErgebnisse}: Text, der statt des Dateiinhalts gelesen wird. */
+  private Map<String, String> ersetzt = Map.of();
+  /** Nur für {@link #aufrufErgebnisse}: gesammelte Ergebnisse der Aufrufe in {@link #ergebnisDatei}. */
+  private Map<Integer, String> ergebnisse;
+  private String ergebnisDatei;
 
   private GenReader(Path root) {
     this.root = root;
@@ -113,9 +118,37 @@ public final class GenReader {
     return new GenReader(generatorFiles).lesen();
   }
 
-  // ---------------------------------------------------------------- Ablauf
+  /**
+   * Die ersten Zeilen der Ergebnisse der Vorlagenaufrufe einer Beschreibung (für die Adresse {@code @ gen}, Stufe 2,
+   * 11.6). Gelesen wird wie in {@link #read}, nur dass {@code rel} mit {@code text} (dem Stand einer Änderungsliste)
+   * statt mit dem Inhalt der Datei gelesen wird; weitere Beschreibungen ({@code use}) kommen von der Platte.
+   * Fehler der Beschreibung werden nicht gemeldet; ein Aufruf, den der Leser nicht einsetzen kann, fehlt im Ergebnis.
+   *
+   * @param generatorFiles der Ordner {@code generatorFiles}
+   * @param rel Pfad der Beschreibung relativ dazu
+   * @param text Zeilen der Beschreibung (Zeilenende {@code 
+})
+   * @return Zeilennummer des Aufrufs in {@code rel} auf die erste Zeile seines Ergebnisses (mit Einrückung des
+   *     Aufrufs); leer, wenn die Beschreibung nicht lesbar ist
+   */
+  static Map<Integer, String> aufrufErgebnisse(Path generatorFiles, String rel, String text) {
+    GenReader leser = new GenReader(generatorFiles);
+    leser.ersetzt = Map.of(rel, text);
+    leser.ergebnisse = new HashMap<>();
+    leser.ergebnisDatei = rel;
+    try {
+      leser.vorhanden.addAll(leser.beschreibungen());
+      leser.vorhanden.add(rel);
+      leser.laden(rel);
+    }
+    catch(IOException | RuntimeException e) {
+      return Map.of();
+    }
+    return leser.ergebnisse;
+  }
 
-  private GenModel.Project lesen() throws GenException {
+  /** Alle Beschreibungen unter dem Ordner (ohne {@code index.gen} der obersten Ebene), sortiert. */
+  private List<String> beschreibungen() throws IOException {
     List<String> alle = new ArrayList<>();
     try(Stream<Path> s = Files.walk(root)) {
       s.filter(Files::isRegularFile)
@@ -123,10 +156,20 @@ public final class GenReader {
           .filter(rel -> rel.endsWith(".gen") && !rel.equals("index.gen"))
           .forEach(alle::add);
     }
+    Collections.sort(alle);
+    return alle;
+  }
+
+  // ---------------------------------------------------------------- Ablauf
+
+  private GenModel.Project lesen() throws GenException {
+    List<String> alle;
+    try {
+      alle = beschreibungen();
+    }
     catch(IOException e) {
       throw new GenException(List.of("FEHL  .:0  Ordner nicht lesbar: " + e));
     }
-    Collections.sort(alle);
     vorhanden.addAll(alle);
     for(String rel : alle) {
       laden(rel);
@@ -157,7 +200,7 @@ public final class GenReader {
     dateien.put(rel, d);
     stapel.push(rel);
     try {
-      String text = Files.readString(root.resolve(rel));
+      String text = ersetzt.containsKey(rel) ? ersetzt.get(rel) : Files.readString(root.resolve(rel));
       if(text.startsWith("﻿")) {
         text = text.substring(1);
       }
@@ -363,6 +406,8 @@ public final class GenReader {
   }
 
   private void aufruf(Datei d, Z z, String s, Vorlage v, List<Z> out) {
+    int fehlerVorher = fehler.size();
+    int ausgabeVorher = out.size();
     List<Word> w;
     try {
       w = GenWords.of(s);
@@ -399,6 +444,10 @@ public final class GenReader {
       neu.add(new Z(z.nr(), ersetzt.isBlank() ? "" : prefix + ersetzt));
     }
     verarbeite(d, neu, true, out);
+    if(ergebnisse != null && d.rel.equals(ergebnisDatei) && fehler.size() == fehlerVorher
+        && out.size() > ausgabeVorher) {
+      ergebnisse.put(z.nr(), out.get(ausgabeVorher).text());
+    }
   }
 
   // ---------------------------------------------------------------- Oberste Ebene

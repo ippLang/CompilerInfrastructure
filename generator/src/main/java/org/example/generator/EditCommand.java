@@ -320,7 +320,7 @@ final class EditCommand {
     FileState file = open(address.path());
     TextLines lines = new TextLines(file.state);
     boolean core = block.body() instanceof Action action && action.kind() == Kind.ERSETZE;
-    Place place = place(lines, address.form(), core);
+    Place place = place(lines, address, core);
     return switch(block.body()) {
       case Replace replace -> replace(file, lines, place.region(), replace);
       case Action action -> action(file, lines, place, action);
@@ -328,7 +328,8 @@ final class EditCommand {
   }
 
   /** Bereich einer Form; bei einer Java-Adresse der Kernbereich ({@code core}) oder der volle Bereich (4.11). */
-  private static Place place(TextLines lines, Address.Form form, boolean core) throws Failure {
+  private Place place(TextLines lines, Address address, boolean core) throws Failure {
+    Address.Form form = address.form();
     if(form instanceof Address.Java java) {
       if(!JDK) {
         throw new Failure(NO_JDK);
@@ -336,7 +337,7 @@ final class EditCommand {
       JavaRegions.Declaration declaration = JavaRegions.find(lines, java.member(), core);
       return new Place(declaration.region(), declaration);
     }
-    return new Place(Regions.find(lines, form), null);
+    return new Place(Regions.find(lines, form, root, address.path()), null);
   }
 
   // ---------------------------------------------------------------------------------------------------------
@@ -609,7 +610,7 @@ final class EditCommand {
     try {
       targetFile = open(target.path());
       targetLines = targetFile == file ? lines : new TextLines(targetFile.state);
-      Place place = place(targetLines, target.form(), false);
+      Place place = place(targetLines, target, false);
       Region region = single(place.region());
       at = switch(action.placement()) {
         case DAVOR -> targetLines.start(region.first());

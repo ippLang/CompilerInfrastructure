@@ -1,0 +1,7 @@
+use common/muster.gen
+paket org.example.t
+
+enum Farbe "Eine Farbe."
+  ROT "Warm."
+  GRUEN
+  BLAU

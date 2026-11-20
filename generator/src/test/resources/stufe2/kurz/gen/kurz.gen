@@ -1,0 +1,6 @@
+use common/muster.gen
+paket org.example.t
+
+klasse Punkt "Ein Punkt in der Ebene."
+  x:int
+  y:int

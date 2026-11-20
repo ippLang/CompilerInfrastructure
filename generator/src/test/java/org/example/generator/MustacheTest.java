@@ -140,4 +140,15 @@ class MustacheTest {
     assertEquals(1, assertThrows(MustacheException.class, () -> render("{{#x}}{{/y}}", map("x", true))).line());
     assertEquals(2, assertThrows(MustacheException.class, () -> render("a\n{{x", map("x", true))).line());
   }
+
+  @Test
+  void partialSeesContextStackAtItsTag() {
+    Map<String, Object> inner = map("name", "innen");
+    String text =
+        Mustache.renderWith(
+            "{{#l}}\n  {{> p}}\n{{/l}}\n",
+            List.of(map("name", "aussen", "l", List.of(inner))),
+            (name, stack) -> "[" + ((Map<?, ?>) stack.get(stack.size() - 1)).get("name") + "]\n");
+    assertEquals("  [innen]\n", text);
+  }
 }

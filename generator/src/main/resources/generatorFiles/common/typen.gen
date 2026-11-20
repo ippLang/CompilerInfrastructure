@@ -1,0 +1,13 @@
+# Kurznamen der Typen, die keine Beschreibung erzeugt (Entwurf Stufe 2, 5.5).
+# java.lang braucht keinen Eintrag; List ist dem Generator immer bekannt.
+typ Path java.nio.file.Path
+typ Files java.nio.file.Files
+typ IOException java.io.IOException
+typ Objects java.util.Objects
+typ ArrayList java.util.ArrayList
+typ Collection java.util.Collection
+typ Collections java.util.Collections
+typ Map java.util.Map
+typ LinkedHashMap java.util.LinkedHashMap
+typ Set java.util.Set
+typ Optional java.util.Optional

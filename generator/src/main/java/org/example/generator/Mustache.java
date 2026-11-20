@@ -1,6 +1,7 @@
 package org.example.generator;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -46,10 +47,39 @@ final class Mustache {
    * @throws MustacheException bei unbekannter Schreibweise, fehlendem Namen oder fehlendem Teilmuster
    */
   static String render(String template, List<Object> contextStack, Function<String, String> partials) {
+    return renderWith(template, contextStack, (name, stack) -> partials.apply(name));
+  }
+
+  /**
+   * Liefert den Text eines Teilmusters, wenn es von dem Kontext abhängt, in dem das Tag steht.
+   */
+  @FunctionalInterface
+  interface Partials {
+    /**
+     * Liefert das Teilmuster.
+     *
+     * @param name Name im Tag
+     * @param stack die Kontexte an der Stelle des Tags, der innerste zuletzt; nur zum sofortigen Lesen
+     * @return der Text des Teilmusters oder {@code null}, wenn es keines gibt
+     */
+    String text(String name, List<Object> stack);
+  }
+
+  /**
+   * Wie {@link #render(String, List, Function)}, aber das Teilmuster kennt den Kontextstapel an der Stelle seines
+   * Tags (nötig, wenn derselbe Name in verschachtelten Kontexten Verschiedenes bedeutet).
+   *
+   * @param template das Muster
+   * @param contextStack die Kontexte, der innerste zuletzt
+   * @param partials liefert zu Name und Kontextstapel den Text des Teilmusters
+   * @return der erzeugte Text
+   * @throws MustacheException bei unbekannter Schreibweise, fehlendem Namen oder fehlendem Teilmuster
+   */
+  static String renderWith(String template, List<Object> contextStack, Partials partials) {
     return render(template, new ArrayList<>(contextStack), partials, 0);
   }
 
-  private static String render(String template, List<Object> stack, Function<String, String> partials, int depth) {
+  private static String render(String template, List<Object> stack, Partials partials, int depth) {
     List<Node> nodes = parse(template);
     StringBuilder out = new StringBuilder();
     renderNodes(nodes, stack, partials, depth, out);
@@ -195,7 +225,7 @@ final class Mustache {
     }
   }
 
-  private static void renderNodes(List<Node> nodes, List<Object> stack, Function<String, String> partials, int depth,
+  private static void renderNodes(List<Node> nodes, List<Object> stack, Partials partials, int depth,
       StringBuilder out) {
     for(Node node : nodes) {
       switch(node.kind) {
@@ -227,7 +257,7 @@ final class Mustache {
     }
   }
 
-  private static void section(Node node, Object element, List<Object> stack, Function<String, String> partials,
+  private static void section(Node node, Object element, List<Object> stack, Partials partials,
       int depth, StringBuilder out) {
     stack.add(element);
     try {
@@ -238,9 +268,9 @@ final class Mustache {
     }
   }
 
-  private static void partial(Node node, List<Object> stack, Function<String, String> partials, int depth,
+  private static void partial(Node node, List<Object> stack, Partials partials, int depth,
       StringBuilder out) {
-    String template = partials.apply(node.text);
+    String template = partials.text(node.text, Collections.unmodifiableList(stack));
     if(template == null) {
       throw new MustacheException("Teilmuster " + node.text + " gibt es nicht", node.line);
     }

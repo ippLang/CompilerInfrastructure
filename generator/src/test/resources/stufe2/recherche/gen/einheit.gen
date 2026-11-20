@@ -1,0 +1,12 @@
+use common/muster.gen
+paket org.example.t
+
+recherche si
+  https://de.wikipedia.org/wiki/Internationales_Einheitensystem "Wikipedia – SI"
+  https://example.org/a "Titel mit <b> & mehr"
+
+klasse Einheit "Eine Einheit mit Namen."
+  recherche si
+  name:String "Name der Einheit, z.B. m."
+  faktor:int
+  symbol:String "Kurzzeichen."

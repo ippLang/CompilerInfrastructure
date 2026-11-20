@@ -1,0 +1,33 @@
+use common/muster.gen
+paket org.example.compiler.driver
+
+typ CompilerOptions org.example.compiler.common.CompilerOptions
+typ SourceFile org.example.compiler.common.SourceFile
+typ LinkerOptions org.example.compiler.linker.LinkerOptions
+
+klasse CompilerInvocation form untereinander
+  doc
+  Ein kompletter Compiler-Aufruf: was übersetzt werden soll und mit welchen Einstellungen. Entsteht in der
+  {@code main}-Methode aus den Kommandozeilenargumenten, z.B.:
+
+  <pre>
+  mycc -O2 -o programm.exe main.mini helper.mini util.o
+       ──┬─ ───────┬──────  ──────────┬─────────── ──┬───
+         │         │                  │              └ objectInputs
+         │         │                  └ sources
+         └─────────┴ compilerOptions
+  </pre>
+
+  <h2>Recherche</h2>
+
+  <ul>
+    <li>Suchbegriff: "picocli" (Java-Bibliothek, die Kommandozeilenargumente in Objekte umwandelt)
+  </ul>
+
+  @param sources Quelldateien, die übersetzt werden
+  @param objectInputs bereits übersetzte Objektdateien oder Bibliotheken, die nur mitgelinkt werden
+  ende
+  sources:SourceFile*
+  objectInputs:Path*
+  compilerOptions:CompilerOptions
+  linkerOptions:LinkerOptions

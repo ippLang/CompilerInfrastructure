@@ -1,0 +1,13 @@
+use common/muster.gen
+paket org.example.t
+
+klasse Vergleich "Vergleich a < b && c > d."
+  a:int "Kleiner als <b> & Co."
+  doc2:int
+  b:int
+
+klasse Roh
+  x:int
+  doc
+  Ein <b>roher</b> Text & mehr.
+  ende

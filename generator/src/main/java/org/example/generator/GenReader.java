@@ -126,8 +126,7 @@ public final class GenReader {
    *
    * @param generatorFiles der Ordner {@code generatorFiles}
    * @param rel Pfad der Beschreibung relativ dazu
-   * @param text Zeilen der Beschreibung (Zeilenende {@code 
-})
+   * @param text Zeilen der Beschreibung (Zeilenende {@code \n})
    * @return Zeilennummer des Aufrufs in {@code rel} auf die erste Zeile seines Ergebnisses (mit Einrückung des
    *     Aufrufs); leer, wenn die Beschreibung nicht lesbar ist
    */

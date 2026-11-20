@@ -1,0 +1,1425 @@
+package org.example.generator;
+
+import java.io.IOException;
+import java.lang.reflect.Modifier;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import org.example.generator.GenModel.Decl;
+import org.example.generator.GenModel.Doc;
+import org.example.generator.GenModel.Feld;
+import org.example.generator.GenModel.Muster;
+import org.example.generator.GenModel.Recherche;
+import org.example.generator.GenWords.Syntax;
+import org.example.generator.GenWords.Word;
+
+/**
+ * Liest die Beschreibungen ({@code *.gen}) unter {@code generatorFiles} und prüft sie (Entwurf Stufe 2, Abschnitte
+ * 4 und 5). Der Leser prüft nur und übersetzt die Zeilen in das {@link GenModel}; Java und Mustache-Werte
+ * berechnet er nicht.
+ *
+ * <h2>Umsetzung</h2>
+ *
+ * <p>Jede Beschreibung wird einmal gelesen (UTF-8, {@code \r\n} wird zu {@code \n}), auch wenn mehrere
+ * {@code use} auf sie zeigen. Das Lesen läuft in drei Schritten:
+ *
+ * <ol>
+ *   <li><b>Vorbereiten:</b> {@code use} laden die benutzte Beschreibung sofort (zuerst, damit ihre Vorlagen
+ *       bekannt sind), {@code vorlage}-Blöcke werden gemerkt, Vorlagenaufrufe als Text durch ihr Ergebnis ersetzt
+ *       (5.6). Wörtliche Blöcke ({@code muster}, {@code doc}, {@code methode}) gehen unverändert durch.
+ *   <li><b>Definitionen</b> der obersten Ebene ({@code muster}, {@code satz}, {@code recherche}, {@code typ}); sie
+ *       dürfen deshalb in der Datei nach ihrer Benutzung stehen.
+ *   <li><b>Deklarationen</b> ({@code klasse}, {@code enum}, {@code sealed}, {@code drucker}), danach prüft ein
+ *       Lauf über alle Dateien die Typnamen (5.5).
+ * </ol>
+ *
+ * <h2>Festlegungen, wo der Entwurf offen lässt</h2>
+ *
+ * <ul>
+ *   <li>Die Namen von Mustern, Sätzen, Recherche-Blöcken und Typen (oberste Ebene, auch Records eines
+ *       {@code sealed}) sind je über alle Beschreibungen eindeutig; Muster und Sätze teilen einen Namensraum.
+ *   <li>Muster, Sätze, Recherche-Blöcke und Vorlagen sieht eine Beschreibung nur, wenn sie selbst sie
+ *       definiert oder sie über {@code use} (auch mittelbar) kommen. Typen kennt jede Beschreibung.
+ *   <li>{@code use} derselben Datei zweimal in einer Beschreibung und jeder Kreis (auch auf sich selbst) sind
+ *       Fehler; zwei Beschreibungen, die dieselbe dritte benutzen, sind erlaubt.
+ *   <li>Verschachtelte Typen sind als Typnamen bekannt, müssen aber nicht eindeutig sein.
+ *   <li>Eine Beschreibung ohne {@code ende} eines Blocks: Fehler in der öffnenden Zeile; das erste {@code ende}
+ *       beendet den Block, auch in einer Vorlage.
+ *   <li>Ein Tabulator am Zeilenanfang außerhalb wörtlicher Blöcke wird gemeldet und dann wie zwei Leerzeichen gelesen.
+ * </ul>
+ */
+public final class GenReader {
+  private static final Pattern NAME = Pattern.compile("[\\p{L}_][\\p{L}\\p{N}_]*");
+  private static final Pattern MUSTERNAME = Pattern.compile("[\\p{L}_][\\p{L}\\p{N}_-]*");
+  private static final Pattern QUALIFIZIERT =
+      Pattern.compile("[\\p{L}_][\\p{L}\\p{N}_]*(\\.[\\p{L}_][\\p{L}\\p{N}_]*)+");
+  private static final Pattern FELD = Pattern.compile("[\\p{L}_][\\p{L}\\p{N}_]*:.+");
+  private static final Pattern BEREICH = Pattern.compile("(-?\\d+)?\\.\\.(-?\\d+)?");
+  private static final Pattern TYPNAME =
+      Pattern.compile("[\\p{L}_$][\\p{L}\\p{N}_$]*(?:\\.[\\p{L}_$][\\p{L}\\p{N}_$]*)*");
+  private static final Pattern PLATZHALTER = Pattern.compile("\\{\\{(.*?)}}");
+  private static final Pattern VORLAGENKOPF = Pattern.compile("vorlage\\s+(\\S+?)\\((.*)\\)");
+  private static final Set<String> FORMEN = Set.of("einzeilig", "umbruch", "untereinander");
+  private static final Set<String> PRIMITIVE =
+      Set.of("int", "long", "short", "byte", "char", "boolean", "float", "double", "void");
+  private static final Set<String> RESERVIERT =
+      Set.of(
+          "use", "paket", "typ", "muster", "satz", "recherche", "vorlage", "klasse", "enum", "sealed", "drucker",
+          "ende", "doc", "methode", "import", "gemeinsam", "form", "ist", "wurzel", "importiert");
+
+  private final Path root;
+  private final List<Err> fehler = new ArrayList<>();
+  private final Map<String, Datei> dateien = new LinkedHashMap<>();
+  private final Set<String> vorhanden = new HashSet<>();
+  private final Deque<String> stapel = new ArrayDeque<>();
+  private final Map<String, Muster> musterAlle = new LinkedHashMap<>();
+  private final Map<String, String> namen = new HashMap<>();
+  private final Map<String, String> rechercheNamen = new HashMap<>();
+  private final Map<String, String> typNamen = new LinkedHashMap<>();
+  private final Set<String> verschachtelt = new HashSet<>();
+  private final Map<String, String> typen = new LinkedHashMap<>();
+  private final List<TypRef> typRefs = new ArrayList<>();
+  private String wurzel;
+  private String wurzelZeile;
+
+  private GenReader(Path root) {
+    this.root = root;
+  }
+
+  /**
+   * Liest alle Beschreibungen unter {@code generatorFiles} (ohne {@code index.gen} der obersten Ebene).
+   *
+   * @param generatorFiles der Ordner {@code generatorFiles}
+   * @return das Modell aller Beschreibungen
+   * @throws GenException wenn mindestens eine Beschreibung einen Fehler hat; trägt alle Fehler des Laufs
+   */
+  public static GenModel.Project read(Path generatorFiles) throws GenException {
+    return new GenReader(generatorFiles).lesen();
+  }
+
+  // ---------------------------------------------------------------- Ablauf
+
+  private GenModel.Project lesen() throws GenException {
+    List<String> alle = new ArrayList<>();
+    try(Stream<Path> s = Files.walk(root)) {
+      s.filter(Files::isRegularFile)
+          .map(p -> root.relativize(p).toString().replace('\\', '/'))
+          .filter(rel -> rel.endsWith(".gen") && !rel.equals("index.gen"))
+          .forEach(alle::add);
+    }
+    catch(IOException e) {
+      throw new GenException(List.of("FEHL  .:0  Ordner nicht lesbar: " + e));
+    }
+    Collections.sort(alle);
+    vorhanden.addAll(alle);
+    for(String rel : alle) {
+      laden(rel);
+    }
+    typenPruefen();
+    if(!fehler.isEmpty()) {
+      fehler.sort(Comparator.comparing(Err::datei).thenComparingInt(Err::zeile));
+      Set<String> zeilen = new LinkedHashSet<>();
+      for(Err e : fehler) {
+        zeilen.add("FEHL  " + e.datei() + ":" + e.zeile() + "  " + e.grund());
+      }
+      throw new GenException(new ArrayList<>(zeilen));
+    }
+    List<Decl> decls = new ArrayList<>();
+    for(String rel : alle) {
+      decls.addAll(dateien.get(rel).decls);
+    }
+    return new GenModel.Project(
+        List.copyOf(decls), Collections.unmodifiableMap(musterAlle), Collections.unmodifiableMap(typen), wurzel);
+  }
+
+  private Datei laden(String rel) {
+    Datei d = dateien.get(rel);
+    if(d != null) {
+      return d;
+    }
+    d = new Datei(rel);
+    dateien.put(rel, d);
+    stapel.push(rel);
+    try {
+      String text = Files.readString(root.resolve(rel));
+      if(text.startsWith("﻿")) {
+        text = text.substring(1);
+      }
+      text = text.replace("\r\n", "\n");
+      List<Z> roh = new ArrayList<>();
+      if(!text.isEmpty()) {
+        String[] teile = text.split("\n", -1);
+        int n = teile.length - (text.endsWith("\n") ? 1 : 0);
+        for(int i = 0; i < n; i++) {
+          roh.add(new Z(i + 1, teile[i]));
+        }
+      }
+      List<Z> zeilen = new ArrayList<>();
+      verarbeite(d, roh, false, zeilen);
+      oberste(d, zeilen, true);
+      oberste(d, zeilen, false);
+    }
+    catch(IOException e) {
+      err(d, 0, "Datei nicht lesbar: " + e);
+    }
+    finally {
+      stapel.pop();
+    }
+    return d;
+  }
+
+  // ---------------------------------------------------------------- Vorbereiten: use, vorlage
+
+  private void verarbeite(Datei d, List<Z> in, boolean erweitert, List<Z> out) {
+    int i = 0;
+    while(i < in.size()) {
+      Z z = in.get(i);
+      String s = z.text().strip();
+      if(s.isEmpty() || s.startsWith("#")) {
+        out.add(z);
+        i++;
+        continue;
+      }
+      z = tabulatorErsetzen(d, z);
+      int ein = spaces(z.text());
+      String wort = erstesWort(s);
+      if(wort.equals("muster") || wort.equals("doc") || wort.equals("methode")) {
+        out.add(z);
+        i++;
+        while(i < in.size()) {
+          Z b = in.get(i++);
+          out.add(b);
+          if(b.text().strip().equals("ende")) {
+            break;
+          }
+        }
+        continue;
+      }
+      if(ein == 0 && (wort.equals("use") || wort.equals("vorlage"))) {
+        if(erweitert) {
+          err(d, z.nr(), "Vorlage in Vorlage: '" + wort + "'");
+          i++;
+        }
+        else if(wort.equals("use")) {
+          use(d, z, s);
+          i++;
+        }
+        else {
+          i = vorlageDefinition(d, in, i, s);
+        }
+        continue;
+      }
+      Vorlage v = findVorlage(d, wort);
+      if(v != null) {
+        if(erweitert) {
+          err(d, z.nr(), "Vorlage in Vorlage: '" + wort + "'");
+        }
+        else {
+          aufruf(d, z, s, v, out);
+        }
+        i++;
+        continue;
+      }
+      out.add(z);
+      i++;
+    }
+  }
+
+  private Z tabulatorErsetzen(Datei d, Z z) {
+    String t = z.text();
+    int k = 0;
+    while(k < t.length() && (t.charAt(k) == ' ' || t.charAt(k) == '\t')) {
+      k++;
+    }
+    if(t.substring(0, k).indexOf('\t') < 0) {
+      return z;
+    }
+    err(d, z.nr(), "Tabulator am Zeilenanfang");
+    return new Z(z.nr(), t.substring(0, k).replace("\t", "  ") + t.substring(k));
+  }
+
+  private void use(Datei d, Z z, String s) {
+    try {
+      List<Word> w = GenWords.of(s);
+      if(w.size() != 2 || w.get(1).quoted()) {
+        throw new Syntax("use erwartet genau einen Pfad");
+      }
+      String pfad = w.get(1).raw();
+      if(stapel.contains(pfad)) {
+        List<String> weg = new ArrayList<>();
+        Iterator<String> it = stapel.descendingIterator();
+        while(it.hasNext()) {
+          weg.add(it.next());
+        }
+        weg = new ArrayList<>(weg.subList(weg.indexOf(pfad), weg.size()));
+        weg.add(pfad);
+        throw new Syntax("use im Kreis: " + String.join(" -> ", weg));
+      }
+      if(d.uses.contains(pfad)) {
+        throw new Syntax("use doppelt: " + pfad);
+      }
+      if(!vorhanden.contains(pfad)) {
+        throw new Syntax("use: Beschreibung nicht gefunden: " + pfad);
+      }
+      d.uses.add(pfad);
+      laden(pfad);
+    }
+    catch(Syntax e) {
+      err(d, z.nr(), e.getMessage());
+    }
+  }
+
+  private int vorlageDefinition(Datei d, List<Z> in, int i, String kopf) {
+    Z z = in.get(i);
+    int j = i + 1;
+    List<Z> body = new ArrayList<>();
+    boolean zu = false;
+    while(j < in.size()) {
+      Z b = in.get(j++);
+      if(b.text().strip().equals("ende")) {
+        zu = true;
+        break;
+      }
+      body.add(b);
+    }
+    if(!zu) {
+      err(d, z.nr(), "ende fehlt");
+      return j;
+    }
+    Matcher m = VORLAGENKOPF.matcher(kopf);
+    if(!m.matches()) {
+      err(d, z.nr(), "Kopf der Vorlage erwartet: vorlage <Name>(<Parameter>, …)");
+      return j;
+    }
+    String name = m.group(1);
+    if(!NAME.matcher(name).matches() || RESERVIERT.contains(name)) {
+      err(d, z.nr(), "ungültiger Vorlagenname '" + name + "'");
+      return j;
+    }
+    List<String> params = new ArrayList<>();
+    boolean rest = false;
+    if(!m.group(2).isBlank()) {
+      for(String p : m.group(2).split(",", -1)) {
+        String q = p.strip();
+        if(q.endsWith("…")) {
+          rest = true;
+          q = q.substring(0, q.length() - 1).strip();
+        }
+        if(!NAME.matcher(q).matches() || params.contains(q)) {
+          err(d, z.nr(), "ungültiger oder doppelter Parameter '" + q + "'");
+          return j;
+        }
+        params.add(q);
+      }
+    }
+    int ein = spaces(z.text()) + 2;
+    List<String> zeilen = new ArrayList<>();
+    for(Z b : body) {
+      String t = b.text();
+      String erstes = erstesWort(t.strip());
+      if(erstes.equals("vorlage") || erstes.equals(name) || findVorlage(d, erstes) != null) {
+        err(d, b.nr(), "Vorlage in Vorlage: '" + erstes + "'");
+      }
+      Matcher pm = PLATZHALTER.matcher(t);
+      while(pm.find()) {
+        if(!params.contains(pm.group(1))) {
+          err(d, b.nr(), "Vorlage kennt nur {{Parameter}}: " + pm.group());
+        }
+      }
+      if(t.isBlank()) {
+        zeilen.add("");
+      }
+      else if(spaces(t) < ein) {
+        err(d, b.nr(), "Inhaltszeile der Vorlage nicht um 2 eingerückt");
+        zeilen.add(t.strip());
+      }
+      else {
+        zeilen.add(t.substring(ein));
+      }
+    }
+    if(findVorlage(d, name) != null) {
+      err(d, z.nr(), "Vorlage '" + name + "' doppelt");
+    }
+    else {
+      d.vorlagen.put(name, new Vorlage(params, rest, zeilen));
+    }
+    return j;
+  }
+
+  private void aufruf(Datei d, Z z, String s, Vorlage v, List<Z> out) {
+    List<Word> w;
+    try {
+      w = GenWords.of(s);
+    }
+    catch(Syntax e) {
+      err(d, z.nr(), e.getMessage());
+      return;
+    }
+    String name = w.get(0).raw();
+    List<Word> args = w.subList(1, w.size());
+    int np = v.params().size();
+    boolean passt = v.rest() ? args.size() >= np - 1 : args.size() == np;
+    if(!passt) {
+      err(d, z.nr(), "Vorlage '" + name + "' erwartet " + (v.rest() ? "mindestens " + (np - 1) : "" + np)
+          + " Argumente, hat " + args.size());
+      return;
+    }
+    Map<String, String> wert = new HashMap<>();
+    for(int p = 0; p < np; p++) {
+      String text;
+      if(v.rest() && p == np - 1) {
+        text = args.size() > p ? s.substring(args.get(p).start()) : "";
+      }
+      else {
+        text = args.get(p).raw();
+      }
+      wert.put(v.params().get(p), text);
+    }
+    String prefix = z.text().substring(0, spaces(z.text()));
+    List<Z> neu = new ArrayList<>();
+    for(String zeile : v.body()) {
+      Matcher m = PLATZHALTER.matcher(zeile);
+      String ersetzt = m.replaceAll(r -> Matcher.quoteReplacement(wert.get(r.group(1))));
+      neu.add(new Z(z.nr(), ersetzt.isBlank() ? "" : prefix + ersetzt));
+    }
+    verarbeite(d, neu, true, out);
+  }
+
+  // ---------------------------------------------------------------- Oberste Ebene
+
+  private void oberste(Datei d, List<Z> zl, boolean definitionen) {
+    Ctx c = new Ctx(d, zl);
+    while(c.i < zl.size()) {
+      Z z = zl.get(c.i++);
+      if(leer(z)) {
+        continue;
+      }
+      int ein = spaces(z.text());
+      if(ein > 0) {
+        if(definitionen) {
+          err(d, z.nr(), "Einrückung ohne zugehörige Zeile");
+        }
+        c.i = skip(zl, c.i, 0);
+        continue;
+      }
+      String wort = erstesWort(z.text());
+      switch(wort) {
+        case "muster" -> {
+          if(definitionen) {
+            musterLesen(c, z);
+          }
+          else {
+            c.i = blockEnde(zl, c.i);
+          }
+        }
+        case "satz" -> {
+          if(definitionen) {
+            satzLesen(d, z);
+          }
+        }
+        case "typ" -> {
+          if(definitionen) {
+            typLesen(d, z);
+          }
+        }
+        case "recherche" -> {
+          if(definitionen) {
+            rechercheLesen(c, z);
+          }
+          else {
+            c.i = skip(zl, c.i, 0);
+          }
+        }
+        case "paket" -> {
+          if(!definitionen) {
+            paketLesen(c, z);
+          }
+        }
+        case "klasse", "enum", "sealed", "drucker" -> {
+          if(definitionen) {
+            c.i = skip(zl, c.i, 0);
+          }
+          else {
+            deklaration(c, z, wort);
+          }
+        }
+        default -> {
+          if(definitionen) {
+            err(d, z.nr(), "unbekannte Anweisung '" + wort + "'");
+          }
+          c.i = skip(zl, c.i, 0);
+        }
+      }
+    }
+  }
+
+  private void musterLesen(Ctx c, Z z) {
+    List<String> inhalt = lesBlock(c, 0);
+    Datei d = c.d;
+    try {
+      List<Word> w = GenWords.of(z.text().strip());
+      if(w.size() < 2 || w.get(1).quoted() || !MUSTERNAME.matcher(w.get(1).raw()).matches()) {
+        throw new Syntax("Name nach 'muster' erwartet");
+      }
+      String name = w.get(1).raw();
+      List<String> importiert = new ArrayList<>();
+      if(w.size() > 2) {
+        if(!w.get(2).raw().equals("importiert") || w.size() == 3) {
+          throw new Syntax("erwartet: muster <Name> [importiert <Typ>…]");
+        }
+        for(int j = 3; j < w.size(); j++) {
+          String t = w.get(j).raw();
+          if(w.get(j).quoted() || !(NAME.matcher(t).matches() || QUALIFIZIERT.matcher(t).matches())) {
+            throw new Syntax("ungültiger Typ nach 'importiert': " + t);
+          }
+          if(NAME.matcher(t).matches()) {
+            typRefs.add(new TypRef(d, z.nr(), t));
+          }
+          importiert.add(t);
+        }
+      }
+      namePruefen(d, z.nr(), name);
+      String text = inhalt.isEmpty() ? "" : String.join("\n", inhalt) + "\n";
+      Muster m = new Muster(d.rel, z.nr(), name, List.copyOf(importiert), text);
+      d.muster.put(name, m);
+      musterAlle.put(name, m);
+    }
+    catch(Syntax e) {
+      err(d, z.nr(), e.getMessage());
+    }
+  }
+
+  private void satzLesen(Datei d, Z z) {
+    try {
+      List<Word> w = GenWords.of(z.text().strip());
+      if(w.size() < 4 || w.get(1).quoted() || !MUSTERNAME.matcher(w.get(1).raw()).matches()
+          || !w.get(2).raw().equals("=")) {
+        throw new Syntax("erwartet: satz <Name> = <Muster>…");
+      }
+      List<String> liste = new ArrayList<>();
+      for(int j = 3; j < w.size(); j++) {
+        if(w.get(j).quoted() || !MUSTERNAME.matcher(w.get(j).raw()).matches()) {
+          throw new Syntax("Musternamen erwartet, gefunden: " + w.get(j).raw());
+        }
+        liste.add(w.get(j).raw());
+      }
+      namePruefen(d, z.nr(), w.get(1).raw());
+      d.saetze.put(w.get(1).raw(), liste);
+    }
+    catch(Syntax e) {
+      err(d, z.nr(), e.getMessage());
+    }
+  }
+
+  private void namePruefen(Datei d, int nr, String name) {
+    String vorher = namen.putIfAbsent(name, d.rel + ":" + nr);
+    if(vorher != null) {
+      throw new Syntax("Name '" + name + "' doppelt (schon in " + vorher + ")");
+    }
+  }
+
+  private void typLesen(Datei d, Z z) {
+    try {
+      List<Word> w = GenWords.of(z.text().strip());
+      boolean istWurzel = w.size() == 4 && w.get(3).raw().equals("wurzel");
+      if((w.size() != 3 && !istWurzel) || w.get(1).quoted() || w.get(2).quoted()
+          || !NAME.matcher(w.get(1).raw()).matches() || !QUALIFIZIERT.matcher(w.get(2).raw()).matches()) {
+        throw new Syntax("erwartet: typ <Kurzname> <voll qualifizierter Name> [wurzel]");
+      }
+      String kurz = w.get(1).raw();
+      typName(d, z.nr(), kurz);
+      typen.put(kurz, w.get(2).raw());
+      if(istWurzel) {
+        if(wurzel != null) {
+          throw new Syntax("zweite wurzel (schon in " + wurzelZeile + ")");
+        }
+        wurzel = kurz;
+        wurzelZeile = d.rel + ":" + z.nr();
+      }
+    }
+    catch(Syntax e) {
+      err(d, z.nr(), e.getMessage());
+    }
+  }
+
+  private void typName(Datei d, int nr, String name) {
+    String vorher = typNamen.putIfAbsent(name, d.rel + ":" + nr);
+    if(vorher != null) {
+      throw new Syntax("Typname '" + name + "' doppelt (schon in " + vorher + ")");
+    }
+  }
+
+  private void rechercheLesen(Ctx c, Z z) {
+    Datei d = c.d;
+    List<GenModel.Link> links = new ArrayList<>();
+    while(c.i < c.zl.size() && (leer(c.zl.get(c.i)) || spaces(c.zl.get(c.i).text()) > 0)) {
+      Z l = c.zl.get(c.i++);
+      if(leer(l)) {
+        continue;
+      }
+      try {
+        List<Word> w = GenWords.of(l.text().strip());
+        if(spaces(l.text()) != 2 || w.size() != 2 || w.get(0).quoted() || !w.get(1).quoted()) {
+          throw new Syntax("Link erwartet: <URL> \"<Titel>\" (um 2 eingerückt)");
+        }
+        links.add(new GenModel.Link(w.get(0).raw(), w.get(1).value()));
+      }
+      catch(Syntax e) {
+        err(d, l.nr(), e.getMessage());
+      }
+    }
+    try {
+      List<Word> w = GenWords.of(z.text().strip());
+      if(w.size() != 2 || w.get(1).quoted() || !MUSTERNAME.matcher(w.get(1).raw()).matches()) {
+        throw new Syntax("erwartet: recherche <Name>");
+      }
+      if(links.isEmpty()) {
+        throw new Syntax("recherche ohne Links");
+      }
+      String name = w.get(1).raw();
+      String vorher = rechercheNamen.putIfAbsent(name, d.rel + ":" + z.nr());
+      if(vorher != null) {
+        throw new Syntax("recherche '" + name + "' doppelt (schon in " + vorher + ")");
+      }
+      d.recherchen.put(name, new Recherche(name, List.copyOf(links)));
+    }
+    catch(Syntax e) {
+      err(d, z.nr(), e.getMessage());
+    }
+  }
+
+  private void paketLesen(Ctx c, Z z) {
+    try {
+      List<Word> w = GenWords.of(z.text().strip());
+      if(w.size() != 2 || w.get(1).quoted()
+          || !(NAME.matcher(w.get(1).raw()).matches() || QUALIFIZIERT.matcher(w.get(1).raw()).matches())) {
+        throw new Syntax("erwartet: paket <Paketname>");
+      }
+      c.paket = w.get(1).raw();
+    }
+    catch(Syntax e) {
+      err(c.d, z.nr(), e.getMessage());
+    }
+  }
+
+  // ---------------------------------------------------------------- Deklarationen
+
+  private void deklaration(Ctx c, Z z, String wort) {
+    if(c.paket == null) {
+      err(c.d, z.nr(), "paket fehlt vor der ersten Deklaration");
+    }
+    Decl decl =
+        switch(wort) {
+          case "klasse" -> klasse(c, z, 0);
+          case "enum" -> enumLesen(c, z, 0);
+          case "sealed" -> sealed(c, z, 0);
+          default -> drucker(c, z);
+        };
+    if(decl != null) {
+      c.d.decls.add(decl);
+      oberstenNamen(c.d, decl);
+    }
+  }
+
+  private void oberstenNamen(Datei d, Decl decl) {
+    try {
+      typName(d, decl.zeile(), decl.name());
+    }
+    catch(Syntax e) {
+      err(d, decl.zeile(), e.getMessage());
+    }
+    if(decl instanceof GenModel.SealedDecl s) {
+      for(Decl e : s.eintraege()) {
+        oberstenNamen(d, e);
+      }
+    }
+  }
+
+  private GenModel.KlasseDecl klasse(Ctx c, Z z, int ein) {
+    Kopf k;
+    try {
+      k = kopf(c.d, GenWords.of(z.text().strip()), true, true);
+    }
+    catch(Syntax e) {
+      err(c.d, z.nr(), e.getMessage());
+      c.i = skip(c.zl, c.i, ein);
+      return null;
+    }
+    if(ein > 0) {
+      verschachtelt.add(k.name());
+    }
+    TypBau b = new TypBau(c, k.kurz());
+    List<Feld> felder = new ArrayList<>();
+    List<Decl> inneren = new ArrayList<>();
+    Set<String> feldNamen = new HashSet<>();
+    koerper(c, ein, (zz, kk, w) -> {
+      String wort = w.get(0).raw();
+      if(wort.equals("klasse") || wort.equals("enum")) {
+        Decl n = wort.equals("klasse") ? klasse(c, zz, kk) : enumLesen(c, zz, kk);
+        if(n != null) {
+          inneren.add(n);
+        }
+      }
+      else if(!b.gemeinsam(zz, kk, w)) {
+        Feld f = feld(c.d, zz, w);
+        if(!feldNamen.add(f.name())) {
+          throw new Syntax("Feld '" + f.name() + "' doppelt");
+        }
+        if(f.doc() != null) {
+          b.kurzMarke();
+        }
+        felder.add(f);
+      }
+    });
+    typRefs.add(new TypRef(c.d, z.nr(), k.ist()));
+    return new GenModel.KlasseDecl(
+        c.d.rel, z.nr(), c.paket, k.name(), k.form(), k.ist(), k.muster(), b.doc(), List.copyOf(felder),
+        List.copyOf(b.recherche), List.copyOf(b.importe), List.copyOf(b.methoden), List.copyOf(inneren));
+  }
+
+  private GenModel.EnumDecl enumLesen(Ctx c, Z z, int ein) {
+    Kopf k;
+    try {
+      k = kopf(c.d, GenWords.of(z.text().strip()), false, false);
+    }
+    catch(Syntax e) {
+      err(c.d, z.nr(), e.getMessage());
+      c.i = skip(c.zl, c.i, ein);
+      return null;
+    }
+    if(ein > 0) {
+      verschachtelt.add(k.name());
+    }
+    TypBau b = new TypBau(c, k.kurz());
+    List<GenModel.Konstante> konstanten = new ArrayList<>();
+    Set<String> konstNamen = new HashSet<>();
+    koerper(c, ein, (zz, kk, w) -> {
+      if(b.gemeinsam(zz, kk, w)) {
+        return;
+      }
+      Word w0 = w.get(0);
+      if(w0.quoted() || !NAME.matcher(w0.raw()).matches()) {
+        throw new Syntax("unbekannte Zeile '" + w0.raw() + "'");
+      }
+      if(w.size() > 2 || (w.size() == 2 && !w.get(1).quoted())) {
+        throw new Syntax("Konstanten mit Argumenten und Feldern gibt es nicht: " + zz.text().strip());
+      }
+      String kurz = w.size() == 2 ? w.get(1).value() : null;
+      Doc doc = kurz == null ? Doc.KEIN : new Doc(kurz, null, false);
+      int j = c.i;
+      while(j < c.zl.size() && leer(c.zl.get(j))) {
+        j++;
+      }
+      Syntax spaeter = null;
+      if(j < c.zl.size() && spaces(c.zl.get(j).text()) == kk + 2 && erstesWort(c.zl.get(j).text()).equals("doc")) {
+        Z dz = c.zl.get(j);
+        c.i = j + 1;
+        List<String> zeilen = lesBlock(c, kk + 2);
+        try {
+          boolean einzeilig = docKopf(GenWords.of(dz.text().strip()), zeilen);
+          if(kurz != null) {
+            spaeter = new Syntax("\"…\" und doc an derselben Konstante sind nicht erlaubt");
+          }
+          doc = new Doc(null, List.copyOf(zeilen), einzeilig);
+        }
+        catch(Syntax e) {
+          err(c.d, dz.nr(), e.getMessage());
+        }
+      }
+      if(!konstNamen.add(w0.raw())) {
+        throw new Syntax("Konstante '" + w0.raw() + "' doppelt");
+      }
+      konstanten.add(new GenModel.Konstante(w0.raw(), doc, zz.nr()));
+      if(spaeter != null) {
+        throw spaeter;
+      }
+    });
+    typRefs.add(new TypRef(c.d, z.nr(), k.ist()));
+    return new GenModel.EnumDecl(
+        c.d.rel, z.nr(), c.paket, k.name(), k.ist(), b.doc(), List.copyOf(b.recherche), List.copyOf(konstanten),
+        List.copyOf(b.importe), List.copyOf(b.methoden));
+  }
+
+  private GenModel.SealedDecl sealed(Ctx c, Z z, int ein) {
+    Kopf k;
+    try {
+      k = kopf(c.d, GenWords.of(z.text().strip()), false, true);
+    }
+    catch(Syntax e) {
+      err(c.d, z.nr(), e.getMessage());
+      c.i = skip(c.zl, c.i, ein);
+      return null;
+    }
+    List<Feld> gemeinsam = new ArrayList<>();
+    List<Decl> eintraege = new ArrayList<>();
+    koerper(c, ein, (zz, kk, w) -> {
+      String wort = w.get(0).raw();
+      if(wort.equals("gemeinsam")) {
+        gemeinsam.addAll(gemeinsamFelder(c.d, zz, w));
+      }
+      else if(wort.equals("sealed")) {
+        GenModel.SealedDecl n = sealed(c, zz, kk);
+        if(n != null) {
+          eintraege.add(n);
+        }
+      }
+      else {
+        eintraege.add(recordZeile(c, zz, w));
+      }
+    });
+    typRefs.add(new TypRef(c.d, z.nr(), k.ist()));
+    Doc doc = k.kurz() == null ? Doc.KEIN : new Doc(k.kurz(), null, false);
+    return new GenModel.SealedDecl(
+        c.d.rel, z.nr(), c.paket, k.name(), k.ist(), k.muster(), doc, List.copyOf(gemeinsam),
+        List.copyOf(eintraege));
+  }
+
+  private List<Feld> gemeinsamFelder(Datei d, Z z, List<Word> w) {
+    if(w.size() < 2) {
+      throw new Syntax("gemeinsam erwartet Felder <feld>:<Typ>");
+    }
+    List<Feld> r = new ArrayList<>();
+    for(int j = 1; j < w.size(); j++) {
+      Word x = w.get(j);
+      if(x.quoted()) {
+        if(j != w.size() - 1 || w.size() != 3) {
+          throw new Syntax("Javadoc-Text nur bei genau einem Feld, am Zeilenende");
+        }
+        Feld f = r.get(0);
+        r.set(0, new Feld(f.name(), f.typ(), f.liste(), f.optional(), null, null, null, x.value()));
+      }
+      else if(FELD.matcher(x.raw()).matches()) {
+        r.add(feld(d, z, List.of(x)));
+      }
+      else {
+        throw new Syntax("Feld <feld>:<Typ> erwartet, gefunden: " + x.raw());
+      }
+    }
+    return r;
+  }
+
+  private GenModel.RecordDecl recordZeile(Ctx c, Z z, List<Word> w) {
+    Word w0 = w.get(0);
+    if(w0.quoted() || !NAME.matcher(w0.raw()).matches()) {
+      throw new Syntax("unbekannte Zeile '" + w0.raw() + "'");
+    }
+    int j = 1;
+    List<String> ist = List.of();
+    if(j < w.size() && !w.get(j).quoted() && w.get(j).raw().equals("ist")) {
+      Ist r = istListe(w, j + 1, x -> x.quoted() || FELD.matcher(x.raw()).matches());
+      ist = r.typen();
+      j = r.next();
+    }
+    List<Feld> felder = new ArrayList<>();
+    Set<String> feldNamen = new HashSet<>();
+    String doc = null;
+    for(; j < w.size(); j++) {
+      Word x = w.get(j);
+      if(x.quoted()) {
+        if(j != w.size() - 1) {
+          throw new Syntax("Javadoc-Text nur am Zeilenende");
+        }
+        doc = x.value();
+      }
+      else if(FELD.matcher(x.raw()).matches()) {
+        Feld f = feld(c.d, z, List.of(x));
+        if(!feldNamen.add(f.name())) {
+          throw new Syntax("Feld '" + f.name() + "' doppelt");
+        }
+        felder.add(f);
+      }
+      else {
+        throw new Syntax("Feld <feld>:<Typ> erwartet, gefunden: " + x.raw());
+      }
+    }
+    typRefs.add(new TypRef(c.d, z.nr(), ist));
+    return new GenModel.RecordDecl(
+        c.d.rel, z.nr(), c.paket, w0.raw(), ist, List.copyOf(felder), doc);
+  }
+
+  private GenModel.DruckerDecl drucker(Ctx c, Z z) {
+    int ein = 0;
+    GenModel.DruckerDecl r = null;
+    try {
+      List<Word> w = GenWords.of(z.text().strip());
+      if(w.size() < 4 || w.get(1).quoted() || !NAME.matcher(w.get(1).raw()).matches()
+          || !w.get(2).raw().equals(":")) {
+        throw new Syntax("erwartet: drucker <Name> : <Interface>…");
+      }
+      List<String> interfaces = new ArrayList<>();
+      for(int j = 3; j < w.size(); j++) {
+        if(w.get(j).quoted() || !NAME.matcher(w.get(j).raw()).matches()) {
+          throw new Syntax("Interface-Name erwartet, gefunden: " + w.get(j).raw());
+        }
+        interfaces.add(w.get(j).raw());
+        typRefs.add(new TypRef(c.d, z.nr(), w.get(j).raw()));
+      }
+      r = new GenModel.DruckerDecl(c.d.rel, z.nr(), c.paket, w.get(1).raw(), List.copyOf(interfaces));
+    }
+    catch(Syntax e) {
+      err(c.d, z.nr(), e.getMessage());
+    }
+    int j = c.i;
+    while(j < c.zl.size() && leer(c.zl.get(j))) {
+      j++;
+    }
+    if(j < c.zl.size() && spaces(c.zl.get(j).text()) > ein) {
+      err(c.d, c.zl.get(j).nr(), "drucker hat keine Unterzeilen");
+      c.i = skip(c.zl, c.i, ein);
+    }
+    return r;
+  }
+
+  // ---------------------------------------------------------------- Kopfzeilen, Felder
+
+  private record Kopf(String name, String form, List<String> ist, List<String> muster, String kurz) {}
+
+  private record Ist(List<String> typen, int next) {}
+
+  private Kopf kopf(Datei d, List<Word> w, boolean formErlaubt, boolean musterErlaubt) {
+    String kw = w.get(0).raw();
+    if(w.size() < 2 || w.get(1).quoted() || !NAME.matcher(w.get(1).raw()).matches()) {
+      throw new Syntax("Name nach '" + kw + "' erwartet");
+    }
+    String form = "einzeilig";
+    List<String> ist = List.of();
+    List<String> muster = List.of();
+    String kurz = null;
+    boolean formGelesen = false;
+    boolean istGelesen = false;
+    boolean musterGelesen = false;
+    int j = 2;
+    while(j < w.size()) {
+      Word x = w.get(j);
+      if(x.quoted()) {
+        if(j != w.size() - 1) {
+          throw new Syntax("Javadoc-Text nur am Zeilenende");
+        }
+        kurz = x.value();
+        j++;
+      }
+      else if(x.raw().equals("form") && formErlaubt && !formGelesen) {
+        if(j + 1 >= w.size() || w.get(j + 1).quoted() || !FORMEN.contains(w.get(j + 1).raw())) {
+          throw new Syntax("form erwartet einzeilig, umbruch oder untereinander");
+        }
+        form = w.get(j + 1).raw();
+        formGelesen = true;
+        j += 2;
+      }
+      else if(x.raw().equals("ist") && !istGelesen) {
+        Ist r = istListe(w, j + 1, y -> y.quoted() || y.raw().equals("form") || y.raw().startsWith(":"));
+        ist = r.typen();
+        istGelesen = true;
+        j = r.next();
+      }
+      else if(x.raw().startsWith(":") && musterErlaubt && !musterGelesen) {
+        List<String> roh = new ArrayList<>();
+        if(x.raw().length() > 1) {
+          roh.add(x.raw().substring(1));
+        }
+        j++;
+        while(j < w.size() && !w.get(j).quoted()) {
+          roh.add(w.get(j).raw());
+          j++;
+        }
+        if(roh.isEmpty()) {
+          throw new Syntax("Muster nach ':' erwartet");
+        }
+        muster = loeseMuster(d, roh);
+        musterGelesen = true;
+      }
+      else {
+        throw new Syntax("unerwartetes Wort '" + x.raw() + "'");
+      }
+    }
+    return new Kopf(w.get(1).raw(), form, ist, muster, kurz);
+  }
+
+  private Ist istListe(List<Word> w, int von, Predicate<Word> stopp) {
+    StringBuilder sb = new StringBuilder();
+    int j = von;
+    while(j < w.size() && !stopp.test(w.get(j))) {
+      sb.append(w.get(j).raw()).append(' ');
+      j++;
+    }
+    List<String> r = new ArrayList<>();
+    int depth = 0;
+    StringBuilder cur = new StringBuilder();
+    for(char ch : sb.toString().toCharArray()) {
+      if(ch == '<') {
+        depth++;
+      }
+      else if(ch == '>') {
+        depth--;
+      }
+      if(ch == ',' && depth == 0) {
+        r.add(cur.toString().strip());
+        cur.setLength(0);
+      }
+      else {
+        cur.append(ch);
+      }
+    }
+    r.add(cur.toString().strip());
+    for(String t : r) {
+      if(t.isEmpty() || !typOhneLeerraum(t)) {
+        throw new Syntax("Typen nach 'ist' erwartet, durch Komma getrennt");
+      }
+    }
+    return new Ist(List.copyOf(r), j);
+  }
+
+  private static boolean typOhneLeerraum(String t) {
+    int depth = 0;
+    for(char ch : t.toCharArray()) {
+      if(ch == '<') {
+        depth++;
+      }
+      else if(ch == '>') {
+        depth--;
+      }
+      else if(ch == ' ' && depth == 0) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private List<String> loeseMuster(Datei d, List<String> roh) {
+    List<String> r = new ArrayList<>();
+    for(String n : roh) {
+      expandiere(d, n, r, new ArrayList<>());
+    }
+    return List.copyOf(r);
+  }
+
+  private void expandiere(Datei d, String name, List<String> r, List<String> weg) {
+    if(findMuster(d, name)) {
+      r.add(name);
+      return;
+    }
+    List<String> satz = findSatz(d, name);
+    if(satz == null) {
+      throw new Syntax("unbekanntes Muster oder unbekannter Satz '" + name + "'");
+    }
+    if(weg.contains(name)) {
+      throw new Syntax("Satz '" + name + "' enthält sich selbst");
+    }
+    weg.add(name);
+    for(String m : satz) {
+      expandiere(d, m, r, weg);
+    }
+    weg.remove(weg.size() - 1);
+  }
+
+  /** Ein Feld aus einer Zeile {@code <feld>:<Typ> [= <Standardwert>] [prüfe <a>..<b>] ["<Javadoc>"]}. */
+  private Feld feld(Datei d, Z z, List<Word> w) {
+    Word w0 = w.get(0);
+    int kolon = w0.raw().indexOf(':');
+    if(w0.quoted() || kolon <= 0) {
+      throw new Syntax("unbekannte Zeile '" + w0.raw() + "'");
+    }
+    String name = w0.raw().substring(0, kolon);
+    if(!NAME.matcher(name).matches()) {
+      throw new Syntax("ungültiger Feldname '" + name + "'");
+    }
+    String typ = w0.raw().substring(kolon + 1);
+    boolean liste = false;
+    boolean optional = false;
+    while(typ.endsWith("*") || typ.endsWith("?")) {
+      boolean stern = typ.endsWith("*");
+      if(stern ? liste : optional) {
+        throw new Syntax("Kurzform '" + (stern ? "*" : "?") + "' doppelt");
+      }
+      liste |= stern;
+      optional |= !stern;
+      typ = typ.substring(0, typ.length() - 1);
+    }
+    if(typ.isEmpty()) {
+      throw new Syntax("Typ nach '" + name + ":' erwartet");
+    }
+    String standard = null;
+    Integer min = null;
+    Integer max = null;
+    String doc = null;
+    boolean bereich = false;
+    int j = 1;
+    while(j < w.size()) {
+      Word x = w.get(j);
+      if(x.quoted()) {
+        if(j != w.size() - 1) {
+          throw new Syntax("Javadoc-Text nur am Zeilenende");
+        }
+        doc = x.value();
+        j++;
+      }
+      else if(x.raw().equals("=")) {
+        if(standard != null || j + 1 >= w.size()) {
+          throw new Syntax(standard != null ? "Standardwert doppelt" : "Standardwert nach '=' erwartet");
+        }
+        Word v = w.get(j + 1);
+        standard = v.quoted() ? javaLiteral(v.value()) : v.raw();
+        j += 2;
+      }
+      else if(x.raw().equals("prüfe")) {
+        if(bereich || j + 1 >= w.size() || w.get(j + 1).quoted()) {
+          throw new Syntax(bereich ? "prüfe doppelt" : "Bereich <a>..<b> nach 'prüfe' erwartet");
+        }
+        Matcher m = BEREICH.matcher(w.get(j + 1).raw());
+        if(!m.matches() || (m.group(1) == null && m.group(2) == null)) {
+          throw new Syntax("ungültiger Bereich '" + w.get(j + 1).raw() + "', erwartet <a>..<b>");
+        }
+        try {
+          min = m.group(1) == null ? null : Integer.valueOf(m.group(1));
+          max = m.group(2) == null ? null : Integer.valueOf(m.group(2));
+        }
+        catch(NumberFormatException e) {
+          throw new Syntax("Zahl zu groß im Bereich '" + w.get(j + 1).raw() + "'");
+        }
+        if(min != null && max != null && min > max) {
+          throw new Syntax("Bereich '" + w.get(j + 1).raw() + "' ist leer");
+        }
+        bereich = true;
+        j += 2;
+      }
+      else {
+        throw new Syntax("unerwartetes Wort '" + x.raw() + "'");
+      }
+    }
+    typRefs.add(new TypRef(d, z.nr(), typ));
+    return new Feld(name, typ, liste, optional, standard, min, max, doc);
+  }
+
+  private static String javaLiteral(String wert) {
+    return "\"" + wert.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+  }
+
+  // ---------------------------------------------------------------- Rumpf einer Deklaration
+
+  /** Verarbeitet die Zeilen unter einer Kopfzeile mit Einrückung {@code ein}; Fehler je Zeile. */
+  private void koerper(Ctx c, int ein, Handler h) {
+    List<Z> zl = c.zl;
+    while(c.i < zl.size()) {
+      Z z = zl.get(c.i);
+      if(leer(z)) {
+        c.i++;
+        continue;
+      }
+      int k = spaces(z.text());
+      if(k <= ein) {
+        break;
+      }
+      c.i++;
+      if(k != ein + 2) {
+        err(c.d, z.nr(), "Einrückung muss " + (ein + 2) + " Leerzeichen betragen, ist " + k);
+        c.i = skip(zl, c.i, k);
+        continue;
+      }
+      try {
+        h.zeile(z, k, GenWords.of(z.text().strip()));
+      }
+      catch(Syntax e) {
+        err(c.d, z.nr(), e.getMessage());
+      }
+    }
+  }
+
+  @FunctionalInterface
+  private interface Handler {
+    void zeile(Z z, int ein, List<Word> w);
+  }
+
+  /** Gemeinsames von {@code klasse} und {@code enum}: Javadoc, {@code recherche}, {@code import}, {@code methode}. */
+  private final class TypBau {
+    private final Ctx c;
+    private final String kurz;
+    final List<Recherche> recherche = new ArrayList<>();
+    final List<String> importe = new ArrayList<>();
+    final List<List<String>> methoden = new ArrayList<>();
+    private List<String> docZeilen;
+    private boolean docEinzeilig;
+    private boolean docGesehen;
+    private boolean kurzGesehen;
+
+    TypBau(Ctx c, String kurz) {
+      this.c = c;
+      this.kurz = kurz;
+      if(kurz != null) {
+        kurzGesehen = true;
+      }
+    }
+
+    void kurzMarke() {
+      if(docGesehen) {
+        throw new Syntax(MISCH);
+      }
+      kurzGesehen = true;
+    }
+
+    /** Behandelt die Zeile, wenn sie eine dieser Zeilenarten ist; sonst {@code false}. */
+    boolean gemeinsam(Z z, int k, List<Word> w) {
+      String wort = w.get(0).quoted() ? "" : w.get(0).raw();
+      switch(wort) {
+        case "recherche" -> {
+          if(w.size() != 2 || w.get(1).quoted()) {
+            throw new Syntax("erwartet: recherche <Name>");
+          }
+          Recherche r = findRecherche(c.d, w.get(1).raw());
+          if(r == null) {
+            throw new Syntax("unbekannte recherche '" + w.get(1).raw() + "'");
+          }
+          kurzMarke();
+          recherche.add(r);
+        }
+        case "import" -> {
+          if(w.size() != 2 || !QUALIFIZIERT.matcher(w.get(1).raw()).matches()) {
+            throw new Syntax("erwartet: import <voll qualifizierter Name>");
+          }
+          importe.add(w.get(1).raw());
+        }
+        case "doc" -> {
+          List<String> zeilen = lesBlock(c, k);
+          boolean einzeilig = docKopf(w, zeilen);
+          if(docGesehen) {
+            throw new Syntax("doc doppelt");
+          }
+          if(kurzGesehen) {
+            throw new Syntax(MISCH);
+          }
+          docGesehen = true;
+          docZeilen = List.copyOf(zeilen);
+          docEinzeilig = einzeilig;
+        }
+        case "methode" -> {
+          List<String> zeilen = lesBlock(c, k);
+          if(w.size() != 1) {
+            throw new Syntax("methode hat keine Argumente");
+          }
+          methoden.add(List.copyOf(zeilen));
+        }
+        default -> {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    Doc doc() {
+      if(docGesehen) {
+        return new Doc(null, docZeilen, docEinzeilig);
+      }
+      return kurz == null ? Doc.KEIN : new Doc(kurz, null, false);
+    }
+  }
+
+  private static final String MISCH = "doc und \"…\" sind am selben Typ nicht gemischt erlaubt";
+
+  /** Prüft {@code doc} oder {@code doc einzeilig} samt Inhalt; liefert, ob {@code einzeilig}. */
+  private static boolean docKopf(List<Word> w, List<String> zeilen) {
+    boolean einzeilig = w.size() == 2 && !w.get(1).quoted() && w.get(1).raw().equals("einzeilig");
+    if(w.size() != 1 && !einzeilig) {
+      throw new Syntax("erwartet: doc oder doc einzeilig");
+    }
+    if(einzeilig && (zeilen.size() != 1 || zeilen.get(0).isEmpty())) {
+      throw new Syntax("doc einzeilig braucht genau eine Inhaltszeile");
+    }
+    return einzeilig;
+  }
+
+  /**
+   * Liest die Inhaltszeilen eines wörtlichen Blocks bis {@code ende}. Die öffnende Zeile ist schon gelesen,
+   * {@code c.i} steht auf der ersten Inhaltszeile; danach hinter {@code ende}. Von jeder nicht leeren Zeile fällt
+   * die Einrückung {@code ein} weg, leere Zeilen werden zu {@code ""}.
+   */
+  private List<String> lesBlock(Ctx c, int ein) {
+    Z offen = c.zl.get(c.i - 1);
+    List<String> r = new ArrayList<>();
+    while(c.i < c.zl.size()) {
+      Z z = c.zl.get(c.i++);
+      if(z.text().strip().equals("ende")) {
+        return r;
+      }
+      String t = z.text();
+      if(t.isBlank()) {
+        r.add("");
+      }
+      else if(spaces(t) < ein) {
+        err(c.d, z.nr(), "Inhaltszeile mit weniger Einrückung als die öffnende Zeile");
+        r.add(t.strip());
+      }
+      else {
+        r.add(t.substring(ein));
+      }
+    }
+    err(c.d, offen.nr(), "ende fehlt");
+    return r;
+  }
+
+  private static int blockEnde(List<Z> zl, int i) {
+    while(i < zl.size()) {
+      if(zl.get(i++).text().strip().equals("ende")) {
+        return i;
+      }
+    }
+    return i;
+  }
+
+  private static int skip(List<Z> zl, int i, int ein) {
+    while(i < zl.size() && (leer(zl.get(i)) || spaces(zl.get(i).text()) > ein)) {
+      i++;
+    }
+    return i;
+  }
+
+  // ---------------------------------------------------------------- Typprüfung (5.5)
+
+  private void typenPruefen() {
+    Set<String> bekannt = new HashSet<>(typNamen.keySet());
+    bekannt.addAll(verschachtelt);
+    bekannt.add("List");
+    for(TypRef r : typRefs) {
+      for(String ausdruck : r.ausdruecke()) {
+        Matcher m = TYPNAME.matcher(ausdruck);
+        while(m.find()) {
+          String id = m.group();
+          int punkt = id.indexOf('.');
+          String erst = punkt < 0 ? id : id.substring(0, punkt);
+          if(erst.equals("extends") || erst.equals("super") || bekannt.contains(erst) || javaLang(erst)) {
+            continue;
+          }
+          err(r.d(), r.nr(), "unbekannter Typ '" + erst + "'");
+        }
+      }
+    }
+  }
+
+  private static boolean javaLang(String name) {
+    if(PRIMITIVE.contains(name)) {
+      return true;
+    }
+    try {
+      return Modifier.isPublic(Class.forName("java.lang." + name, false, null).getModifiers());
+    }
+    catch(ClassNotFoundException | LinkageError e) {
+      return false;
+    }
+  }
+
+  // ---------------------------------------------------------------- Sichtbarkeit
+
+  private List<Datei> sichtbar(Datei d) {
+    Set<Datei> r = new LinkedHashSet<>();
+    sammle(d, r);
+    return new ArrayList<>(r);
+  }
+
+  private void sammle(Datei d, Set<Datei> r) {
+    if(d == null || !r.add(d)) {
+      return;
+    }
+    for(String u : d.uses) {
+      sammle(dateien.get(u), r);
+    }
+  }
+
+  private boolean findMuster(Datei d, String name) {
+    return sichtbar(d).stream().anyMatch(x -> x.muster.containsKey(name));
+  }
+
+  private List<String> findSatz(Datei d, String name) {
+    return sichtbar(d).stream().filter(x -> x.saetze.containsKey(name)).map(x -> x.saetze.get(name)).findFirst()
+        .orElse(null);
+  }
+
+  private Recherche findRecherche(Datei d, String name) {
+    return sichtbar(d).stream().filter(x -> x.recherchen.containsKey(name)).map(x -> x.recherchen.get(name))
+        .findFirst().orElse(null);
+  }
+
+  private Vorlage findVorlage(Datei d, String name) {
+    return sichtbar(d).stream().filter(x -> x.vorlagen.containsKey(name)).map(x -> x.vorlagen.get(name)).findFirst()
+        .orElse(null);
+  }
+
+  // ---------------------------------------------------------------- Hilfen
+
+  private void err(Datei d, int zeile, String grund) {
+    fehler.add(new Err(d.rel, zeile, grund));
+  }
+
+  private static boolean leer(Z z) {
+    String s = z.text().strip();
+    return s.isEmpty() || s.startsWith("#");
+  }
+
+  private static int spaces(String t) {
+    int k = 0;
+    while(k < t.length() && t.charAt(k) == ' ') {
+      k++;
+    }
+    return k;
+  }
+
+  private static String erstesWort(String s) {
+    String t = s.strip();
+    int k = 0;
+    while(k < t.length() && t.charAt(k) != ' ' && t.charAt(k) != '\t') {
+      k++;
+    }
+    return t.substring(0, k);
+  }
+
+  private record Z(int nr, String text) {}
+
+  private record Err(String datei, int zeile, String grund) {}
+
+  private record Vorlage(List<String> params, boolean rest, List<String> body) {}
+
+  private record TypRef(Datei d, int nr, List<String> ausdruecke) {
+    TypRef(Datei d, int nr, String ausdruck) {
+      this(d, nr, List.of(ausdruck));
+    }
+  }
+
+  private static final class Ctx {
+    final Datei d;
+    final List<Z> zl;
+    int i;
+    String paket;
+
+    Ctx(Datei d, List<Z> zl) {
+      this.d = d;
+      this.zl = zl;
+    }
+  }
+
+  private static final class Datei {
+    final String rel;
+    final List<String> uses = new ArrayList<>();
+    final Map<String, Muster> muster = new LinkedHashMap<>();
+    final Map<String, List<String>> saetze = new LinkedHashMap<>();
+    final Map<String, Recherche> recherchen = new LinkedHashMap<>();
+    final Map<String, Vorlage> vorlagen = new LinkedHashMap<>();
+    final List<Decl> decls = new ArrayList<>();
+
+    Datei(String rel) {
+      this.rel = rel;
+    }
+  }
+}

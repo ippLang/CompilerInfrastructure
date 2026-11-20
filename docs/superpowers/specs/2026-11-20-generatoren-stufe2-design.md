@@ -446,7 +446,8 @@ beim Umstellen die Leerzeilen des Standard-Rahmens (Entscheidung 5), sein Javado
    eine Sparregel und bleibt lokal (Besitzer: "die sparregeln sind eine Lokale angelegenheit.").
 6. **Adresse `@ gen` in Änderungslisten** (angekündigt in Entwurf 1, Abschnitt 8): `@ gen <Pfad> <Name>` wählt
    in der Beschreibung `<Pfad>` (relativ zu `generatorFiles`) die Zeile, deren erstes Wort ein Schlüsselwort aus
-   5.2 bis 5.4 und deren zweites Wort `<Name>` ist, samt allen folgenden Zeilen mit größerer Einrückung bzw. bis
+   5.2 bis 5.4 und deren zweites Wort `<Name>` ist (bei `vorlage` zählt vom zweiten Wort der Teil vor `(`, z.B.
+   `knoten` in `vorlage knoten(Name, …)`), samt allen folgenden Zeilen mit größerer Einrückung bzw. bis
    zum zugehörigen `ende`. Die Zeile darf eingerückt sein (Record in `sealed`: erstes Wort ist dort der Name;
    `@ gen <Pfad> <Interface>.<Record>`). Kein oder mehr als ein Treffer: `FEHL` wie bei den anderen Adressen.
    Bereichsregeln, Rückmeldung und Aktionen wie Entwurf 1, 4.3 bis 4.10.

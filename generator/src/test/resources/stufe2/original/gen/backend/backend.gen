@@ -2,8 +2,6 @@ use common/muster.gen
 paket org.example.compiler.backend
 
 typ TargetTriple org.example.compiler.common.TargetTriple
-typ IrGlobal org.example.compiler.ir.IrGlobal
-typ MachineFunction org.example.compiler.backend.MachineFunction
 
 klasse MachineModule form umbruch
   doc

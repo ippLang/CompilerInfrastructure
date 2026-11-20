@@ -1,3 +1,4 @@
+// ERZEUGT aus driver/driver.gen – nicht von Hand ändern.
 package org.example.compiler.driver;
 
 import java.nio.file.Path;

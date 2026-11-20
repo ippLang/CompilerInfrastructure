@@ -1,3 +1,4 @@
+// ERZEUGT aus frontend/ipp/ipp.gen – nicht von Hand ändern.
 package org.example.compiler.frontend.ipp;
 
 import org.example.compiler.common.SourceSpan;

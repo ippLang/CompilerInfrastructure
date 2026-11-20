@@ -1,9 +1,6 @@
 use common/muster.gen
 paket org.example.compiler.driver
 
-typ CompilerOptions org.example.compiler.common.CompilerOptions
-typ SourceFile org.example.compiler.common.SourceFile
-typ LinkerOptions org.example.compiler.linker.LinkerOptions
 
 klasse CompilerInvocation form untereinander
   doc

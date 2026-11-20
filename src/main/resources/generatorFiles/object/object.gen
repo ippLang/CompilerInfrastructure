@@ -1,0 +1,71 @@
+use common/muster.gen
+use common/typen.gen
+paket org.example.compiler.object
+
+enum ObjectFormat
+  doc
+  Das Binärformat von Objektdateien und Programmen. Jedes Betriebssystem hat sein eigenes; der Inhalt
+  (Sections, Symbole, Relocations) ist überall ähnlich, nur anders verpackt.
+
+  <h2>Recherche</h2>
+
+  <ul>
+    <li><a href="https://en.wikipedia.org/wiki/Executable_and_Linkable_Format">Wikipedia – ELF</a>, <a
+        href="https://en.wikipedia.org/wiki/Portable_Executable">Portable Executable</a>, <a
+        href="https://en.wikipedia.org/wiki/Mach-O">Mach-O</a>
+  </ul>
+  ende
+  ELF
+    doc
+    "Executable and Linkable Format" – Linux, BSD und viele andere Unix-Systeme. Gut dokumentiert und
+    vergleichsweise einfach; die beste Wahl für einen eigenen Linker.
+
+    @see <a href="https://refspecs.linuxfoundation.org/elf/elf.pdf">ELF-Spezifikation (PDF)</a>
+    ende
+  COFF
+    doc
+    "Common Object File Format" – Windows-Objektdateien ({@code .obj}). Fertige Windows-Programme ({@code
+    .exe}, {@code .dll}) nutzen das darauf aufbauende PE-Format ("Portable Executable").
+
+    @see <a href="https://learn.microsoft.com/en-us/windows/win32/debug/pe-format">Microsoft – PE Format</a>
+    ende
+  MACH_O
+    doc
+    Das Format von macOS und iOS.
+
+    @see <a href="https://en.wikipedia.org/wiki/Mach-O">Wikipedia – Mach-O</a>
+    ende
+
+enum SectionKind
+  doc
+  Welche Art Inhalt eine {@link Section} hat. Davon hängt ab, welche Zugriffsrechte das Betriebssystem
+  später vergibt (Code ausführbar, aber nicht beschreibbar; Daten beschreibbar, aber nicht ausführbar) und
+  wo der Linker die Section platziert.
+
+  <p>Beispiel, wohin Teile eines C-Programms kommen:
+
+  <pre>
+  int add(int a, int b) { ... }   → TEXT            (.text)
+  int counter = 5;                → DATA            (.data)
+  const int limit = 10;           → READ_ONLY_DATA  (.rodata, unter Windows .rdata)
+  printf("Hallo");  // der Text   → READ_ONLY_DATA
+  int buffer[1000];               → ZERO_FILL       (.bss)
+  </pre>
+
+  <h2>Recherche</h2>
+
+  <ul>
+    <li><a href="https://en.wikipedia.org/wiki/Code_segment">Wikipedia – Code segment</a>, <a
+        href="https://en.wikipedia.org/wiki/Data_segment">Data segment</a>, <a
+        href="https://en.wikipedia.org/wiki/.bss">.bss</a>
+  </ul>
+  ende
+  TEXT "Ausführbarer Maschinencode ({@code .text}). Lesbar und ausführbar, nicht beschreibbar."
+  DATA "Globale Variablen mit Startwert ({@code .data}). Lesbar und beschreibbar."
+  READ_ONLY_DATA "Konstanten und String-Literale ({@code .rodata}). Nur lesbar – Schreibversuche lassen das Programm abstürzen."
+  ZERO_FILL
+    doc
+    Globale Variablen, die mit 0 beginnen ({@code .bss}). Belegen in der Datei keinen Platz – es wird nur
+    die Größe gespeichert; das Betriebssystem stellt beim Start genullten Speicher bereit.
+    ende
+  METADATA "Zusatzinformationen wie Debug-Infos. Werden beim Programmstart nicht in den Speicher geladen."

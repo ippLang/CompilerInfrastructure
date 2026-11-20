@@ -25,7 +25,7 @@ import java.util.Objects;
  * @param importPaths Ordner für import &lt;…&gt; (--path), in Reihenfolge.
  * @param standardLibrary Wurzel der Standardbibliothek (--stdlib).
  */
-public record CompilerOptions(
+public record ToolOptions(
     Path quelle,
     Path ausgabe,
     Emit emit,
@@ -36,7 +36,7 @@ public record CompilerOptions(
     Path standardLibrary) {
 
   /** Prüft Pflichtfelder und Bereiche und kopiert Listen unveränderlich. */
-  public CompilerOptions {
+  public ToolOptions {
     Objects.requireNonNull(quelle, "quelle");
     Objects.requireNonNull(ausgabe, "ausgabe");
     Objects.requireNonNull(emit, "emit");
@@ -53,43 +53,43 @@ public record CompilerOptions(
   }
 
   /** Kopie mit anderem Wert für {@code quelle}. */
-  public CompilerOptions withQuelle(Path quelle) {
-    return new CompilerOptions(quelle, ausgabe, emit, optLevel, threads, hoechstens, importPaths, standardLibrary);
+  public ToolOptions withQuelle(Path quelle) {
+    return new ToolOptions(quelle, ausgabe, emit, optLevel, threads, hoechstens, importPaths, standardLibrary);
   }
 
   /** Kopie mit anderem Wert für {@code ausgabe}. */
-  public CompilerOptions withAusgabe(Path ausgabe) {
-    return new CompilerOptions(quelle, ausgabe, emit, optLevel, threads, hoechstens, importPaths, standardLibrary);
+  public ToolOptions withAusgabe(Path ausgabe) {
+    return new ToolOptions(quelle, ausgabe, emit, optLevel, threads, hoechstens, importPaths, standardLibrary);
   }
 
   /** Kopie mit anderem Wert für {@code emit}. */
-  public CompilerOptions withEmit(Emit emit) {
-    return new CompilerOptions(quelle, ausgabe, emit, optLevel, threads, hoechstens, importPaths, standardLibrary);
+  public ToolOptions withEmit(Emit emit) {
+    return new ToolOptions(quelle, ausgabe, emit, optLevel, threads, hoechstens, importPaths, standardLibrary);
   }
 
   /** Kopie mit anderem Wert für {@code optLevel}. */
-  public CompilerOptions withOptLevel(int optLevel) {
-    return new CompilerOptions(quelle, ausgabe, emit, optLevel, threads, hoechstens, importPaths, standardLibrary);
+  public ToolOptions withOptLevel(int optLevel) {
+    return new ToolOptions(quelle, ausgabe, emit, optLevel, threads, hoechstens, importPaths, standardLibrary);
   }
 
   /** Kopie mit anderem Wert für {@code threads}. */
-  public CompilerOptions withThreads(int threads) {
-    return new CompilerOptions(quelle, ausgabe, emit, optLevel, threads, hoechstens, importPaths, standardLibrary);
+  public ToolOptions withThreads(int threads) {
+    return new ToolOptions(quelle, ausgabe, emit, optLevel, threads, hoechstens, importPaths, standardLibrary);
   }
 
   /** Kopie mit anderem Wert für {@code hoechstens}. */
-  public CompilerOptions withHoechstens(int hoechstens) {
-    return new CompilerOptions(quelle, ausgabe, emit, optLevel, threads, hoechstens, importPaths, standardLibrary);
+  public ToolOptions withHoechstens(int hoechstens) {
+    return new ToolOptions(quelle, ausgabe, emit, optLevel, threads, hoechstens, importPaths, standardLibrary);
   }
 
   /** Kopie mit anderem Wert für {@code importPaths}. */
-  public CompilerOptions withImportPaths(List<Path> importPaths) {
-    return new CompilerOptions(quelle, ausgabe, emit, optLevel, threads, hoechstens, importPaths, standardLibrary);
+  public ToolOptions withImportPaths(List<Path> importPaths) {
+    return new ToolOptions(quelle, ausgabe, emit, optLevel, threads, hoechstens, importPaths, standardLibrary);
   }
 
   /** Kopie mit anderem Wert für {@code standardLibrary}. */
-  public CompilerOptions withStandardLibrary(Path standardLibrary) {
-    return new CompilerOptions(quelle, ausgabe, emit, optLevel, threads, hoechstens, importPaths, standardLibrary);
+  public ToolOptions withStandardLibrary(Path standardLibrary) {
+    return new ToolOptions(quelle, ausgabe, emit, optLevel, threads, hoechstens, importPaths, standardLibrary);
   }
 
   /** Neuer Builder mit den Standardwerten. */
@@ -97,7 +97,7 @@ public record CompilerOptions(
     return new Builder();
   }
 
-  /** Baut {@link CompilerOptions} Schritt für Schritt; nicht gesetzte Felder bekommen ihren Standardwert. */
+  /** Baut {@link ToolOptions} Schritt für Schritt; nicht gesetzte Felder bekommen ihren Standardwert. */
   public static final class Builder {
     private Path quelle;
     private Path ausgabe;
@@ -159,8 +159,8 @@ public record CompilerOptions(
     }
 
     /** Baut das Objekt; prüft dabei wie der Konstruktor. */
-    public CompilerOptions build() {
-      return new CompilerOptions(quelle, ausgabe, emit, optLevel, threads, hoechstens, importPaths, standardLibrary);
+    public ToolOptions build() {
+      return new ToolOptions(quelle, ausgabe, emit, optLevel, threads, hoechstens, importPaths, standardLibrary);
     }
   }
 }

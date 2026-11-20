@@ -11,3 +11,11 @@ typ Map java.util.Map
 typ LinkedHashMap java.util.LinkedHashMap
 typ Set java.util.Set
 typ Optional java.util.Optional
+typ SourceFile org.example.compiler.common.SourceFile
+typ CompilerOptions org.example.compiler.common.CompilerOptions
+typ LinkerOptions org.example.compiler.linker.LinkerOptions
+typ IrGlobal org.example.compiler.ir.IrGlobal
+typ MachineFunction org.example.compiler.backend.MachineFunction
+typ Token org.example.compiler.frontend.Token
+typ TokenKind org.example.compiler.frontend.TokenKind
+typ AstNode org.example.compiler.frontend.AstNode wurzel

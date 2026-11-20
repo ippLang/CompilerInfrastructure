@@ -1,0 +1,26 @@
+use common/muster.gen
+use common/typen.gen
+paket org.example.compiler.backend
+
+klasse MachineModule form umbruch
+  doc
+  Ergebnis der Codeerzeugung für ein ganzes Modul – alles, was {@link AsmPrinter} und {@link ObjectWriter}
+  für die Ausgabe brauchen.
+
+  <p>Globale Variablen brauchen keine Befehlsauswahl; sie werden direkt aus der IR übernommen und erst bei
+  der Ausgabe in Bytes in {@code .data}, {@code .rodata} oder {@code .bss} umgewandelt.
+
+  <h2>Recherche</h2>
+
+  <ul>
+    <li>Wie Clang globale Variablen im Assembler ausgibt: im <a href="https://godbolt.org">Compiler
+        Explorer</a> {@code int counter = 5;} übersetzen und auf die Zeilen mit {@code .data} und {@code .long}
+        achten (dafür "Filter → Directives" ausschalten)
+  </ul>
+
+  @param globals globale Variablen des Moduls
+  ende
+  name:String
+  target:TargetTriple
+  functions:MachineFunction*
+  globals:IrGlobal*

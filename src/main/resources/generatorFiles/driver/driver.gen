@@ -1,0 +1,43 @@
+use common/muster.gen
+use common/typen.gen
+paket org.example.compiler.driver
+
+klasse CompilerInvocation form untereinander
+  doc
+  Ein kompletter Compiler-Aufruf: was übersetzt werden soll und mit welchen Einstellungen. Entsteht in der
+  {@code main}-Methode aus den Kommandozeilenargumenten, z.B.:
+
+  <pre>
+  mycc -O2 -o programm.exe main.mini helper.mini util.o
+       ──┬─ ───────┬──────  ──────────┬─────────── ──┬───
+         │         │                  │              └ objectInputs
+         │         │                  └ sources
+         └─────────┴ compilerOptions
+  </pre>
+
+  <h2>Recherche</h2>
+
+  <ul>
+    <li>Suchbegriff: "picocli" (Java-Bibliothek, die Kommandozeilenargumente in Objekte umwandelt)
+  </ul>
+
+  @param sources Quelldateien, die übersetzt werden
+  @param objectInputs bereits übersetzte Objektdateien oder Bibliotheken, die nur mitgelinkt werden
+  ende
+  sources:SourceFile*
+  objectInputs:Path*
+  compilerOptions:CompilerOptions
+  linkerOptions:LinkerOptions
+
+klasse CompilationResult
+  doc
+  Ergebnis eines Compiler-Laufs. Die {@code main}-Methode gibt die Diagnosen aus und beendet sich mit
+  Exit-Code 0 bei Erfolg, sonst 1 – so erkennen Build-Werkzeuge (Gradle, make), ob es geklappt hat.
+
+  @param success {@code false}, sobald irgendeine Phase einen Fehler gemeldet hat
+  @param diagnostics alle Fehler, Warnungen und Hinweise
+  @param outputs die erzeugten Dateien
+  ende
+  success:boolean
+  diagnostics:Diagnostic*
+  outputs:Path*

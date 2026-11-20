@@ -7,7 +7,7 @@ recherche record-builder
 
 satz wertobjekt = wert with builder
 
-klasse CompilerOptions form untereinander : wertobjekt "Optionen des Treibers ippc (Entwurf 6.10)."
+klasse ToolOptions form untereinander : wertobjekt "Optionen des Treibers ippc (Entwurf 6.10)."
   recherche record-builder
   quelle:Path "Quellordner mit den .ipp-Dateien."
   ausgabe:Path "Ausgabedatei (-o)."

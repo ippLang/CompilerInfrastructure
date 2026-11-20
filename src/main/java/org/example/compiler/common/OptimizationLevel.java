@@ -1,3 +1,4 @@
+// ERZEUGT aus common/common.gen – nicht von Hand ändern.
 package org.example.compiler.common;
 
 /**

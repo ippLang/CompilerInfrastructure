@@ -1,0 +1,42 @@
+use common/muster.gen
+paket org.example.t
+
+objekt Nur
+  doc
+  Nur Typen und Methoden.
+  ende
+  enum Art
+    A
+  klasse Paar
+    a:int
+  methode
+  public int eins() {
+    return 1;
+  }
+  ende
+
+schnittstelle Aktion
+  methode
+  void los();
+  ende
+
+objekt Zaehler
+  n:int get set
+
+objekt Ohne : konstruktor
+  methode
+  public int zwei() {
+    return 2;
+  }
+  ende
+
+enum Gewicht
+  wert:int get
+  LEICHT(1)
+  SCHWER(2)
+  methode
+  /** Doppelt so schwer. */
+  public int doppelt() {
+    return 2 * wert;
+  }
+  ende

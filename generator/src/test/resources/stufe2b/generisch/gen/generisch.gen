@@ -1,0 +1,10 @@
+use common/muster.gen
+typ Basis org.example.t.stub.Basis
+paket org.example.t
+
+objekt Tabelle<K extends Comparable<K>, V> erbt Basis<K> abstrakt "Eine Tabelle."
+  schluessel:K? get set
+  werte:V* fest = new ArrayList<>() get
+  import java.util.ArrayList
+
+objekt Marker<T> erbt Basis<T>

@@ -1,0 +1,20 @@
+use common/muster.gen
+paket org.example.t
+
+recherche quellen
+  https://example.org/a "Quelle A"
+
+enum Stufe "Eine Stufe."
+  wert:int get "Der Wert."
+  NIEDRIG(1)
+  HOCH(2)
+  recherche quellen
+
+enum Art
+  doc
+  Eine Art.
+
+  <p>Zwei Absätze.
+  ende
+  kennung:String "Die Kennung."
+  EINS("1")

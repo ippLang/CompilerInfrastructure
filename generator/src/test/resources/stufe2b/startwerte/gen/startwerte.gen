@@ -1,0 +1,11 @@
+use common/muster.gen
+paket org.example.t
+
+objekt Startwerte "Startwerte."
+  namen:String* fest = List.of("a", "b") get
+  maske:int = 1 << 4 get
+  zeilenende:String fest = "\n" get
+  x:String = "a" "Doc."
+  trenner:String = ", "
+  y:String = "a".repeat(3) get
+  z:String =  "a"

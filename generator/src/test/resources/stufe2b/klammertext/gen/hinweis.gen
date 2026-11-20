@@ -1,0 +1,6 @@
+use common/muster.gen
+paket org.example.t
+
+enum Hinweis
+  X "Doc (siehe Y"
+  Z

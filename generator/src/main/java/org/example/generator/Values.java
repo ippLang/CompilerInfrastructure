@@ -19,9 +19,11 @@ import org.example.generator.GenModel.Feld;
 import org.example.generator.GenModel.KlasseDecl;
 import org.example.generator.GenModel.Konstante;
 import org.example.generator.GenModel.Link;
+import org.example.generator.GenModel.ObjektDecl;
 import org.example.generator.GenModel.Project;
 import org.example.generator.GenModel.Recherche;
 import org.example.generator.GenModel.RecordDecl;
+import org.example.generator.GenModel.SchnittstelleDecl;
 import org.example.generator.GenModel.SealedDecl;
 
 /**
@@ -59,7 +61,18 @@ import org.example.generator.GenModel.SealedDecl;
  *       wechselt von {@code einzeilig} zu {@code umbruch}, wenn sein Kopf sonst zu lang wäre, und zu
  *       {@code untereinander}, wenn auch das nicht reicht.
  *   <li>Ein Typ ist AST-Typ (7.4), wenn er den {@code wurzel}-Typ oder einen AST-Typ in {@code ist} nennt oder
- *       in einem AST-{@code sealed} steht; das gilt auch für {@code klasse}.
+ *       in einem AST-{@code sealed} steht; das gilt auch für {@code klasse}. {@code objekt} und
+ *       {@code schnittstelle} sind nie AST-Typen (Stufe 2b, 7).
+ *   <li>Stufe 2b: Jeder Eintrag in {@code typen} hat {@code erster} (wahr beim ersten verschachtelten Typ), damit
+ *       ein Rahmen die leere Zeile zwischen verschachtelten Typen setzen kann, ohne eine direkt nach der öffnenden
+ *       geschweiften Klammer.
+ *   <li>Stufe 2b: {@code konstruktorParameter} ist {@code null}, wenn der Konstruktor kein Feld setzt (wie
+ *       {@code istText}), damit das Muster {@code konstruktor} die Form ohne Parameter wählen kann.
+ *   <li>Stufe 2b: {@code hatKonstanten} ist auch bei einem Enum mit Konstanten wahr; nur {@code schnittstelle}
+ *       benutzt es. Jede Map einer Deklaration enthält alle Werte aus 7.1 und Stufe 2b 6.2 (fehlende Teile als
+ *       {@code false} bzw. {@code null}), damit ein Name nie aus einem äußeren Kontext kommt.
+ *   <li>Stufe 2b: Javadoc-Texte von Feldern ({@code objekt}, Enum) und Konstanten ({@code schnittstelle}) über 120
+ *       Zeichen melden {@code WARN} wie der Javadoc des Typs, mit der Zeile der Deklaration.
  * </ul>
  */
 final class Values {
@@ -79,12 +92,12 @@ final class Values {
     /**
      * Setzt die Muster hinter {@code :} ein.
      *
-     * @param d die Deklaration
+     * @param muster die Muster hinter {@code :} der Deklaration
      * @param stack die Kontexte, der innerste ({@code d} selbst) zuletzt
      * @return der Rumpf, jede Zeile mit {@code \n}, ohne leere Zeilen am Anfang und Ende; leer, wenn er nichts
      *     ergibt
      */
-    String render(KlasseDecl d, List<Object> stack);
+    String render(List<String> muster, List<Object> stack);
   }
 
   private final Project project;
@@ -331,21 +344,31 @@ final class Values {
     List<Object> stack = new ArrayList<>(eltern);
     stack.add(m);
     boolean istEnum = d instanceof EnumDecl;
+    boolean istKlasse = d instanceof KlasseDecl;
+    boolean istObjekt = d instanceof ObjektDecl;
+    boolean istSchnittstelle = d instanceof SchnittstelleDecl;
     m.put("datei", d.datei());
     m.put("paket", d.paket());
     m.put("importe", List.of());
     m.put("hatImporte", false);
     m.put("klasse", d.name());
     m.put("istEnum", istEnum);
-    m.put("istKlasse", !istEnum);
-    List<String> ist = istEnum ? ((EnumDecl) d).ist() : ((KlasseDecl) d).ist();
+    m.put("istKlasse", istKlasse);
+    m.put("istObjekt", istObjekt);
+    m.put("istSchnittstelle", istSchnittstelle);
+    m.put("erster", true);
+    List<String> ist = ist(d);
     m.put("ist", ist);
     m.put("istText", ist.isEmpty() ? null : String.join(", ", ist));
-    Doc doc = istEnum ? ((EnumDecl) d).doc() : ((KlasseDecl) d).doc();
-    List<Recherche> recherche = istEnum ? ((EnumDecl) d).recherche() : ((KlasseDecl) d).recherche();
-    List<Feld> felder = istEnum ? List.of() : ((KlasseDecl) d).felder();
-    javadoc(m, d, doc, recherche, felder, tiefe * 2);
-    String form = istEnum ? "einzeilig" : ((KlasseDecl) d).form();
+    m.put("typParameter", typParameter(d));
+    ObjektDecl objekt = istObjekt ? (ObjektDecl) d : null;
+    m.put("abstrakt", objekt != null && objekt.abstrakt());
+    m.put("final", objekt != null && objekt.endgueltig());
+    m.put("statisch", istObjekt && tiefe > 0);
+    m.put("erbt", objekt == null ? null : objekt.erbt());
+    List<Feld> felder = felderVon(d);
+    javadoc(m, d, doc(d), recherche(d), istKlasse ? felder : List.of(), tiefe * 2);
+    String form = istKlasse ? ((KlasseDecl) d).form() : "einzeilig";
     boolean einzeilig = form.equals("einzeilig") || felder.isEmpty();
     m.put("einzeilig", einzeilig);
     m.put("umbruch", !einzeilig && form.equals("umbruch"));
@@ -356,20 +379,41 @@ final class Values {
     for(Feld f : felder) {
       namen.add(f.name());
       komponenten.add(javaTyp(f) + " " + f.name());
+      if(!istKlasse && f.doc() != null) {
+        pruefe(d.datei(), d.zeile(), null, maskiere(f.doc()), tiefe * 2 + 2);
+      }
     }
     m.put("alleNamen", String.join(", ", namen));
     m.put("kinder", kinder(felder));
     m.put("komponenten", String.join(", ", komponenten));
+    List<Feld> gesetzt = konstruktorFelder(d, felder);
+    List<String> parameter = new ArrayList<>();
+    for(Feld f : gesetzt) {
+      parameter.add(javaTyp(f) + " " + f.name());
+    }
+    m.put("konstruktorFelder", felder(gesetzt));
+    m.put("konstruktorParameter", parameter.isEmpty() ? null : String.join(", ", parameter));
+    boolean hatFelder = !felder.isEmpty();
+    boolean hatZugriffe = felder.stream().anyMatch(f -> f.get() || f.set());
+    m.put("hatFelder", hatFelder);
+    m.put("hatZugriffe", hatZugriffe);
     List<Object> verschachtelt = new ArrayList<>();
-    List<Decl> typenListe = istEnum ? List.of() : ((KlasseDecl) d).typen();
-    for(Decl t : typenListe) {
-      verschachtelt.add(decl(t, stack, tiefe + 1));
+    for(Decl t : typen(d)) {
+      Map<String, Object> tm = decl(t, stack, tiefe + 1);
+      tm.put("erster", verschachtelt.isEmpty());
+      verschachtelt.add(tm);
     }
     m.put("typen", verschachtelt);
-    m.put("konstanten", istEnum ? konstanten((EnumDecl) d, tiefe * 2 + 2) : List.of());
-    List<List<String>> blocks = istEnum ? ((EnumDecl) d).methoden() : ((KlasseDecl) d).methoden();
-    String methoden = methoden(blocks);
-    String rumpf = istEnum ? "" : koerper.render((KlasseDecl) d, stack);
+    List<Object> konstanten = switch(d) {
+      case EnumDecl e -> konstanten(e, tiefe * 2 + 2);
+      case SchnittstelleDecl s -> konstanten(s, tiefe * 2 + 2);
+      default -> List.of();
+    };
+    m.put("konstanten", konstanten);
+    boolean hatKonstanten = !konstanten.isEmpty();
+    m.put("hatKonstanten", hatKonstanten);
+    String methoden = methoden(methodenVon(d));
+    String rumpf = istEnum ? "" : koerper.render(musterVon(d), stack);
     m.put(KOERPER, rumpf);
     m.put(METHODEN, methoden);
     boolean hatKoerper = !rumpf.isBlank();
@@ -378,8 +422,105 @@ final class Values {
     m.put("hatKörper", hatKoerper);
     m.put("hatTypen", hatTypen);
     m.put("hatMethoden", hatMethoden);
-    m.put("leer", !hatKoerper && !hatTypen && !hatMethoden);
+    boolean leer = !hatKoerper && !hatTypen && !hatMethoden;
+    if(istObjekt) {
+      leer &= !hatFelder && !hatZugriffe;
+    }
+    else if(istSchnittstelle) {
+      leer &= !hatKonstanten;
+    }
+    else if(istEnum && hatFelder) {
+      leer = false;
+    }
+    m.put("leer", leer);
     return m;
+  }
+
+  /** Die Felder, die der Konstruktor setzt (6.2): bei {@code objekt} die festen ohne Startwert, bei Enums alle. */
+  private static List<Feld> konstruktorFelder(Decl d, List<Feld> felder) {
+    return switch(d) {
+      case ObjektDecl o -> felder.stream().filter(f -> f.fest() && f.start() == null).toList();
+      case EnumDecl e -> felder;
+      default -> List.of();
+    };
+  }
+
+  // ---------------------------------------------------------------- Teile einer Deklaration je Art
+
+  private static List<String> ist(Decl d) {
+    return switch(d) {
+      case KlasseDecl k -> k.ist();
+      case EnumDecl e -> e.ist();
+      case ObjektDecl o -> o.ist();
+      case SchnittstelleDecl s -> s.ist();
+      default -> List.of();
+    };
+  }
+
+  private static String typParameter(Decl d) {
+    return switch(d) {
+      case ObjektDecl o -> o.typParameter();
+      case SchnittstelleDecl s -> s.typParameter();
+      default -> null;
+    };
+  }
+
+  private static Doc doc(Decl d) {
+    return switch(d) {
+      case KlasseDecl k -> k.doc();
+      case EnumDecl e -> e.doc();
+      case ObjektDecl o -> o.doc();
+      case SchnittstelleDecl s -> s.doc();
+      default -> Doc.KEIN;
+    };
+  }
+
+  private static List<Recherche> recherche(Decl d) {
+    return switch(d) {
+      case KlasseDecl k -> k.recherche();
+      case EnumDecl e -> e.recherche();
+      case ObjektDecl o -> o.recherche();
+      case SchnittstelleDecl s -> s.recherche();
+      default -> List.of();
+    };
+  }
+
+  /** Die Felder; bei {@code schnittstelle} keine (die Konstanten stehen in {@code konstanten}). */
+  private static List<Feld> felderVon(Decl d) {
+    return switch(d) {
+      case KlasseDecl k -> k.felder();
+      case EnumDecl e -> e.felder();
+      case ObjektDecl o -> o.felder();
+      default -> List.of();
+    };
+  }
+
+  private static List<Decl> typen(Decl d) {
+    return switch(d) {
+      case KlasseDecl k -> k.typen();
+      case ObjektDecl o -> o.typen();
+      case SchnittstelleDecl s -> s.typen();
+      default -> List.of();
+    };
+  }
+
+  private static List<List<String>> methodenVon(Decl d) {
+    return switch(d) {
+      case KlasseDecl k -> k.methoden();
+      case EnumDecl e -> e.methoden();
+      case ObjektDecl o -> o.methoden();
+      case SchnittstelleDecl s -> s.methoden();
+      default -> List.of();
+    };
+  }
+
+  private static List<String> musterVon(Decl d) {
+    return switch(d) {
+      case KlasseDecl k -> k.muster();
+      case ObjektDecl o -> o.muster();
+      case SchnittstelleDecl s -> s.muster();
+      default -> List.of();
+    };
   }
 
   /** Setzt {@code javadoc}, {@code hatJavadoc} und {@code javadocEinzeilig} (7.1). */
@@ -513,6 +654,26 @@ final class Values {
       m.put("doc", einzeilig);
       m.put("javadoc", zeilen);
       m.put("hatJavadoc", zeilen != null);
+      m.put("argumente", k.argumente());
+      m.put("letzter", i == ks.size() - 1);
+      r.add(m);
+    }
+    return r;
+  }
+
+  /** Die {@code konstante}-Zeilen einer {@code schnittstelle} (Stufe 2b, 6.2): {@code name}, {@code typ}, {@code wert}. */
+  private List<Object> konstanten(SchnittstelleDecl s, int einrueckung) {
+    List<Object> r = new ArrayList<>();
+    List<Feld> ks = s.konstanten();
+    for(int i = 0; i < ks.size(); i++) {
+      Feld k = ks.get(i);
+      Map<String, Object> m = new LinkedHashMap<>();
+      m.put("name", k.name());
+      m.put("typ", javaTyp(k));
+      m.put("wert", k.start());
+      String doc = k.doc() == null ? null : maskiere(k.doc());
+      pruefe(s.datei(), s.zeile(), null, doc, einrueckung);
+      m.put("doc", doc);
       m.put("letzter", i == ks.size() - 1);
       r.add(m);
     }
@@ -548,6 +709,10 @@ final class Values {
         m.put("bereich", null);
       }
       m.put("standard", standard(f));
+      m.put("fest", f.fest());
+      m.put("start", f.start());
+      m.put("get", f.get());
+      m.put("set", f.set());
       m.put("doc", f.doc() == null ? null : maskiere(f.doc()));
       m.put("letzter", i == felder.size() - 1);
       r.add(m);
@@ -576,11 +741,9 @@ final class Values {
     if(d instanceof EnumDecl e && e.name().equals(typ)) {
       return true;
     }
-    if(d instanceof KlasseDecl k) {
-      for(Decl t : k.typen()) {
-        if(suche(t, typ)) {
-          return true;
-        }
+    for(Decl t : typen(d)) {
+      if(suche(t, typ)) {
+        return true;
       }
     }
     return false;
@@ -636,27 +799,45 @@ final class Values {
   }
 
   private void sammle(Decl d, String paket, TreeSet<String> r) {
-    List<String> ausdruecke = new ArrayList<>();
+    List<String> ausdruecke = new ArrayList<>(ist(d));
     List<String> extra = new ArrayList<>();
-    if(d instanceof KlasseDecl k) {
-      ausdruecke.addAll(k.ist());
-      for(Feld f : k.felder()) {
-        ausdruecke.add(javaTyp(f));
-      }
-      for(String name : k.muster()) {
-        GenModel.Muster mu = project.muster().get(name);
-        if(mu != null) {
-          extra.addAll(mu.importiert());
+    Set<String> lokal = Set.of();
+    for(Feld f : felderVon(d)) {
+      ausdruecke.add(javaTyp(f));
+    }
+    switch(d) {
+      case ObjektDecl o -> {
+        if(o.erbt() != null) {
+          ausdruecke.add(o.erbt());
         }
+        if(o.typParameter() != null) {
+          ausdruecke.add(o.typParameter());
+        }
+        lokal = Set.copyOf(o.typParameterNamen());
+        extra.addAll(o.importe());
       }
-      extra.addAll(k.importe());
-      for(Decl t : k.typen()) {
-        sammle(t, paket, r);
+      case SchnittstelleDecl s -> {
+        if(s.typParameter() != null) {
+          ausdruecke.add(s.typParameter());
+        }
+        for(Feld k : s.konstanten()) {
+          ausdruecke.add(javaTyp(k));
+        }
+        lokal = Set.copyOf(s.typParameterNamen());
+        extra.addAll(s.importe());
+      }
+      case KlasseDecl k -> extra.addAll(k.importe());
+      case EnumDecl e -> extra.addAll(e.importe());
+      default -> { }
+    }
+    for(String name : musterVon(d)) {
+      GenModel.Muster mu = project.muster().get(name);
+      if(mu != null) {
+        extra.addAll(mu.importiert());
       }
     }
-    else if(d instanceof EnumDecl e) {
-      ausdruecke.addAll(e.ist());
-      extra.addAll(e.importe());
+    for(Decl t : typen(d)) {
+      sammle(t, paket, r);
     }
     for(String a : ausdruecke) {
       Matcher mm = TYPNAME.matcher(a);
@@ -664,7 +845,9 @@ final class Values {
         String id = mm.group();
         int punkt = id.indexOf('.');
         String erst = punkt < 0 ? id : id.substring(0, punkt);
-        fuege(r, typen.get(erst), paket);
+        if(!lokal.contains(erst)) {
+          fuege(r, typen.get(erst), paket);
+        }
       }
     }
     for(String e : extra) {

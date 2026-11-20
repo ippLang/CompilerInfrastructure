@@ -1,0 +1,8 @@
+use common/muster.gen
+paket org.example.t.ast
+
+schnittstelle Typisiert ist AstNode
+
+sealed Expression ist AstNode : astknoten
+  Cast ziel:Typisiert wert:Expression
+  Name id:String

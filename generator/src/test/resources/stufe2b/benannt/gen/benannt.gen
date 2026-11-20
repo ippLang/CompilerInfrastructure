@@ -1,0 +1,15 @@
+use common/muster.gen
+paket org.example.t
+
+schnittstelle Benannt ist Comparable<Benannt> "Hat einen Namen."
+  konstante TRENNER:String = ", "
+  konstante NAMEN:String* = List.of("a", "b") "Bekannte Namen."
+  methode
+  /** Der Name. */
+  String name();
+
+  @Override
+  default int compareTo(Benannt o) {
+    return name().compareTo(o.name());
+  }
+  ende

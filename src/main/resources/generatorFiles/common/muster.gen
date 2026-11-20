@@ -15,6 +15,16 @@ muster enum
 {{> enum-innen}}
 ende
 
+muster objekt
+{{> datei-kopf}}
+{{> objekt-innen}}
+ende
+
+muster schnittstelle
+{{> datei-kopf}}
+{{> schnittstelle-innen}}
+ende
+
 # Verschachtelter Record; auch der Rumpf der Datei, ohne Kopfzeile, Paket und Importe.
 # Leere Zeilen: eine nach '{', dann je eine vor Körper, jedem verschachtelten Typ und den Methoden.
 muster klasse-innen
@@ -27,12 +37,7 @@ muster klasse-innen
 {{/hatKörper}}
 {{#typen}}
 
-{{#istKlasse}}
-  {{> klasse-innen}}
-{{/istKlasse}}
-{{#istEnum}}
-  {{> enum-innen}}
-{{/istEnum}}
+  {{> typ-innen}}
 {{/typen}}
 {{#hatMethoden}}
 
@@ -42,7 +47,8 @@ muster klasse-innen
 {{/leer}}
 ende
 
-# Enum: eine Konstante je Zeile, ',' hinter jeder außer der letzten; ';' hinter der letzten nur mit Methoden.
+# Enum: eine Konstante je Zeile, ',' hinter jeder außer der letzten; ';' hinter der letzten nur mit Feldern oder
+# Methoden. Mit Feldern (Stufe 2b, 5) folgen Felder, Konstruktor und Getter.
 muster enum-innen
 {{> javadoc-typ}}
 public enum {{klasse}}{{#istText}} implements {{istText}}{{/istText}} {
@@ -57,13 +63,158 @@ public enum {{klasse}}{{#istText}} implements {{istText}}{{/istText}} {
 {{#doc}}
   /** {{.}} */
 {{/doc}}
-  {{name}}{{^letzter}},{{/letzter}}{{#letzter}}{{#hatMethoden}};{{/hatMethoden}}{{/letzter}}
+  {{name}}{{#argumente}}({{.}}){{/argumente}}{{^letzter}},{{/letzter}}{{#letzter}}{{#hatMethoden}};{{/hatMethoden}}{{^hatMethoden}}{{#hatFelder}};{{/hatFelder}}{{/hatMethoden}}{{/letzter}}
 {{/konstanten}}
+{{#hatFelder}}
+
+{{#felder}}
+{{#doc}}
+  /** {{.}} */
+{{/doc}}
+  private final {{typ}} {{name}};
+{{/felder}}
+
+  {{klasse}}({{konstruktorParameter}}) {
+{{#konstruktorFelder}}
+    this.{{name}} = {{name}};
+{{/konstruktorFelder}}
+  }
+{{#hatZugriffe}}
+  {{> zugriffe}}
+{{/hatZugriffe}}
+{{/hatFelder}}
 {{#hatMethoden}}
 
   {{> methoden}}
 {{/hatMethoden}}
 }
+ende
+
+# Normale Klasse (Stufe 2b, 3). Rumpf: Felder, Körper, Zugriffe, verschachtelte Typen, Methoden, je eine leere Zeile
+# dazwischen, keine nach '{' und vor '}'. Zugriffe gibt es nur mit Feldern; jeder beginnt mit einer leeren Zeile.
+muster objekt-innen
+{{> javadoc-typ}}
+{{> objekt-kopf}}
+{{^leer}}
+{{#felder}}
+{{#doc}}
+  /** {{.}} */
+{{/doc}}
+  private {{#fest}}final {{/fest}}{{typ}} {{name}}{{#start}} = {{.}}{{/start}};
+{{/felder}}
+{{#hatKörper}}
+{{#hatFelder}}
+
+{{/hatFelder}}
+  {{> körper}}
+{{/hatKörper}}
+{{#hatZugriffe}}
+  {{> zugriffe}}
+{{/hatZugriffe}}
+{{#hatTypen}}
+{{#hatFelder}}
+
+{{/hatFelder}}
+{{^hatFelder}}
+{{#hatKörper}}
+
+{{/hatKörper}}
+{{/hatFelder}}
+{{/hatTypen}}
+{{#typen}}
+{{^erster}}
+
+{{/erster}}
+  {{> typ-innen}}
+{{/typen}}
+{{#hatMethoden}}
+{{#hatFelder}}
+
+{{/hatFelder}}
+{{^hatFelder}}
+{{#hatKörper}}
+
+{{/hatKörper}}
+{{^hatKörper}}
+{{#hatTypen}}
+
+{{/hatTypen}}
+{{/hatKörper}}
+{{/hatFelder}}
+  {{> methoden}}
+{{/hatMethoden}}
+}
+{{/leer}}
+ende
+
+# Interface, nicht sealed (Stufe 2b, 4). Rumpf: Konstanten, Körper, verschachtelte Typen, Methoden, je eine leere
+# Zeile dazwischen, keine nach '{' und vor '}'.
+muster schnittstelle-innen
+{{> javadoc-typ}}
+{{> schnittstelle-kopf}}
+{{^leer}}
+{{#konstanten}}
+{{#doc}}
+  /** {{.}} */
+{{/doc}}
+  {{typ}} {{name}} = {{wert}};
+{{/konstanten}}
+{{#hatKörper}}
+{{#hatKonstanten}}
+
+{{/hatKonstanten}}
+  {{> körper}}
+{{/hatKörper}}
+{{#hatTypen}}
+{{#hatKonstanten}}
+
+{{/hatKonstanten}}
+{{^hatKonstanten}}
+{{#hatKörper}}
+
+{{/hatKörper}}
+{{/hatKonstanten}}
+{{/hatTypen}}
+{{#typen}}
+{{^erster}}
+
+{{/erster}}
+  {{> typ-innen}}
+{{/typen}}
+{{#hatMethoden}}
+{{#hatKonstanten}}
+
+{{/hatKonstanten}}
+{{^hatKonstanten}}
+{{#hatKörper}}
+
+{{/hatKörper}}
+{{^hatKörper}}
+{{#hatTypen}}
+
+{{/hatTypen}}
+{{/hatKörper}}
+{{/hatKonstanten}}
+  {{> methoden}}
+{{/hatMethoden}}
+}
+{{/leer}}
+ende
+
+# Ein verschachtelter Typ mit dem Rahmen seiner Art.
+muster typ-innen
+{{#istKlasse}}
+{{> klasse-innen}}
+{{/istKlasse}}
+{{#istEnum}}
+{{> enum-innen}}
+{{/istEnum}}
+{{#istObjekt}}
+{{> objekt-innen}}
+{{/istObjekt}}
+{{#istSchnittstelle}}
+{{> schnittstelle-innen}}
+{{/istSchnittstelle}}
 ende
 
 # ---- Teile der Rahmen ----
@@ -109,6 +260,18 @@ public record <%klasse%>(
     <%typ%> <%name%><%^letzter%>,<%/letzter%><%#letzter%>)<%#istText%> implements <%istText%><%/istText%> {<%#leer%>}<%/leer%><%/letzter%>
 <%/felder%>
 <%/untereinander%>
+ende
+
+# Kopf einer normalen Klasse (Stufe 2b, 3). Neue Begrenzer, weil hinter '{' ein Tag folgt (V4).
+muster objekt-kopf
+{{=<% %>=}}
+public <%#statisch%>static <%/statisch%><%#abstrakt%>abstract <%/abstrakt%><%#final%>final <%/final%>class <%klasse%><%#typParameter%><%typParameter%><%/typParameter%><%#erbt%> extends <%erbt%><%/erbt%><%#istText%> implements <%istText%><%/istText%> {<%#leer%>}<%/leer%>
+ende
+
+# Kopf eines Interface, das nicht sealed ist (Stufe 2b, 4).
+muster schnittstelle-kopf
+{{=<% %>=}}
+public interface <%klasse%><%#typParameter%><%typParameter%><%/typParameter%><%#istText%> extends <%istText%><%/istText%> {<%#leer%>}<%/leer%>
 ende
 
 # ---- Muster des Rumpfs (6.5) ----
@@ -199,6 +362,42 @@ public static final class Builder {
     return new {{klasse}}({{alleNamen}});
   }
 }
+ende
+
+# ---- objekt (Entwurf Stufe 2b, 6.1) ----
+
+# Öffentlicher Konstruktor eines objekt: setzt die festen Felder ohne Startwert.
+muster konstruktor
+{{#konstruktorParameter}}
+/** Neues Objekt; setzt die festen Felder ohne Startwert. */
+public {{klasse}}({{konstruktorParameter}}) {
+{{#konstruktorFelder}}
+  this.{{name}} = {{name}};
+{{/konstruktorFelder}}
+}
+{{/konstruktorParameter}}
+{{^konstruktorParameter}}
+/** Neues Objekt. */
+public {{klasse}}() {}
+{{/konstruktorParameter}}
+ende
+
+# Getter und Setter je Feld; nur der Rahmen setzt dieses Muster ein. Jeder Zugriff beginnt mit einer leeren Zeile.
+muster zugriffe
+{{#felder}}
+{{#get}}
+
+public {{typ}} get{{Name}}() {
+  return {{name}};
+}
+{{/get}}
+{{#set}}
+
+public void set{{Name}}({{typ}} {{name}}) {
+  this.{{name}} = {{name}};
+}
+{{/set}}
+{{/felder}}
 ende
 
 # ---- AST (Entwurf Stufe 2, 5.4, 7.4, 9.1) ----

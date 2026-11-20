@@ -17,7 +17,8 @@ public final class GenModel {
   private GenModel() {}
 
   /**
-   * Ein Feld einer {@code klasse}, eines Records oder von {@code gemeinsam}.
+   * Ein Feld einer {@code klasse}, eines Records, von {@code gemeinsam}, eines {@code objekt} oder eines {@code enum};
+   * auch eine {@code konstante} einer {@code schnittstelle} (dann ist {@code start} ihr Wert).
    *
    * <p>Die Kurzformen {@code *} und {@code ?} sind <b>nicht</b> aufgelöst: {@code typ} ist der geschriebene Typ ohne
    * das Kurzform-Suffix ({@code Path*} ergibt {@code typ = "Path"}, {@code liste = true}), {@code liste} und
@@ -32,6 +33,10 @@ public final class GenModel {
    * @param min untere Grenze von {@code prüfe} oder {@code null}
    * @param max obere Grenze von {@code prüfe} oder {@code null}
    * @param doc Javadoc-Text (Kurzform, unmaskiert) oder {@code null}
+   * @param fest {@code fest} war angegeben (Stufe 2b, 3), bei Feldern eines {@code enum} immer
+   * @param start Startwert bzw. Wert einer {@code konstante} als Java-Text, wörtlich (Stufe 2b, 3), oder {@code null}
+   * @param get {@code get} war angegeben
+   * @param set {@code set} war angegeben
    */
   public record Feld(
       String name,
@@ -41,7 +46,24 @@ public final class GenModel {
       String standard,
       Integer min,
       Integer max,
-      String doc) {}
+      String doc,
+      boolean fest,
+      String start,
+      boolean get,
+      boolean set) {
+    /** Ein Feld einer {@code klasse}, eines Records oder von {@code gemeinsam} (ohne die Teile aus Stufe 2b). */
+    public Feld(
+        String name,
+        String typ,
+        boolean liste,
+        boolean optional,
+        String standard,
+        Integer min,
+        Integer max,
+        String doc) {
+      this(name, typ, liste, optional, standard, min, max, doc, false, null, false, false);
+    }
+  }
 
   /**
    * Ein Link eines {@code recherche}-Blocks.
@@ -77,8 +99,9 @@ public final class GenModel {
    * @param name Name der Konstante
    * @param doc ihr Javadoc: Kurzform ({@code "…"} am Zeilenende) oder {@code doc}-Block, nie beides
    * @param zeile Zeile der Konstante
+   * @param argumente der Text zwischen den Klammern hinter dem Namen, wörtlich (Stufe 2b, 5), oder {@code null}
    */
-  public record Konstante(String name, Doc doc, int zeile) {}
+  public record Konstante(String name, Doc doc, int zeile, String argumente) {}
 
   /**
    * Ein Muster (Abschnitt 6).
@@ -92,7 +115,8 @@ public final class GenModel {
   public record Muster(String datei, int zeile, String name, List<String> importiert, String text) {}
 
   /** Eine Deklaration, aus der Java entsteht (5.3, 5.4, 9.1). */
-  public sealed interface Decl permits KlasseDecl, EnumDecl, SealedDecl, RecordDecl, DruckerDecl {
+  public sealed interface Decl
+      permits KlasseDecl, EnumDecl, SealedDecl, RecordDecl, DruckerDecl, ObjektDecl, SchnittstelleDecl {
     /** Beschreibung, relativ zu {@code generatorFiles}. */
     String datei();
 
@@ -121,7 +145,8 @@ public final class GenModel {
    * @param recherche die {@code recherche}-Blöcke, aufgelöst, in der Reihenfolge der Zeilen
    * @param importe die {@code import}-Zeilen
    * @param methoden die {@code methode}-Blöcke, je als Zeilen
-   * @param typen verschachtelte Typen ({@link KlasseDecl} oder {@link EnumDecl})
+   * @param typen verschachtelte Typen ({@link KlasseDecl}, {@link EnumDecl}, {@link ObjektDecl} oder
+   *     {@link SchnittstelleDecl})
    */
   public record KlasseDecl(
       String datei,
@@ -149,6 +174,7 @@ public final class GenModel {
    * @param ist Typen nach {@code ist}
    * @param doc Javadoc des Typs
    * @param recherche die {@code recherche}-Blöcke
+   * @param felder die Felder (Stufe 2b, 5); leer bei einem Enum ohne Felder
    * @param konstanten die Konstanten
    * @param importe die {@code import}-Zeilen
    * @param methoden die {@code methode}-Blöcke
@@ -161,9 +187,86 @@ public final class GenModel {
       List<String> ist,
       Doc doc,
       List<Recherche> recherche,
+      List<Feld> felder,
       List<Konstante> konstanten,
       List<String> importe,
       List<List<String>> methoden)
+      implements Decl {}
+
+  /**
+   * Ein {@code objekt} (Stufe 2b, 3): eine normale Klasse, auch verschachtelt.
+   *
+   * @param datei Beschreibung
+   * @param zeile Zeile der Deklaration
+   * @param paket Paket
+   * @param name Name ohne Typparameter
+   * @param typParameter Text ab {@code <} bis zum passenden {@code >} hinter dem Namen, oder {@code null}
+   * @param typParameterNamen die Namen der Typparameter, ohne Schranken
+   * @param abstrakt {@code abstrakt} war angegeben
+   * @param endgueltig {@code final} war angegeben
+   * @param erbt Typ hinter {@code erbt}, wie geschrieben, oder {@code null}
+   * @param ist Typen nach {@code ist}
+   * @param muster die Muster nach {@code :}, Sätze schon ersetzt
+   * @param doc Javadoc des Typs
+   * @param felder die Felder
+   * @param recherche die {@code recherche}-Blöcke
+   * @param importe die {@code import}-Zeilen
+   * @param methoden die {@code methode}-Blöcke
+   * @param typen verschachtelte Typen
+   */
+  public record ObjektDecl(
+      String datei,
+      int zeile,
+      String paket,
+      String name,
+      String typParameter,
+      List<String> typParameterNamen,
+      boolean abstrakt,
+      boolean endgueltig,
+      String erbt,
+      List<String> ist,
+      List<String> muster,
+      Doc doc,
+      List<Feld> felder,
+      List<Recherche> recherche,
+      List<String> importe,
+      List<List<String>> methoden,
+      List<Decl> typen)
+      implements Decl {}
+
+  /**
+   * Eine {@code schnittstelle} (Stufe 2b, 4): ein Interface, das nicht {@code sealed} ist, auch verschachtelt.
+   *
+   * @param datei Beschreibung
+   * @param zeile Zeile der Deklaration
+   * @param paket Paket
+   * @param name Name ohne Typparameter
+   * @param typParameter Text ab {@code <} bis zum passenden {@code >} hinter dem Namen, oder {@code null}
+   * @param typParameterNamen die Namen der Typparameter, ohne Schranken
+   * @param ist Typen nach {@code ist} (im Java {@code extends})
+   * @param muster die Muster nach {@code :}, Sätze schon ersetzt
+   * @param doc Javadoc des Typs
+   * @param konstanten die {@code konstante}-Zeilen als Felder; {@link Feld#start} ist der Wert
+   * @param recherche die {@code recherche}-Blöcke
+   * @param importe die {@code import}-Zeilen
+   * @param methoden die {@code methode}-Blöcke
+   * @param typen verschachtelte Typen
+   */
+  public record SchnittstelleDecl(
+      String datei,
+      int zeile,
+      String paket,
+      String name,
+      String typParameter,
+      List<String> typParameterNamen,
+      List<String> ist,
+      List<String> muster,
+      Doc doc,
+      List<Feld> konstanten,
+      List<Recherche> recherche,
+      List<String> importe,
+      List<List<String>> methoden,
+      List<Decl> typen)
       implements Decl {}
 
   /**

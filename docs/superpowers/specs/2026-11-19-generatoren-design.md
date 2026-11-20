@@ -445,12 +445,10 @@ Alle Zeilen gehen auf die Standardausgabe. Felder sind durch genau zwei Leerzeic
   in der Zieldatei von `<Ziel>` (4.10); innerhalb jeder Gruppe aufsteigend nach `Z.`, bei gleicher Zeile zuerst
   die Längenwarnung.
 - **Zeilennummern** (`Z. <Zeile>`) gelten für den Stand direkt nach diesem Block, einschließlich Neuumbruch.
-  - In der `ok`-Zeile: die Zeile, auf der danach das erste Zeichen des Ersatztexts steht; ist dieses Zeichen
-    Leerraum oder ein Zeilenumbruch, den der Neuumbruch entfernt hat, die Zeile des ersten Worts danach im selben
-    Absatz, und gibt es dort
-    keins, die letzte Zeile dieses Absatzes. Bei leerem Ersatztext:
-    die Zeile des Zeichens direkt nach der Löschstelle; steht danach keines, die letzte Zeile; ist der Stand
-    leer, `Z. 1`.
+  - In der `ok`-Zeile: die Zeile, auf der danach das erste Zeichen des Ersatztexts steht; ist dieses Zeichen Leerraum
+    oder ein Zeilenumbruch, den der Neuumbruch entfernt hat, die Zeile des ersten Worts danach im selben Absatz, und
+    gibt es dort keins, die letzte Zeile dieses Absatzes. Bei leerem Ersatztext: die Zeile des Zeichens direkt nach der
+    Löschstelle; steht danach keines, die letzte Zeile; ist der Stand leer, `Z. 1`.
   - Bei `Absatz nicht umbrochen`: die erste Zeile des Absatzes.
 - **Warnungen:**
   - `<Länge> Zeichen (> 120)` für jede geänderte oder neu umbrochene Zeile einer `.md`-Datei mit mehr als 120

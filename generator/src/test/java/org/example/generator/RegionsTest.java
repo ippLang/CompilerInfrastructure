@@ -295,11 +295,7 @@ class RegionsTest {
 
   @Test
   void genVorlagenKopfTrifftMitNameVorDerKlammer() throws Failure, IOException {
-    String text = "vorlage knoten(Name, felder…)
-  {{Name}} {{felder}}
-ende
-klasse K
-";
+    String text = "vorlage knoten(Name, felder…)\n  {{Name}} {{felder}}\nende\nklasse K\n";
     assertEquals(new Region(1, 3, null), genAt(text, "knoten"));
   }
 }

@@ -227,6 +227,18 @@ class JavaCommandTest {
   }
 
   @Test
+  void indexListsObjectsAndInterfacesWithNestedTypesWithoutTypeParameters() throws IOException {
+    put(GEN + "a.gen", "use common/muster.gen\npaket org.example.a\n\nobjekt Baum<T> \"B.\"\n  x:int get\n"
+        + "  schnittstelle Besucher\n  objekt Knoten\n    y:int\n\nschnittstelle Typisiert<T>\n");
+    run();
+    assertEquals(0, code, out);
+    assertEquals(
+        "org.example.a.Baum  a.gen:4\norg.example.a.Baum.Besucher  a.gen:6\norg.example.a.Baum.Knoten  a.gen:7\n"
+            + "org.example.a.Typisiert  a.gen:10\norg.example.t.Punkt  kurz.gen:4\n",
+        get(GEN + "index.gen"));
+  }
+
+  @Test
   void indexListsSealedMembersAsTopLevelTypes() throws Exception {
     try(InputStream in = getClass().getResourceAsStream("/ast/gen/ast/ast.gen")) {
       put(GEN + "ast/ast.gen", new String(in.readAllBytes(), UTF_8).replace("\r\n", "\n"));

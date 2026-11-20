@@ -298,4 +298,18 @@ class RegionsTest {
     String text = "vorlage knoten(Name, felder…)\n  {{Name}} {{felder}}\nende\nklasse K\n";
     assertEquals(new Region(1, 3, null), genAt(text, "knoten"));
   }
+
+  @Test
+  void genObjektUndSchnittstelleTreffenMitNameVorDerSpitzenKlammer() throws Failure {
+    String text = String.join("\n",
+        "paket org.example.t",                    // 1
+        "objekt LexerState<T extends Token>",     // 2
+        "  x:int get",                            // 3
+        "schnittstelle Typisiert<T> ist AstNode", // 4
+        "  konstante X:int = 1",                  // 5
+        "objekt Puffer") + "\n";                  // 6
+    assertEquals(new Region(2, 3, null), Regions.find(new TextLines(text), new Address.Gen("LexerState")));
+    assertEquals(new Region(4, 5, null), Regions.find(new TextLines(text), new Address.Gen("Typisiert")));
+    assertEquals(new Region(6, 6, null), Regions.find(new TextLines(text), new Address.Gen("Puffer")));
+  }
 }

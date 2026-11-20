@@ -17,8 +17,9 @@
 > - *Zeichen*: ein Unicode-Codepoint. Längen und Breiten zählen Codepoints, nicht UTF-16-Einheiten.
 > - *Einrückung* einer Zeile: die Zahl der Leerzeichen und Tabulatoren an ihrem Anfang; ein Tabulator zählt als
 >   ein Zeichen.
-> - *Leere Zeile* (in Zieldateien): eine Zeile ohne Zeichen oder nur aus Leerzeichen und Tabulatoren. Das gilt
->   überall in Abschnitt 4, wo von leeren Zeilen die Rede ist.
+> - *Leerraum*: Leerzeichen und Tabulatoren.
+> - *Leere Zeile* (in Zieldateien): eine Zeile ohne Zeichen oder nur aus Leerraum. Das gilt überall in
+>   Abschnitt 4, wo von leeren Zeilen die Rede ist.
 >
 > Alle Angaben in spitzen Klammern, etwa `<Pfad>`, `<n>` oder `<Ordner>`, sind Platzhalter. **Ausnahmen**, wörtlich
 > gemeint: die Markierungszeilen aus 4.4 und 4.10 (`<<<<<<< SEARCH`, `>>>>>>> REPLACE`, `<<<<<<< TEXT`,
@@ -131,7 +132,8 @@ ist eine Vorschau; über ihn wird im Entwurf der jeweiligen Stufe entschieden.
 Beide zählen für `<i>` in 4.8 und für Alles-oder-nichts in 4.5.
 
 - **Syntaxfehler** (Exit-Code 2; `ippgen` prüft dann keinen Block und schreibt nichts). `ippgen` meldet nur den
-  ersten Syntaxfehler der Liste, mit der Zeile der Liste und einem dieser Gründe (4.8):
+  ersten Syntaxfehler der Liste, mit der Zeile der Liste und einem dieser Gründe (4.8). *Erster* heißt: der Fall
+  mit der kleinsten Zeilennummer in der Liste.
 
 | Fall | Zeile der Liste | Grund |
 |---|---|---|
@@ -144,9 +146,9 @@ Beide zählen für `<i>` in 4.8 und für Alles-oder-nichts in 4.5.
 | leerer Suchtext (4.4) | die Zeile `=======` | `leerer Suchtext` |
 | Markierungszeile an falscher Stelle (4.4) | diese Markierungszeile | `Markierung an falscher Stelle` |
 | Ende der Liste vor `>>>>>>> REPLACE` | die Zeile `<<<<<<< SEARCH` des Blocks | `Block nicht abgeschlossen` |
+| `<<<<<<< TEXT`, dem keine Aktion mit Text direkt vorausgeht | die Zeile `<<<<<<< TEXT` | `Text ohne Aktion` |
 | Ende der Liste vor `>>>>>>> TEXT` | die Zeile `<<<<<<< TEXT` | `Block nicht abgeschlossen` |
 | Aktion, die einen Text braucht, ohne direkt folgendes `<<<<<<< TEXT` | die Aktionszeile | `Text fehlt` |
-| `<<<<<<< TEXT`, dem keine Aktion mit Text direkt vorausgeht | die Zeile `<<<<<<< TEXT` | `Text ohne Aktion` |
 | Text einer Aktion ohne Zeile (4.10) | die Zeile `>>>>>>> TEXT` | `leerer Text` |
 | `<Ziel>` einer Aktion entspricht keiner Form aus 4.2 | die Aktionszeile | `ungültiges Ziel` |
 
@@ -228,8 +230,9 @@ sie und alle Zeilen bis zum Dateiende Code-Zeilen. Eine Code-Zeile ist nie Über
 Tabellenzeile, Fragenbeginn oder Teilbeginn, und sie beendet nie einen Bereich.
 
 **Arten von Zeilen** (nur für Zeilen, die keine Code-Zeilen sind):
-- *Überschrift der Ebene `<e>`*: beginnt mit genau `<e>` Zeichen `#`, gefolgt von einem Leerzeichen. Ihr *Text*
-  ist der Rest nach diesem Leerzeichen.
+- *Überschrift der Ebene `<e>`*: beginnt am ersten Zeichen der Zeile (ohne Einrückung) mit genau `<e>` Zeichen
+  `#`, gefolgt von einem Leerzeichen. Ihr *Text* ist der Rest nach diesem Leerzeichen. Dasselbe gilt für
+  Überschriften in 4.7.
 - *Aufzählungspunkt mit Namen*: nach der Einrückung folgt `- **`. Sein *Text* reicht von direkt nach `- **` bis
   vor das nächste `**` in der Zeile; gibt es kein weiteres `**`, bis zum Zeilenende.
 - *Tabellenzeile*: beginnt mit `|`. Ihre *erste Zelle* ist der Text zwischen dem ersten und dem zweiten `|`; davon
@@ -342,7 +345,9 @@ ohne weitere Erklärung.
      die übrigen neuen Dateien löscht `ippgen`.
   5. In `SCHREIBEN  <Pfad>  <Grund>` ist `<Pfad>` der echte Pfad der Zieldatei (4.2) und `<Grund>` der einfache
      Name der Java-Ausnahme, `: ` und ihre Meldung.
-     *Klarstellung:* Über mehrere Dateien hinweg ist Alles-oder-nichts nur bis Schritt 1 garantiert.
+
+  *Klarstellung zu den Schritten 1 bis 4:* Über mehrere Dateien hinweg ist Alles-oder-nichts nur bis Schritt 1
+  garantiert.
 - Eine Zieldatei, die nicht existiert, lässt jeden Block unter ihrer Adresse mit `Datei fehlt` scheitern. Stufe 1
   legt keine Dateien an.
 
@@ -441,18 +446,21 @@ Alle Zeilen gehen auf die Standardausgabe. Felder sind durch genau zwei Leerzeic
   die Längenwarnung.
 - **Zeilennummern** (`Z. <Zeile>`) gelten für den Stand direkt nach diesem Block, einschließlich Neuumbruch.
   - In der `ok`-Zeile: die Zeile, auf der danach das erste Zeichen des Ersatztexts steht; ist dieses Zeichen
-    Leerraum, den der Neuumbruch entfernt hat, die Zeile des ersten Worts danach. Bei leerem Ersatztext:
+    Leerraum, den der Neuumbruch entfernt hat, die Zeile des ersten Worts danach im selben Absatz, und gibt es dort
+    keins, die letzte Zeile dieses Absatzes. Bei leerem Ersatztext:
     die Zeile des Zeichens direkt nach der Löschstelle; steht danach keines, die letzte Zeile; ist der Stand
     leer, `Z. 1`.
   - Bei `Absatz nicht umbrochen`: die erste Zeile des Absatzes.
 - **Warnungen:**
   - `<Länge> Zeichen (> 120)` für jede geänderte oder neu umbrochene Zeile einer `.md`-Datei mit mehr als 120
-    Zeichen, die keine Tabellenzeile ist. Die Grenze ist immer 120, unabhängig von `umbruch <n>`.
+    Zeichen, deren Text nach der Einrückung nicht mit `|` beginnt (also auch keine eingerückte Tabellenzeile). Die
+    Grenze ist immer 120, unabhängig von `umbruch <n>`.
   - `Absatz nicht umbrochen (Markdown-Struktur)` im Fall am Ende von 4.7.
   - Eine Warnung lässt den Block nicht scheitern.
 - **Gründe** für `FEHL`: `Adresse nicht gefunden: <was>` (4.3), `Name mehrdeutig: Z. <Zeilen>`, `Suchtext 0-mal
   im Bereich <Lage>` mit optionalem Zusatz (unten), `Suchtext <k>-mal im Bereich: Z. <Zeilen>`, `Datei fehlt`,
-  `Datei nicht lesbar`, `kein UTF-8`, `gemischte Zeilenenden`, `Pfad außerhalb von --root und --allow`; aus 4.10:
+  `Datei nicht lesbar`, `kein UTF-8`, `gemischte Zeilenenden`, `Pfad außerhalb von --root und --allow`,
+  `kein JDK: Modul jdk.compiler fehlt` (nur bei Java-Adressen, wenn `ippgen` ohne JDK läuft); aus 4.10:
   `Aktion braucht genau eine Plan-Zeile: Z. <Zeilen>`, `ans ende: schließende Klammer nicht allein auf ihrer
   Zeile`, `ans ende nur für Java-Typen`, `Ziel liegt im Bereich`; aus 4.11: `Java nicht lesbar: Z. <Zeile>`,
   `Deklaration teilt eine Zeile mit anderem Code`.
@@ -547,9 +555,9 @@ Blöcke die Methode zweimal (löschen und einfügen), als Aktion eine Zeile.
   eine Zeile treffen; sonst scheitert sie mit `Aktion braucht genau eine Plan-Zeile: Z. <Zeilen>` (beim Ziel mit
   `Ziel: ` davor).
 - **Lage von `ans ende`:**
-  - bei einem Java-Typ: vor der Zeile mit seiner schließenden `}`. Steht auf dieser Zeile vor der `}` anderer Code
-    (z.B. `record P(int x) {}`), scheitert die Aktion mit `ans ende: schließende Klammer nicht allein auf ihrer
-    Zeile`.
+  - bei einem Java-Typ: vor der Zeile mit seiner schließenden `}`. Steht auf dieser Zeile vor der `}` etwas
+    anderes als Leerraum (z.B. `record P(int x) {}` oder `;}`), scheitert die Aktion mit `ans ende: schließende
+    Klammer nicht allein auf ihrer Zeile`.
   - bei einem Java-Mitglied: nicht erlaubt; die Aktion scheitert mit `ans ende nur für Java-Typen`.
   - bei jedem anderen Bereich: nach der letzten Zeile des Bereichs, die nicht nur aus Leerraum besteht; gibt es
     keine, vor der ersten Zeile des Bereichs. Leere Zeilen am Ende des Bereichs bleiben nach dem eingefügten Text

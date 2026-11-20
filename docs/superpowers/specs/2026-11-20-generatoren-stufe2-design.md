@@ -282,6 +282,7 @@ Die Muster sehen nur diese Werte (V7). Die Namen sind deutsch wie die Muster.
 | `komponenten` | `<Typ> <Name>` je Feld, durch `, ` verbunden |
 | `hatKörper`, `hatTypen`, `hatMethoden` | wahr, wenn `{{> körper}}`, `typen` bzw. `{{> methoden}}` etwas ergeben |
 | `leer` | wahr, wenn alle drei falsch sind |
+| `hatJavadoc`, `hatImporte` | wahr, wenn `javadoc` bzw. `importe` nicht leer ist (eine Liste lässt sich in Mustache nicht einmalig auf "nicht leer" prüfen); `hatJavadoc` auch je Konstante |
 | `typen` | verschachtelte Typen, je mit ihren eigenen Werten und `istEnum`/`istKlasse` |
 | `konstanten` | (`enum`) Liste mit `name`, `doc` (einzeiliger Text oder `null`), `javadoc` (Zeilen wie oben oder `null`), `letzter` |
 

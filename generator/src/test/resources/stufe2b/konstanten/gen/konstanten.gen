@@ -1,0 +1,28 @@
+use common/muster.gen
+paket org.example.t
+
+enum Rechnen "Mit zwei Argumenten."
+  zeichen:String get
+  stellen:int get
+  ADD("+", 2) "Addition"
+
+enum Zeichen
+  text:String get
+  RPAREN(")")
+  BACKSLASH("\\")
+  SPACE(" ")
+  LT("<") "Kleiner."
+
+enum Quote
+  c:char get
+  QUOTE('\'')
+
+enum Paar
+  a:String
+  b:String
+  PAIR("a", "b")
+
+enum PaarDoc
+  a:String
+  b:String
+  PAIR("a", "b") "Doc."

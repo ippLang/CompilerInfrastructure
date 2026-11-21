@@ -1,0 +1,16 @@
+use common/muster.gen
+paket org.example.t
+
+klasse Huelle "Eine Hülle."
+  inhalt:Zelle
+  objekt Zelle "Eine Zelle."
+    wert:int get set
+
+objekt Baum "Ein Baum."
+  oben:Knoten? get
+  objekt Knoten final : konstruktor
+    wert:int fest get
+  schnittstelle Besucher
+    methode
+    void besuche(Knoten k);
+    ende

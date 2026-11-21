@@ -270,6 +270,8 @@ final class JavaCommand {
     // Eintraege eines sealed liegen als Top-Level-Typen in eigenen Dateien (Entwurf Stufe 2, 5.4).
     switch(d) {
       case KlasseDecl k -> k.typen().forEach(i -> collect(i, name, line, entries));
+      case GenModel.ObjektDecl o -> o.typen().forEach(i -> collect(i, name, line, entries));
+      case GenModel.SchnittstelleDecl s -> s.typen().forEach(i -> collect(i, name, line, entries));
       case SealedDecl s -> s.eintraege().forEach(i -> collect(i, prefix, line, entries));
       default -> { }
     }

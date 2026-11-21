@@ -1,0 +1,6 @@
+use common/muster.gen
+paket org.example.t
+
+schnittstelle Grenzen "Feste Grenzen."
+  konstante MIN:int = 0 "Untergrenze."
+  konstante MAX:int = 9 "Obergrenze."

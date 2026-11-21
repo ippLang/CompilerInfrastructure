@@ -1,0 +1,7 @@
+use common/muster.gen
+paket org.example.t
+
+enum Op "Rechenzeichen."
+  zeichen:String get "Zeichen im Quelltext."
+  ADD("+") "Addition."
+  NEG("-")

@@ -1,0 +1,9 @@
+use common/muster.gen
+typ Instruction org.example.t.stub.Instruction
+paket org.example.t.ir
+
+objekt BasicBlock final : konstruktor "Ein Grundblock der IR."
+  name:String fest get
+  befehle:Instruction* fest = new ArrayList<>() get
+  nachfolger:BasicBlock? get set
+  import java.util.ArrayList

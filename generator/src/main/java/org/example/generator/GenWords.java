@@ -39,10 +39,30 @@ final class GenWords {
    * @throws Syntax bei nicht geschlossenem {@code "} oder Text direkt hinter dem schließenden {@code "}
    */
   static List<Word> of(String s) {
+    return woerter(s, false);
+  }
+
+  /**
+   * Zerlegt eine Zeile von links, aber nur bis einschließlich des ersten Worts {@code =} ohne Anführungszeichen
+   * (Entwurf Stufe 2b, 3, *Zerlegen einer Zeile im Rumpf*). Den Text dahinter liest der Aufrufer selbst.
+   *
+   * @param s die Zeile ohne Einrückung
+   * @return die Wörter; ist das letzte das Wort {@code =}, beginnt der Rest der Zeile hinter seiner Stelle
+   * @throws Syntax wie {@link #of}, aber nur für Wörter bis zum ersten {@code =}
+   */
+  static List<Word> bisGleich(String s) {
+    return woerter(s, true);
+  }
+
+  private static List<Word> woerter(String s, boolean stoppBeiGleich) {
     List<Word> out = new ArrayList<>();
     int n = s.length();
     int i = 0;
     while(i < n) {
+      if(stoppBeiGleich && !out.isEmpty() && !out.get(out.size() - 1).quoted()
+          && out.get(out.size() - 1).raw().equals("=")) {
+        break;
+      }
       char c = s.charAt(i);
       if(c == ' ' || c == '\t') {
         i++;

@@ -45,8 +45,8 @@ import org.example.generator.GenWords.Word;
  *       (5.6). Wörtliche Blöcke ({@code muster}, {@code doc}, {@code methode}) gehen unverändert durch.
  *   <li><b>Definitionen</b> der obersten Ebene ({@code muster}, {@code satz}, {@code recherche}, {@code typ}); sie
  *       dürfen deshalb in der Datei nach ihrer Benutzung stehen.
- *   <li><b>Deklarationen</b> ({@code klasse}, {@code enum}, {@code sealed}, {@code drucker}), danach prüft ein
- *       Lauf über alle Dateien die Typnamen (5.5).
+ *   <li><b>Deklarationen</b> ({@code klasse}, {@code enum}, {@code sealed}, {@code drucker}, {@code objekt},
+ *       {@code schnittstelle}), danach prüft ein Lauf über alle Dateien die Typnamen (5.5).
  * </ol>
  *
  * <h2>Festlegungen, wo der Entwurf offen lässt</h2>
@@ -62,6 +62,16 @@ import org.example.generator.GenWords.Word;
  *   <li>Eine Beschreibung ohne {@code ende} eines Blocks: Fehler in der öffnenden Zeile; das erste {@code ende}
  *       beendet den Block, auch in einer Vorlage.
  *   <li>Ein Tabulator am Zeilenanfang außerhalb wörtlicher Blöcke wird gemeldet und dann wie zwei Leerzeichen gelesen.
+ *   <li>Stufe 2b: Die passende {@code )} der Argumente einer Enum-Konstante sucht der Leser nur über {@code (} und
+ *       {@code )} außerhalb von Literalen; eckige und geschweifte Klammern zählen dort nicht (anders als im
+ *       Startwert).
+ *   <li>Stufe 2b: Ein Enum mit Feldern und ohne Konstante ist ein Fehler mit der Zeile des Enums (Java bräuchte
+ *       sonst ein einzelnes {@code ;}). Entscheidung des Besitzers vom 21.11.2026, im Entwurf Stufe 2b, Abschnitt 5,
+ *       <i>Konstanten nötig</i>.
+ *   <li>Stufe 2b: Eine fehlerhafte Feld- oder Konstantenzeile eines Enums zählt trotzdem als Feld bzw. Konstante;
+ *       so entstehen daraus keine Folgefehler wie "Konstante mit Argumenten in einem Enum ohne Felder".
+ *   <li>Stufe 2b: Die Typparameter gelten in der Kopfzeile ({@code ist}, {@code erbt}, Schranken) und in den Feld-
+ *       und Konstantentypen der Deklaration als bekannte Typen.
  * </ul>
  */
 public final class GenReader {
@@ -81,7 +91,16 @@ public final class GenReader {
   private static final Set<String> RESERVIERT =
       Set.of(
           "use", "paket", "typ", "muster", "satz", "recherche", "vorlage", "klasse", "enum", "sealed", "drucker",
-          "ende", "doc", "methode", "import", "gemeinsam", "form", "ist", "wurzel", "importiert");
+          "ende", "doc", "methode", "import", "gemeinsam", "form", "ist", "wurzel", "importiert", "objekt",
+          "schnittstelle", "konstante");
+  /** Schlüsselwörter verschachtelter Typen in {@code klasse}, {@code objekt}, {@code schnittstelle} (Stufe 2b, 3). */
+  private static final Set<String> TYPWOERTER = Set.of("klasse", "enum", "objekt", "schnittstelle");
+  /** Zeilenarten, die {@link TypBau#gemeinsam} behandelt. */
+  private static final Set<String> BAU_ZEILEN = Set.of("doc", "methode", "import", "recherche");
+  /** Teile der Kopfzeile eines {@code objekt}, die bei {@code schnittstelle} Fehler sind (Stufe 2b, 4). */
+  private static final Set<String> KOPFWOERTER = Set.of("abstrakt", "final", "erbt");
+  /** Wörter, vor denen ein Startwert endet (Stufe 2b, 3, *Startwert*, Punkt 1). */
+  private static final List<String> ENDWOERTER = List.of("fest", "get", "set", "prüfe");
 
   private final Path root;
   private final List<Err> fehler = new ArrayList<>();
@@ -499,7 +518,7 @@ public final class GenReader {
             paketLesen(c, z);
           }
         }
-        case "klasse", "enum", "sealed", "drucker" -> {
+        case "klasse", "enum", "sealed", "drucker", "objekt", "schnittstelle" -> {
           if(definitionen) {
             c.i = skip(zl, c.i, 0);
           }
@@ -677,6 +696,8 @@ public final class GenReader {
           case "klasse" -> klasse(c, z, 0);
           case "enum" -> enumLesen(c, z, 0);
           case "sealed" -> sealed(c, z, 0);
+          case "objekt" -> objekt(c, z, 0);
+          case "schnittstelle" -> schnittstelle(c, z, 0);
           default -> drucker(c, z);
         };
     if(decl != null) {
@@ -703,6 +724,7 @@ public final class GenReader {
     Kopf k;
     try {
       k = kopf(c.d, GenWords.of(z.text().strip()), true, true);
+      musterPruefen(k.muster(), false);
     }
     catch(Syntax e) {
       err(c.d, z.nr(), e.getMessage());
@@ -718,8 +740,8 @@ public final class GenReader {
     Set<String> feldNamen = new HashSet<>();
     koerper(c, ein, (zz, kk, w) -> {
       String wort = w.get(0).raw();
-      if(wort.equals("klasse") || wort.equals("enum")) {
-        Decl n = wort.equals("klasse") ? klasse(c, zz, kk) : enumLesen(c, zz, kk);
+      if(TYPWOERTER.contains(wort)) {
+        Decl n = verschachtelterTyp(c, zz, kk, wort);
         if(n != null) {
           inneren.add(n);
         }
@@ -755,20 +777,59 @@ public final class GenReader {
       verschachtelt.add(k.name());
     }
     TypBau b = new TypBau(c, k.kurz());
+    List<Feld> felder = new ArrayList<>();
     List<GenModel.Konstante> konstanten = new ArrayList<>();
+    Set<String> feldNamen = new HashSet<>();
     Set<String> konstNamen = new HashSet<>();
-    koerper(c, ein, (zz, kk, w) -> {
-      if(b.gemeinsam(zz, kk, w)) {
+    boolean[] feldZeile = {false};
+    boolean[] konstZeile = {false};
+    koerperRoh(c, ein, (zz, kk, s) -> {
+      String erstes = erstesWortRumpf(s);
+      if(BAU_ZEILEN.contains(erstes)) {
+        bauZeile(b, zz, kk, s, erstes);
         return;
       }
-      Word w0 = w.get(0);
-      if(w0.quoted() || !NAME.matcher(w0.raw()).matches()) {
-        throw new Syntax("unbekannte Zeile '" + w0.raw() + "'");
+      if(istEnumFeld(s)) {
+        feldZeile[0] = true;
+        Feld f = enumFeld(c.d, zz, s);
+        if(!feldNamen.add(f.name())) {
+          throw new Syntax("Feld '" + f.name() + "' doppelt");
+        }
+        felder.add(f);
+        return;
       }
-      if(w.size() > 2 || (w.size() == 2 && !w.get(1).quoted())) {
-        throw new Syntax("Konstanten mit Argumenten und Feldern gibt es nicht: " + zz.text().strip());
+      konstZeile[0] = true;
+      String name;
+      String argumente = null;
+      String kurz;
+      int klammer = s.indexOf('(');
+      if(klammer >= 0 && klammer == erstes.length()) {
+        name = erstes;
+        int zu = argumenteEnde(s, klammer);
+        if(zu < 0) {
+          throw new Syntax("Argumente ohne passende ')'");
+        }
+        argumente = s.substring(klammer + 1, zu);
+        List<Word> rest = GenWords.of(s.substring(zu + 1));
+        if(rest.size() > 1 || (rest.size() == 1 && !rest.get(0).quoted())) {
+          throw new Syntax("hinter den Argumenten ist nur ein Javadoc-Text erlaubt");
+        }
+        kurz = rest.isEmpty() ? null : rest.get(0).value();
       }
-      String kurz = w.size() == 2 ? w.get(1).value() : null;
+      else {
+        List<Word> w = GenWords.of(s);
+        if(w.get(0).quoted()) {
+          throw new Syntax("unbekannte Zeile '" + w.get(0).raw() + "'");
+        }
+        name = w.get(0).raw();
+        if(w.size() > 2 || (w.size() == 2 && !w.get(1).quoted())) {
+          throw new Syntax("unerwartetes Wort '" + w.get(1).raw() + "' hinter der Konstante");
+        }
+        kurz = w.size() == 2 ? w.get(1).value() : null;
+      }
+      if(!NAME.matcher(name).matches()) {
+        throw new Syntax("unbekannte Zeile '" + name + "'");
+      }
       Doc doc = kurz == null ? Doc.KEIN : new Doc(kurz, null, false);
       int j = c.i;
       while(j < c.zl.size() && leer(c.zl.get(j))) {
@@ -790,24 +851,160 @@ public final class GenReader {
           err(c.d, dz.nr(), e.getMessage());
         }
       }
-      if(!konstNamen.add(w0.raw())) {
-        throw new Syntax("Konstante '" + w0.raw() + "' doppelt");
+      if(!konstNamen.add(name)) {
+        throw new Syntax("Konstante '" + name + "' doppelt");
       }
-      konstanten.add(new GenModel.Konstante(w0.raw(), doc, zz.nr()));
+      konstanten.add(new GenModel.Konstante(name, doc, zz.nr(), argumente));
       if(spaeter != null) {
         throw spaeter;
       }
     });
+    if(feldZeile[0]) {
+      if(!konstZeile[0]) {
+        err(c.d, z.nr(), "Enum mit Feldern ohne Konstante");
+      }
+      for(GenModel.Konstante x : konstanten) {
+        if(x.argumente() == null) {
+          err(c.d, x.zeile(), "Konstante '" + x.name() + "' ohne Argumente in einem Enum mit Feldern");
+        }
+      }
+    }
+    else {
+      for(GenModel.Konstante x : konstanten) {
+        if(x.argumente() != null) {
+          err(c.d, x.zeile(), "Konstante '" + x.name() + "' mit Argumenten in einem Enum ohne Felder");
+        }
+      }
+    }
     typRefs.add(new TypRef(c.d, z.nr(), k.ist()));
     return new GenModel.EnumDecl(
-        c.d.rel, z.nr(), c.paket, k.name(), k.ist(), b.doc(), List.copyOf(b.recherche), List.copyOf(konstanten),
-        List.copyOf(b.importe), List.copyOf(b.methoden));
+        c.d.rel, z.nr(), c.paket, k.name(), k.ist(), b.doc(), List.copyOf(b.recherche), List.copyOf(felder),
+        List.copyOf(konstanten), List.copyOf(b.importe), List.copyOf(b.methoden));
+  }
+
+  /** Ein verschachtelter Typ (Stufe 2b, 3, *Verschachtelte Typen*); {@code wort} ist sein Schlüsselwort. */
+  private Decl verschachtelterTyp(Ctx c, Z z, int ein, String wort) {
+    return switch(wort) {
+      case "klasse" -> klasse(c, z, ein);
+      case "enum" -> enumLesen(c, z, ein);
+      case "objekt" -> objekt(c, z, ein);
+      default -> schnittstelle(c, z, ein);
+    };
+  }
+
+  /** Eine Zeile {@code doc}, {@code methode}, {@code import} oder {@code recherche} im Rumpf. */
+  private static void bauZeile(TypBau b, Z z, int k, String s, String erstes) {
+    if(!b.gemeinsam(z, k, GenWords.of(s))) {
+      throw new Syntax("unbekannte Zeile '" + erstes + "'");
+    }
+  }
+
+  private GenModel.ObjektDecl objekt(Ctx c, Z z, int ein) {
+    KopfB k;
+    try {
+      k = kopfB(c.d, GenWords.of(z.text().strip()), true);
+    }
+    catch(Syntax e) {
+      err(c.d, z.nr(), e.getMessage());
+      c.i = skip(c.zl, c.i, ein);
+      return null;
+    }
+    if(ein > 0) {
+      verschachtelt.add(k.name());
+    }
+    Set<String> lokal = Set.copyOf(k.typParameterNamen());
+    TypBau b = new TypBau(c, k.kurz());
+    List<Feld> felder = new ArrayList<>();
+    List<Decl> inneren = new ArrayList<>();
+    Set<String> feldNamen = new HashSet<>();
+    koerperRoh(c, ein, (zz, kk, s) -> {
+      String erstes = erstesWortRumpf(s);
+      if(TYPWOERTER.contains(erstes)) {
+        Decl n = verschachtelterTyp(c, zz, kk, erstes);
+        if(n != null) {
+          inneren.add(n);
+        }
+      }
+      else if(erstes.equals("konstante")) {
+        throw new Syntax("konstante gibt es im Rumpf von objekt nicht");
+      }
+      else if(BAU_ZEILEN.contains(erstes)) {
+        bauZeile(b, zz, kk, s, erstes);
+      }
+      else {
+        Feld f = objektFeld(c.d, zz, s, lokal);
+        if(!feldNamen.add(f.name())) {
+          throw new Syntax("Feld '" + f.name() + "' doppelt");
+        }
+        felder.add(f);
+      }
+    });
+    List<String> ausdruecke = new ArrayList<>(k.ist());
+    if(k.erbt() != null) {
+      ausdruecke.add(k.erbt());
+    }
+    ausdruecke.addAll(k.schranken());
+    typRefs.add(new TypRef(c.d, z.nr(), ausdruecke, lokal));
+    return new GenModel.ObjektDecl(
+        c.d.rel, z.nr(), c.paket, k.name(), k.typParameter(), k.typParameterNamen(), k.abstrakt(), k.endgueltig(),
+        k.erbt(), k.ist(), k.muster(), b.doc(), List.copyOf(felder), List.copyOf(b.recherche), List.copyOf(b.importe),
+        List.copyOf(b.methoden), List.copyOf(inneren));
+  }
+
+  private GenModel.SchnittstelleDecl schnittstelle(Ctx c, Z z, int ein) {
+    KopfB k;
+    try {
+      k = kopfB(c.d, GenWords.of(z.text().strip()), false);
+    }
+    catch(Syntax e) {
+      err(c.d, z.nr(), e.getMessage());
+      c.i = skip(c.zl, c.i, ein);
+      return null;
+    }
+    if(ein > 0) {
+      verschachtelt.add(k.name());
+    }
+    Set<String> lokal = Set.copyOf(k.typParameterNamen());
+    TypBau b = new TypBau(c, k.kurz());
+    List<Feld> konstanten = new ArrayList<>();
+    List<Decl> inneren = new ArrayList<>();
+    Set<String> namen = new HashSet<>();
+    koerperRoh(c, ein, (zz, kk, s) -> {
+      String erstes = erstesWortRumpf(s);
+      if(TYPWOERTER.contains(erstes)) {
+        Decl n = verschachtelterTyp(c, zz, kk, erstes);
+        if(n != null) {
+          inneren.add(n);
+        }
+      }
+      else if(erstes.equals("konstante")) {
+        Feld f = konstanteZeile(c.d, zz, s, lokal);
+        if(!namen.add(f.name())) {
+          throw new Syntax("konstante '" + f.name() + "' doppelt");
+        }
+        konstanten.add(f);
+      }
+      else if(BAU_ZEILEN.contains(erstes)) {
+        bauZeile(b, zz, kk, s, erstes);
+      }
+      else {
+        throw new Syntax("in einer schnittstelle nicht erlaubte Zeile '" + erstes + "'");
+      }
+    });
+    List<String> ausdruecke = new ArrayList<>(k.ist());
+    ausdruecke.addAll(k.schranken());
+    typRefs.add(new TypRef(c.d, z.nr(), ausdruecke, lokal));
+    return new GenModel.SchnittstelleDecl(
+        c.d.rel, z.nr(), c.paket, k.name(), k.typParameter(), k.typParameterNamen(), k.ist(), k.muster(), b.doc(),
+        List.copyOf(konstanten), List.copyOf(b.recherche), List.copyOf(b.importe), List.copyOf(b.methoden),
+        List.copyOf(inneren));
   }
 
   private GenModel.SealedDecl sealed(Ctx c, Z z, int ein) {
     Kopf k;
     try {
       k = kopf(c.d, GenWords.of(z.text().strip()), false, true);
+      musterPruefen(k.muster(), false);
     }
     catch(Syntax e) {
       err(c.d, z.nr(), e.getMessage());
@@ -999,6 +1196,195 @@ public final class GenReader {
     return new Kopf(w.get(1).raw(), form, ist, muster, kurz);
   }
 
+  /**
+   * Kopfzeile von {@code objekt} bzw. {@code schnittstelle} (Stufe 2b, 3 und 4).
+   *
+   * @param name Name ohne Typparameter
+   * @param typParameter Text ab {@code <} bis zum passenden {@code >}, oder {@code null}
+   * @param typParameterNamen die Namen der Typparameter
+   * @param schranken die Schranken der Typparameter (ohne Namen), für die Typprüfung
+   * @param abstrakt {@code abstrakt}
+   * @param endgueltig {@code final}
+   * @param erbt Typ hinter {@code erbt} oder {@code null}
+   * @param ist Typen nach {@code ist}
+   * @param muster Muster nach {@code :}, Sätze ersetzt
+   * @param kurz Javadoc-Text oder {@code null}
+   */
+  private record KopfB(
+      String name,
+      String typParameter,
+      List<String> typParameterNamen,
+      List<String> schranken,
+      boolean abstrakt,
+      boolean endgueltig,
+      String erbt,
+      List<String> ist,
+      List<String> muster,
+      String kurz) {}
+
+  private KopfB kopfB(Datei d, List<Word> w, boolean objekt) {
+    String kw = w.get(0).raw();
+    if(w.size() < 2 || w.get(1).quoted()) {
+      throw new Syntax("Name nach '" + kw + "' erwartet");
+    }
+    String wort = w.get(1).raw();
+    int lt = wort.indexOf('<');
+    String name = lt < 0 ? wort : wort.substring(0, lt);
+    if(!NAME.matcher(name).matches()) {
+      throw new Syntax("Name nach '" + kw + "' erwartet");
+    }
+    String typParameter = null;
+    List<String> namen = new ArrayList<>();
+    List<String> schranken = new ArrayList<>();
+    if(lt >= 0) {
+      int gt = passendesGroesser(wort, lt);
+      if(gt < 0) {
+        throw new Syntax("Typparameter ohne passendes '>'");
+      }
+      if(gt != wort.length() - 1) {
+        throw new Syntax("Zeichen direkt hinter dem '>' der Typparameter");
+      }
+      typParameter = wort.substring(lt, gt + 1);
+      typParameterLesen(wort.substring(lt + 1, gt), namen, schranken);
+    }
+    boolean abstrakt = false;
+    boolean endgueltig = false;
+    String erbt = null;
+    List<String> ist = List.of();
+    List<String> muster = List.of();
+    String kurz = null;
+    Set<String> gelesen = new HashSet<>();
+    int j = 2;
+    while(j < w.size()) {
+      Word x = w.get(j);
+      if(x.quoted()) {
+        if(j != w.size() - 1) {
+          throw new Syntax("Javadoc-Text nur am Zeilenende");
+        }
+        kurz = x.value();
+        j++;
+        continue;
+      }
+      String teil = x.raw().startsWith(":") ? ":" : x.raw();
+      if(KOPFWOERTER.contains(teil) && !objekt) {
+        throw new Syntax("'" + teil + "' gibt es bei schnittstelle nicht");
+      }
+      if(!KOPFWOERTER.contains(teil) && !teil.equals("ist") && !teil.equals(":")) {
+        throw new Syntax("unerwartetes Wort '" + x.raw() + "'");
+      }
+      if(!gelesen.add(teil)) {
+        throw new Syntax("'" + teil + "' doppelt");
+      }
+      switch(teil) {
+        case "abstrakt" -> {
+          abstrakt = true;
+          j++;
+        }
+        case "final" -> {
+          endgueltig = true;
+          j++;
+        }
+        case "erbt" -> {
+          if(j + 1 >= w.size() || w.get(j + 1).quoted()) {
+            throw new Syntax("Typ nach 'erbt' erwartet");
+          }
+          erbt = w.get(j + 1).raw();
+          j += 2;
+        }
+        case "ist" -> {
+          Ist r = istListe(w, j + 1, y -> y.quoted() || y.raw().startsWith(":") || KOPFWOERTER.contains(y.raw()));
+          ist = r.typen();
+          j = r.next();
+        }
+        default -> {
+          List<String> roh = new ArrayList<>();
+          if(x.raw().length() > 1) {
+            roh.add(x.raw().substring(1));
+          }
+          j++;
+          while(j < w.size() && !w.get(j).quoted()) {
+            roh.add(w.get(j).raw());
+            j++;
+          }
+          if(roh.isEmpty()) {
+            throw new Syntax("Muster nach ':' erwartet");
+          }
+          muster = loeseMuster(d, roh);
+        }
+      }
+    }
+    if(abstrakt && endgueltig) {
+      throw new Syntax("abstrakt und final zusammen sind nicht erlaubt");
+    }
+    musterPruefen(muster, objekt);
+    return new KopfB(
+        name, typParameter, List.copyOf(namen), List.copyOf(schranken), abstrakt, endgueltig, erbt, ist, muster,
+        kurz);
+  }
+
+  /** Die Stelle des {@code >}, das zum {@code <} an der Stelle {@code lt} passt, oder -1. */
+  private static int passendesGroesser(String wort, int lt) {
+    int tiefe = 0;
+    for(int i = lt; i < wort.length(); i++) {
+      char ch = wort.charAt(i);
+      if(ch == '<') {
+        tiefe++;
+      }
+      else if(ch == '>') {
+        tiefe--;
+        if(tiefe == 0) {
+          return i;
+        }
+      }
+    }
+    return -1;
+  }
+
+  /** Teilt den Text zwischen {@code <} und {@code >} an jedem {@code ,} außerhalb weiterer {@code <…>} (2b, 3). */
+  private static void typParameterLesen(String innen, List<String> namen, List<String> schranken) {
+    List<String> teile = new ArrayList<>();
+    int tiefe = 0;
+    StringBuilder cur = new StringBuilder();
+    for(char ch : innen.toCharArray()) {
+      if(ch == '<') {
+        tiefe++;
+      }
+      else if(ch == '>') {
+        tiefe--;
+      }
+      if(ch == ',' && tiefe == 0) {
+        teile.add(cur.toString());
+        cur.setLength(0);
+      }
+      else {
+        cur.append(ch);
+      }
+    }
+    teile.add(cur.toString());
+    for(String roh : teile) {
+      String t = roh.strip();
+      int sp = t.indexOf(' ');
+      String n = sp < 0 ? t : t.substring(0, sp);
+      if(!NAME.matcher(n).matches()) {
+        throw new Syntax("ungültiger Typparameter '" + n + "'");
+      }
+      namen.add(n);
+      if(sp >= 0) {
+        schranken.add(t.substring(sp + 1).strip());
+      }
+    }
+  }
+
+  /** {@code zugriffe} hinter {@code :} ist immer ein Fehler, {@code konstruktor} außer bei {@code objekt} (2b, 3). */
+  private static void musterPruefen(List<String> muster, boolean konstruktorErlaubt) {
+    if(muster.contains("zugriffe")) {
+      throw new Syntax("Muster 'zugriffe' setzt nur der Rahmen ein, hinter ':' ist es nicht erlaubt");
+    }
+    if(!konstruktorErlaubt && muster.contains("konstruktor")) {
+      throw new Syntax("Muster 'konstruktor' ist hinter ':' nur bei objekt erlaubt");
+    }
+  }
+
   private Ist istListe(List<Word> w, int von, Predicate<Word> stopp) {
     StringBuilder sb = new StringBuilder();
     int j = von;
@@ -1076,9 +1462,10 @@ public final class GenReader {
     weg.remove(weg.size() - 1);
   }
 
-  /** Ein Feld aus einer Zeile {@code <feld>:<Typ> [= <Standardwert>] [prüfe <a>..<b>] ["<Javadoc>"]}. */
-  private Feld feld(Datei d, Z z, List<Word> w) {
-    Word w0 = w.get(0);
+  /** Name und Typ eines Felds aus seinem ersten Wort {@code <feld>:<Typ>}; Kurzformen wie in {@link Feld}. */
+  private record FeldKopf(String name, String typ, boolean liste, boolean optional) {}
+
+  private static FeldKopf feldKopf(Word w0) {
     int kolon = w0.raw().indexOf(':');
     if(w0.quoted() || kolon <= 0) {
       throw new Syntax("unbekannte Zeile '" + w0.raw() + "'");
@@ -1102,6 +1489,16 @@ public final class GenReader {
     if(typ.isEmpty()) {
       throw new Syntax("Typ nach '" + name + ":' erwartet");
     }
+    return new FeldKopf(name, typ, liste, optional);
+  }
+
+  /** Ein Feld aus einer Zeile {@code <feld>:<Typ> [= <Standardwert>] [prüfe <a>..<b>] ["<Javadoc>"]}. */
+  private Feld feld(Datei d, Z z, List<Word> w) {
+    FeldKopf fk = feldKopf(w.get(0));
+    String name = fk.name();
+    String typ = fk.typ();
+    boolean liste = fk.liste();
+    boolean optional = fk.optional();
     String standard = null;
     Integer min = null;
     Integer max = null;
@@ -1158,10 +1555,290 @@ public final class GenReader {
     return "\"" + wert.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
   }
 
+  // ---------------------------------------------------------------- Zeilen im Rumpf von objekt, schnittstelle, enum
+
+  /**
+   * Ein Feld eines {@code objekt}: {@code <feld>:<Typ> [fest] [= <Startwert>] [get] [set] ["<Javadoc>"]}, die Teile
+   * in beliebiger Reihenfolge (Stufe 2b, 3). Die Zeile wird nur bis zum ersten Wort {@code =} in Wörter zerlegt.
+   */
+  private Feld objektFeld(Datei d, Z z, String s, Set<String> lokal) {
+    List<Word> w = GenWords.bisGleich(s);
+    FeldKopf fk = feldKopf(w.get(0));
+    List<Word> vor = new ArrayList<>(w.subList(1, w.size()));
+    List<Word> nach = List.of();
+    String start = null;
+    if(!vor.isEmpty() && istGleich(vor.get(vor.size() - 1))) {
+      Word gleich = vor.remove(vor.size() - 1);
+      Startwert sw = startwert(s, gleich.start() + 1, true, "Startwert");
+      start = sw.text();
+      nach = GenWords.of(s.substring(sw.ende()));
+    }
+    List<Word> alle = new ArrayList<>(vor);
+    alle.addAll(nach);
+    boolean fest = false;
+    boolean get = false;
+    boolean set = false;
+    String doc = null;
+    for(int j = 0; j < alle.size(); j++) {
+      Word x = alle.get(j);
+      if(x.quoted()) {
+        if(j != alle.size() - 1 || (start != null && j < vor.size())) {
+          throw new Syntax("Javadoc-Text nur am Zeilenende");
+        }
+        doc = x.value();
+        continue;
+      }
+      switch(x.raw()) {
+        case "fest" -> fest = teil(fest, "fest");
+        case "get" -> get = teil(get, "get");
+        case "set" -> set = teil(set, "set");
+        case "=" -> throw new Syntax("'=' doppelt");
+        case "prüfe" -> throw new Syntax("prüfe gibt es bei objekt nicht");
+        default -> throw new Syntax("unerwartetes Wort '" + x.raw() + "'");
+      }
+    }
+    if(fest && set) {
+      throw new Syntax("set an einem fest-Feld ist nicht erlaubt");
+    }
+    typRefs.add(new TypRef(d, z.nr(), List.of(fk.typ()), lokal));
+    return new Feld(fk.name(), fk.typ(), fk.liste(), fk.optional(), null, null, null, doc, fest, start, get, set);
+  }
+
+  /** Ein Teil einer Feldzeile, der höchstens einmal stehen darf; liefert {@code true}. */
+  private static boolean teil(boolean schon, String name) {
+    if(schon) {
+      throw new Syntax("'" + name + "' doppelt");
+    }
+    return true;
+  }
+
+  private static boolean istGleich(Word w) {
+    return !w.quoted() && w.raw().equals("=");
+  }
+
+  /** Ein Feld eines {@code enum}: {@code <feld>:<Typ> [get] ["<Javadoc>"]} (Stufe 2b, 5). */
+  private Feld enumFeld(Datei d, Z z, String s) {
+    List<Word> w = GenWords.bisGleich(s);
+    if(w.size() > 1 && istGleich(w.get(w.size() - 1))) {
+      throw new Syntax("'=' gibt es an einem Enum-Feld nicht");
+    }
+    FeldKopf fk = feldKopf(w.get(0));
+    boolean get = false;
+    String doc = null;
+    for(int j = 1; j < w.size(); j++) {
+      Word x = w.get(j);
+      if(x.quoted()) {
+        if(j != w.size() - 1) {
+          throw new Syntax("Javadoc-Text nur am Zeilenende");
+        }
+        doc = x.value();
+        continue;
+      }
+      switch(x.raw()) {
+        case "get" -> get = teil(get, "get");
+        case "set", "fest", "prüfe" -> throw new Syntax("'" + x.raw() + "' gibt es an einem Enum-Feld nicht");
+        default -> throw new Syntax("unerwartetes Wort '" + x.raw() + "'");
+      }
+    }
+    typRefs.add(new TypRef(d, z.nr(), fk.typ()));
+    return new Feld(fk.name(), fk.typ(), fk.liste(), fk.optional(), null, null, null, doc, true, null, get, false);
+  }
+
+  /** Eine Zeile ist ein Feld eines {@code enum}, wenn vor ihrem ersten {@code :} weder {@code (} noch Leerraum ist. */
+  private static boolean istEnumFeld(String s) {
+    int kolon = s.indexOf(':');
+    if(kolon < 0) {
+      return false;
+    }
+    String vor = s.substring(0, kolon);
+    return vor.indexOf('(') < 0 && vor.indexOf(' ') < 0 && vor.indexOf('\t') < 0;
+  }
+
+  /** Eine {@code konstante} einer {@code schnittstelle}: {@code konstante <NAME>:<Typ> = <Wert> ["<Javadoc>"]} (4). */
+  private Feld konstanteZeile(Datei d, Z z, String s, Set<String> lokal) {
+    List<Word> w = GenWords.bisGleich(s);
+    if(w.size() < 2 || !istGleich(w.get(w.size() - 1))) {
+      throw new Syntax("konstante ohne '='");
+    }
+    if(w.size() != 3) {
+      throw new Syntax("erwartet: konstante <NAME>:<Typ> = <Wert> [\"<Javadoc>\"]");
+    }
+    FeldKopf fk = feldKopf(w.get(1));
+    Startwert sw = startwert(s, w.get(2).start() + 1, false, "Wert der konstante");
+    List<Word> rest = GenWords.of(s.substring(sw.ende()));
+    if(rest.size() > 1 || (rest.size() == 1 && !rest.get(0).quoted())) {
+      throw new Syntax("hinter dem Wert der konstante ist nur ein Javadoc-Text erlaubt");
+    }
+    String doc = rest.isEmpty() ? null : rest.get(0).value();
+    typRefs.add(new TypRef(d, z.nr(), List.of(fk.typ()), lokal));
+    return new Feld(fk.name(), fk.typ(), fk.liste(), fk.optional(), null, null, null, doc, false, sw.text(), false,
+        false);
+  }
+
+  /**
+   * Ein Startwert bzw. der Wert einer {@code konstante}.
+   *
+   * @param text der Wert wörtlich, ohne Leerraum am Anfang und Ende
+   * @param ende Stelle in der Zeile, an der der Rest hinter dem Wert beginnt
+   */
+  private record Startwert(String text, int ende) {}
+
+  /**
+   * Liest einen Startwert ab der Stelle {@code p} direkt hinter dem Wort {@code =} (Stufe 2b, 3, *Startwert*).
+   *
+   * @param s die Zeile ohne Einrückung
+   * @param p Stelle direkt hinter {@code =}
+   * @param endWoerter ob der Wert vor den Wörtern {@code fest}, {@code get}, {@code set}, {@code prüfe} endet
+   *     (Punkt 1); bei {@code konstante} nicht
+   * @param was {@code Startwert} oder {@code Wert der konstante}, für die Meldungen
+   */
+  private static Startwert startwert(String s, int p, boolean endWoerter, String was) {
+    int n = s.length();
+    int beginn = leerraumEnde(s, p);
+    if(beginn >= n || (endWoerter && endWort(s, beginn))) {
+      throw new Syntax("leerer " + was);
+    }
+    Deque<Character> offen = new ArrayDeque<>();
+    int i = beginn;
+    int ende = n;
+    while(i < n) {
+      char ch = s.charAt(i);
+      if(ch == '"' || ch == '\'') {
+        int e = literalEnde(s, i);
+        if(e < 0) {
+          throw new Syntax("Literal ohne schließendes Zeichen im " + was);
+        }
+        i = e;
+      }
+      else if(ch == '(' || ch == '[' || ch == '{') {
+        offen.push(ch);
+        i++;
+      }
+      else if(ch == ')' || ch == ']' || ch == '}') {
+        char auf = ch == ')' ? '(' : ch == ']' ? '[' : '{';
+        if(offen.isEmpty() || offen.pop() != auf) {
+          throw new Syntax("Klammer ohne Gegenstück im " + was);
+        }
+        i++;
+      }
+      else if(leerraum(ch) && offen.isEmpty()) {
+        int r = leerraumEnde(s, i);
+        if(r >= n || (endWoerter && endWort(s, r)) || (s.charAt(r) == '"' && literalAmZeilenende(s, r))) {
+          ende = i;
+          break;
+        }
+        i = r;
+      }
+      else {
+        i++;
+      }
+    }
+    if(!offen.isEmpty()) {
+      throw new Syntax("Klammer ohne Gegenstück im " + was);
+    }
+    return new Startwert(s.substring(beginn, ende), ende);
+  }
+
+  private static boolean leerraum(char ch) {
+    return ch == ' ' || ch == '\t';
+  }
+
+  private static int leerraumEnde(String s, int i) {
+    while(i < s.length() && leerraum(s.charAt(i))) {
+      i++;
+    }
+    return i;
+  }
+
+  /** An der Stelle {@code r} steht eines der {@link #ENDWOERTER}, gefolgt von Leerraum oder dem Zeilenende. */
+  private static boolean endWort(String s, int r) {
+    for(String w : ENDWOERTER) {
+      int e = r + w.length();
+      if(s.startsWith(w, r) && (e == s.length() || leerraum(s.charAt(e)))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** An der Stelle {@code r} beginnt ein Literal in {@code "…"}, hinter dem die Zeile endet (der Javadoc-Text). */
+  private static boolean literalAmZeilenende(String s, int r) {
+    int e = literalEnde(s, r);
+    return e >= 0 && leerraumEnde(s, e) >= s.length();
+  }
+
+  /**
+   * Das Ende eines Java-Literals (Stufe 2b, 5, *Literale*), das an der Stelle {@code i} mit {@code "} oder {@code '}
+   * beginnt: die Stelle hinter dem schließenden Zeichen, oder -1, wenn es fehlt. {@code \} bildet mit dem folgenden
+   * Zeichen ein Zeichen.
+   */
+  private static int literalEnde(String s, int i) {
+    char zu = s.charAt(i);
+    int j = i + 1;
+    while(j < s.length()) {
+      char ch = s.charAt(j);
+      if(ch == '\\') {
+        j += 2;
+      }
+      else if(ch == zu) {
+        return j + 1;
+      }
+      else {
+        j++;
+      }
+    }
+    return -1;
+  }
+
+  /** Die Stelle der {@code )}, die zur {@code (} an der Stelle {@code offen} passt (Literale zählen nicht), oder -1. */
+  private static int argumenteEnde(String s, int offen) {
+    int tiefe = 0;
+    int i = offen;
+    while(i < s.length()) {
+      char ch = s.charAt(i);
+      if(ch == '"' || ch == '\'') {
+        int e = literalEnde(s, i);
+        if(e < 0) {
+          return -1;
+        }
+        i = e;
+        continue;
+      }
+      if(ch == '(') {
+        tiefe++;
+      }
+      else if(ch == ')') {
+        tiefe--;
+        if(tiefe == 0) {
+          return i;
+        }
+      }
+      i++;
+    }
+    return -1;
+  }
+
+  /** Das erste Wort einer Zeile im Rumpf: bis vor das erste Leerzeichen oder {@code (} (Stufe 2b, 3). */
+  private static String erstesWortRumpf(String s) {
+    int k = 0;
+    while(k < s.length() && !leerraum(s.charAt(k)) && s.charAt(k) != '(') {
+      k++;
+    }
+    return s.substring(0, k);
+  }
+
   // ---------------------------------------------------------------- Rumpf einer Deklaration
 
   /** Verarbeitet die Zeilen unter einer Kopfzeile mit Einrückung {@code ein}; Fehler je Zeile. */
   private void koerper(Ctx c, int ein, Handler h) {
+    koerperRoh(c, ein, (z, k, s) -> h.zeile(z, k, GenWords.of(s)));
+  }
+
+  /**
+   * Wie {@link #koerper}, aber ohne die Zeile vorab in Wörter zu zerlegen (Stufe 2b, 3, *Zerlegen einer Zeile im
+   * Rumpf*): Der Handler bekommt den Text der Zeile ohne Einrückung.
+   */
+  private void koerperRoh(Ctx c, int ein, RohHandler h) {
     List<Z> zl = c.zl;
     while(c.i < zl.size()) {
       Z z = zl.get(c.i);
@@ -1180,7 +1857,7 @@ public final class GenReader {
         continue;
       }
       try {
-        h.zeile(z, k, GenWords.of(z.text().strip()));
+        h.zeile(z, k, z.text().strip());
       }
       catch(Syntax e) {
         err(c.d, z.nr(), e.getMessage());
@@ -1193,7 +1870,12 @@ public final class GenReader {
     void zeile(Z z, int ein, List<Word> w);
   }
 
-  /** Gemeinsames von {@code klasse} und {@code enum}: Javadoc, {@code recherche}, {@code import}, {@code methode}. */
+  @FunctionalInterface
+  private interface RohHandler {
+    void zeile(Z z, int ein, String s);
+  }
+
+  /** Gemeinsames aller Deklarationen mit Rumpf: Javadoc, {@code recherche}, {@code import}, {@code methode}. */
   private final class TypBau {
     private final Ctx c;
     private final String kurz;
@@ -1348,7 +2030,8 @@ public final class GenReader {
           String id = m.group();
           int punkt = id.indexOf('.');
           String erst = punkt < 0 ? id : id.substring(0, punkt);
-          if(erst.equals("extends") || erst.equals("super") || bekannt.contains(erst) || javaLang(erst)) {
+          if(erst.equals("extends") || erst.equals("super") || bekannt.contains(erst) || r.lokal().contains(erst)
+              || javaLang(erst)) {
             continue;
           }
           err(r.d(), r.nr(), "unbekannter Typ '" + erst + "'");
@@ -1439,9 +2122,21 @@ public final class GenReader {
 
   private record Vorlage(List<String> params, boolean rest, List<String> body) {}
 
-  private record TypRef(Datei d, int nr, List<String> ausdruecke) {
+  /**
+   * Typausdrücke einer Zeile für die Prüfung (5.5).
+   *
+   * @param d Beschreibung
+   * @param nr Zeile
+   * @param ausdruecke die Typausdrücke
+   * @param lokal Namen, die hier zusätzlich als Typen gelten: die Typparameter der Deklaration (Stufe 2b, 3)
+   */
+  private record TypRef(Datei d, int nr, List<String> ausdruecke, Set<String> lokal) {
     TypRef(Datei d, int nr, String ausdruck) {
-      this(d, nr, List.of(ausdruck));
+      this(d, nr, List.of(ausdruck), Set.of());
+    }
+
+    TypRef(Datei d, int nr, List<String> ausdruecke) {
+      this(d, nr, ausdruecke, Set.of());
     }
   }
 

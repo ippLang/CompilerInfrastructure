@@ -10,15 +10,17 @@ import org.example.generator.GenModel.DruckerDecl;
 import org.example.generator.GenModel.EnumDecl;
 import org.example.generator.GenModel.KlasseDecl;
 import org.example.generator.GenModel.Muster;
+import org.example.generator.GenModel.ObjektDecl;
 import org.example.generator.GenModel.Project;
 import org.example.generator.GenModel.RecordDecl;
+import org.example.generator.GenModel.SchnittstelleDecl;
 import org.example.generator.GenModel.SealedDecl;
 
 /**
  * Erzeugt aus den gelesenen Beschreibungen Java-Dateien (Entwurf Stufe 2, Abschnitte 6 bis 9). Das Schlüsselwort
  * der Deklaration wählt den Rahmen (6.4): {@code klasse}, {@code enum}, {@code sealed} (das Interface; jeder Record
  * und jedes verschachtelte {@code sealed} ergibt eine eigene Datei, mit dem Rahmen {@code record} bzw.
- * {@code sealed}) und {@code drucker}.
+ * {@code sealed}), {@code drucker}, {@code objekt} und {@code schnittstelle} (Entwurf Stufe 2b, 6.1).
  *
  * <h2>Umsetzung</h2>
  *
@@ -87,6 +89,8 @@ public final class JavaGenerator {
       case SealedDecl s -> "sealed";
       case RecordDecl r -> "record";
       case DruckerDecl x -> "drucker";
+      case ObjektDecl o -> "objekt";
+      case SchnittstelleDecl s -> "schnittstelle";
     };
     try {
       Muster muster = project.muster().get(rahmen);
@@ -115,9 +119,9 @@ public final class JavaGenerator {
   }
 
   /** Rumpf (6.3): die Muster hinter {@code :}, je ohne leere Zeilen an den Enden, durch eine leere Zeile getrennt. */
-  private String koerper(KlasseDecl d, List<Object> stack) {
+  private String koerper(List<String> muster, List<Object> stack) {
     StringBuilder sb = new StringBuilder();
-    for(String name : d.muster()) {
+    for(String name : muster) {
       Muster m = project.muster().get(name);
       if(m == null) {
         throw new IllegalArgumentException("das Muster '" + name + "' gibt es nicht");

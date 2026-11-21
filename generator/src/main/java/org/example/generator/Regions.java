@@ -323,7 +323,7 @@ final class Regions {
 
   /** Schlüsselwörter, mit denen eine Zeile einer Beschreibung beginnen darf, um adressiert zu werden (5.2–5.4). */
   private static final Set<String> GEN_KEYWORDS = Set.of("use", "paket", "typ", "muster", "satz",
-      "recherche", "vorlage", "klasse", "enum", "sealed", "drucker");
+      "recherche", "vorlage", "klasse", "enum", "sealed", "drucker", "objekt", "schnittstelle");
 
   /** Wörter der Zeile, getrennt durch Leerzeichen. */
   private static String[] gwords(String line) {
@@ -406,10 +406,20 @@ final class Regions {
     return view;
   }
 
-  /** Name der Deklaration: zweites Wort; bei {@code vorlage} der Teil davon vor {@code (}. */
+  /**
+   * Name der Deklaration: zweites Wort; bei {@code vorlage} der Teil davon vor {@code (}, bei {@code objekt} und
+   * {@code schnittstelle} der Teil vor {@code <} (Stufe 2b, 7).
+   */
   private static String genName(String[] words) {
     int paren = words[1].indexOf('(');
-    return words[0].equals("vorlage") && paren >= 0 ? words[1].substring(0, paren) : words[1];
+    if(words[0].equals("vorlage") && paren >= 0) {
+      return words[1].substring(0, paren);
+    }
+    int angle = words[1].indexOf('<');
+    if((words[0].equals("objekt") || words[0].equals("schnittstelle")) && angle >= 0) {
+      return words[1].substring(0, angle);
+    }
+    return words[1];
   }
 
   private static Region gen(TextLines lines, String name, Path root, String path) throws Failure {

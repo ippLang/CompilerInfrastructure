@@ -23,6 +23,7 @@ import java.util.List;
  */
 final class BeschreibeCommand {
   private static final String GEN = "src/main/resources/generatorFiles/";
+  private static final String SCHREIBFEHLER = "  nicht schreibbar: ";
 
   private BeschreibeCommand() {
   }
@@ -37,6 +38,11 @@ final class BeschreibeCommand {
    * @return der Exit-Code (0, 1 oder 2)
    */
   static int run(Path root, Path ziel, List<String> dateien, PrintStream out) {
+    return run(root, ziel, dateien, out, EditCommand.FILES);
+  }
+
+  /** Wie {@link #run(Path, Path, List, PrintStream)}, mit eigener {@link EditCommand.Store} für die Tests. */
+  static int run(Path root, Path ziel, List<String> dateien, PrintStream out, EditCommand.Store store) {
     String muster;
     String typen;
     try {
@@ -76,8 +82,14 @@ final class BeschreibeCommand {
           schreibe(unter.resolve(GEN + "common/typen.gen"), e.typen());
           schreibe(unter.resolve(GEN + paketPfad + "/" + e.typ() + ".gen"), e.gen());
           ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-          JavaCommand.run(unter, false, false, false, new PrintStream(bytes, true, UTF_8));
+          JavaCommand.run(unter, false, false, false, new PrintStream(bytes, true, UTF_8), store);
           for(String z : bytes.toString(UTF_8).split("\n")) {
+            int fehl = z.indexOf(SCHREIBFEHLER);
+            if(z.startsWith("FEHL  ") && fehl >= 0) {
+              // Schreibfehler im Unterordner: Der Lauf endet sofort (7).
+              out.print("FEHL  " + ziel + SCHREIBFEHLER + z.substring(fehl + SCHREIBFEHLER.length()) + "\n");
+              return 1;
+            }
             if(grund == null && z.startsWith("FEHL")) {
               grund = "ippgen: " + z;
             }
@@ -112,7 +124,7 @@ final class BeschreibeCommand {
       }
     }
     catch(IOException e) {
-      out.print("FEHL  " + ziel + "  nicht schreibbar: " + e + "\n");
+      out.print("FEHL  " + ziel + SCHREIBFEHLER + e + "\n");
       return 1;
     }
     out.print("beschrieben: " + dateien.size() + " Dateien, " + gleich + " GLEICH, " + format + " NUR FORMAT, "

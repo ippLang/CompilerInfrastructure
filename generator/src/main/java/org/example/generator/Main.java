@@ -289,7 +289,7 @@ public final class Main {
     if(liste != null) {
       try {
         for(String zeile : Files.readString(cwd.resolve(liste), StandardCharsets.UTF_8).split("\n")) {
-          String z = zeile.strip();
+          String z = zeile.endsWith("\r") ? zeile.substring(0, zeile.length() - 1) : zeile;
           if(!z.isEmpty() && !z.startsWith("#")) {
             namen.add(z);
           }

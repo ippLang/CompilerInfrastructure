@@ -16,7 +16,6 @@ import com.sun.source.util.TreeScanner;
 import com.sun.source.util.Trees;
 import java.io.IOException;
 import java.io.StringWriter;
-import java.lang.reflect.Modifier;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -508,6 +507,8 @@ final class JavaBeschreiber {
       }
       if(!rest) {
         Quelle.Luecke l = q.luecke(vorher, s, art == Tree.Kind.ENUM && i <= nKonst);
+        // Typstellen eines Members, das doch in den wörtlichen Rest kommt, zählen nicht (5.4)
+        int stand = stellen.size();
         Struktur st = strukturell(art, m, l, tiefe, i < nKonst, mitArgs, mehrfach.contains(i), lokal);
         if(st != null && st.platz() >= platz) {
           out.addAll(st.zeilen());
@@ -515,6 +516,7 @@ final class JavaBeschreiber {
           letztesEnde = e;
         }
         else {
+          stellen.subList(stand, stellen.size()).clear();
           rest = true;
         }
       }
@@ -1006,7 +1008,8 @@ final class JavaBeschreiber {
       return true;
     }
     try {
-      return Modifier.isPublic(Class.forName("java.lang." + name, false, null).getModifiers());
+      Class.forName("java.lang." + name, false, null);
+      return true;
     }
     catch(ClassNotFoundException | LinkageError e) {
       return false;

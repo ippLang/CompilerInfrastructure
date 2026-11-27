@@ -72,4 +72,17 @@ class VergleichTest {
     assertEquals("|\\tint " + "x".repeat(93) + "…|", e.minus());
     assertEquals(102, e.minus().length());
   }
+
+  @Test
+  void excerptCountsCodePoints() {
+    String emoji = "😀";
+    String kurz = "// " + emoji.repeat(60);
+    Vergleich.Ergebnis e = Vergleich.vergleiche("class A {\n" + kurz + "\n}\n", KOPF + "class A {\n\n}\n");
+    assertEquals(Vergleich.Art.ABWEICHUNG, e.art());
+    assertEquals("|" + kurz + "|", e.minus());
+
+    String lang = "// " + "a".repeat(95) + emoji.repeat(5);
+    e = Vergleich.vergleiche("class A {\n" + lang + "\n}\n", KOPF + "class A {\n\n}\n");
+    assertEquals("|// " + "a".repeat(95) + emoji + "…|", e.minus());
+  }
 }

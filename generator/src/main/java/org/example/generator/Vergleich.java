@@ -102,8 +102,8 @@ final class Vergleich {
       return ENDE;
     }
     String t = zeilen.get(i).replace("\t", "\\t");
-    if(t.length() >= KURZ) {
-      t = t.substring(0, KURZ - 1) + "…";
+    if(t.codePointCount(0, t.length()) >= KURZ) {
+      t = t.substring(0, t.offsetByCodePoints(0, KURZ - 1)) + "…";
     }
     return "|" + t + "|";
   }

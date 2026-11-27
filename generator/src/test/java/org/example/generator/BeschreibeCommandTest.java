@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -253,6 +254,77 @@ class BeschreibeCommandTest {
   }
 
   @Test
+  void memberInTheLiteralRestLeavesNoTypeLine() throws IOException {
+    Files.writeString(root.resolve(T + "Platz.java"),
+        "package org.example.t;\n\npublic final class Platz {\n  public record Innen(int x) {}\n\n"
+            + "  private Token t;\n}\n", UTF_8);
+    Files.writeString(root.resolve(T + "Stelle.java"),
+        "package org.example.t;\n\npublic interface Stelle {\n  public record Innen(int x) {}\n\n"
+            + "  Token T = null;\n}\n", UTF_8);
+    run(files("Platz", "Stelle"));
+    assertEquals("GLEICH  " + T + "Platz.java\n" + "GLEICH  " + T + "Stelle.java\n"
+        + "beschrieben: 2 Dateien, 2 GLEICH, 0 NUR FORMAT, 0 ABWEICHUNG, 0 NICHT BESCHREIBBAR\n", out);
+    // common/typen.gen kennt Token schon mit einem anderen Ziel; die Kopie bekommt keine neue typ-Zeile
+    String alt = Files.readString(root.resolve(GEN + "common/typen.gen"), UTF_8);
+    for(String unter : List.of("001-Platz", "002-Stelle")) {
+      String typen = Files.readString(ziel.resolve(unter + "/" + GEN + "common/typen.gen"), UTF_8);
+      assertEquals(alt.split("\ntyp Token ", -1).length, typen.split("\ntyp Token ", -1).length, typen);
+      assertFalse(typen.contains("typ Token org.example.t.Token"), typen);
+    }
+    String gen = Files.readString(ziel.resolve("001-Platz/" + GEN + "org/example/t/Platz.gen"), UTF_8);
+    assertTrue(gen.contains("  methode\n  private Token t;\n  ende\n"), gen);
+  }
+
+  @Test
+  void nonPublicJavaLangClassNeedsNoTypeLine() throws IOException {
+    // 5.4: Class.forName("java.lang.<Name>") genügt; der Generator kennt nur öffentliche Typen aus java.lang
+    Files.writeString(root.resolve(T + "Halt.java"),
+        "package org.example.t;\n\npublic final class Halt {\n  private Shutdown s;\n}\n", UTF_8);
+    run(files("Halt"));
+    assertEquals("NICHT BESCHREIBBAR  " + T + "Halt.java  ippgen: FEHL  org/example/t/Halt.gen:6  unbekannter Typ "
+        + "'Shutdown'\nbeschrieben: 1 Dateien, 0 GLEICH, 0 NUR FORMAT, 0 ABWEICHUNG, 1 NICHT BESCHREIBBAR\n", out);
+    String typen = Files.readString(ziel.resolve("001-Halt/" + GEN + "common/typen.gen"), UTF_8);
+    assertFalse(typen.contains("typ Shutdown"), typen);
+  }
+
+  @Test
+  void failedWriteInTheSubfolderEndsTheRun() {
+    EditCommand.Store kaputt = new EditCommand.Store() {
+      @Override
+      public Path writeTemp(Path target, byte[] content) throws IOException {
+        throw new IOException("voll");
+      }
+
+      @Override
+      public void replace(Path temp, Path target) {
+      }
+    };
+    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+    code = BeschreibeCommand.run(root, ziel, List.of(T + "Punkt.java", T + "Modul.java"),
+        new PrintStream(bytes, true, UTF_8), kaputt);
+    assertEquals("FEHL  " + ziel + "  nicht schreibbar: java.io.IOException: voll\n", bytes.toString(UTF_8));
+    assertEquals(1, code);
+  }
+
+  @Test
+  void listFileStripsOnlyTheCarriageReturn() throws IOException {
+    Path liste = tmp.resolve("liste.txt");
+    Files.writeString(liste, T + "Punkt.java\r\n  # kein Kommentar\r\n", UTF_8);
+    runRaw("beschreibe", "--root", root.toString(), "--ziel", ziel.toString(), "--liste", liste.toString());
+    assertEquals("ARGUMENTE  keine Datei:   # kein Kommentar\n", out);
+    assertEquals(2, code);
+
+    Files.writeString(liste, T + "Punkt.java \n", UTF_8);
+    runRaw("beschreibe", "--root", root.toString(), "--ziel", ziel.toString(), "--liste", liste.toString());
+    assertEquals("ARGUMENTE  keine Datei: " + T + "Punkt.java \n", out);
+
+    Files.writeString(liste, "   \n" + T + "Punkt.java\n", UTF_8);
+    runRaw("beschreibe", "--root", root.toString(), "--ziel", ziel.toString(), "--liste", liste.toString());
+    assertEquals("ARGUMENTE  keine Datei:    \n", out);
+    assertFalse(Files.exists(ziel));
+  }
+
+  @Test
   void listFileSkipsCommentsBlankLinesAndDuplicates() throws IOException {
     Path liste = tmp.resolve("liste.txt");
     Files.writeString(liste, "# Kommentar\r\n\r\n" + T + "Punkt.java\r\n" + T + "Punkt.java\r\n", UTF_8);
@@ -313,5 +385,59 @@ class BeschreibeCommandTest {
     assertEquals("ARGUMENTE  unbekannte Option: --unbekannt\n", out);
     assertEquals(2, code);
     assertFalse(Files.exists(ziel));
+  }
+
+  @Test
+  void zielUnderRootViaDotDotIsRejected() throws IOException {
+    Path x = Files.createDirectories(root.resolve("x"));
+    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+    code = Main.run(new String[] {"beschreibe", "--root", "..", "--ziel", "../neu", "../" + T + "Punkt.java"}, x,
+        new ByteArrayInputStream(new byte[0]), new PrintStream(bytes, true, UTF_8));
+    assertEquals("ARGUMENTE  --ziel liegt unter --root: ../neu\n", bytes.toString(UTF_8));
+    assertEquals(2, code);
+    assertFalse(Files.exists(root.resolve("neu")));
+  }
+
+  /**
+   * Legt {@code link} als symbolischen Link auf {@code root} an; unter Windows ohne dieses Recht ersatzweise als
+   * Junction. Geht beides nicht, wird der Test übersprungen.
+   */
+  private void verlinke(Path link) throws IOException, InterruptedException {
+    try {
+      Files.createSymbolicLink(link, root);
+      return;
+    }
+    catch(IOException | UnsupportedOperationException e) {
+      if(!System.getProperty("os.name").startsWith("Windows")) {
+        assumeTrue(false, "symbolischer Link nicht erlaubt: " + e);
+      }
+    }
+    Process p = new ProcessBuilder("cmd", "/c", "mklink", "/J", link.toString(), root.toString())
+        .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+    assumeTrue(p.waitFor() == 0 && Files.isDirectory(link), "weder symbolischer Link noch Junction möglich");
+  }
+
+  @Test
+  void zielUnderRootViaSymbolicLinkIsRejected() throws IOException, InterruptedException {
+    Path link = tmp.resolve("link");
+    verlinke(link);
+    try {
+      runRaw("beschreibe", "--root", root.toString(), "--ziel", link.resolve("neu").toString(), T + "Punkt.java");
+      assertEquals("ARGUMENTE  --ziel liegt unter --root: " + link.resolve("neu") + "\n", out);
+      assertEquals(2, code);
+      assertFalse(Files.exists(root.resolve("neu")));
+
+      Files.createDirectories(root.resolve("leer"));
+      runRaw("beschreibe", "--root", root.toString(), "--ziel", link.resolve("leer").toString(), T + "Punkt.java");
+      assertEquals("ARGUMENTE  --ziel liegt unter --root: " + link.resolve("leer") + "\n", out);
+      assertEquals(2, code);
+      try(Stream<Path> s = Files.list(root.resolve("leer"))) {
+        assertEquals(0, s.count());
+      }
+    }
+    finally {
+      // nur den Link entfernen, nie das Ziel
+      Files.delete(link);
+    }
   }
 }

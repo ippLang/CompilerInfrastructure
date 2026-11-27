@@ -171,9 +171,12 @@ kommen in den `methode`-Block. Ein Feld `n:int` ohne den Kommentar entsteht dann
 - Jeder Import des Originals wird eine Zeile `import <Name>` in der Deklaration des obersten Typs; Doppelte
   entfernt und sortiert der Generator (Stufe 2 5.5).
 - Jeder einfache Typname an einer strukturellen Typstelle (Feld, Komponente, Konstante, `ist`, `erbt`, Schranke,
-  auch in Typargumenten) wird aufgelöst: in der Datei deklariert, `List`, Typparameter oder Typ aus `java.lang`
-  (`Class.forName("java.lang.<Name>")`) → nichts; ein Import mit diesem einfachen Namen → `typ <Name> <Import>`;
-  sonst → `typ <Name> <Paket der Datei>.<Name>`. Bei `Map.Entry` zählt nur `Map`. Die `typ`-Zeilen kommen je Name
+  auch in Typargumenten) wird aufgelöst: in der Datei deklariert, `List`, Typparameter oder öffentliche Klasse aus
+  `java.lang` (`Class.forName("java.lang.<Name>")` gelingt und die Klasse ist `public`, wie im Generator) → nichts;
+  ein Import mit diesem einfachen Namen → `typ <Name> <Import>`; sonst → `typ <Name> <Paket der Datei>.<Name>`. Bei
+  `Map.Entry` zählt nur `Map`. Ein qualifizierter Name, dessen erstes Glied mit einem Kleinbuchstaben beginnt (z.B.
+  `java.util.Map`), ist voll qualifiziert: Er ergibt keine `typ`-Zeile und bleibt im Text, wie er geschrieben ist
+  (Stufe 2 5.5 nimmt ihn ohne Prüfung und ohne Import an). Die `typ`-Zeilen kommen je Name
   einmal ans Ende der Kopie von `typen.gen`; steht der Name dort schon mit demselben Ziel, entfällt die Zeile.
 - In der Kopie von `typen.gen` fällt jede `typ`-Zeile weg, deren Kurzname der oberste Typ oder ein Record aus 5.5
   Punkt 6 ist; sonst meldet der Generator `Typname '<Name>' doppelt` (z.B. für `SourceFile`, `AstNodes`). 5.5
@@ -184,8 +187,11 @@ kommen in den `methode`-Block. Ein Feld `n:int` ohne den Kommentar entsteht dann
 Genau diese Fälle; der Grund in der Meldung steht in Klammern, `<n>` ist eine Zeile der Eingabedatei. Treffen
 mehrere Fälle zu, nennt die Meldung nur den mit der kleinsten Nummer; innerhalb einer Nummer den zuerst genannten
 Grund und bei Gründen mit Zeile die kleinste Zeile. Ausnahmen von dieser Rangfolge: Ist die Datei nicht als UTF-8
-lesbar, lautet der Grund `Syntax Z. 1` vor allen Punkten. Ein Fehler des Parsers (`Syntax Z. <n>`, Punkt 10) geht
-den Punkten 2 bis 9 vor, nicht aber Punkt 1.
+lesbar, lautet der Grund `Syntax Z. 1` vor allen Punkten. Scheitert das Lesen der Eingabedatei mit einem anderen
+Ein-/Ausgabefehler, lautet der Grund `nicht lesbar: <Ausnahme>`, ebenfalls vor allen Punkten. Ein Fehler des Parsers
+(`Syntax Z. <n>`, Punkt 10) geht den Punkten 2 bis 9 vor, nicht aber Punkt 1. Wirft `ippgen` beim Beschreiben,
+Erzeugen oder Vergleichen einer Datei unerwartet eine Ausnahme (ein Fehler im Werkzeug, kein Fall dieser Liste),
+lautet der Grund `ippgen: <Ausnahme>`. In allen Fällen geht der Lauf mit der nächsten Datei weiter.
 1. `package-info.java`, `module-info.java` (`package-info` bzw. `module-info`).
 2. Nicht genau ein oberster Typ (`nicht genau ein Typ`); kein `package` (`ohne paket`).
 3. Annotation am obersten Typ, `@interface`, Modifikator `non-sealed` oder `strictfp` (`Annotation am Typ`,
@@ -328,3 +334,13 @@ können"). Solche Fälle werden nach dem Lauf korrigiert, nicht jetzt.
 **F2 – Vergleich in zwei Stufen**, "Formatter nur für den Vergleich": zuerst streng, sonst nach den Token des
 JDK-Lexers; Ergebnisse `GLEICH`, `NUR FORMAT` und `ABWEICHUNG` (6, 7). Exit-Code 0 nur, wenn jede Datei `GLEICH`
 oder `NUR FORMAT` ist.
+
+## 11. Entscheidungen des Besitzers (27.11.2026)
+
+Zu vier Lücken aus der Prüfung, wörtlich: "Ja, wie empfohlen".
+- **M2** Lesefehler einer Eingabedatei: `NICHT BESCHREIBBAR  <Pfad>  nicht lesbar: <Ausnahme>`, weiter mit der
+  nächsten Datei (5.5). `FEHL  <ziel>  nicht schreibbar` bleibt allein für Schreibfehler im Zielordner (7).
+- **M3** Unerwartete Ausnahme im Werkzeug: `NICHT BESCHREIBBAR  <Pfad>  ippgen: <Ausnahme>`, weiter (5.5).
+- **M4** Voll qualifizierte Namen (erstes Glied klein): keine `typ`-Zeile; der Generator nimmt sie ohne Prüfung
+  und ohne Import an (5.4; Stufe 2 5.5).
+- **M5** `java.lang` zählt nur mit öffentlichen Klassen, wie im Generator (5.4).

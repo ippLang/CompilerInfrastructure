@@ -842,7 +842,7 @@ final class Values {
         String id = mm.group();
         int punkt = id.indexOf('.');
         String erst = punkt < 0 ? id : id.substring(0, punkt);
-        if(!lokal.contains(erst)) {
+        if(!lokal.contains(erst) && !GenReader.vollQualifiziert(id)) {
           fuege(r, typen.get(erst), paket);
         }
       }

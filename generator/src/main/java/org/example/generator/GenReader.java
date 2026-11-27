@@ -2030,14 +2030,23 @@ public final class GenReader {
           String id = m.group();
           int punkt = id.indexOf('.');
           String erst = punkt < 0 ? id : id.substring(0, punkt);
-          if(erst.equals("extends") || erst.equals("super") || bekannt.contains(erst) || r.lokal().contains(erst)
-              || javaLang(erst)) {
+          if(vollQualifiziert(id) || erst.equals("extends") || erst.equals("super") || bekannt.contains(erst)
+              || r.lokal().contains(erst) || javaLang(erst)) {
             continue;
           }
           err(r.d(), r.nr(), "unbekannter Typ '" + erst + "'");
         }
       }
     }
+  }
+
+  /**
+   * {@code true}, wenn der Typname {@code id} qualifiziert ist und sein erstes Glied mit einem Kleinbuchstaben
+   * beginnt (z.B. {@code java.util.Map}). Ein solcher Name ist voll qualifiziert: Er wird nicht geprüft und ergibt
+   * keinen Import (5.5, Besitzer 27.11.2026).
+   */
+  static boolean vollQualifiziert(String id) {
+    return id.indexOf('.') > 0 && Character.isLowerCase(id.codePointAt(0));
   }
 
   private static boolean javaLang(String name) {

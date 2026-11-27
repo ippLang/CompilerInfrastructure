@@ -535,6 +535,20 @@ class GenReaderTest {
   }
 
   @Test
+  void fullyQualifiedTypeIsNotChecked() throws Exception {
+    // 5.5 (Besitzer 27.11.2026): erstes Glied klein → voll qualifiziert, nicht geprüft; Typargumente schon
+    List<String> e = errors("paket org.example.t\nklasse A\n  a:java.util.Map<String, Foo>\n  b:java.time.Instant\n");
+    assertEquals(List.of("FEHL  a.gen:3  unbekannter Typ 'Foo'"), e);
+  }
+
+  @Test
+  void nonPublicJavaLangClassIsUnknown() throws Exception {
+    // 5.5: java.lang zählt nur mit öffentlichen Klassen; java.lang.Shutdown ist es nicht
+    List<String> e = errors("paket org.example.t\nklasse A\n  a:Shutdown\n  b:Thread\n");
+    assertEquals(List.of("FEHL  a.gen:3  unbekannter Typ 'Shutdown'"), e);
+  }
+
+  @Test
   void unknownTypeInIstAndGemeinsamAndDrucker() throws Exception {
     List<String> e =
         errors(

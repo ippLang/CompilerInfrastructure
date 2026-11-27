@@ -13,8 +13,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.PrintStream;
 import java.net.URISyntaxException;
+import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -276,15 +278,128 @@ class BeschreibeCommandTest {
   }
 
   @Test
-  void nonPublicJavaLangClassNeedsNoTypeLine() throws IOException {
-    // 5.4: Class.forName("java.lang.<Name>") genügt; der Generator kennt nur öffentliche Typen aus java.lang
+  void nonPublicJavaLangClassGetsATypeLine() throws IOException {
+    // 5.4 (Besitzer M5): java.lang zählt nur mit öffentlichen Klassen, wie im Generator; java.lang.Shutdown ist es
+    // nicht, also gilt die Regel für Namen ohne Import
     Files.writeString(root.resolve(T + "Halt.java"),
         "package org.example.t;\n\npublic final class Halt {\n  private Shutdown s;\n}\n", UTF_8);
     run(files("Halt"));
-    assertEquals("NICHT BESCHREIBBAR  " + T + "Halt.java  ippgen: FEHL  org/example/t/Halt.gen:6  unbekannter Typ "
-        + "'Shutdown'\nbeschrieben: 1 Dateien, 0 GLEICH, 0 NUR FORMAT, 0 ABWEICHUNG, 1 NICHT BESCHREIBBAR\n", out);
+    assertEquals("GLEICH  " + T + "Halt.java\n"
+        + "beschrieben: 1 Dateien, 1 GLEICH, 0 NUR FORMAT, 0 ABWEICHUNG, 0 NICHT BESCHREIBBAR\n", out);
     String typen = Files.readString(ziel.resolve("001-Halt/" + GEN + "common/typen.gen"), UTF_8);
-    assertFalse(typen.contains("typ Shutdown"), typen);
+    assertTrue(typen.endsWith("\ntyp Shutdown org.example.t.Shutdown\n"), typen);
+  }
+
+  @Test
+  void fullyQualifiedTypeGetsNoTypeLine() throws IOException {
+    // 5.4 (Besitzer M4): erstes Glied klein → voll qualifiziert, keine typ-Zeile; die Typargumente zählen weiter
+    Files.writeString(root.resolve(T + "Tafel.java"),
+        "package org.example.t;\n\npublic final class Tafel {\n  private java.util.Map<String, Ding> m;\n}\n",
+        UTF_8);
+    run(files("Tafel"));
+    assertEquals("GLEICH  " + T + "Tafel.java\n"
+        + "beschrieben: 1 Dateien, 1 GLEICH, 0 NUR FORMAT, 0 ABWEICHUNG, 0 NICHT BESCHREIBBAR\n", out);
+    String typen = Files.readString(ziel.resolve("001-Tafel/" + GEN + "common/typen.gen"), UTF_8);
+    assertFalse(typen.contains("\ntyp java "), typen);
+    assertTrue(typen.endsWith("\ntyp Ding org.example.t.Ding\n"), typen);
+    String gen = Files.readString(ziel.resolve("001-Tafel/" + GEN + "org/example/t/Tafel.gen"), UTF_8);
+    assertTrue(gen.contains("  m:java.util.Map<String, Ding>\n"), gen);
+  }
+
+  @Test
+  void unreadableInputFileIsNotDescribable() throws IOException {
+    // 5.5 (Besitzer M2): ein Ordner mit der Endung .java lässt sich auf jedem System nicht als Datei lesen
+    Path ordner = Files.createDirectories(root.resolve(T + "Ordner.java"));
+    try {
+      Files.readString(ordner, UTF_8);
+      assumeTrue(false, "Ordner als Datei lesbar");
+    }
+    catch(IOException e) {
+      // erwartet
+    }
+    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+    code = BeschreibeCommand.run(root, ziel, List.of(T + "Ordner.java", T + "Punkt.java"),
+        new PrintStream(bytes, true, UTF_8));
+    String text = bytes.toString(UTF_8);
+    String[] zeilen = text.split("\n");
+    assertEquals(3, zeilen.length, text);
+    assertTrue(zeilen[0].startsWith("NICHT BESCHREIBBAR  " + T + "Ordner.java  nicht lesbar: java."), text);
+    assertEquals("GLEICH  " + T + "Punkt.java", zeilen[1]);
+    assertEquals("beschrieben: 2 Dateien, 1 GLEICH, 0 NUR FORMAT, 0 ABWEICHUNG, 1 NICHT BESCHREIBBAR", zeilen[2]);
+    assertEquals(1, code);
+  }
+
+  @Test
+  void unreadableGeneratedFileIsNoWriteError() throws IOException {
+    // 7 (Besitzer M2): FEHL <ziel> nur für Schreibfehler; die erzeugte Datei bleibt nach dem Schreiben gesperrt
+    // (unter Windows sperrt FileChannel.lock auch das Lesen, sonst wird der Test übersprungen)
+    List<FileChannel> sperren = new ArrayList<>();
+    EditCommand.Store store = new EditCommand.Store() {
+      @Override
+      public Path writeTemp(Path target, byte[] content) throws IOException {
+        return EditCommand.FILES.writeTemp(target, content);
+      }
+
+      @Override
+      public void replace(Path temp, Path target) throws IOException {
+        EditCommand.FILES.replace(temp, target);
+        FileChannel c = FileChannel.open(target, StandardOpenOption.READ, StandardOpenOption.WRITE);
+        sperren.add(c);
+        c.lock();
+      }
+    };
+    try {
+      ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+      code = BeschreibeCommand.run(root, ziel, List.of(T + "Punkt.java", T + "Modul.java"),
+          new PrintStream(bytes, true, UTF_8), store);
+      Path erzeugt = ziel.resolve("001-Punkt/" + T + "Punkt.java");
+      try {
+        Files.readString(erzeugt, UTF_8);
+        assumeTrue(false, "gesperrte Datei lesbar");
+      }
+      catch(IOException e) {
+        // erwartet
+      }
+      String text = bytes.toString(UTF_8);
+      String[] zeilen = text.split("\n");
+      assertEquals(3, zeilen.length, text);
+      assertTrue(zeilen[0].startsWith("NICHT BESCHREIBBAR  " + T + "Punkt.java  ippgen: java.io.IOException: "), text);
+      assertTrue(zeilen[1].startsWith("NICHT BESCHREIBBAR  " + T + "Modul.java  ippgen: java.io.IOException: "), text);
+      assertEquals("beschrieben: 2 Dateien, 0 GLEICH, 0 NUR FORMAT, 0 ABWEICHUNG, 2 NICHT BESCHREIBBAR", zeilen[2]);
+      assertEquals(1, code);
+    }
+    finally {
+      for(FileChannel c : sperren) {
+        c.close();
+      }
+    }
+  }
+
+  @Test
+  void unexpectedExceptionIsNotDescribableAndTheRunContinues() {
+    // 5.5 (Besitzer M3): eine Laufzeitausnahme beim Erzeugen der ersten Datei, die zweite läuft normal
+    EditCommand.Store store = new EditCommand.Store() {
+      @Override
+      public Path writeTemp(Path target, byte[] content) throws IOException {
+        if(target.toString().contains("001-Punkt")) {
+          throw new IllegalStateException("kaputt");
+        }
+        return EditCommand.FILES.writeTemp(target, content);
+      }
+
+      @Override
+      public void replace(Path temp, Path target) throws IOException {
+        EditCommand.FILES.replace(temp, target);
+      }
+    };
+    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+    code = BeschreibeCommand.run(root, ziel, List.of(T + "Punkt.java", T + "Modul.java"),
+        new PrintStream(bytes, true, UTF_8), store);
+    assertEquals("NICHT BESCHREIBBAR  " + T + "Punkt.java  ippgen: java.lang.IllegalStateException: kaputt\n"
+        + "GLEICH  " + T + "Modul.java\n"
+        + "beschrieben: 2 Dateien, 1 GLEICH, 0 NUR FORMAT, 0 ABWEICHUNG, 1 NICHT BESCHREIBBAR\n",
+        bytes.toString(UTF_8));
+    assertEquals(1, code);
   }
 
   @Test
@@ -388,7 +503,9 @@ class BeschreibeCommandTest {
   }
 
   @Test
-  void zielUnderRootViaDotDotIsRejected() throws IOException {
+  void relativeZielWithDotDotUnderRootIsRejected() throws IOException {
+    // Prüft nur das Auflösen relativer Pfade gegen den Arbeitsordner samt normalize(): ../neu ist schon lexikalisch
+    // root/neu. Den Vergleich der echten Pfade (toRealPath) prüft zielUnderRootViaSymbolicLinkIsRejected.
     Path x = Files.createDirectories(root.resolve("x"));
     ByteArrayOutputStream bytes = new ByteArrayOutputStream();
     code = Main.run(new String[] {"beschreibe", "--root", "..", "--ziel", "../neu", "../" + T + "Punkt.java"}, x,

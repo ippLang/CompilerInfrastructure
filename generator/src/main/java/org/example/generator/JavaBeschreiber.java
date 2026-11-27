@@ -16,6 +16,7 @@ import com.sun.source.util.TreeScanner;
 import com.sun.source.util.Trees;
 import java.io.IOException;
 import java.io.StringWriter;
+import java.lang.reflect.Modifier;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -983,8 +984,9 @@ final class JavaBeschreiber {
       while(m.find()) {
         String id = m.group();
         String erst = id.contains(".") ? id.substring(0, id.indexOf('.')) : id;
-        if(erst.equals("extends") || erst.equals("super") || erst.equals("List") || eigene.contains(erst)
-            || s.lokal().contains(erst) || javaLang(erst)) {
+        // voll qualifiziert (erstes Glied klein, z.B. java.util.Map): keine typ-Zeile (5.4, Besitzer M4)
+        if(GenReader.vollQualifiziert(id) || erst.equals("extends") || erst.equals("super") || erst.equals("List")
+            || eigene.contains(erst) || s.lokal().contains(erst) || javaLang(erst)) {
           continue;
         }
         String ziel = s.importe().getOrDefault(erst, paket + "." + erst);
@@ -1003,13 +1005,13 @@ final class JavaBeschreiber {
     return sb.toString();
   }
 
+  /** Ein einfacher Typ oder eine öffentliche Klasse aus {@code java.lang}, wie im Generator (5.4, Besitzer M5). */
   private static boolean javaLang(String name) {
     if(PRIMITIVE.contains(name)) {
       return true;
     }
     try {
-      Class.forName("java.lang." + name, false, null);
-      return true;
+      return Modifier.isPublic(Class.forName("java.lang." + name, false, null).getModifiers());
     }
     catch(ClassNotFoundException | LinkageError e) {
       return false;

@@ -19,7 +19,9 @@ import java.util.List;
  * <p>Je Eingabedatei: beschreiben ({@link JavaBeschreiber}), im Unterordner {@code <ziel>/<nnn>-<Name>/} die
  * Beschreibung und die Kopien von {@code muster.gen} und {@code typen.gen} ablegen, dort {@link JavaCommand}
  * laufen lassen und die erzeugte Datei mit dem Original vergleichen ({@link Vergleich}). Geschrieben wird nur
- * unter {@code --ziel}; unter {@code --root} wird nur gelesen.
+ * unter {@code --ziel}; unter {@code --root} wird nur gelesen. Ein Lesefehler der Eingabedatei und eine unerwartete
+ * Laufzeitausnahme ergeben {@code NICHT BESCHREIBBAR}, der Lauf geht weiter (5.5); nur ein Schreibfehler unter
+ * {@code --ziel} beendet ihn (7).
  */
 final class BeschreibeCommand {
   private static final String GEN = "src/main/resources/generatorFiles/";
@@ -64,43 +66,63 @@ final class BeschreibeCommand {
         String datei = rel.substring(rel.lastIndexOf('/') + 1);
         Path unter = ziel.resolve(String.format("%03d-%s", i + 1, datei.substring(0, datei.length() - 5)));
         Files.createDirectories(unter);
-        String text;
-        try {
-          text = Files.readString(root.resolve(rel), UTF_8).replace("\r\n", "\n");
-        }
-        catch(CharacterCodingException e) {
-          out.print("NICHT BESCHREIBBAR  " + rel + "  Syntax Z. 1\n");
-          nicht++;
-          continue;
-        }
-        JavaBeschreiber.Ergebnis e = JavaBeschreiber.beschreibe(root.resolve(rel), text, typen);
-        String grund = e.grund();
+        String grund;
         Vergleich.Ergebnis v = null;
-        if(grund == null) {
-          String paketPfad = e.paket().replace('.', '/');
-          schreibe(unter.resolve(GEN + "common/muster.gen"), muster);
-          schreibe(unter.resolve(GEN + "common/typen.gen"), e.typen());
-          schreibe(unter.resolve(GEN + paketPfad + "/" + e.typ() + ".gen"), e.gen());
-          ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-          JavaCommand.run(unter, false, false, false, new PrintStream(bytes, true, UTF_8), store);
-          for(String z : bytes.toString(UTF_8).split("\n")) {
-            int fehl = z.indexOf(SCHREIBFEHLER);
-            if(z.startsWith("FEHL  ") && fehl >= 0) {
-              // Schreibfehler im Unterordner: Der Lauf endet sofort (7).
-              out.print("FEHL  " + ziel + SCHREIBFEHLER + z.substring(fehl + SCHREIBFEHLER.length()) + "\n");
-              return 1;
-            }
-            if(grund == null && z.startsWith("FEHL")) {
-              grund = "ippgen: " + z;
-            }
+        try {
+          String text;
+          try {
+            text = Files.readString(root.resolve(rel), UTF_8).replace("\r\n", "\n");
           }
-          Path java = unter.resolve("src/main/java/" + paketPfad + "/" + e.typ() + ".java");
-          if(grund == null && !Files.isRegularFile(java)) {
-            grund = "ippgen: keine Datei src/main/java/" + paketPfad + "/" + e.typ() + ".java";
+          catch(CharacterCodingException e) {
+            out.print("NICHT BESCHREIBBAR  " + rel + "  Syntax Z. 1\n");
+            nicht++;
+            continue;
           }
+          catch(IOException e) {
+            // Lesefehler der Eingabedatei, kein Schreibfehler des Ziels (5.5, Besitzer M2)
+            out.print("NICHT BESCHREIBBAR  " + rel + "  nicht lesbar: " + e + "\n");
+            nicht++;
+            continue;
+          }
+          JavaBeschreiber.Ergebnis e = JavaBeschreiber.beschreibe(root.resolve(rel), text, typen);
+          grund = e.grund();
           if(grund == null) {
-            v = Vergleich.vergleiche(text, Files.readString(java, UTF_8).replace("\r\n", "\n"));
+            String paketPfad = e.paket().replace('.', '/');
+            schreibe(unter.resolve(GEN + "common/muster.gen"), muster);
+            schreibe(unter.resolve(GEN + "common/typen.gen"), e.typen());
+            schreibe(unter.resolve(GEN + paketPfad + "/" + e.typ() + ".gen"), e.gen());
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            JavaCommand.run(unter, false, false, false, new PrintStream(bytes, true, UTF_8), store);
+            for(String z : bytes.toString(UTF_8).split("\n")) {
+              int fehl = z.indexOf(SCHREIBFEHLER);
+              if(z.startsWith("FEHL  ") && fehl >= 0) {
+                // Schreibfehler im Unterordner: Der Lauf endet sofort (7).
+                out.print("FEHL  " + ziel + SCHREIBFEHLER + z.substring(fehl + SCHREIBFEHLER.length()) + "\n");
+                return 1;
+              }
+              if(grund == null && z.startsWith("FEHL")) {
+                grund = "ippgen: " + z;
+              }
+            }
+            Path java = unter.resolve("src/main/java/" + paketPfad + "/" + e.typ() + ".java");
+            if(grund == null && !Files.isRegularFile(java)) {
+              grund = "ippgen: keine Datei src/main/java/" + paketPfad + "/" + e.typ() + ".java";
+            }
+            if(grund == null) {
+              try {
+                v = Vergleich.vergleiche(text, Files.readString(java, UTF_8).replace("\r\n", "\n"));
+              }
+              catch(IOException ex) {
+                // Lesen der erzeugten Datei: kein Schreibfehler (7), sondern ein Fehler im Werkzeug (5.5)
+                grund = "ippgen: " + ex;
+              }
+            }
           }
+        }
+        catch(RuntimeException ex) {
+          // Unerwartete Ausnahme beim Beschreiben, Erzeugen oder Vergleichen (5.5, Besitzer M3)
+          grund = "ippgen: " + ex;
+          v = null;
         }
         if(grund != null) {
           out.print("NICHT BESCHREIBBAR  " + rel + "  " + grund + "\n");

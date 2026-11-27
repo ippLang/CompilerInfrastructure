@@ -403,6 +403,37 @@ class BeschreibeCommandTest {
   }
 
   @Test
+  void stackOverflowInTheToolIsNotDescribableAndTheRunContinues() throws IOException {
+    // 5.5 (Besitzer M3): auch ein StackOverflowError im eigenen Code ergibt NICHT BESCHREIBBAR; der Lauf geht weiter
+    String summe = "1" + "+1".repeat(8000);
+    Files.writeString(root.resolve(T + "Tief.java"), "package org.example.t;\n\n/** Tief. */\n"
+        + "public class Tief {\n  int x = " + summe + ";\n}\n", UTF_8);
+    run(T + "Tief.java", T + "Modul.java");
+    String[] zeilen = out.split("\n");
+    assertEquals("NICHT BESCHREIBBAR  " + T + "Tief.java  ippgen: java.lang.StackOverflowError", zeilen[0], out);
+    assertEquals("GLEICH  " + T + "Modul.java", zeilen[1]);
+    assertEquals("beschrieben: 2 Dateien, 1 GLEICH, 0 NUR FORMAT, 0 ABWEICHUNG, 1 NICHT BESCHREIBBAR", zeilen[2]);
+    assertEquals(1, code);
+  }
+
+  @Test
+  void failedOwnWriteInTheSubfolderEndsTheRun() throws IOException {
+    // 7: Ein Schreibfehler bei muster.gen, typen.gen oder der Beschreibung selbst ist kein NICHT BESCHREIBBAR.
+    // Dort, wo der Unterordner src anzulegen wäre, liegt eine Datei (daher direkt über BeschreibeCommand: Main
+    // verlangt ein leeres --ziel).
+    Path unter = Files.createDirectories(ziel.resolve("001-Punkt"));
+    Files.writeString(unter.resolve("src"), "Datei statt Ordner", UTF_8);
+    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+    code = BeschreibeCommand.run(root, ziel, List.of(T + "Punkt.java", T + "Modul.java"),
+        new PrintStream(bytes, true, UTF_8));
+    out = bytes.toString(UTF_8);
+    assertTrue(out.startsWith("FEHL  " + ziel + "  nicht schreibbar: "), out);
+    assertEquals(1, out.split("\n").length, out);
+    assertFalse(out.contains("beschrieben:"), out);
+    assertEquals(1, code);
+  }
+
+  @Test
   void failedWriteInTheSubfolderEndsTheRun() {
     EditCommand.Store kaputt = new EditCommand.Store() {
       @Override
@@ -504,8 +535,7 @@ class BeschreibeCommandTest {
 
   @Test
   void relativeZielWithDotDotUnderRootIsRejected() throws IOException {
-    // Prüft nur das Auflösen relativer Pfade gegen den Arbeitsordner samt normalize(): ../neu ist schon lexikalisch
-    // root/neu. Den Vergleich der echten Pfade (toRealPath) prüft zielUnderRootViaSymbolicLinkIsRejected.
+    // Prüft nur, wie ein relatives --ziel gegen den Arbeitsordner aufgelöst wird: ../neu liegt dort unter root.
     Path x = Files.createDirectories(root.resolve("x"));
     ByteArrayOutputStream bytes = new ByteArrayOutputStream();
     code = Main.run(new String[] {"beschreibe", "--root", "..", "--ziel", "../neu", "../" + T + "Punkt.java"}, x,

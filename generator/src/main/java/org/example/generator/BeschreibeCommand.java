@@ -119,8 +119,9 @@ final class BeschreibeCommand {
             }
           }
         }
-        catch(RuntimeException ex) {
-          // Unerwartete Ausnahme beim Beschreiben, Erzeugen oder Vergleichen (5.5, Besitzer M3)
+        catch(RuntimeException | StackOverflowError ex) {
+          // Unerwartete Ausnahme oder Stapelüberlauf im eigenen Code beim Beschreiben, Erzeugen oder Vergleichen
+          // (5.5, Besitzer M3); andere Errors (OutOfMemoryError u. a.) bleiben tödlich
           grund = "ippgen: " + ex;
           v = null;
         }

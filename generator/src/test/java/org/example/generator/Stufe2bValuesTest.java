@@ -56,4 +56,12 @@ class Stufe2bValuesTest {
     assertEquals(false, werte("E", "enum E", "  A", "  B").get("hatKonstanten"));
     assertEquals(false, werte("E", "enum E", "  x:String", "  A(\"a\")").get("hatKonstanten"));
   }
+
+  @Test
+  void fullyQualifiedTypeGivesNoImport() throws IOException, GenException {
+    // Entwurf Stufe 2, 5.5 (Besitzer 27.11.2026): kein Import, auch wenn ein Kurzname wie das erste Glied heißt
+    Map<String, Object> m = werte("A", "typ java org.example.u.java", "typ Ding org.example.u.Ding", "objekt A",
+        "  m:java.util.Map<String, Ding>");
+    assertEquals(List.of("org.example.u.Ding"), m.get("importe"));
+  }
 }

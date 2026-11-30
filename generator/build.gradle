@@ -16,13 +16,20 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// Der Vergleich nach Token von ippgen beschreibe benutzt den Scanner von javac (Entwurf Beschreibe, 9); seine
+// Pakete exportiert das Modul jdk.compiler nicht.
+def javacExports = ['jdk.compiler/com.sun.tools.javac.parser', 'jdk.compiler/com.sun.tools.javac.util']
+    .collectMany { ['--add-exports', it + '=ALL-UNNAMED'] }
+
 application {
     applicationName = 'ippgen'
     mainClass = 'org.example.generator.Main'
+    applicationDefaultJvmArgs = javacExports
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+    options.compilerArgs += javacExports
 }
 
 // Die Rahmen und Kurznamen liegen im Repository unter src/main/resources/generatorFiles/common; die Tests brauchen sie
@@ -38,6 +45,7 @@ sourceSets {
 
 test {
     useJUnitPlatform()
+    jvmArgs javacExports
     // Wurzel des Repositorys für GeneratedFilesTest
     systemProperty 'ippgen.root', rootDir.absolutePath
 }

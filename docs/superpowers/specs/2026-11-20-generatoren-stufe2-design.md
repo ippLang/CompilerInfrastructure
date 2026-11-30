@@ -181,7 +181,9 @@ sealed <Name> [ist <Typ>[, <Typ>]…] [: <Muster>…] ["<Javadoc>"]
 
 - Der Generator kennt jeden Typ, den eine Beschreibung erzeugt, mit Paket. Für alle anderen Typen außer
   `java.lang` braucht er einen Kurznamen aus `typ` (in `common/typen.gen`).
-- Ein unbekannter Typname ist ein Fehler mit Zeile der Beschreibung.
+- Ein unbekannter Typname ist ein Fehler mit Zeile der Beschreibung. Ausnahme (Besitzer 27.11.2026): Ein
+  qualifizierter Name, dessen erstes Glied mit einem Kleinbuchstaben beginnt (z.B. `java.util.Map`), ist voll
+  qualifiziert; er wird nicht geprüft und ergibt keinen Import.
 - **Importe (V10)** einer erzeugten Datei: alle Typen aus Feldern, `ist`, `gemeinsam`, verwendeten Mustern
   (eine feste Liste je Muster, Kopfzeile `muster <Name> importiert <Typ>…`) und `import`-Zeilen; ohne `java.lang`
   und ohne Typen desselben Pakets; ohne Doppelte; sortiert nach dem voll qualifizierten Namen (Zeichencode), ohne

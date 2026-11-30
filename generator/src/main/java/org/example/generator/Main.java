@@ -15,7 +15,8 @@ import java.util.List;
 /**
  * Einstieg von {@code ippgen}. Befehle: {@code ippgen edit [--root <Ordner>] [--allow <Ordner>]… [--dry-run]
  * <Liste>} (Entwurf 3), {@code ippgen java [--root <Ordner>] [--check] [--dry-run] [--übernehme]} und
- * {@code ippgen cases [--root <Ordner>] <Java-Datei>} (Stufe 2).
+ * {@code ippgen cases [--root <Ordner>] <Java-Datei>} (Stufe 2) und
+ * {@code ippgen beschreibe [--root <Ordner>] --ziel <Ordner> (--liste <Datei> | <Java-Datei>…)} (Entwurf Beschreibe).
  *
  * <h2>Umsetzung</h2>
  *
@@ -65,6 +66,9 @@ public final class Main {
     }
     if(args[0].equals("cases")) {
       return cases(args, cwd, out);
+    }
+    if(args[0].equals("beschreibe")) {
+      return beschreibe(args, cwd, out);
     }
     if(!args[0].equals("edit")) {
       return argumentError(out, "unbekannter Befehl: " + args[0]);
@@ -227,6 +231,135 @@ public final class Main {
       return argumentError(out, "Java-Datei nicht lesbar: " + shown);
     }
     return CasesCommand.run(path, file, shown, out);
+  }
+
+  /**
+   * {@code ippgen beschreibe [--root <Ordner>] --ziel <Ordner> (--liste <Datei> | <Java-Datei>…)} (Entwurf
+   * Beschreibe, 2): prüft alle Argumente, bevor etwas geschrieben wird.
+   */
+  private static int beschreibe(String[] args, Path cwd, PrintStream out) {
+    String root = null;
+    String ziel = null;
+    String liste = null;
+    int i = 1;
+    while(i < args.length && args[i].startsWith("--")) {
+      String option = args[i];
+      if(!option.equals("--root") && !option.equals("--ziel") && !option.equals("--liste")) {
+        return argumentError(out, "unbekannte Option: " + option);
+      }
+      if(i + 1 >= args.length) {
+        return argumentError(out, option + (option.equals("--liste") ? " ohne Datei" : " ohne Ordner"));
+      }
+      String wert = args[i + 1];
+      switch(option) {
+        case "--root" -> {
+          if(root != null) {
+            return argumentError(out, "--root mehrfach");
+          }
+          root = wert;
+        }
+        case "--ziel" -> {
+          if(ziel != null) {
+            return argumentError(out, "--ziel mehrfach");
+          }
+          ziel = wert;
+        }
+        default -> {
+          if(liste != null) {
+            return argumentError(out, "--liste mehrfach");
+          }
+          liste = wert;
+        }
+      }
+      i += 2;
+    }
+    List<String> namen = new ArrayList<>(List.of(args).subList(i, args.length));
+    if(ziel == null) {
+      return argumentError(out, "--ziel fehlt");
+    }
+    String folder = root == null ? "." : root;
+    Path base = folder(cwd, folder);
+    if(base == null) {
+      return argumentError(out, "kein Ordner: " + folder);
+    }
+    if(liste != null && !namen.isEmpty()) {
+      return argumentError(out, "--liste und Java-Dateien zusammen");
+    }
+    Path basis = base;
+    if(liste != null) {
+      try {
+        for(String zeile : Files.readString(cwd.resolve(liste), StandardCharsets.UTF_8).split("\n")) {
+          String z = zeile.endsWith("\r") ? zeile.substring(0, zeile.length() - 1) : zeile;
+          if(!z.isEmpty() && !z.startsWith("#")) {
+            namen.add(z);
+          }
+        }
+      }
+      catch(IOException | InvalidPathException e) {
+        return argumentError(out, "Liste nicht lesbar: " + liste);
+      }
+    }
+    else {
+      basis = cwd;
+    }
+    if(namen.isEmpty()) {
+      return argumentError(out, "keine Java-Datei");
+    }
+    Path zielPfad;
+    Path rootReal;
+    try {
+      zielPfad = cwd.resolve(ziel).toAbsolutePath().normalize();
+      rootReal = base.toRealPath();
+      if(Files.exists(zielPfad)) {
+        boolean leer;
+        try(java.util.stream.Stream<Path> s = Files.list(zielPfad)) {
+          leer = s.findAny().isEmpty();
+        }
+        if(!leer) {
+          return argumentError(out, "--ziel ist kein leerer Ordner: " + ziel);
+        }
+      }
+      if(echt(zielPfad).startsWith(rootReal)) {
+        return argumentError(out, "--ziel liegt unter --root: " + ziel);
+      }
+    }
+    catch(IOException | InvalidPathException e) {
+      return argumentError(out, "--ziel ist kein leerer Ordner: " + ziel);
+    }
+    java.util.LinkedHashSet<String> dateien = new java.util.LinkedHashSet<>();
+    for(String name : namen) {
+      Path datei;
+      try {
+        datei = basis.resolve(name).toAbsolutePath().normalize();
+        if(!Files.isRegularFile(datei)) {
+          return argumentError(out, "keine Datei: " + name);
+        }
+        datei = datei.toRealPath();
+      }
+      catch(IOException | InvalidPathException e) {
+        return argumentError(out, "keine Datei: " + name);
+      }
+      if(!datei.startsWith(rootReal)) {
+        return argumentError(out, "nicht unter --root: " + name);
+      }
+      if(!datei.getFileName().toString().endsWith(".java")) {
+        return argumentError(out, "keine Java-Datei: " + name);
+      }
+      dateien.add(rootReal.relativize(datei).toString().replace('\\', '/'));
+    }
+    return BeschreibeCommand.run(base, zielPfad, new ArrayList<>(dateien), out);
+  }
+
+  /** Der echte Pfad von {@code p}; fehlt {@code p}, der des nächsten vorhandenen Elternordners samt Rest. */
+  private static Path echt(Path p) throws IOException {
+    Path vorhanden = p;
+    while(vorhanden != null && !Files.exists(vorhanden)) {
+      vorhanden = vorhanden.getParent();
+    }
+    if(vorhanden == null) {
+      return p;
+    }
+    return vorhanden.toRealPath().resolve(vorhanden.relativize(p));
   }
 
   /**

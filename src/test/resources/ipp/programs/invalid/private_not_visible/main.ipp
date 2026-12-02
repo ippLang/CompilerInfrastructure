@@ -1,6 +1,6 @@
-// A declaration without export is only visible in its own module.
+// A declaration without export is only visible in its own module (spec 12.2).
 // stage: M7
-import util;
+import "util.ipp";
 
 fn i64 main() {
   i32 ok = util.visible();

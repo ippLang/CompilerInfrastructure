@@ -3176,7 +3176,7 @@ fn @i32 warnings(bool c) {
 This section says how classes and their members are declared (10.1), where members are visible (10.2), how a class
 extends another class (10.3), what `abstract` and `final` mean (10.4), what an interface and a default method are
 (10.5), what holds for `static` members and how `static` fields get their values (10.6), how type tests, type patterns
-and downcasts work (10.7) and in which order modifiers stand (10.8).
+and downcasts work (10.7), and which modifiers stand before which declarations and in which order (10.8).
 
 ### 10.1 Basics
 
@@ -3197,7 +3197,8 @@ and downcasts work (10.7) and in which order modifiers stand (10.8).
   method (section 10.4) and a method of an interface (section 10.5) have `;` instead of a body. A method declared with
   `static` is a **static method** (section 10.6). Every other method is an **instance method**.
 - A **constructor** is declared directly in the body of a class: the name of the class, the parameters between `(`
-  and `)`, and a body. It has no `fn` and no return type: `Counter() { … }`.
+  and `)`, and a body. It has no `fn` and no return type: `Counter() { … }`. Section 10.2 says which modifiers may
+  stand before it and where it is visible.
 - The **destructor** of a class `K` (`K` is a placeholder for the name of the class) is declared directly in the body
   of `K` as `~K()` followed by a body: `~Counter() { … }`.
 
@@ -3210,6 +3211,7 @@ and downcasts work (10.7) and in which order modifiers stand (10.8).
 - When there is not enough memory for the object, the program stops with a runtime error (section 0.2, case 2). The
   object exists until `delete` frees it (section 8.6).
 - A class that declares no constructor has exactly one constructor: one without parameters and with an empty body.
+  Section 10.2 says where it is visible.
 - There is no class from which every class descends: a class without `extends` has no superclass (section 10.3).
 
 **Reaching members.**
@@ -3366,8 +3368,8 @@ In these examples, `Counter` is the class of the first example.
 
 ### 10.2 Visibility of Members
 
-A member is **visible** at a place when it may be named there. Naming a field or a method at a place where it is not
-visible is an error. Where a field or a method is visible depends on its modifier:
+A member is **visible** at a place when it may be named there. Naming a field, a method or a constructor at a place
+where it is not visible is an error. Where a field, a method or a constructor is visible depends on its modifier:
 
 | Written as                   | Visible in                                                                        |
 |------------------------------|-----------------------------------------------------------------------------------|
@@ -3378,9 +3380,23 @@ visible is an error. Where a field or a method is visible depends on its modifie
 The same holds for methods: `fn f64 cache()`, `protected fn f64 area()` and `export fn f64 x()`. There is no
 modifier that makes a member visible only in its class.
 
-Not fixed yet is whether modifiers may stand before a constructor and where a constructor is visible, also the
-constructor of a class that declares none (section 10.1). Section 10.1 says that the destructor has no modifiers;
-section 10.5 says what is not fixed yet for the methods of an interface.
+**Constructors.** The table holds for constructors too. In a class `P` (a placeholder for the name of the class),
+`P() { … }` is visible in the module of the class, `protected P() { … }` in every module of the package of the class
+and in the body of every subclass, also of a subclass in another package, and `export P() { … }` in every module.
+No other modifier may stand before a constructor (section 10.8).
+
+- The constructor of a class that declares none (section 10.1) has the visibility of the class: no modifier,
+  `protected` or `export`, as it stands before `class` (section 12.2). The other modifiers of the class, for example
+  `abstract`, `final` and `unsynced`, do not pass to this constructor.
+- `new K(…)` (section 10.1) and `super(…)` (section 10.3) name a constructor. Naming it at a place where it is not
+  visible is an error, as for a field and a method.
+- Not fixed yet is whether a constructor or a method that is not visible at the place of a call is a candidate in
+  the sense of section 5.4 when several constructors or methods have the name of the call. Example: the class `P`
+  declares `export P(i64 n) { … }` and `P(i32 n) { … }`, and `new a.P(5)` stands in another module than `P`, where
+  `a` is a placeholder for the short name of the module of `P` (section 12.3).
+
+Section 10.1 says that the destructor has no modifiers; section 10.5 says what is not fixed yet for the methods of an
+interface.
 
 ```
 // module shapes.shape (package shapes)
@@ -3407,6 +3423,35 @@ fn read(shape.Shape s) {
 ```
 
 In this example, the two modules are separate files; `shape` is the imported module `shapes.shape` (section 12.3).
+
+Constructors:
+
+```
+// module shapes.panel (package shapes)
+export class Panel {
+  export Panel() { }              // visible everywhere
+  protected Panel(i32 w) { }      // visible in the package shapes and in the body of every subclass
+  Panel(bool hidden, i32 w) { }   // visible only in the module shapes.panel
+}
+
+export class Plain { }            // no constructor: its empty constructor is visible everywhere, as Plain is
+
+// module main (another package)
+class Wide extends panel.Panel {
+  Wide() {
+    super(80);                    // protected: visible in the body of a subclass
+  }
+}
+
+fn build() {
+  panel.Panel a = new panel.Panel();          // export: visible everywhere
+  panel.Plain b = new panel.Plain();          // the empty constructor of an exported class
+  panel.Panel c = new panel.Panel(80);        // error: protected, and called neither in the package nor in a subclass
+  panel.Panel d = new panel.Panel(true, 80);  // error: visible only in the module shapes.panel
+}
+```
+
+In this example, `panel` is the imported module `shapes.panel` (section 12.3).
 
 ### 10.3 Inheritance
 
@@ -3447,7 +3492,8 @@ class `C` is a **subclass** of each of its superclasses.
   A generic method (section 19.3) never overrides a method and is never overridden; section 19.3 says when a method
   of a subclass with the name of an inherited generic method is an error.
 - **`super(…)`** calls a constructor of the superclass with the arguments between `(` and `)`, selected by section
-  5.4. It may stand only in the body of a constructor of a class that has a superclass; otherwise it is an error. Not
+  5.4. It may stand only in the body of a constructor of a class that has a superclass; otherwise it is an error.
+  Calling a constructor of the superclass that is not visible there is an error (section 10.2). Not
   fixed yet is where in the body of the constructor `super(…)` may stand and how often, and what happens when a
   constructor of a class with a superclass contains no `super(…)`, also for the constructor of a class that declares
   none (section 10.1).
@@ -3533,8 +3579,9 @@ class Alone {
 - A method declared with `final override` cannot be overridden again: a method that would override it (section 10.3)
   is an error. Whether `final` may stand before a method without `override`, and what it means there, is not fixed
   yet.
-- Section 10.6 says that a static method cannot be abstract. Section 10.8 says what is not fixed yet about other
-  combinations of modifiers.
+- Section 10.6 says that a static method cannot be abstract. Section 10.8 says before which declarations `abstract`
+  and `final` may stand and which combinations of modifiers are errors, for example `abstract final class K` and
+  `final i32 x = 0;`, where `K` and `x` are placeholders.
 
 ```
 abstract class Shape {
@@ -3938,8 +3985,9 @@ The rules of this part hold for static fields declared with `static`, and for th
 - **unsynced.**
   - `unsynced` stands before `class` or `interface` in the declaration of a class or of an interface. A class declared
     with `unsynced` is an **unsynced class**, an interface declared with `unsynced` an **unsynced interface**.
-    `unsynced` may stand together with `abstract` and together with `final`. Section 10.8 says what is not fixed yet
-    about its place among the modifiers and about `unsynced` before other declarations.
+    `unsynced` may stand together with `abstract` and together with `final`. `unsynced` before any other declaration,
+    as in `unsynced fn f()` or `unsynced static i32 x = 0;`, and `unsynced` written twice are errors (section 10.8;
+    `f` and `x` are placeholders). Section 10.8 says what is not fixed yet about its place among the modifiers.
   - An unsynced class is initialized as every other class (all items of this part), with one exception: *Waiting*
     under *Other threads* does not hold for it, and another thread does not wait for it. When another thread uses an
     unsynced class `K` while `K` is being initialized, the behaviour is undefined (a data race); this includes the case
@@ -4476,14 +4524,101 @@ The modifiers of a declaration stand in this order:
 Examples: `export final override fn f64 area()`, `export static const i32 MAX = 100;`,
 `protected static synchronized volatile i64 count = 0;`.
 
+**Where modifiers stand.** A modifier may stand only before the declarations for which the following **list of
+places** gives it a meaning:
+
+- `protected` and `export` (the visibility): before a field, a method and a constructor of a class (section 10.2),
+  and at every place where section 12 (modules) or section 15 (native libraries) gives them a meaning; the list
+  of places does not repeat these places;
+- `static`: before a field and a method of a class (section 10.6), and before `threadlocker` (section 14.5);
+- `unsafe_static`: before a field (section 10.6);
+- `synchronized`: before a local variable, a field, and a method that is declared with a body in a class (sections
+  14.2 and 14.5);
+- `volatile`: before a local variable and a field (section 14.2);
+- `abstract`: before a class and a method of a class (section 10.4);
+- `final`: before a class, and before a method of a class together with `override` (section 10.4);
+- `const`: in the declaration of a constant, that is a field declared with `const`, a local constant or a global
+  constant (sections 5.1 and 10.1);
+- `override`: before a method of a class (sections 10.3 and 10.5);
+- `unsynced`: before a class and an interface (section 10.6).
+
+A modifier before any other declaration is an error: for example `static` before a class, `final` or `abstract`
+before a field, `unsynced` before a field or a function, `const` before a parameter, and every modifier other than
+`protected` and `export` before a constructor. Section 10.1 says that the destructor has no modifiers. The list of
+places does not change section 14.2 for `synchronized` and `volatile` after `&` in the type of a reference parameter.
+
+The list of places does not decide the cases that other sections leave open, also those that section 12 or 15 leaves
+open for a visibility; they stay not fixed yet. Among them are: modifiers before a method of an interface, also before a
+default method (section 10.5); `final` before a method without `override` (section 10.4); `synchronized` before a
+method without a body and before a default method, a lock list before a declaration other than a method, and a modifier
+of section 10.2 before `threadlocker` (section 14.5).
+
+**Combinations.** Among the modifiers of one declaration,
+- each modifier stands at most once: `export export fn f()` and `unsynced unsynced class K` are errors;
+- at most one visibility stands: `protected export fn f()` is an error;
+- at most one of `abstract`, `final` and `const` stands: `abstract final class K` is an error;
+- `static` stands neither together with `override` nor together with `unsafe_static` (section 10.6):
+  `static override fn g()` and `static unsafe_static i32 x = 0;` are errors.
+
+Other sections name further combinations that are errors: `abstract` before a static method (section 10.6), and
+`synchronized` or `volatile` before a constant (section 14.2). Every other combination of modifiers that may each
+stand before the declaration is allowed; the list *Not fixed yet* below names what is not fixed yet about their order.
+
+In the examples in the text of this section, `f`, `g`, `x` and `K` are placeholders for names.
+
+```
+export abstract class Shape {
+  export Shape() { }                        // a visibility before a constructor
+  export abstract fn f64 area();
+}
+
+export final class Square extends Shape {
+  protected static const i32 SIDES = 4;     // a visibility, static and const before a field
+  f64 side = 1.0;
+
+  protected Square(f64 s) {
+    super();
+    side = s;
+  }
+
+  export final override fn f64 area() { return side * side; }
+}
+
+unsynced class Settings { }
+```
+
+Counterexamples, each a separate declaration:
+
+```
+export export fn f() { }                    // error: export written twice
+protected export fn g() { }                 // error: two visibilities
+abstract final class K { }                  // error: abstract together with final
+static class L { }                          // error: static before a class
+unsynced fn h() { }                         // error: unsynced before a function
+unsynced unsynced class M { }               // error: unsynced written twice
+fn take(const i32 n) { }                    // error: const before a parameter
+
+class Fields {
+  final i32 x = 0;                          // error: final before a field
+  abstract i32 y = 0;                       // error: abstract before a field
+  unsynced i32 z = 0;                       // error: unsynced before a field
+  static Fields() { }                       // error: static before a constructor
+  synchronized Fields(i32 n) { }            // error: only protected or export may stand before a constructor
+}
+
+class Base {
+  fn g() { }
+}
+
+class Sub extends Base {
+  static override fn g() { }                // error: static together with override
+}
+```
+
 Not fixed yet is
 - whether modifiers in another order, as in `static export i32 x = 0;`, are an error;
 - where `unsynced` (section 10.6) stands in this order, for example `export unsynced abstract class K` or
-  `export abstract unsynced class K`, where `K` is a placeholder;
-- which modifiers may stand before which declarations, and which combinations are allowed, beyond what sections
-  10.1, 10.4, 10.6, 12.2 and 14 say: for example a modifier written twice, `protected` together with `export`,
-  `abstract` together with `final`, `final` or `abstract` before a field, `static` before a class or a constructor,
-  `static` together with `override`, `unsynced` before a declaration that is neither a class nor an interface;
+  `export abstract unsynced class K`;
 - where `synchronized` with a lock list (section 14.5) stands in this order, for example whether
   `protected synchronized<money> override fn work()` or `protected override synchronized<money> fn work()` is the
   right order (`money` and `work` are placeholders).
@@ -5218,8 +5353,10 @@ for threads that wait for each other in a circle.
   before a method that is declared with a body in a class (section 14.5); section 14.5 also says what is not fixed
   yet about a method without a body and about a default method. `volatile` before a method, and each of them before a
   function, a constant and a parameter without `&`, are errors. When both are used, the order is
-  `synchronized volatile`, each at most once; whether another order or a modifier written twice is an error is not
-  fixed yet (section 10.8). Section 10.8 also says what is not fixed yet about other declarations.
+  `synchronized volatile`. Each of them written twice, as in `synchronized synchronized i32 x = 0;`, is an error
+  (section 10.8; `x` is a placeholder); whether another order is an error is not fixed yet (section 10.8). Before a
+  declaration that this item does not name, for example before a constructor, each of them is an error (section
+  10.8), apart from the cases that section 14.5 leaves open.
 - Every variable has its own lock: a local variable one, a field one per object, a static field one per class. A
   reference parameter has no lock of its own: it uses the lock of the variable of the caller (section 14.3).
 - **synchronized:** every single read and every single write takes the lock of the variable. `x++`, `x += 1` and the
@@ -5269,6 +5406,7 @@ fn h() {
 class Gauge {
   i32 value = 0;
   volatile fn i32 read() { return value; }   // error: volatile before a method
+  synchronized synchronized i32 total = 0;   // error: synchronized written twice
 }
 ```
 

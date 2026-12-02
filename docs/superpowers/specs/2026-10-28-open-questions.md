@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 02.12.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133, F134 bis F136, F137 bis F142 und F200 bis F206 sind beantwortet** (28.10. bis 18.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133, F134 bis F136, F137 bis F142 und F200 bis F206 sind offen oder teilweise offen (von F111 sind Teil 3 und Teil 4 am 09.11.2026 beantwortet; von F118 Teil 1 am 16.11.2026; von F124 Teil 6 am 13.11.2026, die Teile 2 bis 5 und 8 bis 13 am 16.11.2026 und der Rest von Teil 4 am 17.11.2026, Teil 7 und 14 entfallen; von F137 Teil 1 bis 4, von F138 Teil 1 und 2, von F139 Teil 1, 2 und 4, von F140 Teil 1 bis 3, von F141 Teil 1 bis 5 und von F142 Teil 1 und 2 am 18.11.2026); F127 ist am 16.11.2026 beantwortet; F90 ist mit F89 zusammengelegt.
+Stand: 02.12.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133, F134 bis F136, F137 bis F142 und F200 bis F206 sind beantwortet** (28.10. bis 18.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133, F134 bis F136, F137 bis F142 und F200 bis F206 sind offen oder teilweise offen (von F111 sind Teil 3 und Teil 4 am 09.11.2026 beantwortet; von F118 Teil 1 am 16.11.2026; von F124 Teil 6 am 13.11.2026, die Teile 2 bis 5 und 8 bis 13 am 16.11.2026 und der Rest von Teil 4 am 17.11.2026, Teil 7 und 14 entfallen; von F137 Teil 1 bis 4, von F138 Teil 1 und 2, von F139 Teil 1, 2 und 4, von F140 Teil 1 bis 3, von F141 Teil 1 bis 5 und von F142 Teil 1 und 2 am 18.11.2026; von F119 Teil 5 und von F123 Teil 2 am 02.12.2026); F127 ist am 16.11.2026 beantwortet; F90 ist mit F89 zusammengelegt.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -2582,7 +2582,8 @@ Die Spec enthält zu jeder dieser Fragen einen Satz "… is not fixed yet" (Spec
 Antwort vom 13.11.2026 enthält Spec 10.6 die Entscheidung zu F124 Teil 6, seit der Antwort vom 16.11.2026 die zu Teil 9
 und 11, und seit der Freigabe des Entwurfs vom 16.11.2026 (`2026-11-16-static-initialization-design.md`) die
 Antworten zu F36 (ergänzt), F118 Teil 1, F124 Teil 2 bis 5, 8, 10, 12 und 13 und F127; F124 Teil 15 bis 22 und F123
-Teil 4 sind dabei neu entstanden; am 17.11.2026 kam die Antwort zum Rest von F124 Teil 4 dazu. In den
+Teil 4 sind dabei neu entstanden; am 17.11.2026 kam die Antwort zum Rest von F124 Teil 4 dazu. Am 02.12.2026 kamen
+die Antworten zu F119 Teil 5 und F123 Teil 2 dazu (Spec 10.2 und 10.8); F119 Teil 7 ist dabei neu entstanden. In den
 Beispielen sind `Shape` eine Klasse, `Circle` und `Square` zwei Unterklassen von `Shape`, von denen keine eine
 Unterklasse der anderen ist, `Drawable` ein Interface und `c` ein Parameter vom Typ `bool`, wo nichts anderes steht.
 
@@ -2662,7 +2663,8 @@ Felds); ein Feld, das ein Array mit eigenem Speicher ist, hat Nullwerte (F24 A).
   Dass es auch für ein `unsafe_static`-Feld gilt, ist eine Folgerung des Bauenden: Spec 10.1 nennt auch ein solches Feld
   ein *static field*. Teil 2 ist offen und gehört zu Aufgabe M0.9 (Entwurf vom 16.11.2026, Abschnitt 5).
 
-**F119 – Konstruktoren, `super` und Instanzfelder.** (Spec 10.1, 10.2, 10.3) Die alte Spec sagte nur: "`super(…)`
+**F119 – Konstruktoren, `super` und Instanzfelder.** (Spec 10.1, 10.2, 10.3; Teil 7 auch 5.4)
+Die alte Spec sagte nur: "`super(…)`
 calls the constructor of the superclass; only inside a constructor", "`super.m()` calls the superclass version of
 `m`" und "A class without a constructor gets an empty constructor without parameters". Beispielklassen:
 `class Base { i32 a = 1; Base() { … } Base(i32 x) { … } }` und `class Derived extends Base { i32 b = a + 1; … }`.
@@ -2705,6 +2707,16 @@ calls the constructor of the superclass; only inside a constructor", "`super.m()
     Modifikator), mit `export P() { }` gültig. **(Empfehlung; dieselbe Regel wie für Methoden)**
   - B: Ein Konstruktor ist überall sichtbar, wo seine Klasse sichtbar ist; ein Modifikator vor einem Konstruktor ist
     ein Fehler. Das Beispiel ist gültig.
+
+  **Antwort (02.12.2026):** A.
+
+  Folgerungen des Bauenden, keine Aussagen des Besitzers (eingetragen in Spec 10.2 und 10.3):
+  - „den Modifikator der Klasse“ in Option A meint die Sichtbarkeit der Klasse (`protected`, `export` oder keine).
+    Grund: Nach F123 Teil 2 A (Antwort vom selben Tag) hat vor einem Konstruktor nur eine Sichtbarkeit eine Bedeutung;
+    `abstract`, `final` und `unsynced` der Klasse gehen nicht auf ihren leeren Konstruktor über.
+  - `new K(…)` und `super(…)` benennen einen Konstruktor (`K` ist ein Platzhalter für den Klassennamen). Einen
+    Konstruktor dort zu benennen, wo er nicht sichtbar ist, ist ein Fehler, wie bei einer Methode (Spec 10.2, erster
+    Absatz). Welche Konstruktoren beim Überladen Kandidaten sind, wenn nicht alle sichtbar sind, fragt Teil 7.
 - Teil 6 – `super.m(…)` und `super.f`. Beispiele: `abstract class A2 { abstract fn f64 area(); }`,
   `class B2 extends A2 { override fn f64 area() { return super.area(); } }`, und `i32 v = super.a;` in einem Rumpf von
   `Derived`.
@@ -2712,6 +2724,20 @@ calls the constructor of the superclass; only inside a constructor", "`super.m()
     schreibt `f` oder `this.f`. Beide Beispiele sind Fehler. **(Empfehlung; Felder werden nicht überschrieben)**
   - B: `super.m(…)` mit einer abstrakten Methode ist ein Fehler; `super.f` ist erlaubt und meint das Feld, das die
     Oberklasse deklariert oder erbt. Das erste Beispiel ist ein Fehler, das zweite gültig.
+- Teil 7 – (neu am 02.12.2026, beim Eintragen der Antwort zu Teil 5) Sind Konstruktoren und Methoden, die an der
+  Stelle eines Aufrufs nicht sichtbar sind (Spec 10.2), Kandidaten beim Überladen (Spec 5.4, Schritt 1)? Spec 5.4
+  nennt als Kandidaten jede Funktion mit dem Namen des Aufrufs, die so viele Parameter hat, wie der Aufruf Argumente
+  hat, und zu deren Parametern jedes Argument passt; von der Sichtbarkeit sagt sie nichts. Seit Teil 5 A haben auch
+  Konstruktoren eine Sichtbarkeit; für Methoden besteht dieselbe Lücke schon seit Aufgabe M0.8. Beispiel: Im Modul
+  `a` steht `export class P { export P(i64 n) { } P(i32 n) { } }`, in einem anderen Modul
+  `a.P p = new a.P(5);` (`a` ist ein Platzhalter für den Kurznamen des Moduls).
+  - A: Nur Konstruktoren und Methoden, die an der Stelle des Aufrufs sichtbar sind, sind Kandidaten. `P(i32 n)` ist
+    im anderen Modul kein Kandidat; der Aufruf wählt `P(i64 n)` und ist gültig. Im Modul `a` selbst wählt derselbe
+    Aufruf `P(i32 n)` (Schritt 4). **(Empfehlung; ein nicht sichtbares Mitglied zählt auch bei den Namen nicht,
+    Spec 10.1, und ein Aufruf hängt dann nicht von Mitgliedern ab, die er nicht benennen darf)**
+  - B: Jeder Konstruktor bzw. jede Methode mit dem Namen ist Kandidat, ob sichtbar oder nicht; ist der gewählte
+    Konstruktor bzw. die gewählte Methode an der Stelle des Aufrufs nicht sichtbar, ist der Aufruf ein Fehler.
+    Schritt 4 wählt `P(i32 n)`; das Beispiel ist ein Fehler.
 
 **F120 – Gleiche Namen in Klassen.** (Spec 10.1) F8 Teil b legt fest: Feld und Methode gleichen Namens in einer Klasse
 (auch geerbt, außer nicht sichtbar) sind ein Fehler. Die alte Spec 11.3 sagt, dass ein Parameter ein Feld gleichen
@@ -2843,6 +2869,29 @@ Spec 10.1, 10.4, 10.6, 12.2 und 14 nur teilweise.
     zusammen mit `abstract` oder `final` (Spec 10.6, *unsynced*). Teil 2 gilt auch für ihn: Unter A ist `unsynced` vor
     einer anderen Deklaration (z.B. `unsynced static i32 x = 0;` oder `unsynced fn f()`) und doppelt geschrieben ein
     Fehler, unter B gibt `unsynced` vor einer anderen Deklaration eine Warnung.
+
+  **Antwort (02.12.2026):** A.
+
+  Nach der *Klarstellung (16.11.2026)* oben sind damit auch `unsynced` vor einer Deklaration, die weder eine Klasse
+  noch ein Interface ist, und `unsynced` doppelt geschrieben Fehler. Folgerungen des Bauenden, keine Aussagen des
+  Besitzers (eingetragen in Spec 10.8, mit Verweisen in Spec 10.4, 10.6 und 14.2):
+  - Vor einem Konstruktor haben nur `protected` und `export` eine Bedeutung (F119 Teil 5 A); jeder andere Modifikator
+    dort (`static`, `abstract`, `final`, `const`, `override`, `synchronized`, `volatile`, `unsafe_static`,
+    `unsynced`) ist ein Fehler. Geprüft an Spec 10.1, 10.4, 10.6, 14.2 und 14.5: Keiner dieser Abschnitte gibt einem
+    dieser Modifikatoren vor einem Konstruktor eine Bedeutung.
+  - `static unsafe_static …` ist ein Fehler. Spec 10.6 (*unsafe_static*) sagt, dass `unsafe_static` vor einem Feld an
+    der Stelle von `static` steht, und hatte diese Form schon als Gegenbeispiel; unter A hat die Form mit beiden keine
+    Bedeutung.
+  - Vor einem Parameter hat kein Modifikator eine Bedeutung: Keiner der Abschnitte, die Option A nennt, gibt einem
+    Modifikator dort eine Bedeutung (`const` steht nur in der Deklaration einer Konstante, Spec 5.1 und 10.1; Spec 14.2
+    nennt `synchronized` und `volatile` vor einem Parameter ohne `&` schon Fehler, nach `&` stehen sie im Typ, Spec
+    14.2 und 13.3). Unter A ist deshalb auch `const` vor einem Parameter ein Fehler (Gegenbeispiel in Spec 10.8).
+  - A legt nur fest, was die anderen offenen Teile nicht fragen. Offen bleiben und in Spec 10.8 als *not fixed yet*
+    genannt sind: Teil 1 (andere Reihenfolge), Teil 3 (`final` vor einer Methode ohne `override`; Option A von Teil 2
+    verweist dafür auf Teil 3), Teil 4 (Stellung von `unsynced`), Modifikatoren vor Methoden eines Interfaces, auch
+    vor Default-Methoden (F122 Teil 2, Spec 10.5), `synchronized` vor einer Methode ohne Rumpf und vor einer
+    Default-Methode (F141 Teil 14), eine Sperrliste vor einer anderen Deklaration als einer Methode (F141 Teil 15),
+    eine Sichtbarkeit vor `threadlocker` (F141 Teil 13) und die Stellung einer Sperrliste (F141 Teil 9).
 - Teil 3 – `final` vor einer Methode ohne `override`. Die alte Spec 10.4 kannte nur `final override fn f64 area()`
   ("cannot be overridden again"). Beispiel: `class Base { final fn i32 id() { return 1; } }` und
   `class Sub extends Base { override fn i32 id() { return 2; } }`.

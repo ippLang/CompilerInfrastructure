@@ -4547,10 +4547,11 @@ before a field, `unsynced` before a field or a function, `const` before a parame
 `protected` and `export` before a constructor. Section 10.1 says that the destructor has no modifiers. The list of
 places does not change section 14.2 for `synchronized` and `volatile` after `&` in the type of a reference parameter.
 
-The list of places does not decide the cases that other sections leave open; they stay not fixed yet: modifiers before a
-method of an interface, also before a default method (section 10.5); `final` before a method without `override` (section
-10.4); `synchronized` before a method without a body and before a default method, a lock list before a declaration other
-than a method, and a modifier of section 10.2 before `threadlocker` (section 14.5).
+The list of places does not decide the cases that other sections leave open, also those that section 12 or 15 leaves
+open for a visibility; they stay not fixed yet. Among them are: modifiers before a method of an interface, also before a
+default method (section 10.5); `final` before a method without `override` (section 10.4); `synchronized` before a
+method without a body and before a default method, a lock list before a declaration other than a method, and a modifier
+of section 10.2 before `threadlocker` (section 14.5).
 
 **Combinations.** Among the modifiers of one declaration,
 - each modifier stands at most once: `export export fn f()` and `unsynced unsynced class K` are errors;

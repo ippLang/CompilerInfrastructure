@@ -115,6 +115,16 @@ public enum IppTokenKind implements TokenKind {
    * {@code { i32[] p = new i32[4]; defer delete p; … }} (Spec 2.3, 6.3; F102).
    */
   DEFER("defer"),
+  /** Auswahl nach einem Wert: {@code switch (k) { case 1 -> f(); default -> g(); }} (Spec 6.4, 7.6; F137). */
+  SWITCH("switch"),
+  /** Beginnt einen Fall in {@code switch} und {@code match}: {@code case 1, 2 -> f();} (Spec 6.4, 6.5). */
+  CASE("case"),
+  /** Fall, der gewählt wird, wenn kein anderer passt, außer beim Wert {@code null}: {@code default -> g();} (Spec 6.4). */
+  DEFAULT("default"),
+  /** Liefert den Wert eines {@code switch}- oder {@code match}-Ausdrucks: {@code yield t * 2;} (Spec 7.6). */
+  YIELD("yield"),
+  /** Auswahl nach Bedingungen: {@code match { case x > 0 -> f(); default -> g(); }} (Spec 6.5; F138). */
+  MATCH("match"),
   /** Der Nullzeiger; passt zu jedem Zeigertyp. */
   NULL("null"),
 
@@ -166,6 +176,8 @@ public enum IppTokenKind implements TokenKind {
   SYNCHRONIZED("synchronized"),
   /** Variable, deren Lese- und Schreibzugriffe sofort für andere Threads sichtbar sind – ohne Sperre. */
   VOLATILE("volatile"),
+  /** Benannte Sperre als Mitglied einer Klasse: {@code threadlocker money;} (Spec 2.3, 14). */
+  THREADLOCKER("threadlocker"),
   /** Funktion ohne Namen: {@code lambda i32 (i32 x) { return x * x; }}. */
   LAMBDA("lambda"),
   /** Verweis auf eine native Bibliothek, nur für den Linker: {@code DLL_PATH kernel32 = "kernel32.dll";} */

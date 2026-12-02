@@ -4,8 +4,8 @@
 // stage: M11
 class Account {
   i64 balance = 0;
-// expect-error
-  synchronized fn deposit(i64 amount) { }        // only variables and blocks – no synchronized methods
+  synchronized fn deposit(i64 amount) { }        // a synchronized method is allowed (spec 14.5)
+  // synchronized before a function stays an error: see lockedFunction at the end of this file
 // expect-error
   volatile fn i64 read() { return balance; }
 // expect-error
@@ -53,3 +53,6 @@ fn pointerModifiers() {
 // expect-error
   @fn (&i32) q = &incLocked;                     // the function has &synchronized i32, the pointer type has &i32
 }
+
+// expect-error
+synchronized fn lockedFunction() { }             // synchronized before a function outside a class

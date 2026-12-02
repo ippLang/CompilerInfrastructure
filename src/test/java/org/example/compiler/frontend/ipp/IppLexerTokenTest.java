@@ -73,13 +73,14 @@ public class IppLexerTokenTest {
       "fn -> FN", "const -> CONST", "return -> RETURN", "if -> IF", "else -> ELSE",
       "while -> WHILE", "for -> FOR", "break -> BREAK", "continue -> CONTINUE", "goto -> GOTO", "null -> NULL",
       "true -> TRUE", "false -> FALSE", "defer -> DEFER",
+      "switch -> SWITCH", "case -> CASE", "default -> DEFAULT", "yield -> YIELD", "match -> MATCH",
       "class -> CLASS", "new -> NEW", "delete -> DELETE", "this -> THIS", "with -> WITH", "as -> AS",
       "import -> IMPORT", "export -> EXPORT", "protected -> PROTECTED",
       "extends -> EXTENDS", "implements -> IMPLEMENTS", "interface -> INTERFACE", "abstract -> ABSTRACT",
       "final -> FINAL", "override -> OVERRIDE", "super -> SUPER",
       "static -> STATIC", "unsafe_static -> UNSAFE_STATIC", "instanceof -> INSTANCEOF", "unsafe_cast -> UNSAFE_CAST",
       "cast -> CAST", "ref -> REF", "primitive_type -> PRIMITIVE_TYPE", "primitive_num -> PRIMITIVE_NUM",
-      "synchronized -> SYNCHRONIZED", "volatile -> VOLATILE", "lambda -> LAMBDA",
+      "synchronized -> SYNCHRONIZED", "volatile -> VOLATILE", "threadlocker -> THREADLOCKER", "lambda -> LAMBDA",
       "DLL_PATH -> DLL_PATH", "import_from -> IMPORT_FROM",
       "i8 -> I8", "i16 -> I16", "i32 -> I32", "i64 -> I64",
       "u8 -> U8", "u16 -> U16", "u32 -> U32", "u64 -> U64",
@@ -98,6 +99,7 @@ public class IppLexerTokenTest {
       "synchronize", "volatility", "lambdas", "dll_path", "DLL_PATHS", "DLL", "import_fromX", "importfrom",
       "deleted", "refs", "casting", "primitive", "primitive_types", "primitive_number", "Delete", "Ref", "Cast",
       "deferx", "deferred", "Defer", "_defer",
+      "switchx", "Switch", "cases", "defaults", "yielded", "matches", "Match", "threadlock", "threadlockers",
       "_1000"
   })
   public void identifier(String code) {

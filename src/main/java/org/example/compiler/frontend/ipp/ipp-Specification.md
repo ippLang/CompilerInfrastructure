@@ -126,6 +126,8 @@ to an owned array (section 8).
      holds for every output: the standard output, the standard error output and, if the standard library writes
      files, files.
   5. The stack of a thread is not large enough, for example because a function calls itself without end.
+  6. The value of the selector of a `switch` is `null`, and the `switch` has no `case null` (section 6.4), also
+     when it has a `default` clause.
 
   **Clarification:** The whole program ends, not only the thread in which the runtime error happens. A runtime
   error is not an error in the sense of *is an error* (0.1): the compiler translates the program, and the
@@ -166,9 +168,13 @@ to an owned array (section 8).
 | block, compound assignment                         | 6       |
 | label                                              | 6.1     |
 | `defer` statement, deferred statement, pending     | 6.3     |
+| `switch` statement, selector, case clause, case value, `default` clause, new form, old form, fall through | 6.4 |
+| `match` statement, match condition                 | 6.5     |
+| for-each loop, copy form, `&` form                 | 6.6     |
 | level (of an operator), outermost operator         | 7.1     |
 | postfix part                                       | 7.2     |
 | width (of a shift or rotation)                     | 7.5     |
+| `switch` expression, `match` expression, result (of a `switch` or `match` expression), `yield` statement | 7.6 |
 | array, element, element type, length, heap array, array literal, starting-value literal, zero value | 8 |
 | pattern                                            | 8.3     |
 | known (length), fixed at compile time              | 8.4     |
@@ -179,14 +185,15 @@ to an owned array (section 8).
 | visible (member)                                   | 10.2    |
 | superclass, subclass, inheritance cycle, inherited, override, upcast | 10.3 |
 | abstract class, abstract method                    | 10.4    |
-| interface, interfaces of a class, implement        | 10.5    |
+| interface, interfaces of a class, implement, default method | 10.5 |
 | constant starting value, computed at runtime, initialized (class), use (of a class), being initialized, unsynced class, unsynced interface | 10.6 |
-| type test, downcast                                | 10.7    |
+| type test, downcast, pattern variable, type pattern | 10.7   |
 | `with` block, context object                       | 11      |
 | lambda                                             | 13.2    |
 | function pointer, target type                      | 13.3    |
 | read, write (in section 14)                        | 14.2    |
 | data race                                          | 14.4    |
+| method lock, named lock, lock list                 | 14.5    |
 | directive                                          | 16.1    |
 | target information                                 | 16.2    |
 | generic class, generic interface, generic function, generic method, generic declaration, constraint, binding | 19 |
@@ -381,33 +388,37 @@ i32 delete = 7;                // error: delete is a keyword
 
 ### 2.3 Keywords
 
-A **keyword** is one of the following words. Each keyword is one token. The groups only help reading; they do not
-restrict where a keyword may stand.
+A **keyword** is one of the following words; whether `when` is a keyword as well is not fixed yet (below). Each
+keyword is one token. The groups only help reading; they do not restrict where a keyword may stand.
 
 | Group                 | Keywords                                                                                               |
 |-----------------------|--------------------------------------------------------------------------------------------------------|
 | declarations          | `fn`, `const`                                                                                          |
-| statements            | `return`, `if`, `else`, `while`, `for`, `break`, `continue`, `goto`, `defer`                           |
+| statements            | `return`, `if`, `else`, `while`, `for`, `break`, `continue`, `goto`, `defer`, `switch`, `case`, `default`, `yield`, `match` |
 | values                | `true`, `false`, `null`                                                                                |
 | classes and objects   | `class`, `new`, `delete`, `this`, `with`, `as`, `extends`, `implements`, `interface`, `abstract`, `final`, `override`, `super`, `static`, `unsafe_static`, `unsynced` |
 | casts and type tests  | `cast`, `unsafe_cast`, `instanceof`                                                                    |
 | modules               | `import`, `export`, `protected`                                                                        |
-| functions and threads | `ref`, `lambda`, `synchronized`, `volatile`                                                            |
+| functions and threads | `ref`, `lambda`, `synchronized`, `volatile`, `threadlocker`                                            |
 | generics              | `primitive_type`, `primitive_num`                                                                      |
 | native libraries      | `DLL_PATH`, `import_from`                                                                              |
 | types                 | `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, `u64`, `f32`, `f64`, `chr`, `bool`, `str`              |
 
 - Keywords are case-sensitive: `DLL_PATH` and `delete` are keywords, `dll_path` and `Delete` are identifiers.
 - A keyword is never an identifier (2.2).
+- `when` does not stand in the table above. It has a fixed place after a type pattern in a `switch` (section 10.7).
+  Whether `when` is a keyword, and with it whether `i32 when = 1;` is allowed, is not fixed yet.
 
 ```
 fn i32 add(i32 a, i32 b) { return a + b; }   // fn, i32 and return are keywords
 i32 Delete = 1;                // Delete is an identifier: keywords are case-sensitive
 i32 deleted = 2;               // contains delete only as a part, so it is an identifier
+i32 matched = 6;               // contains match only as a part, so it is an identifier
 
 i32 ref = 3;                   // error: ref is a keyword
 i32 primitive_num = 4;         // error: primitive_num is a keyword
 i32 defer = 5;                 // error: defer is a keyword
+i32 yield = 7;                 // error: yield is a keyword
 ```
 
 ### 2.4 Integer Literals
@@ -936,7 +947,9 @@ In this example, `Shape` and `Circle` are placeholders for a class and a subclas
   - as the value in a place of the first table of section 4.1 whose expected type `T` is an integer type
     (`u8 b = 200;`, `return 0;` in a function with the return type `i64`), or
   - as one operand of an operator of the second table of section 4.1 whose other operand is not a literal and has
-    the integer type `T` (`x + 1`, where `x` is a placeholder for an expression of type `i64`).
+    the integer type `T` (`x + 1`, where `x` is a placeholder for an expression of type `i64`), or
+  - as a case value (section 6.4) of a `switch` whose selector has the integer type `T`, when the value of the
+    literal lies in the range of `T` (`case 200` with a selector of type `u8`).
 
   Its value must lie in the range of `T` (section 3); otherwise it is an error.
 - When unary `-` stands directly before an integer literal, the two count together as one integer literal with
@@ -963,6 +976,9 @@ these cases:
 - it is the left operand of `<<`, `>>`, `<<<` or `>>>`, or the operand of `~` (`i64 m = 1 << n;` and
   `u8 k = ~0;`, where `n` is a placeholder for a variable of type `i32`);
 - it is the width of a shift or rotation or an index, and its value lies outside the range of `i32`;
+- it is a case value of a `switch` whose selector has an integer type, and its value lies outside the range of
+  that type (section 6.4);
+- it is a result of a `switch` expression or of a `match` expression (sections 4.5 and 7.6);
 - it is a branch of the conditional operator in a case that section 4.4 lists as not fixed yet.
 
 ```
@@ -1091,6 +1107,32 @@ fn pick(bool ok, i32 a, i32 b, i64 big, u32 u, str s) {
   i32 r = ok ? a : u;          // error: i32 and u32 are different types
   i32 v = ok ? a : null;       // error: null and i32
   i64 w = ok ? a : b;          // error: the expression has the type i32, not i64
+}
+```
+
+### 4.5 Types of switch and match Expressions
+
+Section 7.6 says what the results of a `switch` expression and of a `match` expression are.
+
+- When all results of such an expression have the same type, and none of them is an integer literal, a character
+  literal or `null`, the expression has this type.
+- In every other case, the type of the expression, and whether it is an error, is not fixed yet. This includes
+  results of different types (for example one of type `i32` and one of type `i64`, or one of the type of a class and
+  one of the type of its superclass) and results that are integer literals, character literals or `null`.
+
+Like every other value, a `switch` expression and a `match` expression must have the expected type of its place
+(section 4.1); otherwise it is an error, except in the cases under *Exceptions* in section 4.1.
+
+```
+fn sizes(i32 k, i32 small, i32 large) {
+  i32 a = switch (k) {             // both results have the type i32: the expression has the type i32
+    case 1 -> small;
+    default -> large;
+  };
+  i64 b = switch (k) {             // error: the expression has the type i32, not i64
+    case 1 -> small;
+    default -> large;
+  };
 }
 ```
 
@@ -1400,7 +1442,9 @@ In this example, `Shape` and `Circle` are placeholders for a class and a subclas
 ## 6. Statements
 
 A **block** is `{`, any number of statements and `}`. The body of a function, of a method, of a constructor, of a
-destructor and of a lambda is a block, and so is each body of `if`, `else`, `while` and `for`. The statements are:
+destructor and of a lambda is a block, and so is each body of `if`, `else`, `while` and `for` (also of a for-each
+loop, section 6.6). In the old form of a `switch` and of a `match`, the statements of each case clause form a block
+as well, although they do not stand between `{` and `}` (section 6.4). The statements are:
 
 - the declaration of a local variable or local constant (section 5.1);
 - an assignment `x = y;` and a **compound assignment** such as `x += y;` (below), where `x` and `y` are placeholders for
@@ -1412,6 +1456,8 @@ destructor and of a lambda is a block, and so is each body of `if`, `else`, `whi
 - `return` (section 5.2), `break` and `continue` (below and section 6.2), `goto` and the label (section 6.1);
 - the `with` block (section 11) and the `synchronized` block (section 14.3);
 - the `defer` statement (section 6.3);
+- the `switch` statement (section 6.4), the `match` statement (section 6.5) and the for-each loop (section 6.6);
+- the `yield` statement, in a `switch` expression or a `match` expression (section 7.6);
 - the `delete` statement `delete x;` (section 8.6), where `x` is a placeholder.
 
 Whether an expression other than a call may stand as a statement, for example `a + b;` or `new Counter();` (`a`,
@@ -1481,12 +1527,16 @@ a part may hold several of these, is not fixed yet.
 
 **Parentheses and braces.** The condition of `if` and of `while` and the head of `for` must stand between `(` and
 `)`, and the body of `if`, `else`, `while` and `for` must be a block; otherwise it is an error. The only exception is
-`else if` (above).
+`else if` (above). The head and the body of a for-each loop (section 6.6) follow this rule as well.
 
-**break and continue.** `break;` ends the innermost `while` or `for` loop that encloses it. `continue;` ends the
-current iteration of the innermost loop that encloses it; the loop goes on as if the end of its block had been
-reached. A `break;` or `continue;` that no loop encloses is an error. With a label, `break` and `continue` refer to
-another loop (section 6.2).
+**break and continue.** `break;` ends the innermost `while` loop, `for` loop (also a for-each loop, section 6.6),
+`switch` statement (section 6.4) or `match` statement (section 6.5) that encloses it. `continue;` ends the current
+iteration of the innermost loop that encloses it; the loop goes on as if the end of its block had been reached. A
+`switch` statement or `match` statement between `continue;` and that loop changes nothing: in a `switch` statement
+inside a loop, `continue;` refers to the loop. A `break;` that no loop, no `switch` statement and no `match`
+statement encloses is an error, and so is a `continue;` that no loop encloses. A `switch` expression and a `match`
+expression (section 7.6) are never ended by `break;`; section 7.6 says which `break`, `continue` and `return` are
+errors in them. With a label, `break` and `continue` refer to another loop (section 6.2).
 
 ```
 fn statements(i32 limit) {
@@ -1525,7 +1575,7 @@ fn mistakes(i32 a, i32 b, i32 c, bool flag) {
   if (a > 0) a = 0;                // error: the body of if must be a block
   while a > 0 { }                  // error: the condition must stand between ( and )
   flag++;                          // error: ++ on the type bool
-  break;                           // error: no loop encloses this break
+  break;                           // error: no loop, no switch and no match encloses this break
 }
 ```
 
@@ -1545,6 +1595,9 @@ fn mistakes(i32 a, i32 b, i32 c, bool flag) {
   A `goto` therefore cannot jump into the body of a `for` loop whose head declares a variable.
 - A `goto` may jump out of a `with` block (section 11) and out of a `synchronized` block (section 14.3). A `goto`
   that jumps into a `with` block or into a `synchronized` block is an error.
+- Whether a `goto` may jump into a case clause of a `switch` or of a `match` (sections 6.4 and 6.5), from one case
+  clause into another case clause of the same `switch` or `match`, and out of a `switch` expression or a `match`
+  expression (section 7.6) is not fixed yet.
 
 ```
 fn retry(bool ok) {
@@ -1576,8 +1629,10 @@ skip:
   stands directly after the label `name:`. `break name;` ends that loop, together with every loop inside it.
   `continue name;` ends the current iteration of that loop, together with every loop inside it; that loop goes on as
   if the end of its block had been reached.
-- The label must stand directly in front of a `while` or `for` loop, and that loop must enclose the `break` or the
-  `continue`; otherwise it is an error.
+- The label must stand directly in front of a `while` or `for` loop (also a for-each loop, section 6.6), and that
+  loop must enclose the `break` or the `continue`; otherwise it is an error, except in the case that is not fixed
+  yet: whether `break name;` may name a label that stands directly in front of a `switch` statement or a `match`
+  statement (sections 6.4 and 6.5) that encloses the `break`, and then end that statement.
 
 ```
 fn search(i32 target) {
@@ -1630,6 +1685,9 @@ block is the **deferred statement** of the `defer` statement. Examples: `defer d
 - **Several blocks.** When a `return`, `break` or `continue` leaves several blocks at once, the blocks are left one
   after the other, from the innermost to the outermost. The pending deferred statements of each block run when that
   block is left.
+- **Falling through.** In the old form of a `switch` and of a `match`, each case clause is a block (section 6.4).
+  When the program falls through from one case clause into the next, the end of the block of the first case clause
+  is reached: its pending deferred statements run before the first statement of the next case clause runs.
 - **Values.** A deferred statement reads the values that it uses when it runs, not when its `defer` statement is
   executed: `defer delete p;` frees what `p` points to when the block is left (section 8.6). While the pending
   deferred statements of a block run, the local variables declared in that block, and the owned arrays among them
@@ -1665,8 +1723,8 @@ left, at each call of the lambda. A `defer` statement directly in a `with` block
   statement can stand in it only inside the body of a lambda, and there this section applies as in every body.
 - `if (c) defer f();` is an error, because the body of `if` must be a block (section 6); `c` and `f` are
   placeholders. In `if (c) { defer f(); }`, `f()` runs when the block of `if` is left.
-- Section 6 has no `switch` statement. A directive `#case` (section 16.3) only selects source text; a `defer`
-  statement in a selected branch is an ordinary statement of the block in which it stands.
+- A directive `#case` (section 16.3) is not the keyword `case` of a `switch` (section 6.4). It only selects source
+  text; a `defer` statement in a selected branch is an ordinary statement of the block in which it stands.
 
 The following is not fixed yet:
 
@@ -1678,8 +1736,11 @@ The following is not fixed yet:
   leaves the block, and a `goto` that jumps over a `defer` statement or back to a place before it;
 - whether a declaration of a local variable or local constant, a statement with a label in front of it (section
   6.1) or another `defer` statement may stand directly after `defer`, without a block around it;
+- whether a `yield` statement (section 7.6) that leaves blocks makes their pending deferred statements run, as a
+  `return` does, and whether a `yield` statement in a deferred statement is an error;
 - whether the pending deferred statements of a `synchronized` block run before or after its locks are released
-  (section 14.3);
+  (section 14.3), and whether the pending deferred statements of the body of a `synchronized` method run before or
+  after the locks that a call of the method takes are released (section 14.5);
 - what happens to pending deferred statements when the program ends in another way than by a runtime error or by
   leaving the body of `main`, for example when a function bound with `import_from` (section 15) ends the process,
   and when `main` is left while another thread still has pending deferred statements.
@@ -1748,6 +1809,301 @@ fn i32 mistakes(bool flag) {
 
 defer print("top");                // error: a defer statement at the top level
 ```
+
+### 6.4 switch
+
+A **`switch` statement** has the form `switch (v) { … }`, where `v` is a placeholder for an expression. `v` is the
+**selector**. Between `{` and `}` stand the **case clauses** of the `switch`. A `switch` can also stand as an
+expression (section 7.6); this section holds for it as well, except where section 7.6 says otherwise. In this
+section, *a `switch`* means a `switch` statement or a `switch` expression.
+
+```
+fn choose(i32 k, i32 count) {
+  switch (k) {                     // the new form
+    case 1, 2 -> retry();
+    case 3 -> { log(k); stop(); }
+    default -> fail();
+  }
+  switch (k) {                     // the old form
+    case 1:
+      i32 n = 5;
+      defer log(n);
+    case 2:                        // falls through from case 1: the block of case 1 ends, log(n) runs
+      count++;
+      break;                       // ends the switch
+    default:
+      fail();
+  }
+}
+```
+
+In this example and in the examples below, `retry`, `log`, `stop` and `fail` are placeholders for functions.
+
+- **Case clauses.** A case clause begins with `case`, followed by one or more **case values** separated by `,`, or it
+  begins with `default`. A case clause that begins with `default` is the **`default` clause**, and so is the case
+  clause `case null, default` (below).
+- **New form.** In the **new form**, `->` follows the case values or `default`. In a `switch` statement, a block or a
+  call followed by `;` stands after `->` (in a `switch` expression: section 7.6). When the case clause is chosen, its
+  block or its call runs, and then the `switch` ends. Whether another statement than a block or a call may stand
+  directly after `->`, for example `case 1 -> x = 0;` or `case 1 -> return;` (`x` is a placeholder), is not fixed
+  yet.
+- **Old form.** In the **old form**, `:` follows the case values or `default`. After `:` stand any number of
+  statements, up to the next `case`, the next `default` or the `}` of the `switch`. These statements form a block of
+  their own (section 6), although they do not stand between `{` and `}`: a local variable or local constant that is
+  declared in a case clause is valid only up to the end of that case clause (section 5.1). When the case clause is
+  chosen, its statements run. When the end of its statements is reached, the program **falls through**: it goes on
+  with the first statement of the next case clause, without comparing the case values of that case clause, and so
+  on, until a `break;` ends the `switch` or the end of the last case clause is reached. Falling through ends the
+  block of the case clause that is left; section 6.3 says that its pending deferred statements run then.
+- **One form.** All case clauses of a `switch` use the same form. A `switch` with case clauses of both forms is an
+  error.
+- **Selector.** The selector must have an integer type, the type `chr`, the type `str`, or the type of a class or of
+  an interface; otherwise it is an error. A selector of the type `bool`, `f32` or `f64` is therefore an error. The
+  selector is evaluated once, before a case clause is chosen. Section 10.7 says which case clauses a `switch` has
+  whose selector has the type of a class or of an interface.
+- **Case values.** When the selector has an integer type, the type `chr` or the type `str`, each case value other
+  than `null` (item *null*) must be fixed at compile time: a literal (section 2), a global constant, or an expression
+  that is fixed at compile time in the sense of section 8.4; otherwise it is an error. Section 8.4 says that it is not
+  fixed yet whether an expression with a cast is fixed at compile time.
+- **Type of a case value.** A case value whose type is the type of the selector fits the selector. An integer
+  literal or a character literal as a case value gets the type of the selector when the selector has an integer
+  type and the value of the literal lies in the range of that type (section 4.2). Whether a case value that does not
+  fit the selector is an error or a case value that never matches is not fixed yet. Examples: `case 300` with a
+  selector of type `u8`, `case "a"` with a selector of type `i32`, and a global constant of type `i64` with a
+  selector of type `i32`.
+- **null.** When the selector has the type `str` or the type of a class or of an interface, its value can be `null`
+  (section 0.2). `case null` is allowed there: it matches the value `null`. `case null, default` is allowed as well:
+  it is the `default` clause and also matches `null`. When the value of the selector is `null` and the `switch` has
+  no `case null` (also not as `case null, default`), the program stops with a runtime error (section 0.2), also when
+  the `switch` has a `default` clause: the `default` clause alone never matches `null`. `case null` with a selector
+  of another type is an error. Whether `null` may stand together with case values in one case clause, as in
+  `case null, "a"`, is not fixed yet; section 10.7 says what holds for `null` together with a type pattern.
+- **Choosing a case clause.** The case clause is chosen one of whose case values matches the value of the selector.
+  A case value of an integer type or of the type `chr` matches when it has the same value as the selector. A case
+  value of type `str` matches when it has the same contents as the value of the selector: a `switch` compares the
+  contents of two `str` values, not their addresses as `==` does (section 8.5). What exactly *the same contents*
+  means, for example the same length and the same UTF-16 code units, is not fixed yet. When no case value matches
+  and the value of the selector is not `null`, the `default` clause is chosen; when there is no `default` clause
+  either, no case clause is chosen, and the `switch` statement ends. For the value `null`, item *null* says what
+  holds.
+- **The same value twice.** The same value as two case values of one `switch`, in one case clause or in two case
+  clauses, is an error: `case 1, 1 ->` is an error, and so is `case LIMIT ->` after `case 10 ->`, where `LIMIT` is a
+  global constant with the value 10. Two `str` case values with the same spelling are the same value. Which other
+  `str` case values are the same value depends on what *the same contents* means (above) and is not fixed yet.
+- **Never chosen.** A case clause that can never be chosen is an error only in these cases: one of its case values
+  has a value that already stands in an earlier case clause (previous item), and the case of a type pattern that
+  section 10.7 names. For no other reason is a case clause an error because it can never be chosen, except where
+  this section says *is not fixed yet* (a case value that does not fit the selector). A case clause of a `match`
+  (section 6.5) and a case clause after a case clause with `when` (section 10.7) are therefore never such an error.
+- **default.** A `switch` statement may have no `default` clause. A `switch` expression (section 7.6) and a `switch`
+  with a type pattern (section 10.7) must have one; otherwise it is an error. Whether the `default` clause may stand
+  at every place or only as the last case clause, and whether a `switch` may have more than one `default` clause,
+  is not fixed yet.
+- **break and continue.** In both forms, `break;` ends the innermost `switch` statement that encloses it, unless a
+  loop or a `match` statement inside the `switch` statement encloses it (section 6). `continue;` in a `switch`
+  statement refers to the loop that encloses the `switch` statement; without such a loop it is an error (section 6).
+
+Not fixed yet is:
+- whether a `switch` may have no case clause at all, as in `switch (k) { }` (`k` is a placeholder);
+- how a case clause is read whose case value contains the operator `->` (section 9.1) or a conditional operator
+  (section 7.1), and whether it is an error, for example `case p->ok -> f();` and `case c ? a : b:`, where `p`,
+  `ok`, `f`, `c`, `a` and `b` are placeholders;
+- what holds for a `goto` and the case clauses of a `switch` (section 6.1);
+- whether `break name;` may end a `switch` statement (section 6.2).
+
+```
+const i32 LIMIT = 10;
+
+fn texts(str s) {
+  switch (s) {
+    case null -> stop();
+    case "start", "go" -> retry(); // compares the contents of s with "start" and with "go"
+    default -> fail();
+  }
+  switch (s) {
+    case "x" -> stop();            // when s is null: a runtime error, because there is no case null
+  }
+}
+
+fn wrongSwitches(i32 k, bool flag, f64 x, i32 limit) {
+  switch (flag) {                  // error: the selector has the type bool
+    default -> stop();
+  }
+  switch (x) {                     // error: the selector has the type f64
+    default -> stop();
+  }
+  switch (k) {
+    case 1 -> stop();
+    case 2: stop();                // error: the old form after the new form
+  }
+  switch (k) {
+    case 10, 11 -> stop();
+    case LIMIT -> fail();          // error: the value 10 already stands in an earlier case clause
+  }
+  switch (k) {
+    case limit -> stop();          // error: limit is a parameter, not fixed at compile time
+  }
+  switch (k) {
+    case null -> stop();           // error: case null with a selector of type i32
+  }
+  switch (k) {
+    case 1:
+      i32 n = 5;
+    case 2:
+      n++;                         // error: n is valid only in the case clause of case 1
+  }
+}
+```
+
+### 6.5 match
+
+A **`match` statement** has the form `match { … }`: `{` follows `match` directly, without a selector. Between `{`
+and `}` stand case clauses, in the new form or in the old form of section 6.4. After `case` stands one expression,
+the **match condition** of the case clause; after `default` stands none. A `match` can also stand as an expression
+(section 7.6); this section holds for it as well, except where section 7.6 says otherwise. In this section, *a
+`match`* means a `match` statement or a `match` expression.
+
+```
+fn decide(i32 size, i32 count, i32 item) {
+  match {
+    case isEmpty(size) -> wait();
+    case count > LIMIT -> flush();
+    default -> push(item);
+  }
+}
+```
+
+In this example and in the example below, `isEmpty`, `wait`, `flush`, `push` and `stop` are placeholders for
+functions and `LIMIT` for a global constant.
+
+- **Match condition.** Each match condition must have the type `bool`; otherwise it is an error. A match condition
+  may be any expression of this type, also a call. A `match` never calls a function pointer (section 13.3) itself:
+  with a variable `check` of type `@fn bool ()`, `case check ->` is an error, and `case check() ->` is allowed.
+- **Order.** The match conditions are evaluated from the top to the bottom. The case clause of the first match
+  condition whose value is `true` is chosen; no further match condition is evaluated after it. When no match
+  condition has the value `true`, the `default` clause is chosen. When there is no `default` clause either, no case
+  clause is chosen, and the `match` statement ends.
+- **Forms.** The new form and the old form of section 6.4 hold for a `match` as for a `switch`. In the new form,
+  the program does not fall through. In the old form, each case clause is a block, and the program falls through
+  into the following case clauses until a `break;` ends the `match`, without evaluating their match conditions. A
+  `match` with case clauses of both forms is an error. After `->` in a `match` statement stands what section 6.4
+  says for a `switch` statement.
+- **default.** A `match` statement may have no `default` clause. A `match` expression must have one (section 7.6).
+- **break and continue.** `break;` ends the innermost `match` statement that encloses it, unless a loop or a
+  `switch` statement inside the `match` statement encloses it (section 6). `continue;` follows section 6 as in a
+  `switch` statement.
+- **No selector, no type pattern.** A `match` has no selector, no type pattern and no `when` (section 10.7):
+  `match (x) { … }` and `match x { … }` are errors (`x` is a placeholder).
+- **Never chosen.** A match condition never makes its case clause or a later one an error because it can never be
+  chosen, also when the value of the match condition does not depend on the running program: in
+  `match { case true -> f(); case x > 0 -> g(); }` (`f`, `g` and `x` are placeholders), the second case clause is
+  allowed.
+
+Not fixed yet is:
+- whether a case clause of a `match` may have more than one match condition, separated by `,`;
+- whether a match condition whose value does not depend on the running program, such as `true`, gives a warning;
+- for a `match` as well, what section 6.4 lists as not fixed yet for a `switch`: the statements directly after `->`,
+  the place and the number of `default` clauses, a `match` without case clauses, the operators `->` and `?` with `:`
+  in a match condition, `goto`, and `break name;`.
+
+```
+fn wrongMatches(i32 count, bool ready, @fn bool () check) {
+  match {
+    case count -> stop();          // error: count has the type i32, not bool
+  }
+  match {
+    case check -> stop();          // error: a match does not call the function pointer; one writes check()
+  }
+  match (ready) {                  // error: a match has no selector
+    case ready -> stop();
+  }
+  match {
+    case ready -> stop();
+    case !ready: stop();           // error: the old form after the new form
+  }
+}
+```
+
+### 6.6 for-each
+
+A **for-each loop** runs its body once for each element of an array (section 8) or once for each UTF-16 code unit
+of a `str` (section 8.5). It has one of two forms, where `T` is a placeholder for a type, `x` for a name and `a`
+for an expression:
+
+- the **copy form** `for (T x : a) { … }`;
+- the **`&` form** `for (&T x : a) { … }`.
+
+```
+fn values() {
+  i32[] values = {1, 2, 3};
+  for (i32 x : values) {
+    x = 0;                         // x is a copy: values stays {1, 2, 3}
+  }
+  for (&i32 x : values) {
+    x = 0;                         // x stands for the element: values becomes {0, 0, 0}
+  }
+}
+```
+
+- **The expression.** `a` must have an array type or the type `str`; otherwise it is an error. For a `str`, the
+  loop runs once for each UTF-16 code unit `a[i]` (section 8.5); in this section such a code unit counts as an
+  element, and its element type is `chr`.
+- **Evaluation.** `a` is evaluated once, before the first iteration. The loop runs over the array or the `str` that
+  this value gives, also when a variable in `a` gets another value in the body. The number of iterations is the
+  value of `a.length` (sections 8.4 and 8.5); it is taken at runtime, so a for-each loop also runs over an array of
+  type `T[]` whose length is not known (section 8.4). When the value of `a` is `null`, what holds is what section
+  8.7 says for `a.length` with the value `null`.
+- **Order.** The iterations take the elements in the order of their indices: the first iteration takes the element at
+  index 0, each further iteration the element at the next index, the last one the element at index `a.length - 1`.
+  In the copy form, the copy of an element is made at the beginning of the iteration that takes it, and not earlier.
+  When the body writes an element that a later iteration takes, that iteration therefore gets a copy of the written
+  value. For example, in the following function `x` is 1, then 2, then 9, and `show()` gives 129 (`show` is a
+  placeholder for a function):
+
+  ```
+  fn i32 show() {
+    i32[] values = {1, 2, 3};
+    i32 sum = 0;
+    for (i32 x : values) {
+      sum = sum * 10 + x;
+      values[2] = 9;               // the third iteration takes the element 9
+    }
+    return sum;                    // 129
+  }
+  ```
+- **Copy form.** `x` is a new local variable of type `T`. Its scope is the body of the loop (section 5.1). At the
+  beginning of each iteration, the copy of the element of that iteration is made, and `x` has this copy (item
+  *Order*);
+  a value assigned to `x` does not change the element. When a value of the element type may not be assigned to a
+  variable of type `T` without a cast (section 4.1), it is an error. Whether `T` must be exactly the element type, or
+  may also be another type to which a value of the element type may be assigned without a cast, is not fixed yet.
+- **`&` form.** `x` stands for the element of each iteration, as a reference parameter stands for the variable of
+  the caller (section 13.1): reading `x` reads the element, and a value assigned to `x` is assigned to the element.
+  The scope of `x` is the body of the loop. `T` must be exactly the element type; otherwise it is an error (section
+  13.1, *Type*). The `&` form is an error when `a` is a constant owned array (section 8.1) and when `a` has the type
+  `str`, because their elements must not be written (sections 8.1 and 8.5). When `a` is an object reference that
+  points to a constant owned array, a value assigned to `x` is a write through that object reference; section 8.1
+  says that it is not fixed yet what holds for such a write.
+- **break, continue and labels.** `break;` ends the loop, and `continue;` ends the current iteration; the next
+  iteration follows (section 6). A label may stand directly in front of a for-each loop, and
+  `break name;` and `continue name;` refer to it as to a `for` loop (section 6.2).
+- The head stands between `(` and `)`, and the body must be a block; otherwise it is an error (section 6). A
+  deferred statement that becomes pending in the body runs at the end of each iteration (section 6.3).
+
+```
+const i32[] PRIMES = {2, 3, 5, 7};
+
+fn wrongLoops(i32 n, i32[] values, str s) {
+  for (&i32 p : PRIMES) { }        // error: the & form over a constant owned array
+  for (&chr c : s) { }             // error: the & form over a str
+  for (i32 x : n) { }              // error: n is neither an array nor a str
+  for (str t : values) { }         // error: a value of type i32 is not assigned to a str without a cast
+  for (&i64 v : values) { }        // error: the & form needs exactly the element type i32
+  for (i32 x : values) stop();     // error: the body must be a block
+}
+```
+
+In this example, `stop` is a placeholder for a function.
 
 ## 7. Expressions
 
@@ -2039,6 +2395,97 @@ bool c = b G> 2;                   // error: one > comes from G, the other one d
 ```
 
 In this example, `b` is a placeholder for a variable of type `u32`.
+
+### 7.6 switch and match Expressions
+
+A `switch` (section 6.4) and a `match` (section 6.5) can stand as an expression: a **`switch` expression** or a
+**`match` expression**. Its value is the result of the case clause that is chosen (below).
+
+```
+fn i32 sizes(i32 k, i32 small, i32 large) {
+  i32 size = switch (k) {          // the new form
+    case 1 -> small;
+    case 2 -> { i32 t = compute(); yield t * 2; }
+    default -> large;
+  };
+  i32 old = switch (k) {           // the old form
+    case 1:
+      log(k);                      // falls through into case 2
+    case 2:
+      yield small;
+    default:
+      yield large;
+  };
+  i32 level = match {
+    case k > LIMIT -> large;
+    default -> small;
+  };
+  return size + old + level;
+}
+```
+
+In this example and in the example below, `compute` and `log` are placeholders for functions and `LIMIT` for a
+global constant.
+
+- Sections 6.4 and 6.5 hold for a `switch` expression and a `match` expression, together with the rules of this
+  section.
+- **default.** A `switch` expression and a `match` expression must have a `default` clause; otherwise it is an
+  error.
+- **Results.** In the new form, after `->` stands either an expression followed by `;` or a block. Such an
+  expression is a **result** of the `switch` expression or `match` expression. The expression of each `yield`
+  statement that ends the `switch` expression or `match` expression (below) is a result as well. Section 4.5 gives
+  the type of the `switch` expression or `match` expression.
+- **yield.** A **`yield` statement** is `yield y;`, where `y` is a placeholder for an expression. It ends the
+  innermost `switch` expression or `match` expression that encloses it, and the value of `y` is the value of that
+  expression. A `yield` statement that no `switch` expression and no `match` expression encloses is an error, also
+  when a `switch` statement or a `match` statement encloses it.
+- **Every path ends with yield.** In the new form, every path (section 8.8) through a block after `->` must end with
+  a `yield` statement; otherwise it is an error. In the old form, the program may fall through from a case clause
+  into the following ones; every path from the beginning of a case clause must reach a `yield` statement before the
+  end of the last case clause; otherwise it is an error. Where section 8.8 says that it is not fixed yet which paths
+  count, this rule is not fixed yet either.
+- **Leaving the expression.** A `break`, `continue` or `return` that would continue the program outside the
+  `switch` expression or `match` expression is an error. Allowed are a `break` that ends a loop, a `switch`
+  statement or a `match` statement inside the expression, a `continue` that refers to a loop inside the expression,
+  and a `return` in the body of a lambda (section 13.2) inside the expression, because that `return` ends only the
+  lambda.
+- **Place.** A `switch` expression and a `match` expression may stand where an expression may stand. Whether one may
+  stand without parentheses as an operand of an operator (section 7.1) or with a postfix part directly after it
+  (section 7.2), for example `1 + switch (k) { … }` or `switch (k) { … }.length`, is not fixed yet.
+
+Not fixed yet is:
+- whether a `yield` statement in the body of a lambda (section 13.2) that stands in a `switch` expression or a
+  `match` expression refers to that expression or is an error;
+- what section 6.3 lists as not fixed yet for a `yield` statement and deferred statements.
+
+```
+fn i32 wrongExpressions(i32 k, i32 a) {
+  i32 v = switch (k) {             // error: a switch expression without a default clause
+    case 1 -> a;
+  };
+  for (i32 i = 0; i < 3; i++) {
+    i32 w = switch (k) {
+      case 1 -> {
+        if (a > 0) {
+          break;                   // error: break would continue the program outside the switch expression
+        }
+        yield a;
+      }
+      default -> a;
+    };
+  }
+  i32 u = switch (k) {
+    case 1 -> {
+      if (a > 0) {
+        yield a;
+      }
+    }                              // error: a path through the block does not end with yield
+    default -> a;
+  };
+  yield a;                         // error: no switch expression and no match expression encloses this yield
+  return a;
+}
+```
 
 ## 8. Arrays, Text and Memory
 
@@ -2493,8 +2940,14 @@ sections and which questions about paths are not fixed yet.
 
 - **Path.** A *path* is an order in which the statements of the body run, from one place of the body to another,
   counted as follows. At each `if`, `while` and `for`, a path may go each way that the statement offers, whatever
-  value the condition has. `goto`, `break`, `continue` and `return` lead where sections 5.2, 6, 6.1 and 6.2 say. A
-  deferred statement (section 6.3) lies on a path at the place where it runs, when its block is left. A statement
+  value the condition has. At each `switch` and `match` (sections 6.4 and 6.5, also as an expression, section
+  7.6), a path may go into each of its case clauses and, when it has no `default` clause, past it, whatever values
+  the selector and the match conditions have. At a `match`, the path goes through the match condition of the case
+  clause that it goes into and through every match condition above it, and to the `default` clause through every
+  match condition. In the old form, a path that reaches the end of a case clause goes on into the next case clause
+  (section 6.4). `goto`, `break`, `continue`, `return` and `yield` lead where sections 5.2, 6, 6.1, 6.2 and 7.6
+  say. A deferred statement (section 6.3) lies on a path at the place where it runs, when its block is left. A
+  statement
   lies on a path with its whole expression, also with the right operand of `&&` and of `||` and with both branches of
   the conditional operator. Only the statements of the function itself lie on a path: a call, `new` and `delete` are
   parts of the statement that contains them, and the path goes on after them with the rest of that statement.
@@ -2543,6 +2996,9 @@ Not fixed yet is:
   sections 8.4, 8.6, 8.7 and 9.4 give for an exposed variable: for example whether `i32[] q; init(q); q[0] = 1;` is
   an error, where `init` is a placeholder for a function whose parameter is a reference parameter of type `&i32[]`
   and which assigns a new array to it;
+- whether the selector of a `switch` (section 6.4), a match condition (section 6.5) and a `when` (section 10.7)
+  are conditions in the sense of this section, and with it whether they can have a fixed value or may restrict
+  paths;
 - what the rules of sections 8.4 and 8.7 give at a place that no path from the declaration of the variable reaches,
   for example after `return;`.
 
@@ -2718,9 +3174,9 @@ fn @i32 warnings(bool c) {
 ## 10. Classes
 
 This section says how classes and their members are declared (10.1), where members are visible (10.2), how a class
-extends another class (10.3), what `abstract` and `final` mean (10.4), what an interface is (10.5), what holds for
-`static` members and how `static` fields get their values (10.6), how type tests and downcasts work (10.7) and in
-which order modifiers stand (10.8).
+extends another class (10.3), what `abstract` and `final` mean (10.4), what an interface and a default method are
+(10.5), what holds for `static` members and how `static` fields get their values (10.6), how type tests, type patterns
+and downcasts work (10.7) and in which order modifiers stand (10.8).
 
 ### 10.1 Basics
 
@@ -3138,7 +3594,8 @@ class Circle extends Shape implements Drawable, Sized { … }
 ```
 
 - An **interface** is declared with `interface`, its name and its body. The body contains only methods with `;`
-  instead of a body. A field, a constructor, a destructor and a method with a body in an interface are errors.
+  instead of a body and default methods (*Default methods* below). A field, a constructor, a destructor and a method
+  with a body that is not a default method in an interface are errors.
 - In the declaration of a class, `implements` stands after `extends` (when there is one), followed by one or more
   interfaces, separated by `,`. Another order is an error.
 - `extends` takes only a class, and `implements` takes only interfaces; otherwise it is an error.
@@ -3149,22 +3606,28 @@ class Circle extends Shape implements Drawable, Sized { … }
 - A method of a class **implements** a method of one of its interfaces when it has the same name and the same
   parameter types. A method that the class itself declares and that implements a method of one of its interfaces
   must have the same return type and be marked `override`; otherwise it is an error.
-- A class that is not abstract must declare or inherit a method that implements each method of its interfaces;
-  otherwise it is an error, reported on the line of the class. An abstract class need not.
+- A class that is not abstract must declare or inherit a method that implements each method of its interfaces that
+  is not a default method; otherwise it is an error, reported on the line of the class. An abstract class need not.
+  *Default methods* (below) says what holds for a default method.
 - A call of a method `m` of an interface through an expression of an interface type, where `m` is a placeholder,
   runs, among the methods that implement `m`, the one that the actual class `C` of the object declares, or, when `C`
-  declares none, the one that the nearest superclass of `C` that declares such a method declares. The cases that section 10.3 (*Calls*) and the
-  list below leave open stay open for such a call.
+  declares none, the one that the nearest superclass of `C` that declares such a method declares. When neither `C`
+  nor a superclass of `C` declares such a method, the call runs the default method that `C` has (*Default methods*
+  below). The cases that section 10.3 (*Calls*) and the lists below leave open stay open for such a call.
 
 Not fixed yet is
-- whether an interface may extend other interfaces (`interface A extends B`, where `A` and `B` are placeholders);
-- whether modifiers may stand before a method of an interface, where such a method is visible, and which modifier of
-  section 10.2 the method that implements it may or must have;
+- whether an interface may extend other interfaces (`interface A extends B`, where `A` and `B` are placeholders), and
+  with it what holds for default methods over several levels of such interfaces;
+- whether modifiers may stand before a method of an interface, also before a default method, where such a method is
+  visible, and which modifier of section 10.2 the method that implements it may or must have;
 - what holds when two interfaces of a class have a method with the same name and the same parameter types, with the
-  same or with different return types;
+  same or with different return types, when not both of them are default methods (for two default methods: *Default
+  methods* below): two methods without a body, and a default method together with a method without a body;
 - what holds when the method that implements a method of an interface is inherited from a superclass that does not
   have this interface among its interfaces, so that it is not marked `override` for it (for example `class Base { fn
-  draw() { } }` and `class Sub extends Base implements Drawable { }`, where `Base` and `Sub` are placeholders).
+  draw() { } }` and `class Sub extends Base implements Drawable { }`, where `Base` and `Sub` are placeholders), and
+  with it which method a class has and a call runs when such a superclass declares a method with the name and the
+  parameter types of a default method of the interface.
 
 ```
 abstract class Shape implements Drawable {
@@ -3192,6 +3655,85 @@ class ImplementsClass implements Square { }             // error: implements tak
 
 In these examples, `Drawable` is the interface of the first example, and `Shape` and `Square` are the classes of
 the second example.
+
+**Default methods.** A **default method** is a method of an interface that is declared with `default` directly before
+`fn` and that has a body instead of `;`, as `greeting` in the example below.
+
+- A method of an interface with `default` and with `;` instead of a body is an error, and so is `default` before a
+  method of a class.
+- **The class has it.** A class need not declare a method that implements a default method of one of its interfaces.
+  When neither the class nor one of its superclasses declares a method with the name and the parameter types of the
+  default method, the class **has** the default method: it can be named in the body of the class and through an
+  object of the class like a method that the class inherits (section 10.3), a call of it for an object of the class
+  runs the body of the default method, also through an expression whose type is the class, and a method of a subclass
+  with its name and its parameter types overrides it (section 10.3).
+- **The own method first.** When the class declares a method that implements the default method, the rules above
+  hold for that method (the same return type, `override`), and a call runs it instead of the default method. The same
+  holds in a subclass for such a method of a superclass that has the interface among its interfaces.
+- **this.** In the body of a default method, `this` is an object reference to the object for which the method runs,
+  and its type is the interface. Through `this`, the body may call the methods of the interface, as `this.name()` in
+  the example below. An interface has no fields (see above).
+- **Two default methods.** When two interfaces of a class each have a default method with the same name and the same
+  parameter types, and neither the class nor one of its superclasses declares a method with this name and these
+  parameter types, the class must declare such a method itself; otherwise it is an error, reported on the line of the
+  class. This holds also when one of the two interfaces is an interface of the class only through a superclass.
+- **`super<I>.m(…)`.** In the body of a method that a class declares and that implements a default method `m` of an
+  interface `I`, where `m` and `I` are placeholders, `super<I>.m(…)` calls this default method for `this`, with the
+  arguments between `(` and `)`. `I` must be an interface that the class names after its own `implements`, and `I`
+  must have a default method `m`; otherwise it is an error.
+
+Not fixed yet is
+- where else `super<I>.m(…)` may stand, for example in another method of the class, in a constructor or in the
+  destructor, also when the class does not declare a method that implements `m`;
+- whether, in the body of a default method, the name of a method of the interface alone, as `name()` instead of
+  `this.name()`, stands for that method of `this` (section 10.1 says this only for the bodies of a class).
+
+```
+interface Named {
+  fn str name();
+  default fn str greeting() { return this.name(); }   // calls another method of the interface through this
+}
+
+interface Box   { default fn i32 size() { return 1; } }
+interface Crate { default fn i32 size() { return 2; } }
+
+class Robot implements Named {
+  override fn str name() { return "R2"; }             // Robot has the default method greeting
+}
+
+class Small implements Box {
+  override fn i32 size() { return 0; }                // goes before the default method of Box
+}
+
+class Parcel implements Box, Crate {
+  override fn i32 size() {                            // required: Box and Crate both have a default method size
+    return super<Box>.size() + super<Crate>.size();   // 1 + 2
+  }
+}
+
+fn useDefaults() {
+  Named n = new Robot();
+  str g = n.greeting();                               // runs the default method of Named: "R2"
+  Robot r = new Robot();
+  str h = r.greeting();                               // the same through the type of the class
+  Box b = new Small();
+  i32 s = b.size();                                   // 0: the method of Small
+}
+```
+
+Counterexamples, each a separate declaration:
+
+```
+interface NoBody { default fn i32 count(); }              // error: a default method has a body
+interface Plain { fn i32 count() { return 1; } }          // error: a body without default
+class InClass { default fn i32 count() { return 1; } }    // error: default before a method of a class
+class BothDefaults implements Box, Crate { }              // error: two default methods size, no own size
+class WrongSuper implements Crate {
+  override fn i32 size() { return super<Box>.size(); }    // error: WrongSuper does not name Box after implements
+}
+```
+
+In these examples, `Box` and `Crate` are the interfaces of the example above.
 
 ### 10.6 Static Members
 
@@ -3751,6 +4293,175 @@ fn wrong(Shape s, Holder h, Square q, i32 n) {
 }
 ```
 
+**Pattern variable of a type test.** After `T`, a type test may name a new variable: `x instanceof T c`, where `c` is a
+placeholder for a name. `c` is a **pattern variable**: a new local variable of the type `T`. The type test with `c`
+has the type `bool` and the value of `x instanceof T`, and the rules for `x instanceof T` above hold for it. When it
+has the value `true`, `c` gets the value of `x`: an object reference to the same object, with the type `T`, without
+the proof that a downcast needs.
+
+- **Where `c` is visible.** `c` is visible at a place exactly when every path (section 8.8) from the start of the body
+  to that place passes through the type test and, after it passed through the type test for the last time, went the
+  *way of `true`* of the type test (next item) at a condition. At every other place, `c` is not visible: naming it
+  there is an error, and another variable with the name `c` may be declared there, also by a second type test with
+  the pattern variable `c`. For the rules of section 5.1 about names, a pattern variable counts only at the places at
+  which it is visible; the scope of section 5.1 does not apply to it.
+- **Way of `true`.** A condition (section 8.8) in which the type test stands gives the *way of `true`* of the type
+  test when, from the condition down to the type test, only parentheses and the operators `!`, `&&` and `||` stand
+  around the type test, and the condition has a value that, by the rules of these operators (section 7), it can have
+  only when the type test has been evaluated and had the value `true`. The way of `true` is then the way that this
+  value of the condition gives (section 8.8, *Condition*). Examples: `x instanceof T c` and `x instanceof T c && b`
+  (`b` is a placeholder for an expression of type `bool`) for the value `true`; `!(x instanceof T c)` and
+  `!(x instanceof T c) || b` for the value `false`. A type test in a branch of the conditional operator or as an
+  operand of another operator, for example of `==`, gives no way of `true`.
+- **Name.** When a local variable, a local constant, a parameter or a pattern variable with the name `c` is valid
+  (section 5.1) or visible at the type test, it is an error. Whether `c` may have the name of a field or of a method of
+  the class (section 10.1), or of a global constant or of a function (section 5.1), is not fixed yet, as for every
+  local variable.
+- **New value.** `c` may get a new value like any local variable. It keeps its value when `x` gets another value.
+- **null.** Whether the type test has the value `false` when `x` is `null` is not fixed yet (above), and so is what
+  holds for `c` then.
+
+```
+fn bindings(Shape s, Shape t) {
+  if (s instanceof Circle c) {
+    f64 r = c.radius;                      // the test was true on every path to here
+  }
+  if (s instanceof Circle c && c.radius > 1.0) {   // allowed: the first c is not visible here
+    f64 big = c.radius;
+  }
+  if (!(t instanceof Square q)) {
+    return;
+  }
+  f64 side = q.side;                       // every path to here went the way of true of the test
+}
+```
+
+Counterexamples:
+
+```
+fn wrongBindings(Shape s, bool k) {
+  Circle d = new Circle();
+  if (s instanceof Circle d) { }           // error: a local variable d is valid here
+  if (s instanceof Circle c || k) {
+    f64 r = c.radius;                      // error: c is not visible: the block is also reached through k
+  }
+  if (s instanceof Circle e) {
+  } else {
+    f64 r = e.radius;                      // error: e is not visible in the else block
+  }
+}
+```
+
+**Type patterns.** In a `switch` (section 6.4) whose selector has the type of a class or of an interface, a case clause
+may have a **type pattern**: `case T v` or `case T`, where `T` is a placeholder for the name of a class or of an
+interface and `v` for a name. A type pattern in a `switch` whose selector has another type is an error.
+
+- **Case clauses.** In such a `switch`, a case clause with a type pattern has after `case` exactly one type pattern and
+  nothing else, apart from a `when` condition that may follow the type pattern (item *when* below). Besides such case
+  clauses, `case null`, `case null, default` and the `default` clause may stand there. What holds for another case
+  value, for example a string literal, is not fixed yet (section 6.4, *Type of a case value*). Several type patterns
+  in one case clause, as in `case Circle c, Square q` and `case Circle, Square`, and a type pattern together with
+  `null`, as in `case null, Circle c`, are errors.
+- **Matching.** A type pattern with `T` matches the value of the selector when that value is not `null` and a type test
+  `x instanceof T` with that value as `x` has the value `true` (first item of *Type test* above). A type pattern never
+  matches the value `null`; section 6.4 (item *null*) says what holds for it.
+- **Pattern variable.** In `case T v`, `v` is a pattern variable: a new local variable of the type `T`. When the case
+  clause is chosen, `v` gets the value of the selector: an object reference to the same object. `v` is visible only in
+  its case clause: in its `when` condition (next item) and in what follows `->` or `:`. It may get a new value like any
+  local variable. `case T` without a name has no pattern variable.
+- **when.** After a type pattern, `when` and an expression of type `bool` may follow: `case T v when b`, where `b` is a
+  placeholder. A `when` condition of another type is an error, and so is `when` after something that is not a type
+  pattern (a case value, `null` or `default`).
+- **Choosing a case clause.** The case clauses with a type pattern are tried from the top to the bottom. The first one
+  is chosen whose type pattern matches and that has no `when` condition or whose `when` condition has the value
+  `true`; a `when` condition is evaluated only when its type pattern matches, and no case clause after the chosen one
+  is tried. When no case clause is chosen this way and the value is not `null`, the `default` clause is chosen.
+- **Never chosen.** A case clause with a type pattern is an error when an earlier case clause has a type pattern
+  without `when` with the same type or a more general one. A type is more general than a type `T` when it is a
+  superclass of `T` or, when `T` is a class, one of the interfaces of `T` (section 10.5). A `when` never makes a later
+  case clause such an error (section 6.4, item *Never chosen*).
+- **default.** A `switch` with a type pattern must have a `default` clause (section 6.4).
+- **Forms.** A type pattern may stand in the new form and in the old form. In the old form, falling through into a case
+  clause with a type pattern is an error, also when it has no pattern variable: it is an error when a path (section
+  8.8) reaches the end of the statements of the case clause before it.
+
+```
+fn shapes(Shape s) {
+  switch (s) {
+    case null -> none();
+    case Circle c when c.radius > 1.0 -> big(c);
+    case Circle c -> small(c);             // a Circle whose radius is not greater than 1.0
+    case Square q -> square(q.side);
+    default -> other();
+  }
+  switch (s) {
+    case Circle:                           // the old form; a type pattern without a pattern variable
+      round();
+      break;
+    case null, default:
+      other();
+  }
+}
+```
+
+In this example and in the examples below, `none`, `big`, `small`, `square`, `round` and `other` are placeholders for
+functions, and `Shape`, `Circle` and `Square` are the classes of the first example of this section.
+
+Counterexamples:
+
+```
+fn wrongPatterns(Shape s, i32 k) {
+  switch (s) {
+    case Shape x -> other();
+    case Circle c -> small(c);             // error: never chosen, Shape without when comes first
+    default -> other();
+  }
+  switch (s) {                             // error: a type pattern, but no default clause
+    case Circle c -> small(c);
+  }
+  switch (s) {
+    case Circle c, Square q -> other();    // error: two type patterns in one case clause
+    default -> other();
+  }
+  switch (s) {
+    case null, Circle c -> other();        // error: null together with a type pattern
+    default -> other();
+  }
+  switch (s) {
+    case Circle c when k -> small(c);      // error: the when condition has the type i32
+    default -> other();
+  }
+  switch (k) {
+    case Circle c -> small(c);             // error: a type pattern with a selector of type i32
+    case 1 when k > 0 -> other();          // error: when after a case value
+    default -> other();
+  }
+  switch (s) {
+    case null:
+      other();
+    case Circle c:                         // error: falls through from case null into a type pattern
+      small(c);
+      break;
+    default:
+      other();
+  }
+}
+```
+
+Not fixed yet is
+- whether a type pattern is an error when `T` and the type of the selector are two classes of which neither is the
+  same as or a subclass of the other, as in `case Circle c` with a selector of type `Square`; when one of them is an
+  interface, as for the type test above;
+- whether a `when` condition whose value does not depend on the running program, such as `true`, gives a warning;
+- whether the pattern variable of a type pattern may have the name of a local variable, a local constant or a
+  parameter that is valid at the case clause, and whether a local variable may be declared with the name of a pattern
+  variable at a place at which that pattern variable is visible, as `i32 c = 1;` after
+  `if (!(x instanceof T c)) { return; }`;
+- where section 8.8 leaves open which paths count, where a pattern variable of a type test is visible and whether a
+  case clause falls through into a case clause with a type pattern; this includes the bodies of methods,
+  constructors, destructors and lambdas, for which it is not fixed yet whether section 8.8 holds (section 8.8, last
+  paragraph).
+
 ### 10.8 Modifier Order
 
 The modifiers of a declaration stand in this order:
@@ -3772,7 +4483,10 @@ Not fixed yet is
 - which modifiers may stand before which declarations, and which combinations are allowed, beyond what sections
   10.1, 10.4, 10.6, 12.2 and 14 say: for example a modifier written twice, `protected` together with `export`,
   `abstract` together with `final`, `final` or `abstract` before a field, `static` before a class or a constructor,
-  `static` together with `override`, `unsynced` before a declaration that is neither a class nor an interface.
+  `static` together with `override`, `unsynced` before a declaration that is neither a class nor an interface;
+- where `synchronized` with a lock list (section 14.5) stands in this order, for example whether
+  `protected synchronized<money> override fn work()` or `protected override synchronized<money> fn work()` is the
+  right order (`money` and `work` are placeholders).
 
 ## 11. `with` Block
 
@@ -4272,8 +4986,10 @@ for threads that wait for each other in a circle.
   its value is a **read**. Whether the computation of the starting value of a declaration counts as a write is not
   fixed yet (section 14.4), apart from the case that section 10.6 (*Writing without a use*, third item) fixes.
 - `synchronized` and `volatile` may stand before the declaration of a local variable and of a field (an instance field
-  or a static field), and after `&` in the type of a reference parameter (section 13.1). Before a function, a method,
-  a constant and a parameter without `&`, each of them is an error. When both are used, the order is
+  or a static field), and after `&` in the type of a reference parameter (section 13.1). `synchronized` may also stand
+  before a method that is declared with a body in a class (section 14.5); section 14.5 also says what is not fixed
+  yet about a method without a body and about a default method. `volatile` before a method, and each of them before a
+  function, a constant and a parameter without `&`, are errors. When both are used, the order is
   `synchronized volatile`, each at most once; whether another order or a modifier written twice is an error is not
   fixed yet (section 10.8). Section 10.8 also says what is not fixed yet about other declarations.
 - Every variable has its own lock: a local variable one, a field one per object, a static field one per class. A
@@ -4305,6 +5021,15 @@ fn worker(Status s) {
 When another thread runs `worker` with the same object without a fixed order, `s.done = true;` is a data race as
 well: two writes of a `volatile` variable (section 14.4).
 
+A method may be declared with `synchronized` (section 14.5):
+
+```
+class Meter {
+  i32 value = 0;
+  synchronized fn add(i32 n) { value += n; }   // a synchronized method
+}
+```
+
 Counterexamples:
 
 ```
@@ -4312,6 +5037,10 @@ synchronized fn f() { }           // error: synchronized before a function
 fn g(volatile i32 n) { }          // error: volatile before a parameter without &
 fn h() {
   volatile const i32 LIMIT = 10;  // error: volatile before a constant
+}
+class Gauge {
+  i32 value = 0;
+  volatile fn i32 read() { return value; }   // error: volatile before a method
 }
 ```
 
@@ -4326,18 +5055,22 @@ synchronized (from.balance, to.balance) {
 ```
 - A block locks one or more variables: local variables, parameters, fields or static fields of any type, whether they
   are declared `synchronized` or not. A field may be named by its name alone, reached with `.` or `->`, or, for a
-  static field, through the name of its class. Anything else in the parentheses is an error, for example an
-  expression such as `x + 1`, a literal, the name of a function, an array element `a[i]` or a dereference `@p`, where
-  `x`, `a`, `i` and `p` are placeholders. Whether a constant (a local constant, a global constant or a field declared
-  with `const`) may stand there is not fixed yet.
+  static field, through the name of its class. A block may also lock a named lock of its class (section 14.5) by its
+  name alone, as in `synchronized (money) { … }` (`money` is a placeholder). Apart from these and the forms of a named
+  lock that section 14.5 leaves open, anything in the parentheses is an error, for example an expression such as
+  `x + 1`, a literal, the name of a function, an array element `a[i]` or a dereference `@p`, where `x`, `a`, `i` and
+  `p` are placeholders. Whether a constant (a local constant, a global constant or a field declared with `const`) may
+  stand there is not fixed yet.
 - A lock is held by at most one thread at a time. A thread that wants a lock that another thread holds waits until
   that thread has released it.
 - A `synchronized` block uses the same lock as the automatic locking of a `synchronized` variable (section 14.2).
 - When `a` is a reference parameter, `synchronized (a)` locks the variable of the caller for which `a` stands: it takes
   the same lock as `synchronized (x)` in the caller, where `a` and `x` are placeholders and `x` is that variable.
-- The variables of one block are always locked in the same order, whatever order they are written in. Two blocks that
-  lock the same variables can therefore never wait for each other in a circle.
-- A thread may lock a variable again that it already holds (reentrant).
+- All locks that one block or one call of a method takes (the locks of variables, and the named locks and method locks
+  of section 14.5) are always taken in one fixed order that is the same for the whole program, whatever order they are
+  written in. Two blocks or calls that take the same locks can therefore never wait for each other in a circle.
+- A thread may take a lock again that it already holds (reentrant): the lock of a variable, a named lock or a method
+  lock (section 14.5).
 - The locks are released on every way out of the block: its end, `return`, `break`, `continue` and `goto`. A `goto`
   cannot jump into a `synchronized` block (section 6.1). Section 6.3 says what is not fixed yet about `defer` in a
   `synchronized` block.
@@ -4377,9 +5110,11 @@ inside:
 
 ### 14.4 Data Races
 A **data race** happens when two threads read or write the same variable without a fixed order, at least one of the
-two writes it (section 14.2, *Read and write*), the variable is not declared `synchronized`, and not both of them
-stand in `synchronized` blocks that lock this variable (section 14.3). For a variable that is declared `volatile` and
-not `synchronized`, it is a data race only when both of them write it. A data race is undefined behaviour.
+two writes it (section 14.2, *Read and write*), the variable is not declared `synchronized`, not both of them stand
+in `synchronized` blocks that lock this variable (section 14.3; section 14.5 says when the body of a method counts as
+such a block), and not both of them happen while their threads hold the same method lock or the same named lock
+(section 14.5). For a variable that is declared `volatile` and not `synchronized`, it is a data race only when both of
+them write it. A data race is undefined behaviour.
 
 - The order of a read or write of one thread and a read or write of another thread is fixed in these cases:
   - section 14.1 (*Results*): the writes of a thread `t` to a variable that it got as the argument for a reference
@@ -4394,7 +5129,9 @@ not `synchronized`, it is a data race only when both of them write it. A data ra
   - a write of a thread before it writes a `volatile` variable and a read of another thread after it has read that
     value (section 14.2);
   - a write of a thread before it releases the lock of a variable (section 14.3) or before it writes a `synchronized`
-    variable, and a read or write of another thread after it has taken the same lock.
+    variable, and a read or write of another thread after it has taken the same lock;
+  - a write of a thread before it releases a method lock or a named lock (section 14.5), and a read or write of another
+    thread after it has taken the same lock.
 - Not fixed yet is also whether the computation of the starting value of a declaration counts as a write (apart from
   the case of section 10.6, *Writing without a use*), and whether two reads or writes of the same element of an array
   count as reads or writes of the same variable.
@@ -4419,6 +5156,122 @@ fn races() {
   b.join();
   c.join();
   d.join();
+}
+```
+
+### 14.5 synchronized Methods and Named Locks
+```
+class Account {
+  threadlocker money;                                   // a named lock, not a value
+  i64 balance = 0;
+  i64 limit = 100;
+
+  synchronized fn deposit(i64 n) { balance += n; }      // the method lock of deposit
+  synchronized<money> fn withdraw(i64 n) { balance -= n; }
+  synchronized<balance, limit> fn reset() { balance = 0; limit = 100; }
+  synchronized<this> fn audit() { … }                   // locks balance and limit
+  synchronized<this+> fn auditAll() { … }
+}
+```
+
+In this example, `…` stands for any statements. The methods of this example take different locks, so they do not all
+wait for each other (see the clarification below).
+
+- **Method lock.** A method that is declared with `synchronized` without a lock list has a **method lock** of its
+  own: an instance method one per object, a static method one for its class. Before its body runs, each call takes
+  the method lock of the method for the object for which it runs (for a static method: for its class). Two calls of
+  the same method for the same object therefore wait for each other; `a.deposit(5)` and `b.deposit(7)` for two
+  objects `a` and `b` (placeholders) do not. Two different methods never share a method lock.
+- **Named locks.** `threadlocker L1, L2;`, where `L1` and `L2` are placeholders for names, declares one or more
+  **named locks**. A named lock declared without `static` exists once per object, one declared with `static` once for
+  its class. `threadlocker` may stand only directly in the body of a class; at the top level, in an interface and in a
+  body it is an error. A named lock is not a value: its name may stand only in a lock list (next item) and in the
+  parentheses of a `synchronized` block (section 14.3); anywhere else it is an error, for example `i64 x = money;`.
+  Its name alone stands for the named lock of the object for which the method runs, or, for a named lock declared
+  with `static`, for that of its class. A named lock declared without `static` in a static method is an error, as an
+  instance field is (section 10.6).
+- **Lock list.** After `synchronized` before a method, a **lock list** may stand: `<`, one or more entries separated
+  by `,`, and `>`. An entry is the name of a named lock that the class declares, the name of a field that the class
+  declares or inherits (section 10.3), `this` or `this+`, and one list may mix them; the list *Not fixed yet* below
+  names further forms that are not fixed yet. A name that is neither the name of a named lock nor the name of a field
+  of the class nor the name of a parameter of the method is an error. Before its body runs, each call of a method with
+  a lock list takes exactly the locks that the list names, and no method lock:
+  - for a named lock, that named lock (previous item);
+  - for a field, the lock of that field (section 14.2) of the object for which the method runs, or, for a static
+    field, of its class: the method behaves as if `synchronized (f)` (section 14.3) stood around its body, where `f`
+    is a placeholder for the field;
+  - for `this`, the locks of all instance fields of that object that the class of the method declares, except the
+    fields declared with `const`; static fields and named locks do not belong to them. The method behaves as if
+    `synchronized (f1, f2, …)` with all these fields stood around its body;
+  - for `this+`, the locks that `this` takes and the locks of the fields that the class inherits from its
+    superclasses (section 10.3), with the limits that the list *Not fixed yet* below names.
+
+  `this` and `this+` in a static method are errors, and so is an instance field in the lock list of a static method.
+- **Taking and releasing.** All locks that one call takes are taken in the fixed order of section 14.3. They are
+  released on every way out of the method: the end of its body and `return`. A thread may take a lock again that it
+  already holds (section 14.3), also a method lock: a `synchronized` method that calls itself does not wait for
+  itself. The list *Not fixed yet* below names what is not fixed yet about the pending deferred statements of the body
+  (section 6.3).
+- **Data races.** Section 14.4 says that two reads or writes that both happen while their threads hold the same
+  method lock or the same named lock are no data race.
+
+**Clarification:** Every `synchronized` method has its own method lock. In the class below, `a.deposit(5)` and
+`a.withdraw(7)` for the same object `a` do not wait for each other, and both write `balance`: when two threads make
+these calls without a fixed order, that is a data race (section 14.4), and the behaviour is undefined. A lock list
+`<balance>` before both methods, or a named lock that both lock lists name, avoids it. Two calls `a.deposit(5)` and
+`a.deposit(7)` wait for each other.
+
+```
+class Account {
+  i64 balance = 0;
+  synchronized fn deposit(i64 n) { balance += n; }
+  synchronized fn withdraw(i64 n) { balance -= n; }
+}
+```
+
+Not fixed yet is
+- whether two calls of a method wait for each other when its lock list takes no lock, for example
+  `synchronized<this>` in a class whose instance fields are all declared with `const`;
+- whether a method that overrides a `synchronized` method (section 10.3) takes locks when it is not declared with
+  `synchronized` itself, and which ones;
+- whether a call through a function pointer `&(K.m)` (section 13.3) to a `synchronized` method takes its locks;
+- where `synchronized` with a lock list stands among the modifiers (section 10.8);
+- whether `this+` also takes the locks of the fields of the superclasses that are declared with `const`, of their
+  static fields and of their named locks, and whether it takes the locks of the fields of a superclass that are not
+  visible in the class (section 10.2) and therefore not inherited in the sense of section 10.3;
+- what else may stand in a lock list, and, for a named lock, in the parentheses of a `synchronized` block: for example
+  `this.balance`, a field or a named lock of another object such as `other.money` (`other` is a placeholder for a
+  parameter), a parameter, or a static field or a named lock of another class; and what a name in a lock list stands
+  for when a parameter of the method has the same name;
+- whether a named lock may have a modifier of section 10.2, whether a subclass inherits it and may name it, and
+  whether a named lock may have the name of a field, of a method or of another named lock of its class, also of an
+  inherited one;
+- whether `synchronized`, with or without a lock list, may stand before a method without a body (an abstract method,
+  section 10.4, or a method of an interface, section 10.5) and before a default method (section 10.5);
+- whether a lock list may stand after `synchronized` before a declaration other than a method, for example before a
+  field;
+- whether the pending deferred statements of the body (section 6.3) run before or after the locks that the call takes
+  are released, for example in the class `Account` at the beginning of this section with a further field
+  `i64 calls = 0;` and the methods `synchronized fn close() { defer calls += 1; balance = 0; }`,
+  `synchronized<money> fn pay(i64 n) { defer calls += 1; balance -= n; }` and
+  `synchronized<calls> fn count() { defer calls += 1; }`.
+
+Counterexamples:
+
+```
+threadlocker outside;                                    // error: only in the body of a class
+
+class Wrong {
+  threadlocker money;
+  i64 balance = 0;
+  static i64 count = 0;
+
+  static synchronized<this> fn total() { count++; }      // error: this in a static method
+  synchronized<nothing> fn f() { }                       // error: nothing is neither a field nor a named lock
+  synchronized<> fn g() { }                              // error: an empty lock list
+  fn h() {
+    i64 x = money;                                       // error: a named lock is not a value
+  }
 }
 ```
 

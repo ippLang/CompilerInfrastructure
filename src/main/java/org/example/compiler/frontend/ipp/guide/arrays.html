@@ -3,10 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem("ipp-guide-theme");if(/^(light|light-grey|dark-grey|dark|terminal)$/.test(t))document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <title>Arrays · i++ Language Guide</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="guide.css">
 </head>
 <body>
@@ -16,7 +19,7 @@
   <h1>Arrays</h1>
   <p class="lede">An array holds several values of the same type, one after the other, numbered from 0. i++ has two kinds: arrays that own their memory, and arrays that <code>new</code> creates. Memory is managed by hand: what <code>new</code> takes, <code>delete</code> gives back.</p>
 
-  <h2>Owned arrays</h2>
+  <h2 id="owned-arrays">Owned arrays</h2>
   <p>The type of an array is the element type followed by <code>[]</code>. When you declare an array with its elements in braces, the variable owns the array: its memory belongs to the variable.</p>
   <pre><code class="ipp">i32[] primes = { 2, 3, 5, 7, 11 };   // 5 elements
 bool[] flags = { true, false, true };
@@ -48,7 +51,7 @@ fn change() {
   PRIMES[0] = 1;               // error: the elements of a constant array cannot change
 }</code></pre>
 
-  <h2>Object references to arrays</h2>
+  <h2 id="object-references-to-arrays">Object references to arrays</h2>
   <p>A variable of type <code>T[]</code> whose starting value is neither a brace list nor a <code>u8"…"</code> literal does not own an array. It holds an object reference, like a variable of a class type, and it can point to any array with its element type. A local variable of this kind without a starting value is <code>null</code> until it gets a value. Parameters and return values of type <code>T[]</code> hold object references as well.</p>
   <pre><code class="ipp">fn i64 count(i32[] values) {
   return values.length;
@@ -68,7 +71,7 @@ fn share() {
 }</code></pre>
   <p>Whether the warning is also given when <code>r</code> gets another value between the copy and the <code>return</code>, on some path or on every path, is not fixed yet.</p>
 
-  <h2>Arrays created with new</h2>
+  <h2 id="arrays-created-with-new">Arrays created with new</h2>
   <p><code>new</code> creates an array on the heap. It lives until <code>delete</code> frees it.</p>
   <pre><code class="ipp">i32[] a = new i32[n];              // n elements with the value 0; n may have any integer type
 i32[] b = new i32[] { 1, 2, 3 };   // the elements of the list
@@ -78,7 +81,7 @@ i32[] f = new i32[3] { 1 };        // error: either a length or a list, not both
   <p>A negative length is undefined behaviour. When there is not enough memory, the program stops with a runtime error (exit code 70).</p>
   <p>Without <code>new</code>, a brace list or a <code>u8"…"</code> literal stands only directly after <code>=</code> in the declaration of a variable, a constant or a field: <code>count({ 1, 2 })</code> and <code>r = { 1, 2 };</code> are errors. A brace list inside a brace list does not stand directly after <code>=</code> either: <code>i32[][] m = {{1, 2}, {3}};</code> is an error.</p>
 
-  <h2>Patterns</h2>
+  <h2 id="patterns">Patterns</h2>
   <p>A pattern fills an array by index ranges. <code>$a = e</code> sets the element with the index <code>a</code>, and <code>$a - $b = e</code> sets the elements from <code>a</code> to <code>b</code>, both included; <code>a</code> and <code>b</code> are integer literals or global constants. Inside <code>e</code>, <code>$</code> stands for the index of the element that is filled.</p>
   <pre><code class="ipp">i32[] up   = new i32[40] {$0 - $39 = $};           // 0, 1, 2, … 39
 i32[] down = new i32[40] {$0 - $39 = 39 - $};      // 39, 38, … 0
@@ -92,7 +95,7 @@ i32[10] g  = {$2 - $4 = 7};                        // owned: 0, 0, 7, 7, 7, 0, 0
     <li>The entries are evaluated in ascending order of the index, once per element: <code>{$0 - $39 = f($)}</code> calls <code>f</code> 40 times, starting with the index 0.</li>
   </ul>
 
-  <h2>Reading and writing elements</h2>
+  <h2 id="reading-and-writing-elements">Reading and writing elements</h2>
   <p>Square brackets select one element by its index. The first element has the index 0. The index may have any integer type.</p>
   <pre><code class="ipp">i32 first = primes[0];     // 2
 i32 third = primes[2];     // 5
@@ -111,7 +114,7 @@ for (i32 i = 0; i &lt;= 3; i++) {
   a[i] = 0;                        // warning: i reaches 3
 }</code></pre>
 
-  <h2>Length</h2>
+  <h2 id="length">Length</h2>
   <p>An array knows how many elements it has. The length has the type <code>i64</code>. It is fixed when the array is created and never changes, so <code>a.length = 5;</code> is an error.</p>
   <pre><code class="ipp">i64 count = primes.length;     // 5
 
@@ -119,7 +122,21 @@ for (i64 i = 0; i &lt; primes.length; i++) {
   // primes[i] is every element in turn
 }</code></pre>
 
-  <h2>delete</h2>
+  <h2 id="going-through-all-elements">Going through all elements</h2>
+  <p>A for-each loop (<a href="statements.html#for-each">chapter 5</a>) visits every element in order, from index 0 upwards, without an index variable:</p>
+  <pre><code class="ipp">i32 sum = 0;
+for (i32 p : primes) {
+  sum += p;                  // p is a copy of each element in turn
+}
+for (&amp;i32 p : primes) {
+  p = 0;                     // p stands for the element: every element becomes 0
+}
+for (chr c : "abc") {
+  // c is 'a', then 'b', then 'c': one UTF-16 code unit per iteration
+}</code></pre>
+  <p>The <code>&amp;</code> form writes the elements, so it is an error over a constant owned array and over a <code>str</code>, which must not be written.</p>
+
+  <h2 id="delete">delete</h2>
   <p><code>delete x;</code> frees an array created with <code>new</code> (or an object, or a <code>str</code> created while the program runs) and then sets <code>x</code> to <code>null</code>. When <code>x</code> is already <code>null</code>, nothing happens. Only the array itself is freed, not what its elements point to.</p>
   <ul>
     <li><code>x</code> must be a variable, a parameter, a field or an array element whose type is a class, an interface, an array type written without a length or <code>str</code>; otherwise it is an error. Any other expression (such as <code>delete make();</code>), a constant, an argument of a <code>with</code> block that cannot be assigned (a return value), an owned array, an expression of a pointer type or a function pointer type, and an expression whose type is a type parameter without a constraint are errors.</li>
@@ -160,7 +177,7 @@ fn noWarning(i32[] r) {
 }</code></pre>
   <p>Not fixed yet: whether other uses of <code>y</code> also give the warning, for example comparing it (<code>y == null</code>), copying it or reading <code>y.length</code>; which paths count when a warning path goes a way that a condition with a fixed value does not give, for example <code>if (false) { delete q; }</code> between the copy and the use, or a use after <code>while (true) { }</code>; whether a value that <code>y</code> or <code>x</code> gets in one of the other ways counts like a statement <code>y = …;</code> or <code>x = …;</code>; and whether and when the warning is given when, on a path to the use, <code>y</code> gets the value of a field or of an array element, or a <code>with</code> block lies to which <code>y</code> is passed, or a variable whose value <code>y</code> gets on that path – including when two such expressions count as the same <code>x</code>, for example <code>buf</code> and <code>this.buf</code>, or <code>a[i]</code> before and after <code>i</code> changes.</p>
   <p>With <code>defer</code> (<a href="statements.html#defer">chapter 5</a>), the <code>delete</code> runs when the block is left, also on an early <code>return</code>: <code>defer delete p;</code> frees what <code>p</code> points to when the block is left, not what it pointed to when the <code>defer</code> was executed, and then sets <code>p</code> to <code>null</code>.</p>
-  <p>An access through an object reference that is <code>null</code> – reaching a field, a method or an element – is undefined behaviour, and the compiler gives no warning for it. When the access goes through a local variable that is <code>null</code> on every path from its declaration to the access, it is an error instead. A local variable is <code>null</code> on a path when, on that path, it is declared without a starting value, declared with the starting value <code>null</code>, assigned <code>null</code> or the operand of <code>delete</code>, and gets no other value afterwards. When it is <code>null</code> only on some paths, the access is neither an error nor a warning (for pointers, <a href="pointers.html">chapter 7</a> has a warning):</p>
+  <p>An access through an object reference that is <code>null</code> – reaching a field, a method or an element – is undefined behaviour, and the compiler gives no warning for it. When the access goes through a local variable that is <code>null</code> on every path from its declaration to the access, it is an error instead. A local variable is <code>null</code> on a path when, on that path, it is declared without a starting value, declared with the starting value <code>null</code>, assigned <code>null</code> or the operand of <code>delete</code>, and gets no other value afterwards. When it is <code>null</code> only on some paths, the access is neither an error nor a warning (for pointers, <a href="pointers.html#warnings">chapter 7</a> has a warning):</p>
   <pre><code class="ipp">fn nulls(bool c) {
   i32[] q;
   q[0] = 1;              // error: q is null on every path
@@ -172,13 +189,13 @@ fn noWarning(i32[] r) {
 }</code></pre>
   <p>Not fixed yet: whether this error also applies to an access inside the block of an <code>if</code> whose condition checks the variable against <code>null</code> and that is therefore never executed.</p>
 
-  <h2>UTF-8 strings are byte arrays</h2>
-  <p>A <code>u8"…"</code> literal (see <a href="literals.html">chapter 2</a>) creates an array of type <code>u8[]</code>. Its length counts bytes, not characters, because one character can take up to four bytes in UTF-8. As the starting value of a declaration, it gives an owned array.</p>
+  <h2 id="utf-8-strings-are-byte-arrays">UTF-8 strings are byte arrays</h2>
+  <p>A <code>u8"…"</code> literal (see <a href="literals.html#utf-8-strings">chapter 2</a>) creates an array of type <code>u8[]</code>. Its length counts bytes, not characters, because one character can take up to four bytes in UTF-8. As the starting value of a declaration, it gives an owned array.</p>
   <pre><code class="ipp">u8[] ascii = u8"abc";      // 61 62 63         length 3
 u8[] text  = u8"äb";       // C3 A4 62         length 3
 u8[] euro  = u8"€";        // E2 82 AC         length 3</code></pre>
 
-  <h2>Text: str</h2>
+  <h2 id="text-str">Text: str</h2>
   <p>A <code>str</code> is a text in UTF-16 that never changes. Like an array created with <code>new</code>, it is reached through an object reference, so it can be <code>null</code>.</p>
   <pre><code class="ipp">str s = "abc";
 i64 n = s.length;              // 3 – UTF-16 code units, not characters
@@ -199,6 +216,7 @@ str t = s + "d";               // error: there is no + for str</code></pre>
     <a class="next" href="pointers.html"><span>Next</span><strong>7 · Pointers</strong></a>
   </nav>
 </main>
+<script src="terms.js"></script>
 <script src="layout.js"></script>
 <script src="guide.js"></script>
 </body>

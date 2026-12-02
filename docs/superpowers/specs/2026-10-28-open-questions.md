@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 18.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133 und F134 bis F136 sind beantwortet** (28.10. bis 17.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133 und F134 bis F136 sind offen oder teilweise offen (von F111 sind Teil 3 und Teil 4 am 09.11.2026 beantwortet; von F118 Teil 1 am 16.11.2026; von F124 Teil 6 am 13.11.2026, die Teile 2 bis 5 und 8 bis 13 am 16.11.2026 und der Rest von Teil 4 am 17.11.2026, Teil 7 und 14 entfallen); F127 ist am 16.11.2026 beantwortet; F90 ist mit F89 zusammengelegt.
+Stand: 18.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133, F134 bis F136 und F137 bis F142 sind beantwortet** (28.10. bis 18.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133, F134 bis F136 und F137 bis F142 sind offen oder teilweise offen (von F111 sind Teil 3 und Teil 4 am 09.11.2026 beantwortet; von F118 Teil 1 am 16.11.2026; von F124 Teil 6 am 13.11.2026, die Teile 2 bis 5 und 8 bis 13 am 16.11.2026 und der Rest von Teil 4 am 17.11.2026, Teil 7 und 14 entfallen; von F137 Teil 1 bis 4, von F138 Teil 1 und 2, von F139 Teil 1, 2 und 4, von F140 Teil 1 bis 3, von F141 Teil 1 bis 5 und von F142 Teil 1 und 2 am 18.11.2026); F127 ist am 16.11.2026 beantwortet; F90 ist mit F89 zusammengelegt.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -22,7 +22,7 @@ Stand: 18.11.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F
 > Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
 > Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei
 > der Prüfung der Antworten (Gruppe F), F62–F66 bei der Freigabe der Vorschläge aus Entwurf 4.1 und F67 und F68 aus einer
-> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat, F84 bei der Prüfung dieser Änderungen (Gruppe L), F85 bis F92 beim Schreiben von Spec 3 und 4 in Aufgabe M0.5 (Gruppe M), F93 bis F101 beim Schreiben von Spec 5, 6, 7, 9.1 und 13.3 in Aufgabe M0.6 und bei ihrer Prüfung (Gruppe N), F102 aus einem neuen Sprachmittel, das der Besitzer verlangt hat (Gruppe O), F103 bis F116 beim Schreiben von Spec 6.3, 8 und 9 in Aufgabe M0.7 und bei ihrer Prüfung (Gruppe P), F117 bis F127 beim Schreiben von Spec 10 und 11 in Aufgabe M0.8 und bei ihrer Prüfung (Gruppe Q) F128 bis F133 beim Schreiben von Spec 19 in Aufgabe M0.9 (Gruppe R) und F134 bis F136 sowie die Teile 3 und 4 von F100 beim Schreiben von Spec 13 und 14 in Aufgabe M0.11 (Gruppe S). F49–F55 stehen am Ende ihrer Gruppe.
+> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat, F84 bei der Prüfung dieser Änderungen (Gruppe L), F85 bis F92 beim Schreiben von Spec 3 und 4 in Aufgabe M0.5 (Gruppe M), F93 bis F101 beim Schreiben von Spec 5, 6, 7, 9.1 und 13.3 in Aufgabe M0.6 und bei ihrer Prüfung (Gruppe N), F102 aus einem neuen Sprachmittel, das der Besitzer verlangt hat (Gruppe O), F103 bis F116 beim Schreiben von Spec 6.3, 8 und 9 in Aufgabe M0.7 und bei ihrer Prüfung (Gruppe P), F117 bis F127 beim Schreiben von Spec 10 und 11 in Aufgabe M0.8 und bei ihrer Prüfung (Gruppe Q) F128 bis F133 beim Schreiben von Spec 19 in Aufgabe M0.9 (Gruppe R) und F134 bis F136 sowie die Teile 3 und 4 von F100 beim Schreiben von Spec 13 und 14 in Aufgabe M0.11 (Gruppe S) und F137 bis F142 aus neuen Sprachmitteln, die der Besitzer am 18.11.2026 verlangt hat (Gruppe V). F49–F55 stehen am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
 > ein Platzhalter für den Tag der Antwort). Ein Buchstabe nennt die gewählte Option. Weicht der Besitzer von den
@@ -2772,12 +2772,19 @@ methods without bodies", "A non-abstract class implements every method of its in
     nennt nur Klassen nach `extends`)**
   - B: Ja, mit `extends` und einem oder mehreren Interfaces; eine Klasse, die `Shape2` umsetzt, hat auch `Drawable`
     unter ihren Interfaces und setzt `draw` und `area` um.
+
+  **Verweis (18.11.2026):** Die Antwort gilt auch für Default-Methoden über mehrere Stufen solcher Interfaces (F142;
+  Entwurf switch-match 5.8, *Offen*).
 - Teil 4 – Zwei Interfaces einer Klasse mit einer Methode gleichen Namens und gleicher Parametertypen. Beispiele:
   `interface I1 { fn i32 size(); }`, `interface I2 { fn i32 size(); }`, `interface I3 { fn f64 size(); }`; dazu
   `class K1 implements I1, I2 { override fn i32 size() { return 1; } }` und `class K2 implements I1, I3 { … }`.
   - A: Bei gleichem Rückgabetyp setzt eine Methode beide um (`K1` gültig); bei verschiedenem Rückgabetyp ist die Klasse
     ein Fehler auf ihrer Zeile (`K2` ist ein Fehler). **(Empfehlung)**
   - B: Beides ist ein Fehler auf der Zeile der Klasse.
+
+  **Verweis (18.11.2026):** Haben beide Interfaces eine Default-Methode, ist der Fall durch F142 Teil 1 beantwortet.
+  Offen bleiben hier zwei Methoden ohne Rumpf und der Mischfall, dass das eine Interface eine Default-Methode und das
+  andere dieselbe Methode ohne Rumpf hat (F142; Entwurf switch-match 5.8, *Offen*).
 - Teil 5 – Eine Methode der Unterklasse hat Namen und Parametertypen einer Methode der Oberklasse, die in der
   Unterklasse nach Spec 10.2 nicht sichtbar ist. Die alte Spec 10.3 sagte "All visible fields and methods are
   inherited" und "A method with the same name and parameters without `override` is an error", ohne Einschränkung auf
@@ -2806,6 +2813,10 @@ methods without bodies", "A non-abstract class implements every method of its in
     `override fn draw()` selbst deklarieren (z.B. mit `super.draw();` im Rumpf). Folgt dem alten Wortlaut. Hat
     `Base.draw` einen anderen Rückgabetyp, kann `Sub` das nicht (Spec 10.3: gleicher Rückgabetyp beim Überschreiben)
     und bleibt ein Fehler.
+
+  **Verweis (18.11.2026):** Dazu gehört auch, ob eine solche geerbte Methode vor eine Default-Methode des Interfaces
+  geht (F142; Entwurf switch-match 5.8, *Offen*), z.B. `class Base { fn i32 size() { return 5; } }` und
+  `class Sub extends Base implements Box { }` mit `interface Box { default fn i32 size() { return 1; } }`.
 
 **F123 – Modifikatoren.** (Spec 10.8; Entwurf 3.2, Regel 2) Die alte Spec 10.8 nannte nur eine Reihenfolge
 (Sichtbarkeit → `static` oder `unsafe_static` → `synchronized` → `volatile` → `abstract` / `final` / `const` →
@@ -4402,3 +4413,963 @@ fn startOnly() {
 - B: Wie A zur Laufzeit; zusätzlich gibt der Compiler eine Warnung auf der Zeile von `new Thread(…)`, wenn eine
   Funktion eine eigene lokale Variable oder einen eigenen Parameter mit `ref` an `new Thread(…)` übergibt und nicht auf
   jedem Weg danach `join()` dieses Threads aufruft. Das Beispiel gibt eine Warnung.
+
+---
+
+## V – Neue Sprachmittel des Besitzers (Nachtrag 18.11.2026)
+
+**Klarstellung:** Der Buchstabe V benennt hier nur die Gruppe. Ihre Fragen sind entstanden, als der Besitzer am
+18.11.2026 neue Sprachmittel verlangt hat. Das Gespräch fasst der Entwurf
+`docs/superpowers/specs/2026-11-18-switch-match-design.md` zusammen (im Folgenden *Entwurf switch-match*). Der Besitzer
+hat ihn am 18.11.2026 freigegeben, mit dem Wortlaut: „ich werde jetzt jetzt nicht nochmal das durchlesen, was du
+gemacht hast. Da wir hier das ganze mit frage anwort gemacht haben mit Beispielen, winke ich das ausnahmsweise mal
+durch.“ Für die Antworten dieser Gruppe gilt:
+- Wo der Besitzer zwischen Optionen gewählt hat, stehen die Optionen so, wie sie ihm gezeigt wurden; nur die Form
+  (Liste mit Buchstaben, Markierung **(Empfehlung)**) folgt diesem Dokument. Der Wortlaut seiner Antwort steht in
+  „…“.
+- Ein *Vorschlag* wurde dem Besitzer im Gespräch gezeigt, und er hat ihm nicht widersprochen. Eine *Festlegung* hat
+  der Bauende nach dem Gespräch getroffen und dem Besitzer mit dem Entwurf vorgelegt. Eine *Folgerung* hat der Bauende
+  vor der Freigabe aus einer Antwort oder der Spec gezogen und in den Entwurf geschrieben. Mit der Freigabe gelten
+  Vorschläge, Festlegungen und diese Folgerungen als Antworten des Besitzers vom 18.11.2026.
+- Eine *Folgerung des Bauenden* ist erst nach der Freigabe entstanden (im Entwurf switch-match "Folgerung nach der
+  Freigabe") oder beim Schreiben der Spec. Sie ist **keine** Antwort des Besitzers. Sie schreibt nur aus, was aus einer
+  Antwort oder der Spec folgt, und nennt ihre Quelle.
+- Jeder Punkt, den der Entwurf switch-match "Offen" nennt, und jede Lücke, die beim Schreiben der Spec gefunden wurde,
+  ist ein eigener Teil mit Optionen und Empfehlung, ohne Antwort.
+
+In der Spec heißt der Wert hinter `switch` *selector* (hier: Wahlwert), ein Fall *case clause*, ein Wert hinter `case`
+*case value*, eine Bedingung hinter `case` in `match` *match condition*, ein Wert, den ein Ausdruck liefert, *result*.
+In den Beispielen sind `k`, `n`, `s`, `a`, `b`, `x`, `t`, `count`, `item`, `values`, `queue` und die Namen von Funktionen
+Platzhalter, soweit nicht anders gesagt; `LIMIT` ist eine globale Konstante.
+
+**F137 – `switch` und `yield`.** (Spec 0.2, 2.3, 4.2, 4.5, 6, 6.1, 6.2, 6.3, 6.4, 7.6, 8.8; Entwurf switch-match 5.1,
+5.3 und 5.4; entstanden aus einem Wunsch des Besitzers) Wortlaut des Besitzers (18.11.2026): „ich will es wie in
+Java(also wie der neue und alte switch) machen und zusätzlich den Java switch selbst übernehmen sowie das yield
+schlüsselwort.“ `switch`, `case`, `default` und `yield` werden neue Schlüsselwörter. Beispiel aus dem Gespräch:
+```
+switch (k) {                       // neue Form
+  case 1, 2 -> retry();
+  case 3    -> { log(k); stop(); }
+  default   -> fail();
+}
+
+switch (k) {                       // alte Form
+  case 1:
+    i32 n = 5;
+    defer log(n);
+  case 2:                          // Durchfallen aus case 1
+    count++;
+    break;
+  default:
+    fail();
+}
+
+i32 size = switch (k) {            // als Ausdruck
+  case 1 -> 10;
+  case 2 -> { i32 t = compute(); yield t * 2; }
+  default -> 0;
+};
+```
+- Teil 1 – Formen. Der Besitzer hat die Formen selbst genannt (Wortlaut oben); Optionen wurden nicht gezeigt.
+
+  **Antwort (18.11.2026):** Wortlaut oben. **Bedeutung** (Entwurf switch-match 5.1 und 5.3, *Besitzer*): Es gibt zwei
+  Formen: die alte mit `case …:` und Durchfallen bis `break`, die neue mit `case … ->` ohne Durchfallen. Beide gibt es
+  als Anweisung und als Ausdruck. `yield` wird ein neues Schlüsselwort.
+- Teil 2 – Gültigkeitsbereich in der alten Form. Gezeigt mit dem Beispiel
+  `case 1: i32 n = 5; defer log(n); case 2: n = n + 1;`:
+  - A: Der ganze Rumpf des `switch` ist ein Block (wie in Java): `n` gilt bis zum Ende des `switch`, und `log(n)`
+    läuft am Ende des `switch`. **(Empfehlung)**
+  - B: Jede Gruppe von `case …:` bis zum nächsten `case` ist ein eigener Block: `n` gilt nur in `case 1`, und `log(n)`
+    läuft beim Übergang zu `case 2`.
+
+  **Antwort (18.11.2026):** „B“. **Bedeutung** (Entwurf switch-match 5.1, *Besitzer*): Jede Gruppe von `case …:` bis
+  zum nächsten `case` bzw. `default` ist ein eigener Block. Im Beispiel gilt `n` nur in `case 1`; `n = n + 1;` in
+  `case 2` ist ein Fehler. Beim Durchfallen endet der Block von `case 1`, sein `defer` läuft, dann beginnt der Block
+  von `case 2`.
+- Teil 3 – `switch` mit dem Wert `null`. Gezeigt:
+  - A: `case null` ist erlaubt; fehlt er und ist der Wert `null`, ist das ein Laufzeitfehler mit Exit-Code 70 (neuer
+    Fall in Spec 0.2). **(Empfehlung)**
+  - B: `null` geht an `default`; ohne `default` geschieht nichts.
+  - C: undefiniertes Verhalten, wie ein Zugriff über `null` (Spec 8.7).
+
+  **Antwort (18.11.2026):** „A nehme ich“. **Bedeutung** (Entwurf switch-match 5.4, *Besitzer* und *Folgerung*):
+  `case null` ist erlaubt, auch als `case null, default ->`. Ist der Wert hinter `switch` `null` und gibt es kein
+  `case null`, stoppt das Programm mit einem Laufzeitfehler (Spec 0.2, Fall 6), auch wenn es ein `default` gibt. Das
+  gilt für jeden `switch`, dessen Wert `null` sein kann, also auch für einen `switch` über `str` (Spec 8.5). Was für
+  `null` zusammen mit einem Typmuster gilt, steht in F140.
+- Teil 4 – Vorschläge, Festlegung und Folgerungen zu `switch` und `yield` (Entwurf switch-match 5.1 und 5.3):
+  1. (Vorschlag) In einem `switch` stehen nur `:`-Fälle oder nur `->`-Fälle; Mischen ist ein Fehler.
+  2. (Vorschlag) Der Wert hinter `switch` hat einen Ganzzahltyp, `chr`, `str` oder den Typ einer Klasse bzw. eines
+     Interfaces (für Typmuster, F140). `bool`, `f32` und `f64` sind Fehler.
+  3. (Vorschlag) Die Werte hinter `case` sind zur Übersetzungszeit fest (Literale und globale Konstanten, Begriff
+     *fixed at compile time* aus Spec 8.4). Mehrere Werte stehen durch `,` getrennt. Derselbe Wert zweimal ist ein
+     Fehler. `str` wird nach dem Inhalt verglichen (Spec 8.5 kennt sonst nur `==` nach Adresse).
+  4. (Vorschlag) `default` ist optional. Pflicht ist es bei einem `switch`-Ausdruck und bei jedem `switch` mit
+     Typmustern; fehlt es dort, ist das ein Fehler.
+  5. (Vorschlag) Ein Fall, der nie erreicht werden kann, ist ein Fehler. (Festlegung) Das ist nur dann so, wenn (a)
+     derselbe Wert schon in einem früheren Fall steht oder (b) ein früherer Fall dasselbe oder ein allgemeineres
+     Typmuster **ohne** `when` hat (F140). Ein `when` und eine `match`-Bedingung sind nie ein Grund für "nie
+     erreichbar", auch wenn ihr Wert schon beim Übersetzen feststeht (z.B. `case true ->`).
+  6. (Vorschlag) `break` beendet den `switch` in beiden Formen. In einem `switch`-Ausdruck sind `break`, `continue`
+     und `return`, die aus dem Ausdruck herausführen, Fehler. (Folgerung) `continue` in einer `switch`-Anweisung
+     innerhalb einer Schleife bezieht sich auf die Schleife.
+  7. (Vorschlag) `yield x;` steht nur in einem `switch`- oder `match`-Ausdruck und liefert dessen Wert. In der alten
+     Form muss jeder Weg durch einen Fall mit `yield` enden; ein Durchfallen bis zum Ende ist ein Fehler. (Folgerung)
+     `yield` bezieht sich auf den innersten `switch`- bzw. `match`-Ausdruck, der es umgibt. (Folgerung) Alle
+     Schlüsselwörter sind reserviert (Spec 2.3), also auch `yield`.
+
+  **Antwort (18.11.2026):** angenommen mit der Freigabe des Entwurfs switch-match („… winke ich das ausnahmsweise mal
+  durch.“; voller Wortlaut in der Klarstellung dieser Gruppe). Die Vorschläge 1, 2, 3, 6 und 7 wurden im Gespräch
+  zusammen mit Teil 2 gezeigt, die Vorschläge 4 und 5 und die Werte mit `,` aus Vorschlag 3 zusammen mit Teil 3.
+
+  **Folgerungen des Bauenden** (keine Antworten des Besitzers):
+  - (Entwurf switch-match 5.1, *Folgerung nach der Freigabe*; Quelle: Punkt 6) Spec 6 sagte "`break;` ends the
+    innermost `while` or `for` loop … A `break;` … that no loop encloses is an error". Jetzt beendet `break;` die
+    innerste Schleife, `switch`- oder `match`-Anweisung, die es umgibt; ein `break;`, das keine davon umgibt, ist ein
+    Fehler. Den Satz "Section 6 has no `switch` statement" in Spec 6.3 ersetzt ein Satz zu `#case`.
+  - (Entwurf switch-match 5.3, *Folgerung nach der Freigabe*; Quelle: Punkt 7) In der alten Form darf ein Fall in einen
+    späteren durchfallen; jeder Weg vom Beginn eines Falls muss vor dem Ende des Ausdrucks ein `yield` erreichen. In
+    der neuen Form hat ein Fall mit Block kein Durchfallen; jeder Weg durch den Block muss mit `yield` enden. "Weg"
+    meint die Wege von Spec 8.8.
+  - (Quelle: Teil 1 und 2, Punkt 7 und der vorige Punkt; Spec 8.8, *Path*) Spec 8.8 zählt Wege nun auch an `switch` und
+    `match`: ein Weg darf in jeden Fall gehen und, ohne `default`, an der Anweisung vorbei, egal welchen Wert der
+    Wahlwert und die Bedingungen haben; in der alten Form geht er vom Ende eines Falls in den nächsten. Ob Wahlwert und
+    Bedingungen Wege einschränken können, ist Teil 6.
+  - (Quelle: Teil 1, "der Wert hinter `switch`"; Punkt 2) Der Wahlwert wird einmal ausgewertet, bevor ein Fall gewählt
+    wird.
+  - (Quelle: Punkt 2) Die Typen in Punkt 2 sind abschließend: auch ein Wahlwert eines Zeiger-, Funktionszeiger- oder
+    Array-Typs ist ein Fehler.
+  - (Quelle: Punkt 3, "Literale und globale Konstanten"; Spec 8.4) Hinter `case` darf jedes Literal stehen (auch ein
+    Zeichen- oder String-Literal), eine globale Konstante oder ein Ausdruck, der nach Spec 8.4 *fixed at compile time*
+    ist; ob ein Ausdruck mit Cast dazugehört, ist nach Spec 8.4 offen (F108).
+  - (Quelle: Punkt 3, "Derselbe Wert"; Spec 4.2, erster Punkt, zweiter Unterpunkt) Ein Ganzzahl- oder Zeichen-Literal
+    hinter `case` bekommt den Typ des Wahlwerts, wenn dieser ein Ganzzahltyp ist und der Wert hineinpasst, so wie ein
+    Literal neben einem Operanden dieses Typs bei `==`; passt er nicht hinein, gilt Teil 7.
+  - (Quelle: Teil 3 und Punkt 3) `case null` passt nur bei einem Wahlwert, der `null` sein kann (`str`, Klasse,
+    Interface); bei einem anderen Wahlwert ist `case null` ein Fehler, weil `null` kein Literal ist (Spec 2.3) und dort
+    auch sonst kein Wert hinter `case` stehen darf.
+- Teil 5 – Wird `when` ein Schlüsselwort? (Spec 2.3; Entwurf switch-match 5.1, *Offen*) `when` steht hinter einem
+  Typmuster (F140): `case Circle c when c.radius > 1.0 -> big(c);`. Bisher ist jedes Wort mit fester Stelle in der
+  Syntax ein Schlüsselwort (Spec 2.3). Bis zur Antwort steht `when` nicht in der Tabelle von Spec 2.3, und die Spec
+  sagt nicht, ob `when` ein Bezeichner ist; kein Test prüft `when` (kein Java-Test, keine `.ipp`-Datei).
+  - A: `when` wird ein Schlüsselwort und ist reserviert; `i32 when = 1;` ist ein Fehler. **(Empfehlung; wie alle
+    bisherigen Wörter mit fester Stelle in der Syntax)**
+  - B: `when` bleibt ein Bezeichner und hat nur direkt hinter einem Typmuster in einem `case` eine Bedeutung;
+    `i32 when = 1;` bleibt erlaubt.
+- Teil 6 – Wahlwert, `match`-Bedingung und `when` als Bedingung im Sinn von Spec 8.8. (Spec 8.8, 7.6, 6.4, 6.5;
+  Entwurf switch-match 5.1 und 5.3, *Offen*) Spec 8.8 lässt einen Weg an `if`, `while` und `for` in jede Richtung
+  gehen. Nur eine *condition* kann einen *fixed value* haben oder Wege einschränken (*may restrict paths*), und welche
+  Wege dann zählen, ist offen (F95 Teil 1, F116). Beispiel:
+  ```
+  const i32 MODE = 1;
+
+  fn i32 pick(i32 a) {
+    i32 v = switch (MODE) {
+      case 1 -> a;
+      default -> { if (a > 0) { yield a; } }
+    };
+    return v;
+  }
+  ```
+  Der Block nach `default` hat einen Weg ohne `yield`; mit `MODE` = 1 wird `default` aber nie gewählt.
+  - A: Wahlwert, `match`-Bedingung und `when` sind keine *conditions*: ein Weg geht immer in jeden Fall, auch wenn ihr
+    Wert beim Übersetzen feststeht. Im Beispiel ist der Block nach `default` ein Fehler.
+  - B: Sie sind *conditions* wie die Bedingung von `if`: wo sie einen *fixed value* haben oder Wege einschränken
+    können, gelten dieselben offenen Fälle von Spec 8.8 (F95 Teil 1, F116); ob das Beispiel ein Fehler ist, hängt dann
+    an deren Antwort. **(Empfehlung; dieselbe Regel wie bei `if`)**
+
+  Bis zur Antwort ist an diesen Stellen auch die Regel "jeder Weg endet mit `yield`" (Spec 7.6) nicht festgelegt
+  (Entwurf switch-match 5.3, *Offen*), ebenso die Sichtbarkeit einer Bindung von `instanceof` (F140).
+- Teil 7 – Ein Wert hinter `case`, der nicht zum Wahlwert passt. (Spec 6.4, 4.2; Entwurf switch-match 5.1, *Offen*)
+  Beispiele: `case 300` bei einem Wahlwert vom Typ `u8`; `case "a"` bei einem Wahlwert vom Typ `i32`; eine globale
+  Konstante vom Typ `i64` bei einem Wahlwert vom Typ `i32`.
+  - A: Fehler. **(Empfehlung; ein solcher Fall ist fast immer ein Schreibfehler)**
+  - B: Erlaubt; der Wert passt nie. Der Fall ist kein Fehler, weil Teil 4 Punkt 5 nur doppelte Werte und verdeckte
+    Typmuster als "nie erreichbar" zählt.
+  - C: Ein Literal außerhalb des Bereichs wie B, ein Wert eines anderen Typs wie A.
+- Teil 8 – Stellung und Anzahl von `default`. (Spec 6.4, 6.5; Stellung: Entwurf switch-match 5.1, *Offen*; Anzahl beim
+  Schreiben der Spec gefunden) Beispiel in der alten Form:
+  ```
+  switch (k) {
+    case 1:
+      first();
+    default:
+      other();
+    case 2:
+      second();
+  }
+  ```
+  - A: `default` darf an jeder Stelle stehen; in der alten Form fällt die Ausführung aus `default` in den folgenden
+    Fall durch (im Beispiel nach `other()` in `second()`). **(Empfehlung)**
+  - B: `default` steht nur als letzter Fall; sonst ist es ein Fehler.
+
+  In beiden Optionen ist ein zweites `default` (auch als `case null, default`) ein Fehler, weil nur eines gewählt
+  werden kann.
+- Teil 9 – Typ eines `switch`- oder `match`-Ausdrucks. (Spec 4.5, 4.2; Entwurf switch-match 5.1, *Offen*; die Literale
+  beim Schreiben der Spec gefunden) Spec 4.5 legt nur fest: Haben alle Ergebnisse denselben Typ und ist keins ein
+  Ganzzahl-Literal, Zeichen-Literal oder `null`, hat der Ausdruck diesen Typ. Beispiele (`Circle` ist eine
+  Unterklasse von `Shape`, beide Platzhalter):
+  ```
+  fn f(i32 k, i32 a, i64 b, Circle c, Shape s) {
+    i64 x = switch (k) { case 1 -> a; default -> b; };       // i32 und i64
+    i64 y = switch (k) { case 1 -> 10; default -> b; };      // Literal und i64
+    i64 z = switch (k) { case 1 -> 10; default -> 20; };     // zwei Literale
+    Shape t = switch (k) { case 1 -> c; default -> s; };     // Unterklasse und Oberklasse
+    str u = switch (k) { case 1 -> null; default -> "x"; };  // null und str
+  }
+  ```
+  - A: Die Regeln von Spec 4.4 gelten für die Ergebnisse wie für die zwei Zweige von `c ? a : b`: gleicher Typ →
+    dieser Typ; `null` neben einem Typ, dessen Werte *object references* sind → dieser Typ; die in Spec 4.4 offenen
+    Fälle (F89, F91, F92) sind auch hier offen; jeder andere Unterschied ist ein Fehler. Im Beispiel: `x` ist ein
+    Fehler, `u` hat den Typ `str`, `y`, `z` und `t` bleiben offen wie F91 bzw. F89.
+  - B: Der Ausdruck hat den erwarteten Typ seiner Stelle (Spec 4.1, erste Tabelle), und jedes Ergebnis muss diesen Typ
+    haben wie ein Wert an dieser Stelle (Literale bekommen ihn nach Spec 4.2, `null` und Upcasts nach Spec 4.1,
+    *Exceptions*). An einer Stelle ohne erwarteten Typ gilt A. Im Beispiel: `x` ist ein Fehler (`a` hat den Typ
+    `i32`, nicht `i64`), `y`, `z`, `t` und `u` sind erlaubt. **(Empfehlung; ein Ausdruck steht meist an einer Stelle
+    mit erwartetem Typ, und Literale bekommen dort ohne Sonderregel ihren Typ)**
+- Teil 10 – Was heißt "nach dem Inhalt" bei `str`? (Spec 6.4, 8.5; Entwurf switch-match 5.1, *Offen*) Beispiel:
+  `switch (s) { case "ab" -> f(); case "é" -> g(); default -> h(); }`, einmal mit `s` = `"a\u0062"`, einmal mit
+  einem `s`, das `é` als `e` und U+0301 (kombinierender Akut) schreibt. `"é"` ist im Beispiel U+00E9.
+  - A: Gleiche Länge (`s.length`) und an jeder Stelle dieselbe UTF-16-Einheit. `"a\u0062"` passt zu `"ab"`; `e` mit
+    U+0301 passt nicht zu `"é"`. Zwei Werte hinter `case` sind derselbe Wert, wenn sie so gleich sind:
+    `case "ab", "a\u0062"` ist ein Fehler. **(Empfehlung; einfach und schnell, wie ein Vergleich zweier Arrays)**
+  - B: Wie A, aber nach einer Unicode-Normalisierung (NFC) beider Texte: auch `e` mit U+0301 passt zu `"é"`.
+- Teil 11 – `->` und `:` in einem Wert hinter `case`. (Spec 6.4, 6.5; Entwurf switch-match 5.1, *Offen*) `->` ist auch
+  der Zugriff über einen Zeiger (Spec 9.1), und `:` steht auch im Bedingungsoperator. Beispiele: `case p->ok -> f();`
+  in einem `match` (`p` ist ein Zeiger auf ein Objekt mit dem Feld `bool ok`) und `case c ? a : b:` in der alten Form.
+  - A: Ein Wert hinter `case`, der `->` oder einen Bedingungsoperator außerhalb von Klammern enthält, ist ein Fehler;
+    man schreibt `case (p->ok) -> f();` bzw. `case (c ? a : b):`. **(Empfehlung; eindeutig für Leser und Parser)**
+  - B: Erlaubt ohne Klammern: das letzte `->` bzw. `:` vor dem Rumpf des Falls trennt den Wert vom Rumpf, davor
+    stehende gehören zum Wert. `case p->ok -> f();` hat den Wert `p->ok`.
+- Teil 12 – `goto` und Fälle. (Spec 6.1, 6.4, 6.5, 7.6; Entwurf switch-match 5.1, *Offen*) Spec 6.1 verbietet heute
+  nur, eine Deklaration zu überspringen und in einen `with`- oder `synchronized`-Block zu springen. Beispiel:
+  ```
+  fn jumps(i32 k) {
+    goto inside;                   // (1) in einen Fall hinein
+    switch (k) {
+      case 1:
+  inside:
+        f();
+      case 2:
+        goto inside;               // (2) von einem Fall in einen anderen desselben switch
+    }
+    i32 v = switch (k) {
+      case 1 -> { goto out; }      // (3) aus einem switch-Ausdruck heraus
+      default -> { yield k; }
+    };
+  out:
+  }
+  ```
+  - A: Alle drei sind Fehler: ein Fall wird nur über seinen `case` betreten, ein Ausdruck nur mit `yield` verlassen.
+    **(Empfehlung; wie beim `with`-Block)**
+  - B: (1) und (2) sind erlaubt, soweit Spec 6.1 (Deklaration überspringen) nicht greift; (3) ist ein Fehler.
+  - C: Alle drei sind erlaubt, soweit Spec 6.1 nicht greift. Bei (3) bekommt `v` keinen Wert, und der Rest der
+    Anweisung, in der der Ausdruck steht, läuft nicht.
+- Teil 13 – Gelabeltes `break` für `switch` und `match`. (Spec 6.2; Entwurf switch-match 5.1, *Offen*) Beispiel:
+  ```
+  fn search(i32 k) {
+  pick:
+    switch (k) {
+      case 0 -> {
+        for (i32 i = 0; i < 3; i++) {
+          if (i == k) {
+            break pick;
+          }
+        }
+      }
+      default -> f();
+    }
+  }
+  ```
+  - A: Ein Label darf direkt vor einer `switch`- oder `match`-Anweisung stehen; `break name;` beendet sie, auch aus
+    einer Schleife darin. `continue name;` mit diesem Label bleibt ein Fehler. **(Empfehlung)**
+  - B: Fehler wie bisher: ein Label für `break name;` steht nur vor einer Schleife.
+- Teil 14 – Warnung bei einer Bedingung mit festem Wert. (Spec 6.5; für `when`: F140; Entwurf switch-match 5.1,
+  *Offen*) Beispiel: `match { case true -> f(); case x > 0 -> g(); }`. Der zweite Fall ist nach Teil 4 Punkt 5 kein
+  Fehler.
+  - A: Keine Warnung. **(Empfehlung; Teil 4 Punkt 5 behandelt diese Fälle bewusst als erreichbar)**
+  - B: Eine Warnung auf der Zeile der Bedingung, wenn ihr Wert beim Übersetzen feststeht.
+- Teil 15 – `yield` im Rumpf eines Lambdas. (Spec 7.6, 13.2; Entwurf switch-match 5.3, *Offen*) Beispiel:
+  ```
+  i32 v = switch (k) {
+    case 1 -> {
+      @fn i32 () g = lambda i32 () { yield k; };
+      yield g();
+    }
+    default -> k;
+  };
+  ```
+  - A: Fehler: ein `yield` im Rumpf eines Lambdas bezieht sich nie auf einen Ausdruck außerhalb des Lambdas, so wie
+    ein `return` dort nur das Lambda beendet (Spec 6.3). **(Empfehlung)**
+  - B: Das `yield` bezieht sich auf den `switch`-Ausdruck um das Lambda.
+- Teil 16 – `yield` und `defer`. (Spec 6.3, 7.6; Entwurf switch-match 5.3, *Offen*) Spec 6.3 zählt die Wege aus einem
+  Block abschließend auf (Ende, `return`, `break`, `continue`); `yield` fehlt dort. Das Durchfallen ist durch Teil 2
+  entschieden. Beispiel:
+  ```
+  i32 v = switch (k) {
+    case 1 -> {
+      defer log(1);
+      yield a;                     // (1) läuft log(1)?
+    }
+    case 2 -> {
+      defer { yield b; }           // (2) yield in einer aufgeschobenen Anweisung
+      yield a;
+    }
+    default -> k;
+  };
+  ```
+  - A: Wie bei `return`: (1) verlässt `yield` Blöcke, laufen ihre ausstehenden aufgeschobenen Anweisungen; (2) ein
+    `yield`, das aus einer aufgeschobenen Anweisung herausführt, ist ein Fehler. **(Empfehlung)**
+  - B: (1) wie A; (2) erlaubt: das `yield` in der aufgeschobenen Anweisung ersetzt den Wert des ersten `yield`.
+- Teil 17 – Anweisungen direkt nach `->`. (Spec 6.4, 6.5; beim Schreiben der Spec gefunden) Fest sind nur ein Block und
+  ein Aufruf mit `;` (die Beispiele des Gesprächs). Beispiele: `case 1 -> x = 0;`, `case 1 -> count++;`,
+  `case 1 -> return;`, `case 1 -> break;`, `case 1 -> i32 n = 5;`, `case 1 -> defer f();`.
+  - A: Jede Anweisung aus Spec 6 darf ohne Block stehen, außer der Deklaration einer lokalen Variable oder Konstante,
+    einer Anweisung mit Label und `defer`; diese drei sind ein Fehler. **(Empfehlung; eine Deklaration und ein `defer`
+    hätten ohne Block keine Wirkung über die Anweisung hinaus)**
+  - B: Nur ein Block oder ein Aufruf mit `;`; alles andere ist ein Fehler (man schreibt `case 1 -> { x = 0; }`).
+  - C: Wie B, zusätzlich eine Zuweisung, eine Verbundzuweisung, `x++` und `x--`.
+- Teil 18 – `switch` und `match` ohne Fall. (Spec 6.4, 6.5; beim Schreiben der Spec gefunden) Beispiele:
+  `switch (k) { }` und `match { }`.
+  - A: Fehler. **(Empfehlung; eine solche Anweisung tut nichts)**
+  - B: Erlaubt; ein `switch` wertet nur den Wahlwert aus (bei `null` ein Laufzeitfehler nach Teil 3), ein `match` tut
+    nichts.
+- Teil 19 – `null` zusammen mit Werten in einem Fall. (Spec 6.4; beim Schreiben der Spec gefunden; zu Typmustern: F140)
+  Teil 3 nennt `case null` und `case null, default`. Beispiel mit `s` vom Typ `str`:
+  `switch (s) { case null, "" -> empty(); default -> other(); }`.
+  - A: Erlaubt: der Fall passt zu `null` und zu den Werten. **(Empfehlung; anders als bei einem Typmuster entsteht
+    keine Variable, die dann `null` wäre)**
+  - B: Fehler, wie `case null, Circle c` bei Typmustern (Entwurf switch-match 5.4, *Festlegung*): neben `null` darf
+    nur `default` stehen.
+- Teil 20 – Stellung eines `switch`- oder `match`-Ausdrucks. (Spec 7.6, 7.1, 7.2; beim Schreiben der Spec gefunden)
+  Spec 7.1 gibt beiden keine Stufe. Beispiele: `i32 n = 1 + switch (k) { case 1 -> a; default -> b; };` und
+  `i64 m = switch (k) { case 1 -> s; default -> t; }.length;` (`s` und `t` vom Typ `str`).
+  - A: Als Operand eines Operators und mit einem Postfix-Teil nur in Klammern: `1 + (switch (k) { … })`; ohne
+    Klammern ist das ein Fehler. **(Empfehlung)**
+  - B: Ein `switch`- und ein `match`-Ausdruck sind Operanden wie ein Name: `1 + switch (k) { … }` und
+    `switch (k) { … }.length` sind erlaubt.
+
+**F138 – `match`.** (Spec 2.3, 6, 6.5, 7.6, 8.8; Entwurf switch-match 5.2; entstanden aus einem Wunsch des Besitzers)
+Wortlaut des Besitzers (18.11.2026): „Für jeden case gibt man einen Ausdruck ein, der auch eine Funktion sein kann. Der
+Block des ersten ausdrucks der true ergibt wird ausgeführt.“ `match` wird ein neues Schlüsselwort. Beispiel:
+```
+match {
+  case isEmpty(queue)  -> wait();
+  case count > LIMIT   -> flush();
+  default              -> push(item);
+}
+```
+- Teil 1 – Ausdruck oder Funktionswert hinter `case`. Gezeigt:
+  - A: Hinter `case` steht immer ein Ausdruck vom Typ `bool`, wie die Bedingung von `if`. `case check ->` mit
+    `@fn bool () check` ist ein Fehler; man schreibt `case check() ->`. **(Empfehlung)**
+  - B: Hinter `case` darf auch ein Funktionswert vom Typ `@fn bool ()` stehen; `match` ruft ihn auf.
+
+  **Antwort (18.11.2026):** „A“. **Bedeutung** (Entwurf switch-match 5.2, *Besitzer*): Hinter jedem `case` steht ein
+  Ausdruck; der Block des ersten, der `true` ergibt, wird ausgeführt. Der Ausdruck hat immer den Typ `bool`; einen
+  Funktionswert ruft `match` nicht auf.
+- Teil 2 – Formen und Vorschläge (Entwurf switch-match 5.2). (Besitzer) `match` hat dieselben zwei Formen wie `switch`
+  (F137 Teil 1, „wie in Java (also wie der neue und alte switch)“). Gezeigt im Gespräch, vom Besitzer nicht
+  widersprochen:
+  1. (Vorschlag) Die Bedingungen werden von oben nach unten ausgewertet; nach der ersten, die `true` ergibt, wird keine
+     weitere ausgewertet.
+  2. (Vorschlag) In der alten Form fällt die Ausführung nach dem gewählten Fall in die folgenden Blöcke durch, bis
+     `break`; deren Bedingungen werden dabei nicht ausgewertet. Jede Gruppe ist ein eigener Block wie bei `switch`
+     (Folgerung aus F137 Teil 2).
+  3. (Vorschlag) `default` läuft, wenn kein Fall `true` ergibt; optional bei einer Anweisung, Pflicht bei einem
+     `match`-Ausdruck.
+  4. (Vorschlag) `match` gibt es auch als Ausdruck mit `yield` (F137).
+  5. (Vorschlag) Kein `when` und keine Typmuster in `match`.
+  6. (Vorschlag) Schreibweise: `match` steht ohne Klammer und ohne Wert direkt vor `{`.
+  7. (Festlegung, F137 Teil 4 Punkt 5) Eine `match`-Bedingung ist nie ein Grund für "nie erreichbar".
+
+  **Antwort (18.11.2026):** angenommen mit der Freigabe des Entwurfs switch-match (Wortlaut in der Klarstellung dieser
+  Gruppe).
+
+  **Folgerungen des Bauenden** (keine Antworten des Besitzers):
+  - (Entwurf switch-match 5.2, *Folgerung nach der Freigabe*; Quelle: "dieselben zwei Formen wie bei `switch`") Das
+    Mischverbot, `break` sowie `break`, `continue` und `return` in einem Ausdruck gelten für `match` wie in F137 Teil 4
+    Punkt 1 und 6 für `switch`.
+  - (Quelle: Punkt 1; F137, Folgerungen zu Spec 8.8) An einem `match` geht ein Weg in jeden Fall; dabei liegen die
+    Bedingung dieses Falls und alle Bedingungen darüber auf dem Weg.
+- Teil 3 – Mehrere Bedingungen in einem Fall. (Spec 6.5; beim Schreiben der Spec gefunden) Bei `switch` stehen mehrere
+  Werte durch `,` getrennt. Beispiel: `match { case a < 0, b < 0 -> f(); default -> g(); }`.
+  - A: Fehler; man schreibt `case a < 0 || b < 0 ->`. **(Empfehlung; `||` sagt dasselbe)**
+  - B: Erlaubt: der Fall wird gewählt, wenn eine der Bedingungen `true` ergibt; sie werden von links nach rechts
+    ausgewertet, nach der ersten, die `true` ergibt, keine weitere.
+
+Die offenen Teile 6, 8, 11, 12, 13, 14, 17 und 18 von F137 gelten auch für `match` (Spec 6.5 nennt sie), die Teile 9,
+15, 16 und 20 auch für den `match`-Ausdruck.
+
+**F139 – for-each.** (Spec 6, 6.2, 6.6; Entwurf switch-match 5.7; entstanden aus einer Vorschlagsliste des Bauenden, aus
+der der Besitzer am 18.11.2026 „for-each“ gewählt hat) Beispiel:
+```
+i32[] values = {1, 2, 3};
+for (i32 x : values) { x = 0; }      // x ist eine Kopie, values bleibt {1, 2, 3}
+for (&i32 x : values) { x = 0; }     // x steht für das Element, values wird {0, 0, 0}
+```
+- Teil 1 – Formen. Gezeigt:
+  - A: Nur die Kopie: `for (i32 x : a)`.
+  - B: Zusätzlich `for (&i32 x : a)`: `x` steht für das Element und schreibt es; bei einem konstanten Array und bei
+    `str` ist diese Form ein Fehler. **(Empfehlung)**
+
+  **Antwort (18.11.2026):** „bei den for each nehme ich Option B“. **Bedeutung** (Entwurf switch-match 5.7,
+  *Besitzer*): Beide Formen. Bei `&` steht `x` für das Element wie ein Referenzparameter (Spec 13.1). Bei einem
+  *constant owned array* (Spec 8.1) und bei `str` ist die `&`-Form ein Fehler, weil man dort keine Elemente schreiben
+  darf (Spec 8.4).
+- Teil 2 – Vorschläge und Folgerung (Entwurf switch-match 5.7):
+  1. (Vorschlag) for-each über einen `str` liefert `chr`.
+  2. (Folgerung) Die Länge kommt zur Laufzeit aus `a.length` (Spec 8.4); for-each geht deshalb auch bei `T[]`.
+  3. (Vorschlag) Der Ausdruck hinter `:` wird einmal ausgewertet; eine Zuweisung an die Array-Variable in der Schleife
+     ändert nicht, worüber die Schleife läuft. `break`, `continue` und Labels (Spec 6.2) gelten wie bei `for`.
+
+  Kein Teil dieser Frage ist for-each über eigene Klassen (etwa Listen); das braucht die Standardbibliothek (M5) und ist
+  ein Nicht-Ziel des Entwurfs switch-match (Abschnitt 2).
+
+  **Antwort (18.11.2026):** angenommen mit der Freigabe des Entwurfs switch-match (Wortlaut in der Klarstellung dieser
+  Gruppe). Vorschlag 1 wurde im Gespräch zusammen mit Teil 1 gezeigt.
+
+  **Folgerungen des Bauenden** (keine Antworten des Besitzers):
+  - (Quelle: Teil 1, "für das Element", und das Beispiel) In der Kopie-Form hat `x` in jedem Durchlauf eine Kopie des
+    Elements dieses Durchlaufs. In welcher Reihenfolge die Schleife die Elemente nimmt und wann die Kopie entsteht,
+    sagen Teil 1 und 2 nicht; das ist Teil 4 (beantwortet am 18.11.2026).
+  - (Quelle: Teil 1, "wie ein Referenzparameter"; Spec 13.1, *Type*) In der `&`-Form muss der Typ genau der Elementtyp
+    sein.
+  - (Quelle: Punkt 2; Spec 8.7) Ist der Wert hinter `:` `null`, gilt, was Spec 8.7 für `a.length` mit dem Wert `null`
+    sagt (dort offen, F111).
+  - (Quelle: Teil 1; Spec 8.1) Zeigt der Ausdruck als *object reference* auf ein *constant owned array*, ist eine
+    Zuweisung an `x` in der `&`-Form ein Schreiben über diesen Verweis; was dafür gilt, ist nach Spec 8.1 offen.
+  - (Quelle: Teil 1 und 2; Nicht-Ziel oben) Ein Ausdruck hinter `:`, der weder ein Array noch ein `str` ist, ist ein
+    Fehler.
+  - (Quelle: Punkt 3, "wie bei `for`"; Spec 6) Der Kopf steht in Klammern, der Rumpf ist ein Block; ein `defer` im Rumpf
+    läuft am Ende jedes Durchlaufs (Spec 6.3).
+- Teil 3 – Typ der Variable in der Kopie-Form. (Spec 6.6, 4.1; Entwurf switch-match 5.7, *Offen*) Beispiel mit
+  `Circle[] circles`, wobei `Circle` eine Unterklasse von `Shape` ist (beide Platzhalter): `for (Shape s : circles)`.
+  Ein Typ, dem ein Wert des Elementtyps auch mit Zuweisung nicht ohne Cast gegeben werden kann (z.B. `str` bei `i32[]`),
+  ist nach beiden Optionen ein Fehler.
+  - A: Der Typ muss genau der Elementtyp sein; `for (Shape s : circles)` ist ein Fehler.
+  - B: Erlaubt ist auch ein Typ, dem ein Wert des Elementtyps ohne Cast zugewiesen werden darf (Spec 4.1);
+    `for (Shape s : circles)` ist erlaubt. **(Empfehlung; wie bei `Shape s = c;`)**
+- Teil 4 – Reihenfolge der Durchläufe und Zeitpunkt der Kopie. (Spec 6.6; bei der Prüfung von N1 gefunden) Teil 1 und
+  2 sagen nicht, in welcher Reihenfolge die Schleife die Elemente nimmt, und nicht, wann in der Kopie-Form die Kopie
+  eines Elements entsteht. Beides wird sichtbar, wenn der Rumpf ein Element schreibt, das ein späterer Durchlauf
+  nimmt. Beispiel (`show`, `values` und `sum` sind Platzhalter):
+  ```
+  fn i32 show() {
+    i32[] values = {1, 2, 3};
+    i32 sum = 0;
+    for (i32 x : values) {
+      sum = sum * 10 + x;
+      values[2] = 9;
+    }
+    return sum;
+  }
+  ```
+  Nach allen Optionen hat die Schleife drei Durchläufe (Spec 6.6: `values.length`), nimmt jedes Element in genau
+  einem Durchlauf, und eine Zuweisung an `x` ändert kein Element (Teil 1). In der `&`-Form gibt es keine Kopie; dort
+  zählt nur die Reihenfolge (A und B gleich).
+  - A: Die Durchläufe nehmen die Elemente nach ihren Stellen, von 0 bis zur Länge minus 1; `x` bekommt die Kopie am
+    Anfang jedes Durchlaufs. `show()` liefert 129 (`x` ist 1, 2, dann 9). **(Empfehlung; wie eine `for`-Schleife über
+    die Stellen, deren Rumpf mit `i32 x = values[i];` beginnt)**
+  - B: Reihenfolge wie A; die Kopien aller Elemente entstehen vor dem ersten Durchlauf. `show()` liefert 123 (`x` ist
+    1, 2, dann 3).
+  - C: Die Reihenfolge ist nicht festgelegt (der Compiler wählt sie); `x` bekommt die Kopie am Anfang jedes
+    Durchlaufs. `show()` liefert je nach Compiler z.B. 129 (Stellen 0, 1, 2) oder 321 (Stellen 2, 1, 0); ein Programm
+    darf sich nicht auf eine Reihenfolge verlassen.
+
+  **Antwort (18.11.2026):** zur Reihenfolge „von stelle 0 aufwärts.“, gefolgt von den zwei Zeilen
+  `for (i32 x : values) //Kopie` und `for (&i32 x : values)  //Keine Kopie`; auf die Rückfrage zum Zeitpunkt der Kopie
+  (gezeigt: am Anfang jedes Durchlaufs, `show()` liefert 129, oder alle Kopien vor dem ersten Durchlauf, 123) „je
+  durchlauf.“ **Bedeutung:** Option A: Die Durchläufe nehmen die Elemente von Stelle 0 aufwärts, und `x` bekommt die
+  Kopie am Anfang jedes Durchlaufs (Spec 6.6, *Order*). B und C sind damit erledigt.
+
+**F140 – Typmuster und `instanceof` mit Bindung.** (Spec 0.2, 6.4, 8.8, 10.7; Entwurf switch-match 5.4 und 5.5;
+entstanden aus einem Wunsch des Besitzers und aus einer Vorschlagsliste des Bauenden, aus der der Besitzer am 18.11.2026
+„instanceof mit Bindung“ gewählt hat) In der Spec heißt ein Typmuster *type pattern* und die neue Variable eines
+Typmusters oder eines Typtests *pattern variable* (hier: Mustervariable). In den Beispielen sind `Shape`, `Circle` und
+`Square` die Klassen aus Spec 10.7 (`Circle` und `Square` sind Unterklassen von `Shape`, keine ist eine Unterklasse der
+anderen); `none`, `big`, `small`, `square`, `other` und `use` sind Platzhalter für Funktionen. Beispiel aus dem
+Gespräch:
+```
+switch (s) {
+  case null                          -> none();
+  case Circle c when c.radius > 1.0 -> big(c);
+  case Circle c                      -> small(c);
+  case Square q                      -> square(q.side);
+  default                            -> other();
+}
+
+if (s instanceof Circle c) { use(c.radius); }
+if (s instanceof Circle c && c.radius > 1.0) { big(c); }
+if (!(s instanceof Circle c)) { return; }
+use(c.radius);
+```
+- Teil 1 – Typmuster in `switch`. Der Besitzer hat die Typmuster selbst verlangt, nachdem ihm erklärt wurde, dass ein
+  Typmuster einen Typtest, einen Downcast und eine neue Variable zusammenfasst; Optionen wurden nicht gezeigt.
+
+  **Antwort (18.11.2026):** „switch soll Typmuster bekommen wie in Java 21“. **Bedeutung** (Entwurf switch-match 5.4,
+  *Besitzer*): Ein Fall eines `switch` kann ein Typmuster haben. Die Regeln dazu stehen in Teil 3 und, ausgeschrieben
+  ohne Verweis auf Java, in Spec 10.7. Was für `null` gilt, steht in F137 Teil 3.
+- Teil 2 – Wo ist die Mustervariable von `instanceof` sichtbar? Gezeigt mit drei Stellen: (1) der Block nach der
+  Bedingung von `if (s instanceof Circle c)`, (2) rechts von `&&` in `s instanceof Circle c && c.radius > 1.0`, (3) nach
+  `if (!(s instanceof Circle c)) { return; }`:
+  - A: Nur an (1) und (2), wie die Fälle 1 und 2 des Downcasts in Spec 10.7. **(Empfehlung)**
+  - B: Wie in Java 16 und später auch an (3): überall, wo der Test nach den Wegen von Spec 8.8 sicher `true` war.
+
+  **Antwort (18.11.2026):** „B“. **Bedeutung** (Entwurf switch-match 5.5, *Besitzer*): `c` ist überall sichtbar, wo der
+  Test nach den Wegen von Spec 8.8 sicher `true` war, also auch nach `if (!(s instanceof Circle c)) { return; }`.
+- Teil 3 – Vorschläge, Festlegungen und Folgerung zu Typmustern und zur Mustervariable (Entwurf switch-match 5.4 und
+  5.5):
+  1. (Vorschlag) `case T v` passt, wenn `s instanceof T` gilt; `v` ist dann eine neue Variable vom Typ `T`, die auf
+     dasselbe Objekt zeigt, und gilt nur in diesem Fall. Sie braucht keine Wegeprüfung wie der Downcast in Spec 10.7.
+  2. (Vorschlag) `when` mit einer `bool`-Bedingung steht nur hinter einem Typmuster.
+  3. (Vorschlag) Durchfallen in der alten Form in einen Fall mit Typmuster ist ein Fehler (die Variable hätte keinen
+     Wert).
+  4. (Festlegung) `case Circle ->` ohne Variable ist erlaubt (es gibt dann keine Variable). Ein Fall mit mehreren
+     Typmustern (`case Circle c, Square q`) und `case null, Circle c` sind Fehler; erlaubt ist nur `case null, default`.
+     Ein Typmuster darf in beiden Formen stehen.
+  5. (Vorschlag, F137 Teil 4 Punkt 4) Ein `switch` mit Typmustern braucht `default`. (Festlegung, F137 Teil 4 Punkt 5)
+     Ein Fall ist nie erreichbar und ein Fehler, wenn ein früherer Fall dasselbe oder ein allgemeineres Typmuster ohne
+     `when` hat; ein `when` ist nie ein Grund dafür.
+  6. (Vorschlag) Die Mustervariable `c` von `instanceof` ist eine neue lokale Variable vom Typ `Circle`, die auf
+     dasselbe Objekt zeigt wie `s`. Ist dort schon eine Variable `c` sichtbar, ist das ein Fehler.
+  7. (Festlegung) Wo der Test nicht sicher `true` war, ist `c` nicht sichtbar; dort darf also ein anderes `c`
+     deklariert werden, auch durch ein zweites `if (… instanceof Circle c)`. `c` darf wie jede lokale Variable einen
+     neuen Wert bekommen.
+  8. (Folgerung) Was `null instanceof T` ergibt, ist in Spec 10.7 offen (F125 Teil 1); die Mustervariable erbt diese
+     Frage.
+
+  **Antwort (18.11.2026):** angenommen mit der Freigabe des Entwurfs switch-match (Wortlaut in der Klarstellung dieser
+  Gruppe). Punkt 6 wurde im Gespräch zusammen mit Teil 2 gezeigt; Punkt 4 und 7 sind Festlegungen nach dem Gespräch.
+
+  **Folgerungen des Bauenden** (keine Antworten des Besitzers):
+  - (Quelle: Punkt 1 und F137 Teil 3) Ein Typmuster passt nur zu einem Wert, der nicht `null` ist; für `null` gilt
+    F137 Teil 3 (`case null` oder Laufzeitfehler). Was `null instanceof T` ergibt (F125 Teil 1), ändert deshalb nichts
+    an einem `switch`.
+  - (Quelle: Punkt 5, "früherer Fall", und das Beispiel `case Shape x` vor `case Circle c` im Entwurf switch-match
+    5.1) Die Fälle mit Typmuster werden von oben nach unten versucht; gewählt wird der erste, dessen Typmuster passt und
+    dessen `when`-Bedingung, falls es eine gibt, `true` ergibt. Eine `when`-Bedingung wird nur ausgewertet, wenn ihr
+    Typmuster passt.
+  - (Quelle: Punkt 5, "allgemeineres Typmuster") Ein Typ ist allgemeiner als ein Typ `T`, wenn er eine Oberklasse von
+    `T` ist oder, wenn `T` eine Klasse ist, eines ihrer Interfaces (Spec 10.5).
+  - (Quelle: Punkt 1, "neue Variable", und Punkt 7) Auch die Mustervariable eines Typmusters darf einen neuen Wert
+    bekommen; sichtbar ist sie in der `when`-Bedingung und im Rest ihres Falls.
+  - (Quelle: F137 Teil 4 Punkt 2, "für Typmuster", und Punkt 2) Ein Typmuster in einem `switch`, dessen Wahlwert weder
+    den Typ einer Klasse noch eines Interfaces hat, ist ein Fehler; eine `when`-Bedingung, die nicht den Typ `bool`
+    hat, ebenso.
+  - (Quelle: Punkt 4 und Spec 5.1) Eine globale Konstante kann nach Spec 5.1 keinen Wert vom Typ einer Klasse haben
+    (`null` ist kein Literal, `new` ist dort ein Fehler). Bei einem Wahlwert vom Typ einer Klasse oder eines Interfaces
+    kann ein anderer Wert hinter `case` als `null` also nur ein Literal sein, das nicht zum Wahlwert passt; dafür gilt
+    F137 Teil 7.
+  - (Quelle: Teil 2, Option B "wie in Java 16 und später", und Spec 8.8 *Condition*) "Sicher `true`" heißt: Jeder Weg
+    vom Anfang des Rumpfs zur Stelle geht durch den Test und ist danach an einer Bedingung den Weg gegangen, den ein
+    Wert gibt, den die Bedingung nur haben kann, wenn der Test `true` war. Verfolgt wird das nur über `!`, `&&`, `||`
+    und Klammern; ein Test in einem Zweig des Bedingungsoperators oder als Operand von `==` gibt keinen solchen Weg (in
+    Java ebenso).
+  - (Quelle: Punkt 6, "Variable", und Spec 5.1, 10.1) Fest ist der Fehler für eine lokale Variable, eine lokale
+    Konstante, einen Parameter und eine Mustervariable mit dem Namen `c`. Ob `c` den Namen eines Felds, einer Methode,
+    einer globalen Konstante oder einer Funktion haben darf, bleibt wie für jede lokale Variable offen (F120 Teil 2,
+    F94 Teil 2).
+  - (Quelle: Punkt 7) Für die Namensregeln von Spec 5.1 zählt die Mustervariable nur dort, wo sie sichtbar ist; der
+    Gültigkeitsbereich (*scope*) von Spec 5.1 gilt für sie nicht.
+- Teil 4 – Sichtbarkeit, wo Spec 8.8 offen ist. (Spec 10.7, 8.8; Entwurf switch-match 5.5, *Offen*) Spec 8.8 lässt
+  offen, welche Wege bei einer Bedingung zählen, die Wege einschränken kann (F95 Teil 1, F116), und ob Spec 8.8 in
+  Rümpfen von Methoden, Konstruktoren, Destruktoren und Lambdas gilt (F117 Teil 2). Beispiele (`D` ist eine lokale
+  Konstante):
+  ```
+  class Painter {
+    fn paint(Shape s) {
+      if (!(s instanceof Circle c)) {
+        return;
+      }
+      use(c.radius);                   // (1) in einer Methode
+    }
+  }
+
+  fn check(Shape s) {
+    const bool D = true;
+    if (D) {
+      if (!(s instanceof Circle c)) {
+        return;
+      }
+    }
+    use(c.radius);                     // (2) nach einer Bedingung, die Wege einschränken kann
+  }
+  ```
+  - A: Die Sichtbarkeit folgt den Antworten auf F117 Teil 2, F95 Teil 1 und F116: Gilt Spec 8.8 in Methoden, ist `c`
+    an (1) sichtbar; ob `c` an (2) sichtbar ist, entscheiden F95 Teil 1 und F116. Bis dahin bleibt beides offen.
+    **(Empfehlung; eine Antwort für alle Regeln, die Wege zählen, auch für den Downcast in Spec 10.7)**
+  - B: Für die Mustervariable zählen die Wege von Spec 8.8 in jedem Rumpf (Funktion, Methode, Konstruktor, Destruktor,
+    Lambda), unabhängig von F117 Teil 2, und an jeder Bedingung geht ein Weg in jede Richtung, unabhängig von F95 Teil 1
+    und F116: `c` ist an (1) sichtbar, an (2) nicht.
+
+  Bis zur Antwort ist an diesen Stellen auch nicht festgelegt, ob in der alten Form ein Fall in einen Fall mit Typmuster
+  durchfällt (Teil 3 Punkt 3); das Durchfallen bestimmen die Wege von Spec 8.8.
+- Teil 5 – Ein Typmuster, das nie passen kann. (Spec 10.7; beim Schreiben der Spec gefunden) Beispiel:
+  `fn f(Square q) { switch (q) { case Circle c -> small(c); default -> other(); } }`. Spec 10.7 macht den Typtest
+  `q instanceof Circle` zum Fehler ("can never be true"); die Festlegung zu "nie erreichbar" (Teil 3 Punkt 5) nennt
+  diesen Fall nicht. Ist einer der beiden Typen ein Interface, gilt bis zur Antwort auf F125 Teil 2 dasselbe wie beim
+  Typtest (offen).
+  - A: Fehler, wie der Typtest `q instanceof Circle`. **(Empfehlung; dieselbe Regel wie beim Typtest)**
+  - B: Erlaubt; der Fall wird nie gewählt.
+- Teil 6 – Warnung bei einer `when`-Bedingung mit festem Wert. (Spec 10.7; Entwurf switch-match 5.1, *Offen*; für
+  `match`: F137 Teil 14) Beispiel: `case Circle c when true -> small(c);`. Ein späterer Fall ist deshalb kein Fehler
+  (Teil 3 Punkt 5).
+  - A: Keine Warnung. **(Empfehlung; dieselbe Empfehlung wie F137 Teil 14)**
+  - B: Eine Warnung auf der Zeile der Bedingung, wenn ihr Wert beim Übersetzen feststeht.
+- Teil 7 – Namen neben einer Mustervariable. (Spec 10.7, 5.1; beim Schreiben der Spec gefunden) Teil 3 Punkt 6 regelt
+  nur den Typtest, dessen Mustervariable einen Namen bekommt, der dort schon gilt. Offen sind zwei Fälle:
+  (1) die Mustervariable eines Typmusters bekommt den Namen einer lokalen Variable oder eines Parameters, der dort gilt:
+  `fn f(Shape s, Circle c) { switch (s) { case Circle c -> small(c); default -> other(); } }`;
+  (2) eine lokale Variable wird dort deklariert, wo eine Mustervariable gleichen Namens sichtbar ist:
+  `if (!(s instanceof Circle c)) { return; } i32 c = 1;`.
+  - A: Beides ist ein Fehler. **(Empfehlung; dieselbe Regel wie Teil 3 Punkt 6)**
+  - B: Für beides gilt die Regel von Spec 5.1 für eine lokale Variable, deren Name schon für eine gültige lokale
+    Variable oder einen Parameter steht (F94 Teil 1, offen); die Mustervariable zählt dabei, als wäre sie am Typmuster
+    bzw. am Typtest deklariert.
+
+**F141 – `synchronized`-Methoden und `threadlocker`.** (Spec 0.2, 10.8, 14.2, 14.3, 14.4, 14.5; Entwurf switch-match
+5.6; entstanden aus einer Vorschlagsliste des Bauenden, aus der der Besitzer am 18.11.2026 „synchronized-Methoden“
+gewählt hat) In der Spec heißt die eigene Sperre einer `synchronized`-Methode ohne Liste *method lock* (hier:
+Methoden-Sperre), eine mit `threadlocker` deklarierte Sperre *named lock* (benannte Sperre) und die Liste in `< >` *lock
+list* (Sperrliste). `Account`, `Base`, die Namen von Methoden, Feldern und Sperren sowie `a` und `b` sind Platzhalter.
+Beispiel aus dem Entwurf (dort steht `fn void …`; i++ hat kein `void`, eine Methode ohne Rückgabewert hat keinen
+Rückgabetyp, Spec 5.2):
+```
+class Account {
+  threadlocker money;              // eine benannte Sperre, kein Wert
+  i64 balance = 0;
+  i64 limit = 100;
+
+  synchronized fn deposit(i64 n) { balance += n; }
+  synchronized<money> fn withdraw(i64 n) { balance -= n; }
+  synchronized<balance, limit> fn reset() { balance = 0; limit = 100; }
+  synchronized<this> fn audit() { … }
+  synchronized<this+> fn auditAll() { … }
+}
+```
+- Teil 1 – Form. Gezeigt wurden drei Optionen, die im Ledger nur mit diesen Stichworten vermerkt sind: A eine Sperre
+  für das Objekt, B alle Felder, C eine Liste. Der Besitzer hat mit einem eigenen Entwurf geantwortet; danach wurde ihm
+  `( )` statt `< >` vorgeschlagen.
+
+  **Antwort (18.11.2026):** „wenn ich eine Synchronized methode aufrufe will ich nur diese Methode sperren. Wenn ich
+  mehr sperren will muss ich das so machen: threadlocker Locker1, Locker2 //sind keine Objekte in dem Sinne das man auf
+  sie zugreifen kann. Sie existieren nur Um den compiler mitzuteilen, wie man Locken will. Also ein neues
+  Schlüsselwort. WEnn die idee schwachsinnig ist sei ehrlich. Synchronized<Locker1, Locker2> fn .... //Siehe
+  threadlocker idee / Synchronized<field1, field2> fn ... //Lock felder und / Synchronized<this> fn ... //lock ganze
+  klasse“; zur Klammer: „ZU den klammern. Es bleibt bei <>“. **Bedeutung** (Entwurf switch-match 5.6, *Besitzer*): Ein
+  einfaches `synchronized fn` sperrt nur diese Methode (Teil 2 und 3). `threadlocker L1, L2;` deklariert benannte
+  Sperren; sie sind keine Werte und sagen dem Compiler nur, was gesperrt wird. Eine Liste in `< >` nach `synchronized`
+  sperrt benannte Sperren (`synchronized<L1, L2> fn …`), Felder (`synchronized<f1, f2> fn …`, wie
+  `synchronized (f1, f2)` in Spec 14.3) oder mit `this` mehr (Teil 4). Es bleibt bei `< >`.
+- Teil 2 – Sperre einer einfachen `synchronized`-Methode: je Objekt oder für alle Objekte? Gezeigt:
+  - A: Je Objekt eine eigene Sperre für die Methode: `a.deposit(5)` und `b.deposit(7)` auf zwei Konten laufen
+    gleichzeitig. **(Empfehlung)**
+  - B: Eine Sperre für die Methode über alle Objekte.
+
+  **Antwort (18.11.2026):** „A“. **Bedeutung** (Entwurf switch-match 5.6, *Besitzer*): Ein einfaches `synchronized fn`
+  sperrt die Methode je Objekt: `a.deposit(5)` und `b.deposit(7)` laufen gleichzeitig, zwei Aufrufe auf demselben Konto
+  warten aufeinander.
+- Teil 3 – Eine Sperre je Methode oder eine gemeinsame für alle `synchronized`-Methoden eines Objekts? Gezeigt mit
+  `a.deposit` und `a.withdraw` auf demselben Konto (eine Empfehlung ist im Ledger nicht vermerkt):
+  - A: Je Methode eine eigene Sperre: die beiden Aufrufe laufen gleichzeitig; ändern beide `balance`, ist das ohne
+    weitere Sperre ein Data Race.
+  - B: Eine gemeinsame Sperre für alle `synchronized`-Methoden eines Objekts (wie in Java).
+
+  **Antwort (18.11.2026):** „je methode“ (= A). **Bedeutung** (Entwurf switch-match 5.6, *Besitzer*): Jede
+  `synchronized`-Methode hat ihre eigene Sperre; `a.deposit` und `a.withdraw` schließen einander nicht aus. Ändern beide
+  dasselbe Feld, ist das ohne weitere Sperre ein Data Race (Spec 14.4); dafür gibt es `synchronized<balance>` oder einen
+  `threadlocker`. Die Spec hat dazu eine Klarstellung mit diesem Beispiel (Spec 14.5).
+- Teil 4 – Was sperrt `synchronized<this>`? Gezeigt:
+  - A: Alle Felder dieses Objekts, so als stünde `synchronized (balance, limit)` um den Rumpf (ob auch die geerbten
+    Felder, blieb offen). **(Empfehlung)**
+  - B: Eine Sperre für alle Objekte der Klasse.
+  - C: Wie A, dazu die geerbten Felder der Oberklassen.
+
+  **Antwort (18.11.2026):** „wenn nur "this" da steht wie A / wenn "this+" dasteht wie C“. **Bedeutung** (Entwurf
+  switch-match 5.6, *Besitzer*): `synchronized<this>` sperrt wie A, `synchronized<this+>` wie C. Was genau zu `<this>`
+  gehört, legt Teil 5 Punkt 3 fest; was `this+` von den Oberklassen sperrt, ist Teil 10 und 11.
+- Teil 5 – Vorschläge, Festlegungen und Folgerung (Entwurf switch-match 5.6):
+  1. (Folgerung) Bei einer `static`-Methode gibt es eine Sperre je Methode für die Klasse.
+  2. (Festlegung) Eine Methode mit Liste sperrt genau, was in der Liste steht.
+  3. (Festlegung) `<this>` umfasst die Instanzfelder der Klasse der Methode außer `const`-Feldern; `static`-Felder und
+     `threadlocker` gehören nicht dazu. `<this>` und `<this+>` in einer `static`-Methode sind Fehler.
+  4. (Festlegung) Alle Sperren eines Aufrufs (Methoden-Sperre, `threadlocker`, Felder) werden in einer festen
+     Reihenfolge genommen, die für das ganze Programm gleich ist; Spec 14.3 wird dafür auf alle Sperren erweitert.
+  5. (Vorschlag) `threadlocker` vorerst nur als Mitglied einer Klasse: ohne `static` eine Sperre je Objekt, mit
+     `static` eine je Klasse; auf oberster Ebene nicht.
+  6. (Vorschlag) Eine benannte Sperre kann auch ein Block sperren: `synchronized (money) { … }`. Sonst darf ihr Name
+     nirgends stehen.
+  7. (Vorschlag) Die Liste darf Sperren, Felder, `this` und `this+` mischen. Alle Sperren einer Methode werden auf
+     jedem Weg aus der Methode freigegeben; eine Sperre, die der Thread schon hält, kann er erneut nehmen (Folgerung aus
+     Spec 14.3).
+
+  **Antwort (18.11.2026):** angenommen mit der Freigabe des Entwurfs switch-match (Wortlaut in der Klarstellung dieser
+  Gruppe). Die Vorschläge 5 und 6 wurden im Gespräch zusammen mit Teil 2 gezeigt; Punkt 2, 3 und 4 sind Festlegungen
+  nach dem Gespräch.
+
+  **Folgerungen des Bauenden** (keine Antworten des Besitzers):
+  - (Quelle: Teil 1, `Synchronized<field1, field2>` mit Bezug auf Spec 14.3, und Spec 10.1, 10.3) Ein Feld in der Liste
+    ist ein Feld, das die Klasse deklariert oder erbt; sein Name steht für das Feld des Objekts, für das die Methode
+    läuft (bei einem `static`-Feld für das der Klasse). Ein Name, der weder ein Feld noch eine benannte Sperre der
+    Klasse noch ein Parameter der Methode ist, ist ein Fehler (ein Parameter: Teil 12). Die Liste hat mindestens einen
+    Eintrag, wie die Klammer von Spec 14.3.
+  - (Quelle: Punkt 5 und Spec 10.6) Eine benannte Sperre ohne `static` und ein Instanzfeld in der Liste oder in einem
+    Block einer `static`-Methode sind Fehler, wie jedes Instanzmitglied ohne Objekt.
+  - (Quelle: Punkt 5, "nur als Mitglied einer Klasse") `threadlocker` in einem Interface und in einem Rumpf ist ein
+    Fehler.
+  - (Quelle: Teil 1, "keine Objekte … auf die man zugreifen kann", und Punkt 6) Eine benannte Sperre ist kein Wert; an
+    jeder anderen Stelle als in der Liste und in der Klammer eines `synchronized`-Blocks ist ihr Name ein Fehler (z.B.
+    `i64 x = money;`).
+  - (Quelle: Teil 2, "warten aufeinander", Teil 3, "ohne weitere Sperre ein Data Race; dafür gibt es
+    `synchronized<balance>` oder einen `threadlocker`") Spec 14.4 zählt zwei Zugriffe nicht als Data Race, die beide
+    unter derselben Methoden-Sperre oder derselben benannten Sperre geschehen, und den Rumpf einer Methode mit Feldern
+    in der Liste wie einen `synchronized`-Block, der diese Felder sperrt (Spec 14.5: "as if `synchronized (f)` stood
+    around its body"). Ob das Freigeben einer solchen Sperre auch die Reihenfolge festlegt, ist Teil 16.
+  - (Quelle: Punkt 7 und Spec 14.3, *reentrant*) Eine `synchronized`-Methode, die sich selbst aufruft, wartet nicht auf
+    sich.
+  - (Quelle: Entwurf switch-match 5.1, *Folgerung nach der Freigabe*, zu Spec 14.2) Nur `synchronized` darf vor einer
+    Methode stehen; `volatile` vor einer Methode und beide Wörter vor einer Funktion bleiben Fehler.
+- Teil 6 – Eine Liste, die nichts sperrt. (Spec 14.5; Entwurf switch-match 5.6, *Offen*) Beispiel:
+  `class Config { const i32 MAX = 10; synchronized<this> fn read() { … } }`. `<this>` umfasst keine `const`-Felder
+  (Teil 5 Punkt 3) und sperrt hier also nichts.
+  - A: Zwei Aufrufe von `read` schließen einander nicht aus; die Methode sperrt nichts. **(Empfehlung; folgt Teil 5
+    Punkt 2 "genau, was in der Liste steht")**
+  - B: Die Methode nimmt dann ihre Methoden-Sperre wie ein einfaches `synchronized fn`; zwei Aufrufe für dasselbe Objekt
+    warten aufeinander.
+  - C: Eine Liste, die nichts sperrt, ist ein Fehler.
+- Teil 7 – Überschreiben einer `synchronized`-Methode. (Spec 14.5, 10.3; Entwurf switch-match 5.6, *Offen*) Beispiel:
+  `class Base { synchronized fn work() { } }` und `class Sub extends Base { override fn work() { } }`.
+  - A: Die überschreibende Methode übernimmt `synchronized` samt Liste: `Sub.work` nimmt eine eigene Methoden-Sperre,
+    als stünde `synchronized` davor.
+  - B: Sie nimmt nur die Sperren, die sie selbst nennt: `Sub.work` sperrt nichts. **(Empfehlung; was eine Methode
+    sperrt, steht an ihr selbst)**
+  - C: Eine überschreibende Methode muss dasselbe `synchronized` mit derselben Liste tragen; `Sub` ist ein Fehler.
+- Teil 8 – Aufruf über einen Funktionszeiger `&(K.m)`. (Spec 14.5, 13.3; Entwurf switch-match 5.6, *Offen*) Beispiel:
+  `@fn (Account, i64) f = &(Account.deposit); f(a, 5);` mit `synchronized fn deposit(i64 n)`.
+  - A: Der Aufruf nimmt die Sperren der Methode wie `a.deposit(5)`. **(Empfehlung; so im Entwurf)**
+  - B: Der Aufruf nimmt keine Sperre.
+- Teil 9 – Stellung von `synchronized<…>` unter den Modifikatoren. (Spec 10.8; Entwurf switch-match 5.6, *Offen*; ob
+  eine andere Reihenfolge ein Fehler ist, fragt F123 Teil 1) Beispiele: `protected synchronized<money> override fn
+  work()` und `protected override synchronized<money> fn work()`.
+  - A: An der Stelle von `synchronized` (Platz 3 in Spec 10.8): das erste Beispiel. **(Empfehlung; dieselbe Stelle wie
+    ohne Liste)**
+  - B: Direkt vor `fn`, nach allen anderen Modifikatoren: das zweite Beispiel.
+- Teil 10 – Was `this+` von den Oberklassen sperrt: `const`-Felder, `static`-Felder und benannte Sperren. (Spec 14.5;
+  beim Schreiben der Spec gefunden; Teil 4 und Teil 5 Punkt 3 regeln das nur für `<this>`) Beispiel:
+  ```
+  class Base {
+    threadlocker vault;
+    const i64 MAX = 1000;
+    static i64 created = 0;
+    i64 total = 0;
+  }
+
+  class Account extends Base {
+    i64 balance = 0;
+    synchronized<this+> fn auditAll() { total = balance; }
+  }
+  ```
+  Nach Teil 4 C sperrt `auditAll` sicher `balance` und `total`. Ob ein `const`-Feld überhaupt gesperrt werden kann, ist
+  für Blöcke offen (F100 Teil 4).
+  - A: Für die Oberklassen gilt dasselbe wie für `<this>`: nur Instanzfelder außer `const`-Feldern; `MAX`, `created` und
+    `vault` gehören nicht dazu. **(Empfehlung; eine Regel für `this` und `this+`)**
+  - B: Zusätzlich die `static`-Felder der Oberklassen (`created`); `const`-Felder und benannte Sperren nicht.
+  - C: Alles, was die Oberklassen deklarieren: auch `MAX`, `created` und `vault`.
+- Teil 11 – `this+` und Felder einer Oberklasse, die in der Klasse nicht sichtbar sind. (Spec 14.5, 10.2, 10.3; beim
+  Schreiben der Spec gefunden) Spec 10.3 nennt nur die in der Unterklasse sichtbaren Felder *inherited*; ein Objekt der
+  Unterklasse hat aber alle Felder der Oberklassen. Beispiel: im Modul `shapes.shape`
+  `export class Shape { f64 cache = 0.0; protected f64 area = 0.0; }`, in einem Modul eines anderen Pakets
+  `class Square extends shape.Shape { synchronized<this+> fn update() { area = 1.0; } }`; `cache` ist in `Square` nicht
+  sichtbar (Spec 10.2).
+  - A: `this+` sperrt nur die geerbten, also sichtbaren Felder: `area`, nicht `cache`.
+  - B: `this+` sperrt alle Felder der Oberklassen, die das Objekt hat, auch `cache`. **(Empfehlung; so ist auch ein
+    Feld gesperrt, das eine Methode der Oberklasse schreibt)**
+- Teil 12 – Was in der Liste und in der Klammer eines Blocks stehen darf. (Spec 14.5, 14.3; beim Schreiben der Spec
+  gefunden) Fest sind in der Liste die Namen von Feldern und benannten Sperren der Klasse, `this` und `this+`, im Block
+  eine benannte Sperre mit ihrem Namen allein (`synchronized (money)`). Beispiele:
+  ```
+  class Account {
+    threadlocker money;
+    i64 balance = 0;
+
+    synchronized<other.money> fn takeFrom(Account other) { … }   // (1) Sperre eines anderen Objekts
+    synchronized<this.balance> fn clear() { … }                  // (2) mit this.
+    synchronized<balance> fn set(i64 balance) { … }              // (3) Parameter mit dem Namen eines Felds
+    fn move(Account other) {
+      synchronized (money, other.money) { … }                    // (4) im Block über ein anderes Objekt
+    }
+  }
+  ```
+  - A: In der Liste nur Namen allein (Felder und benannte Sperren der Klasse, `this`, `this+`); ein Name steht dort
+    immer für das Mitglied der Klasse, auch wenn ein Parameter so heißt: (1) und (2) sind Fehler, (3) sperrt das Feld.
+    Im Block darf eine benannte Sperre wie ein Feld auch über `.` oder `->` eines Objekts und, mit `static`, über den
+    Namen der Klasse stehen: (4) ist erlaubt. **(Empfehlung; die Liste nennt, was die Klasse sperrt; für zwei Objekte
+    gibt es den Block)**
+  - B: Liste und Block wie Spec 14.3: (1), (2) und (4) sind erlaubt; in (3) steht `balance` für den Parameter wie im
+    Rumpf (Spec 10.1).
+  - C: In Liste und Block nur Namen allein: (1), (2) und (4) sind Fehler; (3) sperrt das Feld.
+- Teil 13 – Sichtbarkeit, Vererbung und Namen benannter Sperren. (Spec 14.5, 10.1, 10.2, 10.3; beim Schreiben der Spec
+  gefunden) Beispiel:
+  ```
+  class Base {
+    protected threadlocker money;
+    i64 total = 0;
+  }
+
+  class Account extends Base {
+    threadlocker total;                               // (1) Name eines geerbten Felds
+    synchronized<money> fn add(i64 n) { }             // (2) benannte Sperre aus Base
+  }
+  ```
+  - A: Eine benannte Sperre ist ein Mitglied wie ein Feld: sie darf einen Modifikator aus Spec 10.2 haben, ist danach
+    sichtbar und wird geerbt, (2) ist erlaubt; sie darf nicht den Namen eines Felds, einer Methode oder einer anderen
+    benannten Sperre ihrer Klasse haben, auch nicht eines geerbten: (1) ist ein Fehler. **(Empfehlung; in der Liste muss
+    ein Name eindeutig sein)**
+  - B: Eine benannte Sperre hat keinen Modifikator und kann nur in der Klasse genannt werden, die sie deklariert:
+    `protected` in `Base` und (2) sind Fehler; für ihren Namen gilt dasselbe wie in A.
+  - C: Wie A, aber eine benannte Sperre darf den Namen eines geerbten Felds oder einer geerbten benannten Sperre haben
+    und verdeckt es bzw. sie in der Liste und im Block: (1) ist erlaubt, `<total>` in `Account` meint die Sperre.
+- Teil 14 – `synchronized` vor einer Methode ohne Rumpf und vor einer Default-Methode. (Spec 14.5, 10.4, 10.5; beim
+  Schreiben der Spec gefunden; für Methoden eines Interfaces zusätzlich F122 Teil 2) Beispiele:
+  `abstract class Job { synchronized abstract fn run(); }`, `interface Task { synchronized fn run(); }` und
+  `interface Greeter { synchronized default fn greet() { } }`.
+  - A: Vor einer Methode ohne Rumpf ist `synchronized` ein Fehler, weil es keinen Rumpf gibt, um den gesperrt wird; vor
+    einer Default-Methode ist es erlaubt und wirkt wie vor einer Methode einer Klasse. **(Empfehlung)**
+  - B: Alle drei sind Fehler.
+  - C: Alle drei sind erlaubt; bei einer Methode ohne Rumpf gilt `synchronized` für jede Methode, die sie umsetzt oder
+    überschreibt.
+- Teil 15 – Eine Sperrliste vor anderen Deklarationen als Methoden. (Spec 14.5, 14.2; beim Schreiben der Spec gefunden)
+  Beispiel: `class Account { threadlocker money; synchronized<money> i64 balance = 0; }`.
+  - A: Fehler; eine Sperrliste steht nur vor einer Methode. **(Empfehlung; der Besitzer hat die Liste nur vor `fn`
+    geschrieben)**
+  - B: Erlaubt; jedes Lesen und Schreiben von `balance` nimmt die Sperre `money` statt der eigenen Sperre des Felds
+    (Spec 14.2).
+- Teil 16 – Reihenfolge über Methoden-Sperren und benannte Sperren. (Spec 14.4, 14.5; beim Schreiben der Spec gefunden;
+  zu Sperren von Variablen: F135 Teil 4) Zwei Zugriffe, die beide unter derselben Methoden-Sperre oder derselben
+  benannten Sperre geschehen, sind kein Data Race (Folgerung des Bauenden in Teil 5). Offen ist, ob das Freigeben einer
+  solchen Sperre auch die Reihenfolge gegenüber dem festlegt, was ein anderer Thread nach dem Nehmen derselben Sperre
+  tut. Beispiel:
+  ```
+  class Mailbox {
+    threadlocker slot;
+    i32 data = 0;
+    bool ready = false;
+    synchronized<slot> fn put(i32 v) { data = v; ready = true; }
+    synchronized<slot> fn i32 take() { if (ready) { return data; } return -1; }
+  }
+  ```
+  Ein Thread ruft `put(42)`, ein anderer `take()`, ohne andere festgelegte Reihenfolge.
+  - A: Ja: das Freigeben legt die Reihenfolge fest; `take()` gibt 42 oder -1, je nachdem, welcher Aufruf die Sperre
+    zuerst bekommt. **(Empfehlung; eine benannte Sperre hat keinen anderen Zweck)**
+  - B: Es gilt dieselbe Antwort wie für die Sperre einer Variable (F135 Teil 4).
+- Teil 17 – Aufgeschobene Anweisungen im Rumpf einer `synchronized`-Methode. (Spec 6.3, 14.5; in der Prüfung von
+  82e915b..23ee1d0 gefunden; für einen `synchronized`-Block: F106) Spec 14.5 gibt alle Sperren eines Aufrufs auf jedem
+  Weg aus der Methode frei; Spec 6.3 lässt beim Verlassen eines Blocks seine ausstehenden aufgeschobenen Anweisungen
+  laufen. Offen ist, was zuerst geschieht. Für die Sperren von Feldern sagt Spec 14.5, die Methode verhalte sich, als
+  stünde ein `synchronized`-Block um ihren Rumpf; ob der Rumpf dabei der Block dieses `synchronized`-Blocks ist (dann
+  gilt die Antwort auf F106) oder ein Block in ihm, legt keine Quelle fest. Für die Methoden-Sperre und für benannte
+  Sperren gibt es keine Regel. Beispiel (`a` ist ein Platzhalter für ein Objekt der Klasse):
+  ```
+  class Account {
+    threadlocker money;
+    i64 balance = 0;
+    i64 calls = 0;
+    synchronized fn close() { defer calls += 1; balance = 0; }
+    synchronized<money> fn pay(i64 n) { defer calls += 1; balance -= n; }
+    synchronized<calls> fn count() { defer calls += 1; }
+  }
+  ```
+  Zwei Threads rufen ohne andere festgelegte Reihenfolge zweimal dieselbe Methode für `a`: `a.close()` und
+  `a.close()`, `a.pay(5)` und `a.pay(7)` oder `a.count()` und `a.count()`.
+  - A: Alle Sperren eines Aufrufs (Methoden-Sperre, benannte Sperren, Sperren von Feldern) werden erst freigegeben,
+    nachdem die ausstehenden aufgeschobenen Anweisungen des Rumpfs gelaufen sind, unabhängig von der Antwort auf F106.
+    `calls += 1` läuft in allen drei Methoden noch unter den Sperren des Aufrufs (Methoden-Sperre von `close`,
+    `money`, Sperre von `calls`); zwei Aufrufe derselben Methode für dasselbe Objekt schreiben `calls` ohne Data Race
+    (Spec 14.4). **(Empfehlung; eine Regel für alle Sperren eines Aufrufs, und die aufgeschobene Anweisung steht im
+    Rumpf und läuft wie jede andere Anweisung darin unter seinen Sperren, wie die Empfehlung zu F106 für einen Block)**
+  - B: Der Rumpf ist der Block des gedachten `synchronized`-Blocks; für alle Sperren eines Aufrufs gilt die Antwort auf
+    F106. Wird F106 mit A beantwortet, ergibt das dasselbe wie A. Wird F106 mit B beantwortet, sind alle Sperren des
+    Aufrufs schon frei, wenn `calls += 1` läuft; zwei Aufrufe derselben Methode für dasselbe Objekt können `calls` dann
+    ohne festgelegte Reihenfolge schreiben, das ist ein Data Race (Spec 14.4), und das Verhalten ist undefiniert.
+  - C: Methoden-Sperre und benannte Sperren werden nach der Antwort auf F106 freigegeben, die Sperren von Feldern erst
+    nach den ausstehenden aufgeschobenen Anweisungen des Rumpfs. Wird F106 mit A beantwortet, ergibt das dasselbe wie
+    A. Wird F106 mit B beantwortet, läuft `calls += 1` in `count` noch unter der Sperre von `calls`, in `close` und
+    `pay` aber nicht mehr unter der Methoden-Sperre bzw. unter `money`; zwei Aufrufe `a.close()` (ebenso `a.pay(5)`
+    und `a.pay(7)`) sind dann ein Data Race (Spec 14.4), und das Verhalten ist undefiniert.
+
+**F142 – Default-Methoden in Interfaces.** (Spec 10.5; Entwurf switch-match 5.8; entstanden aus einer Vorschlagsliste
+des Bauenden, aus der der Besitzer am 18.11.2026 „Default-Methoden“ gewählt hat) `Box`, `Crate`, `Parcel`, `Named` und
+die Namen der Methoden sind Platzhalter. Beispiel aus dem Gespräch:
+```
+interface Box   { default fn i32 size() { return 1; } }
+interface Crate { default fn i32 size() { return 2; } }
+class Parcel implements Box, Crate {
+  override fn i32 size() { return super<Box>.size() + 1; }
+}
+```
+- Teil 1 – Zwei Interfaces einer Klasse mit derselben Default-Methode. Gezeigt:
+  - A: Wie in Java ein Fehler, außer die Klasse schreibt die Methode selbst (`override fn`); darin kann sie eine der
+    beiden mit `super<Box>.size()` aufrufen. **(Empfehlung)**
+  - B: Ein Fehler; die Default-Methoden sind dann nicht aufrufbar.
+  - C: Das erste Interface gewinnt.
+
+  **Antwort (18.11.2026):** „A“. **Bedeutung** (Entwurf switch-match 5.8, *Besitzer*): Bringen zwei Interfaces einer
+  Klasse dieselbe Default-Methode mit, ist das ein Fehler, außer die Klasse schreibt die Methode selbst (mit
+  `override`); darin darf sie eine der beiden mit `super<I>.m()` aufrufen.
+- Teil 2 – Vorschläge (Entwurf switch-match 5.8):
+  1. Schreibweise `default fn …` im Interface. Eine Klasse darf die Methode weglassen; schreibt sie sie, steht
+     `override` davor wie heute (Spec 10.5). Eine Methode, die die Klasse selbst schreibt, geht vor eine
+     Default-Methode.
+  2. Der Rumpf einer Default-Methode kann andere Methoden des Interfaces über `this` aufrufen; Felder hat ein Interface
+     nicht.
+  3. `super<I>.m()` nur für ein Interface, das die Klasse selbst hinter `implements` nennt.
+
+  Was an F122 hängt, bleibt offen; F122 Teil 3, 4 und 6 haben dazu je einen Verweis auf diese Frage (Entwurf
+  switch-match 5.8, *Offen*).
+
+  **Antwort (18.11.2026):** angenommen mit der Freigabe des Entwurfs switch-match (Wortlaut in der Klarstellung dieser
+  Gruppe). Vorschlag 1 wurde im Gespräch zusammen mit Teil 1 gezeigt, dort noch mit "Methode der Klasse/Oberklasse geht
+  vor Default"; die Oberklasse wurde vor der Freigabe gestrichen, weil sie F122 Teil 6 entschieden hätte.
+
+  **Folgerungen des Bauenden** (keine Antworten des Besitzers):
+  - (Quelle: Vorschlag 1, "darf die Methode weglassen") Lässt die Klasse die Methode weg und deklariert auch keine ihrer
+    Oberklassen eine Methode mit diesem Namen und diesen Parametertypen, *hat* die Klasse die Default-Methode: sie kann
+    im Rumpf der Klasse und über ein Objekt der Klasse genannt werden wie eine geerbte Methode, ein Aufruf führt ihren
+    Rumpf aus, auch über den Typ der Klasse, und eine Unterklasse kann sie überschreiben.
+  - (Quelle: Vorschlag 1 und Spec 10.5) Deklariert eine Oberklasse, die das Interface unter ihren Interfaces hat, die
+    Methode selbst, setzt diese Methode die Default-Methode auch für ihre Unterklassen um. Hat die Oberklasse das
+    Interface nicht, gilt F122 Teil 6 (offen).
+  - (Quelle: Vorschlag 1, "im Interface") `default` vor einer Methode einer Klasse und eine Default-Methode mit `;`
+    statt Rumpf sind Fehler.
+  - (Quelle: Teil 1 und Spec 10.5, *interfaces of a class*) Zu den zwei Interfaces einer Klasse zählt auch ein
+    Interface, das die Klasse nur über eine Oberklasse hat; der Fehler entfällt, wenn eine Oberklasse die Methode
+    deklariert (dann gilt das vorige Stichwort).
+  - (Quelle: Vorschlag 2) In einer Default-Methode zeigt `this` auf das Objekt, für das sie läuft; sein Typ ist das
+    Interface.
+  - (Quelle: Teil 1, "darin", und Vorschlag 3) `super<I>.m(…)` im Rumpf der Methode der Klasse, die `m` umsetzt, ruft
+    die Default-Methode `m` von `I` für `this`. Hat `I` keine Default-Methode `m`, ist der Aufruf ein Fehler, weil es
+    nichts gibt, was er ausführen könnte.
+  - (Quelle: Spec 10.5, Aufruf über den Typ eines Interfaces) Ein solcher Aufruf führt die Default-Methode aus, wenn
+    weder die Klasse des Objekts noch eine ihrer Oberklassen eine Methode deklariert, die `m` umsetzt.
+- Teil 3 – Wo darf `super<I>.m(…)` stehen? (Spec 10.5; beim Schreiben der Spec gefunden) Teil 1 erlaubt den Aufruf im
+  Rumpf der Methode, mit der die Klasse `m` selbst schreibt. Beispiele:
+  ```
+  class Parcel implements Box, Crate {
+    override fn i32 size() { return super<Box>.size() + 1; }   // fest (Teil 1)
+    fn i32 boxSize() { return super<Box>.size(); }             // (1) in einer anderen Methode
+    Parcel() { i32 s = super<Crate>.size(); }                  // (2) im Konstruktor
+  }
+
+  class Tin implements Box {
+    fn i32 twice() { return super<Box>.size() * 2; }           // (3) Tin schreibt size nicht selbst
+  }
+  ```
+  - A: Überall, wo `super.m(…)` stehen darf (im Rumpf einer Instanzmethode, eines Konstruktors oder des Destruktors der
+    Klasse, Spec 10.3): (1), (2) und (3) sind erlaubt. **(Empfehlung; dieselbe Regel wie für `super.m(…)`)**
+  - B: Nur im Rumpf der Methode, die `m` selbst umsetzt: (1), (2) und (3) sind Fehler.
+- Teil 4 – Name einer Methode des Interfaces allein im Rumpf einer Default-Methode. (Spec 10.5, 10.1; beim Schreiben der
+  Spec gefunden) Vorschlag 2 sagt "über `this`". Spec 10.1 lässt den Namen eines Mitglieds allein für das Mitglied von
+  `this` stehen, aber nur in den Rümpfen einer Klasse. Beispiel:
+  `interface Named { fn str name(); default fn str greeting() { return name(); } }`.
+  - A: Erlaubt; `name()` steht für `this.name()`. **(Empfehlung; dieselbe Regel wie in einer Klasse)**
+  - B: Fehler; man schreibt `this.name()`.

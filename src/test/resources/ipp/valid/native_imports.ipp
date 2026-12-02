@@ -1,8 +1,12 @@
-// Feature: functions from native libraries (spec 15)
+// Feature: functions from native libraries at top level and in classes, system libraries without folder (spec 15)
 // stage: M10
 
-DLL_PATH kernel32 = "kernel32.dll";      // only a reference for the linker
-DLL_PATH imaging = "native/imaging.dll"; // relative to the source folder
+DLL_PATH kernel32 = "kernel32.dll";      // system library: not copied, export table not checked
+DLL_PATH user32 = "user32.dll";
+
+import_from kernel32.GetCurrentProcessId as export u32 currentProcessId();
+import_from kernel32.Sleep as protected packageSleep(u32 milliseconds);
+import_from user32.MessageBoxW as i32 showBox(@u8 hwnd, @u16 text, @u16 caption, u32 boxType);
 
 export class KernelServices {
   import_from kernel32.GetCurrentThreadId as export u32 currentThreadId();
@@ -10,12 +14,12 @@ export class KernelServices {
   import_from kernel32.GetTickCount64 as export u64 GetTickCount64();   // keeps the original name
 }
 
-class Imaging {
-  import_from imaging.blur as i32 blur(@u8 pixels, i32 width, i32 height);
-}
-
 fn useNative() {
-  u32 id = KernelServices.currentThreadId();    // imported functions are static
+  u32 pid = currentProcessId();
+  packageSleep(0);
+  @fn u32 () pidFn = &currentProcessId;          // taking & counts as usable (spec 15, spec 13.3)
+  @fn u64 () ticksFn = &(KernelServices.GetTickCount64);
+  u32 id = KernelServices.currentThreadId();     // imported functions in a class are static
   KernelServices.sleep(10);
   u64 ticks = KernelServices.GetTickCount64();
 }

@@ -431,9 +431,9 @@ bringt jede fertige Aufgabe per Pull Request nach `ipp-reference` (Abschnitt 2.5
 - **Überträge je Strang:**
   - A: Spec 10.6 braucht die Ausnahme `&(K.m)` (in M0.11).
   - B (erledigt in M0.10): `programs/valid/geometry` an Spec 10.1 und 10.2 angeglichen.
-  - B: Nach Spec 5.1 besteht der Startwert einer globalen Konstante nur aus *literals*, globalen Konstanten,
-    Casts, Klammern und Operatoren. `true`, `false` und `null` sind aber Schlüsselwörter (Spec 2.3), keine
-    *literals* (in M0.12, Spec 5.1, oberste Ebene).
+  - B (erledigt in M0.12): Nach Spec 5.1 besteht der Startwert einer globalen Konstante nur aus *literals*,
+    `true`, `false`, `null` (Schlüsselwörter aus Spec 2.3, ergänzt in Spec 5.1), globalen Konstanten, Casts,
+    Klammern und Operatoren.
 - **M0.13** beginnt, wenn beide Stränge alle ihre Aufgaben in `ipp-reference` gemergt haben. Wer M0.13 durchführt,
   legt der Besitzer fest.
   - M0.13 umfasst die acht Schritte aus Arbeitsplan Teil 3, Aufgabe M0.13. Dazu gehören:
@@ -606,7 +606,21 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
   - Downcasts: ~289–308;
   - `return` im `with`-Block: ~366–376;
   - es fehlt ein Abschnitt zu Destruktoren und zu F8 Teil b.
-- `reference.html`: ~64–71, ~107–109.
+- `reference.html`: ~64–71 (Z. 71: `import_from` nennt nur statische Methode in einer Klasse, noch keine
+  Modulfunktion auf oberster Ebene nach Entwurf 4 / Spec 15), ~107–109.
+- `preprocessor.html` (Stand Spec 15, 16 und 0.2, M0.12):
+  - ~25 (*What the preprocessor does*): es fehlen die `\`-Zeilenfortsetzung für jede Direktive (`F35 A`), die
+    Klarstellung zu `\` in Kommentaren (`F82 Teil 2`) und der offene Punkt `F84` (Tabs vor einer Direktive);
+  - ~77–94 (*#ifdef and #ifndef*): es fehlt, dass `#ifdef Target`, `#ifdef Arch`, `#ifndef Target` und
+    `#ifndef Arch` Fehler sind (`F35 A`);
+  - ~100–134 (*Native libraries*): `import_from` wird nur in Klassen als statische Methode beschrieben, nicht auf
+    oberster Ebene (Entwurf 4); ~113 (`"The path is relative to the source folder unless it is absolute"`) ist
+    veraltet gegenüber Entwurf 4.1 (Unterscheidung System-DLL ohne `/` und `\` vs. Ordner-DLL, Existenz beim
+    Kompilieren unabhängig von `--emit`, Kopieren neben `.exe`, Import-Tabelle nur Dateiname, doppelter Dateiname
+    und Konflikt mit System-DLL inkl. `kernel32.dll`, Export-Tabellenprüfung `F32 A`, nur aufrufbare oder mit `&`
+    genommene Symbole `F45 A`/`F60 Teil 1 A`, Startverhalten *is unspecified*, offenes `F209`); zudem fehlt der
+    Hinweis auf Spec 0.2, 3. Klarstellung (`F75 Teil 3 A`, `F76 A`: Schreibvorgang über `import_from` außerhalb
+    der Standardbibliothek ist kein Laufzeitfehler).
 - `threads.html`: ~126 (`protected static synchronized volatile i64 count;` ohne Startwert, F118 Teil 1 C); das Warten
   auf die Initialisierung einer Klasse steht nur in einem Satz (~47, mit Verweis auf `unsynced`); es fehlt das Warten
   im Kreis mit `join()` (Spec 10.6, *Other threads*; Spec 14.1). Seit M0.11 (Spec 14):
@@ -649,7 +663,9 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
 - `arrays.html`: ~126, ~156–163, ~175. Es fehlen die Fälle aus Spec 8.8.
 - `pointers.html`: ~178, ~185. Es fehlen die Fälle aus Spec 8.8. ~217 (`i32 value;` ohne Startwert, F118 Teil 1 C).
 - `statements.html`: ~48. Es fehlt die Ausnahme für `const` und Arrays mit eigenem Speicher auf der linken Seite.
-- `variables.html`: ~153 (Lambdas). Es fehlt, dass ein Lambda im Rumpf einer Klasse ein `static`-Mitglied mit
+- `variables.html`: ~54–55 (Z. 54: `import_from` fehlt auf oberster Ebene nach Spec 5.1 / Entwurf 4; Z. 55:
+  `true`, `false` und `null` aus Spec 2.3 fehlen im Startwert globaler Konstanten und ihrer Array-Literale nach
+  Spec 5.1); ~153 (Lambdas). Es fehlt, dass ein Lambda im Rumpf einer Klasse ein `static`-Mitglied mit
   seinem Namen allein nennen darf (F127 A). Seit M0.11 (Spec 13):
   - Abschnitt *Reference parameters* (~113–128): ~114 "another name for the caller's variable", ~123 `swap(x, y);`
     ohne `ref` und "no & at the call" (F6 A: `swap(ref x, ref y)`); ~126 nennt `ref` und die offenen Formen (F100
@@ -659,9 +675,12 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
   - *Function pointers* (~141–170): es fehlen der Aufruf jedes Ausdrucks vom Typ `@fn …` (`make()(3)`, `o.cb(3)`),
     `(@f)(3)` als Fehler (F8 Teil a A), `ref` beim Aufruf über einen Funktionszeiger, Methodenzeiger `&(K.m)` (F9 A)
     und die offenen Teile F134.
-- `reference.html`: ~121–122 (offene Fragen zu Threads und Methodenzeigern) sind durch F20 C, F8 und F9 beantwortet;
-  das gehört zu Spec 18 (Strang B, M0.12).
-- Zu Spec 8.8 *Paths* gibt es im Leitfaden noch nichts.
+- `reference.html`: ~127–136 (*Open questions*, Stand Spec 18, M0.12): Z. 129–130 (Punkt 1) nennt noch `join`,
+  Ergebnisse und ungeschützten Zugriff als offen (erledigt in Spec 14.1 und Spec 14.4 / F20 C; offen bleibt nur
+  noch die übrige API von `Thread`); Z. 131–133 und Z. 136 (alte Punkte 2–7) sind aus Spec 18 gestrichen;
+  Z. 134 (alter Punkt 8) nennt noch Re-Export als offen (erledigt in Spec 12.3; offen bleibt nur noch die übrige
+  Standardbibliothek).
+- Zu Spec 8.8 *Paths* und Spec 20 *Diagnostics* gibt es im Leitfaden noch nichts.
 - Generics (Spec 19, M0.9): Die Seite `generics.html` fehlt, ebenso ihr Eintrag in der Navigation aller Seiten.
   `reference.html` ~79 sagt, die Spec beschreibe `primitive_type` und `primitive_num` nicht (das tut jetzt Spec 19.1
   und 19.4). `variables.html` ~123 nennt nur Spec 5.4, Schritt 3; es fehlen das Ableiten der Typargumente aus den

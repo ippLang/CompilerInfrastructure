@@ -2584,7 +2584,8 @@ und 11, und seit der Freigabe des Entwurfs vom 16.11.2026 (`2026-11-16-static-in
 Antworten zu F36 (ergänzt), F118 Teil 1, F124 Teil 2 bis 5, 8, 10, 12 und 13 und F127; F124 Teil 15 bis 22 und F123
 Teil 4 sind dabei neu entstanden; am 17.11.2026 kam die Antwort zum Rest von F124 Teil 4 dazu. Am 02.12.2026 kamen
 die Antworten zu F119 Teil 5 und F123 Teil 2 dazu (Spec 10.2 und 10.8); F119 Teil 7 ist dabei neu entstanden. Am
-selben Tag kam die Antwort zu F119 Teil 7 mit einem Zusatz für Funktionen dazu (Spec 5.4 und 10.2). In den
+selben Tag kam die Antwort zu F119 Teil 7 mit einem Zusatz für Funktionen dazu (Spec 5.4 und 10.2); F119 Teil 8 ist
+dabei neu entstanden. In den
 Beispielen sind `Shape` eine Klasse, `Circle` und `Square` zwei Unterklassen von `Shape`, von denen keine eine
 Unterklasse der anderen ist, `Drawable` ein Interface und `c` ein Parameter vom Typ `bool`, wo nichts anderes steht.
 
@@ -2664,7 +2665,7 @@ Felds); ein Feld, das ein Array mit eigenem Speicher ist, hat Nullwerte (F24 A).
   Dass es auch für ein `unsafe_static`-Feld gilt, ist eine Folgerung des Bauenden: Spec 10.1 nennt auch ein solches Feld
   ein *static field*. Teil 2 ist offen und gehört zu Aufgabe M0.9 (Entwurf vom 16.11.2026, Abschnitt 5).
 
-**F119 – Konstruktoren, `super` und Instanzfelder.** (Spec 10.1, 10.2, 10.3; Teil 7 auch 5.4)
+**F119 – Konstruktoren, `super` und Instanzfelder.** (Spec 10.1, 10.2, 10.3; Teil 7 auch 5.4; Teil 8 auch 13.3)
 Die alte Spec sagte nur: "`super(…)`
 calls the constructor of the superclass; only inside a constructor", "`super.m()` calls the superclass version of
 `m`" und "A class without a constructor gets an empty constructor without parameters". Beispielklassen:
@@ -2747,9 +2748,10 @@ calls the constructor of the superclass; only inside a constructor", "`super.m()
   und C) gewählt: A gilt auch für Funktionen. Eine Funktion, die an der Stelle eines Aufrufs nach Spec 12.2 nicht
   sichtbar ist, ist kein Kandidat im Sinn von Spec 5.4.
 
-  Vorgelegt war: Im Modul `util` stehen `export fn i64 f(i64 n) { return n; }` und `fn i32 f(i32 n) { return n; }`,
-  in einem anderen Modul `main` steht `i64 a = util.f(5);`. A: Nur die Funktionen, die `main` sehen darf, zählen;
-  der Aufruf ruft `f(i64 n)` und ist gültig (dieselbe Regel wie in Teil 7). B: Jede Funktion mit dem Namen zählt;
+  Vorgelegt war sinngemäß (Seite `f119-t7-funktionen.html`): Im Modul `util` stehen
+  `export fn i64 f(i64 n) { return n; }` und `fn i32 f(i32 n) { return n; }`, in einem anderen Modul `main` steht
+  `i64 a = util.f(5);`. A: Nur die Funktionen, die `main` sehen darf, zählen; der Aufruf ruft `f(i64 n)` und ist
+  gültig (dieselbe Regel wie in Teil 7). B: Jede Funktion mit dem Namen zählt;
   Schritt 4 wählt `f(i32 n)`, die `main` nicht aufrufen darf, und der Aufruf ist ein Fehler. C: wie A, dazu eine
   Warnung, dass `util` eine passendere Funktion hat, die `main` nicht aufrufen darf. Zu A hieß es, dass eine
   `protected`-Funktion genauso behandelt wird, mit dem Paket statt des Moduls als Grenze.
@@ -2758,14 +2760,38 @@ calls the constructor of the superclass; only inside a constructor", "`super.m()
   - Eine Funktion, eine Methode oder ein Konstruktor, die an der Stelle eines Aufrufs nicht sichtbar ist, zählt für
     diesen Aufruf auch nicht als Funktion mit dem Namen des Aufrufs (Spec 5.4, *Selecting the function of a call*).
     Ist nur eine sichtbar, gilt deshalb die Regel für eine einzige Funktion mit dem Namen (jedes Argument hat den Typ
-    seines Parameters, mit den Ausnahmen aus Spec 4.1); ist keine sichtbar, ist der Aufruf ein Fehler. Grund: Option
-    A des Zusatzes hieß „Der Compiler sieht nur, was main sehen darf“ und sagte „Für main gibt es nur f(i64).“ Einen
+    seines Parameters, mit den Ausnahmen aus Spec 4.1); ist keine sichtbar, ist der Aufruf ein Fehler. Gründe: Option
+    A des Zusatzes hieß „Der Compiler sieht nur, was main sehen darf“ und sagte „Für main gibt es nur f(i64).“; die
+    Seite des Zusatzes begründete A mit „Mit A bleibt main gültig. Interne Funktionen ändern nichts für andere
+    Module.“; für Konstruktoren und Methoden begründete die Empfehlung zu Teil 7 die gewählte Option A mit „ein Aufruf
+    hängt dann nicht von Mitgliedern ab, die er nicht benennen darf“. Einen
     Unterschied zu einer Regel, die nur die Kandidaten einschränkt, gibt es nur bei einem Argument, das Spec 4.1
     zulässt, das Spec 5.4, Schritt 1, aber nicht als passend nennt, z.B. `null` (F96 Teil 1).
   - Die Warnung aus Spec 5.4 (F10 A) setzt mehr als einen Kandidaten nach Schritt 1 voraus, also mehr als eine
     sichtbare Funktion, zu deren Parametern jedes Argument passt: `util.f(5)` im Modul `main` gibt keine Warnung,
     `f(5)` im Modul `util` gibt sie. Das folgt aus dem Wortlaut von Spec 5.4; eine neue Regel zur Warnung gibt es
     nicht.
+- Teil 8 – (neu am 02.12.2026, in der Prüfung der Antwort zu Teil 7) Zählt bei einem Funktionszeiger `&f` (Spec 13.3)
+  eine Funktion mit, die an dieser Stelle nicht sichtbar ist? Teil 7 A mit Zusatz legt nur fest, welche Funktionen
+  bei einem **Aufruf** zählen und Kandidaten sind (Spec 5.4). Spec 13.3 sagt: Haben mehrere Funktionen den Namen
+  `f`, braucht `&f` einen Zieltyp; als Argument eines Aufrufs gibt es diesen Zieltyp nur, wenn die aufgerufene
+  Funktion nicht überladen ist (F11 A). Offen ist, ob eine nicht sichtbare Funktion dabei mitzählt: unter den
+  Funktionen mit dem Namen `f` und bei der Frage, ob die aufgerufene Funktion überladen ist. Beispiel: Im Modul
+  `util` stehen `export fn i64 apply(@fn i64 (i64) g) { return g(1); }` und
+  `fn i64 apply(@fn i32 (i32) g) { return 2; }` sowie `export fn i64 f(i64 n) { return n; }` und
+  `fn i32 f(i32 n) { return n; }` (die zweite Funktion jedes Paars ist nur in `util` sichtbar, Spec 12.2). Im Modul
+  `main` stehen `fn i64 twice(i64 x) { return x * 2; }`, `fn i32 twice(i32 x) { return x * 2; }`,
+  `fn i64 use(@fn i64 (i64) g) { return g(1); }` und `fn i64 use(i32 x) { return 0; }`, dazu
+  (1) `i64 r = util.apply(&twice);` und (2) `i64 s = use(&(util.f));` (Schreibweise `&(util.f)` nach Spec 7.2).
+  - A: Es zählen nur Funktionen, die an der Stelle sichtbar sind, wie bei Teil 7 A mit Zusatz. (1): In `main` ist
+    nur ein `apply` sichtbar, es ist dort nicht überladen; `&twice` bekommt den Zieltyp `@fn i64 (i64)` und wählt
+    `twice(i64 x)`; gültig. (2): In `main` ist nur ein `f` sichtbar; `&(util.f)` hat den Typ `@fn i64 (i64)`, der
+    Aufruf wählt `use(@fn i64 (i64) g)`; gültig. **(Empfehlung; dieselbe Regel wie in Teil 7 und im Zusatz: eine
+    Funktion, die nur in `util` sichtbar ist, ändert nichts für andere Module)**
+  - B: Jede deklarierte Funktion zählt, ob sichtbar oder nicht. (1): `apply` ist überladen, `&twice` hat keinen
+    Zieltyp; Fehler. (2): Zwei Funktionen heißen `f`, `use` ist überladen, `&(util.f)` hat keinen Zieltyp; Fehler.
+    Man schreibt `@fn i64 (i64) t = &twice;` und dann `util.apply(t)` bzw. `@fn i64 (i64) u = &(util.f);` und
+    `use(u)`.
 
 **F120 – Gleiche Namen in Klassen.** (Spec 10.1) F8 Teil b legt fest: Feld und Methode gleichen Namens in einer Klasse
 (auch geerbt, außer nicht sichtbar) sind ein Fehler. Die alte Spec 11.3 sagt, dass ein Parameter ein Feld gleichen

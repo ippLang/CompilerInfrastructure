@@ -684,6 +684,9 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
   (~100–106) nennt als Kandidaten alle Funktionen mit passenden Parametern; es fehlt, dass nur Funktionen, Methoden
   und Konstruktoren zählen, die an der Stelle des Aufrufs sichtbar sind, und dass derselbe Aufruf im eigenen Modul eine
   andere Funktion wählen kann als in einem anderen Modul.
+- Neuer offener Teil F119 Teil 8 vom 02.12.2026 (Spec 13.3): `variables.html` ~167 und ~175 nennen nicht, dass offen
+  ist, ob eine an der Stelle nicht sichtbare Funktion gleichen Namens bei `&twice` mitzählt (mehrere Funktionen mit
+  dem Namen; Argument einer Funktion, die nicht überladen ist).
 
 ---
 

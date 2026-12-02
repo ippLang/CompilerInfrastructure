@@ -16,13 +16,13 @@ fn i64 main() {
   util.Q q = new util.Q(5);                  // Q(i64 n), the only constructor of Q visible here: no warning
   i64 r = q.m(5);                            // m(i64 n), the only m visible here: no warning
 // expect-error
-  i32 c = util.f(x);                         // f(i32 n) is visible only in lib.util; x has the type i32, not i64
+  i64 c = util.f(x);                         // f(i32 n) is visible only in lib.util; x has the type i32, not i64
 // expect-error
-  i32 d = util.g(x);                         // g(i32 n) is visible only in the package lib; x has the type i32
+  i64 d = util.g(x);                         // g(i32 n) is visible only in the package lib; x has the type i32
 // expect-error
   util.Q s = new util.Q(x);                  // Q(i32 n) is visible only in lib.util; x has the type i32
 // expect-error
-  i32 t = q.m(x);                            // m(i32 n) is visible only in lib.util; x has the type i32
+  i64 t = q.m(x);                            // m(i32 n) is visible only in lib.util; x has the type i32
 // expect-warning
   i32 e = h(5);                              // both h are visible here: h(i32 n) by step 4, with the warning
   return a + b + r;

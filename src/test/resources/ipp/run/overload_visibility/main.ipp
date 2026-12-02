@@ -1,6 +1,7 @@
 // End-to-end test: overloading only over functions, constructors and methods that are visible at the place of the
-// call (spec 5.4, 10.2, 12.2; F119 part 7 A with its addition for functions). Each module has two overloads, one of
-// which is not visible in main; 5 fits both, and step 4 of spec 5.4 would select the one with the parameter i32.
+// call (spec 5.4, 10.2, 12.2; F119 part 7 A with its addition for functions). The modules util, shapes.panel and
+// shapes.calc each have two overloads, one of which is not visible in main; 5 fits both, and step 4 of spec 5.4
+// would select the one with the parameter i32.
 // Each call gives one digit: main sees only the overload with the parameter i64 (digits 1, 3, 5, 7); inside the
 // module (or, for the protected g, the package) both are visible and step 4 selects i32 (digits 2, 4, 6, 8).
 // main returns 12345678.

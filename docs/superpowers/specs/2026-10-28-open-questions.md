@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 02.12.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133, F134 bis F136 und F137 bis F142 sind beantwortet** (28.10. bis 18.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133, F134 bis F136 und F137 bis F142 sind offen oder teilweise offen (von F111 sind Teil 3 und Teil 4 am 09.11.2026 beantwortet; von F118 Teil 1 am 16.11.2026; von F124 Teil 6 am 13.11.2026, die Teile 2 bis 5 und 8 bis 13 am 16.11.2026 und der Rest von Teil 4 am 17.11.2026, Teil 7 und 14 entfallen; von F137 Teil 1 bis 4, von F138 Teil 1 und 2, von F139 Teil 1, 2 und 4, von F140 Teil 1 bis 3, von F141 Teil 1 bis 5 und von F142 Teil 1 und 2 am 18.11.2026; von F119 Teil 5 und von F123 Teil 2 am 02.12.2026); F127 ist am 16.11.2026 beantwortet; F90 ist mit F89 zusammengelegt.
+Stand: 02.12.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133, F134 bis F136 und F137 bis F142 sind beantwortet** (28.10. bis 18.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133, F134 bis F136 und F137 bis F142 sind offen oder teilweise offen (von F111 sind Teil 3 und Teil 4 am 09.11.2026 beantwortet; von F118 Teil 1 am 16.11.2026; von F124 Teil 6 am 13.11.2026, die Teile 2 bis 5 und 8 bis 13 am 16.11.2026 und der Rest von Teil 4 am 17.11.2026, Teil 7 und 14 entfallen; von F137 Teil 1 bis 4, von F138 Teil 1 und 2, von F139 Teil 1, 2 und 4, von F140 Teil 1 bis 3, von F141 Teil 1 bis 5 und von F142 Teil 1 und 2 am 18.11.2026; von F119 Teil 5 und 7 und von F123 Teil 2 am 02.12.2026); F127 ist am 16.11.2026 beantwortet; F90 ist mit F89 zusammengelegt.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -2583,7 +2583,8 @@ Antwort vom 13.11.2026 enthält Spec 10.6 die Entscheidung zu F124 Teil 6, seit 
 und 11, und seit der Freigabe des Entwurfs vom 16.11.2026 (`2026-11-16-static-initialization-design.md`) die
 Antworten zu F36 (ergänzt), F118 Teil 1, F124 Teil 2 bis 5, 8, 10, 12 und 13 und F127; F124 Teil 15 bis 22 und F123
 Teil 4 sind dabei neu entstanden; am 17.11.2026 kam die Antwort zum Rest von F124 Teil 4 dazu. Am 02.12.2026 kamen
-die Antworten zu F119 Teil 5 und F123 Teil 2 dazu (Spec 10.2 und 10.8); F119 Teil 7 ist dabei neu entstanden. In den
+die Antworten zu F119 Teil 5 und F123 Teil 2 dazu (Spec 10.2 und 10.8); F119 Teil 7 ist dabei neu entstanden. Am
+selben Tag kam die Antwort zu F119 Teil 7 mit einem Zusatz für Funktionen dazu (Spec 5.4 und 10.2). In den
 Beispielen sind `Shape` eine Klasse, `Circle` und `Square` zwei Unterklassen von `Shape`, von denen keine eine
 Unterklasse der anderen ist, `Drawable` ein Interface und `c` ein Parameter vom Typ `bool`, wo nichts anderes steht.
 
@@ -2738,6 +2739,33 @@ calls the constructor of the superclass; only inside a constructor", "`super.m()
   - B: Jeder Konstruktor bzw. jede Methode mit dem Namen ist Kandidat, ob sichtbar oder nicht; ist der gewählte
     Konstruktor bzw. die gewählte Methode an der Stelle des Aufrufs nicht sichtbar, ist der Aufruf ein Fehler.
     Schritt 4 wählt `P(i32 n)`; das Beispiel ist ein Fehler.
+
+  **Antwort (02.12.2026):** A („für die erste frage A“). Im Chat war außer A und B eine Option C vorgelegt, die hier
+  nicht steht (beim Beantworten ergänzt): wie A, dazu eine Warnung.
+
+  **Zusatz (02.12.2026):** Auf Rückfrage (Funktionen anderer Module, vorgelegt mit `util.f(5)` und den Optionen A, B
+  und C) gewählt: A gilt auch für Funktionen. Eine Funktion, die an der Stelle eines Aufrufs nach Spec 12.2 nicht
+  sichtbar ist, ist kein Kandidat im Sinn von Spec 5.4.
+
+  Vorgelegt war: Im Modul `util` stehen `export fn i64 f(i64 n) { return n; }` und `fn i32 f(i32 n) { return n; }`,
+  in einem anderen Modul `main` steht `i64 a = util.f(5);`. A: Nur die Funktionen, die `main` sehen darf, zählen;
+  der Aufruf ruft `f(i64 n)` und ist gültig (dieselbe Regel wie in Teil 7). B: Jede Funktion mit dem Namen zählt;
+  Schritt 4 wählt `f(i32 n)`, die `main` nicht aufrufen darf, und der Aufruf ist ein Fehler. C: wie A, dazu eine
+  Warnung, dass `util` eine passendere Funktion hat, die `main` nicht aufrufen darf. Zu A hieß es, dass eine
+  `protected`-Funktion genauso behandelt wird, mit dem Paket statt des Moduls als Grenze.
+
+  Folgerungen des Bauenden, keine Aussagen des Besitzers (eingetragen in Spec 5.4 und 10.2):
+  - Eine Funktion, eine Methode oder ein Konstruktor, die an der Stelle eines Aufrufs nicht sichtbar ist, zählt für
+    diesen Aufruf auch nicht als Funktion mit dem Namen des Aufrufs (Spec 5.4, *Selecting the function of a call*).
+    Ist nur eine sichtbar, gilt deshalb die Regel für eine einzige Funktion mit dem Namen (jedes Argument hat den Typ
+    seines Parameters, mit den Ausnahmen aus Spec 4.1); ist keine sichtbar, ist der Aufruf ein Fehler. Grund: Option
+    A des Zusatzes hieß „Der Compiler sieht nur, was main sehen darf“ und sagte „Für main gibt es nur f(i64).“ Einen
+    Unterschied zu einer Regel, die nur die Kandidaten einschränkt, gibt es nur bei einem Argument, das Spec 4.1
+    zulässt, das Spec 5.4, Schritt 1, aber nicht als passend nennt, z.B. `null` (F96 Teil 1).
+  - Die Warnung aus Spec 5.4 (F10 A) setzt mehr als einen Kandidaten nach Schritt 1 voraus, also mehr als eine
+    sichtbare Funktion, zu deren Parametern jedes Argument passt: `util.f(5)` im Modul `main` gibt keine Warnung,
+    `f(5)` im Modul `util` gibt sie. Das folgt aus dem Wortlaut von Spec 5.4; eine neue Regel zur Warnung gibt es
+    nicht.
 
 **F120 – Gleiche Namen in Klassen.** (Spec 10.1) F8 Teil b legt fest: Feld und Methode gleichen Namens in einer Klasse
 (auch geerbt, außer nicht sichtbar) sind ein Fehler. Die alte Spec 11.3 sagt, dass ein Parameter ein Feld gleichen

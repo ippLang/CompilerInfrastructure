@@ -668,8 +668,8 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
   - `classes.html` ~48 ("A class without a constructor gets an empty one without parameters, as in Java"): es fehlt,
     dass dieser leere Konstruktor die Sichtbarkeit der Klasse hat; es fehlen die Sichtbarkeit von Konstruktoren
     (`protected P()`, `export P()`, ohne Modifikator nur im Modul der Klasse), der Fehler bei `new` und `super(…)` mit
-    einem Konstruktor, der dort nicht sichtbar ist (~40, ~107), und der offene Teil F119 Teil 7 (nicht sichtbare
-    Konstruktoren und Methoden als Kandidaten beim Überladen);
+    einem Konstruktor, der dort nicht sichtbar ist (~40, ~107), und dass beim Überladen nur Konstruktoren und
+    Methoden Kandidaten sind, die an der Stelle des Aufrufs sichtbar sind (F119 Teil 7 A, Spec 5.4 und 10.2);
   - `classes.html` ~130 und ~236 (Reihenfolge der Modifikatoren): es fehlt, welche Modifikatoren vor welchen
     Deklarationen stehen dürfen (vor einem Konstruktor nur `protected` und `export`) und welche Kombinationen Fehler
     sind (doppelt, zwei Sichtbarkeiten, zwei von `abstract`, `final`, `const`, `static` mit `override` oder
@@ -680,6 +680,10 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
   - `threads.html` ~104–107 und ~188: `synchronized` oder `volatile` doppelt und vor einem Konstruktor ist ein Fehler;
     offen ist nur noch eine andere Reihenfolge (der Punkt "dass eine andere Reihenfolge und ein doppelter Modifikator
     offen sind" weiter oben gilt damit nur noch für die Reihenfolge).
+- Antwort vom 02.12.2026 zu F119 Teil 7 mit Zusatz für Funktionen (Spec 5.4, 10.2): `variables.html` *Overloading*
+  (~100–106) nennt als Kandidaten alle Funktionen mit passenden Parametern; es fehlt, dass nur Funktionen, Methoden
+  und Konstruktoren zählen, die an der Stelle des Aufrufs sichtbar sind, und dass derselbe Aufruf im eigenen Modul eine
+  andere Funktion wählen kann als in einem anderen Modul.
 
 ---
 

@@ -1372,13 +1372,18 @@ as a call of a function; in this section, the word *function* therefore also mea
 In this section, an integer literal with a unary `-` directly before it counts with it as one integer literal, as
 section 4.2 says; this holds for every step below and for the warning.
 
-**Selecting the function of a call.** When only one function has the name of a call, the call calls it; each
-argument must then have the type of its parameter, with the exceptions of section 4.1; otherwise it is an error.
-When several functions have
-the name of a call, the call selects one of them in these steps:
+**Selecting the function of a call.** Only the functions that are visible at the place of a call count for the
+call: a function by section 12.2, a method or a constructor by section 10.2. A function that is not visible at the
+place of the call is, for this call, not one of the functions that have the name of the call, and it is never a
+candidate (step 1), also when the steps below would select it if it were visible. When none of the functions with
+the name of a call is visible at the place of the call, the call is an error. When only one function has the name
+of a call, the call calls it; each argument must then have the type of its parameter, with the exceptions of
+section 4.1; otherwise it is an error. When several functions have the name of a call, the call selects one of them
+in these steps:
 
-1. The **candidates** are the functions with as many parameters as the call has arguments, to whose parameters
-   every argument fits. An argument fits a parameter that is not a reference parameter when
+1. The **candidates** are the functions that are visible at the place of the call, with as many parameters as the
+   call has arguments, to whose parameters every argument fits. An argument fits a parameter that is not a
+   reference parameter when
    - its type is the type of the parameter,
    - it may stand there by an upcast (section 4.1, exception 3), or
    - it is an integer literal or a character literal and the type of the parameter is an integer type whose range
@@ -1438,6 +1443,30 @@ fn wrongCalls(u64 big, Circle circle) {
 
 In this example, `Shape` and `Circle` are placeholders for a class and a subclass of it. Section 13.3 says how
 `&f` selects one of several functions with the name `f` (`f` is a placeholder for a function name).
+
+Functions that are not visible at the place of a call:
+
+```
+// module util
+export fn i64 f(i64 n) { return n; }   // visible in every module (section 12.2)
+fn i32 f(i32 n) { return n; }          // no modifier: visible only in the module util
+
+fn i32 inside() {
+  return f(5);                         // warning: f(i32 n), by step 4; both f are visible here, and 5 is a literal
+}
+
+// module main
+fn i64 outside(i32 x) {
+  i64 a = util.f(5);                   // f(i64 n), the only f visible here; no warning
+  i32 b = util.f(x);                   // error: f(i32 n) is not visible here, and x has the type i32, not i64
+  return a;
+}
+```
+
+In this example, the two modules are separate files; `util` is the imported module `util` (section 12.3). The call
+`f(5)` in the module `util` calls `f(i32 n)`; the call `util.f(5)` in the module `main` calls `f(i64 n)`. A
+`protected` function is visible in every module of its package (section 12.2): it counts for a call in a module of
+its package and does not count for a call in a module of another package.
 
 ## 6. Statements
 
@@ -3390,10 +3419,11 @@ No other modifier may stand before a constructor (section 10.8).
   `abstract`, `final` and `unsynced`, do not pass to this constructor.
 - `new K(…)` (section 10.1) and `super(…)` (section 10.3) name a constructor. Naming it at a place where it is not
   visible is an error, as for a field and a method.
-- Not fixed yet is whether a constructor or a method that is not visible at the place of a call is a candidate in
-  the sense of section 5.4 when several constructors or methods have the name of the call. Example: the class `P`
-  declares `export P(i64 n) { … }` and `P(i32 n) { … }`, and `new a.P(5)` stands in another module than `P`, where
-  `a` is a placeholder for the short name of the module of `P` (section 12.3).
+- A constructor or a method that is not visible at the place of a call does not count for the call when section 5.4
+  selects the constructor or the method of the call: it is never a candidate, also when the steps of section 5.4
+  would select it if it were visible (section 5.4, *Selecting the function of a call*). In the example below,
+  `new panel.Gauge(5)` in the module `main` calls `Gauge(i64 n)`, while `new Gauge(5)` in the module `shapes.panel`
+  calls `Gauge(i32 n)` (section 5.4, step 4).
 
 Section 10.1 says that the destructor has no modifiers; section 10.5 says what is not fixed yet for the methods of an
 interface.
@@ -3436,6 +3466,15 @@ export class Panel {
 
 export class Plain { }            // no constructor: its empty constructor is visible everywhere, as Plain is
 
+export class Gauge {
+  export Gauge(i64 n) { }         // visible everywhere
+  Gauge(i32 n) { }                // visible only in the module shapes.panel
+}
+
+fn Gauge local() {
+  return new Gauge(5);            // warning: Gauge(i32 n), by step 4 of section 5.4; both are visible here
+}
+
 // module main (another package)
 class Wide extends panel.Panel {
   Wide() {
@@ -3448,6 +3487,9 @@ fn build() {
   panel.Plain b = new panel.Plain();          // the empty constructor of an exported class
   panel.Panel c = new panel.Panel(80);        // error: protected, and called neither in the package nor in a subclass
   panel.Panel d = new panel.Panel(true, 80);  // error: visible only in the module shapes.panel
+  panel.Gauge e = new panel.Gauge(5);         // Gauge(i64 n): Gauge(i32 n) is not visible here; no warning
+  i32 small = 5;
+  panel.Gauge g = new panel.Gauge(small);     // error: Gauge(i32 n) is not visible here, and small has the type i32
 }
 ```
 

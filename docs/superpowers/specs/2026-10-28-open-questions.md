@@ -2870,7 +2870,7 @@ Spec 10.1, 10.4, 10.6, 12.2 und 14 nur teilweise.
     einer anderen Deklaration (z.B. `unsynced static i32 x = 0;` oder `unsynced fn f()`) und doppelt geschrieben ein
     Fehler, unter B gibt `unsynced` vor einer anderen Deklaration eine Warnung.
 
-  **Antwort (02.12.2026):** A („A: alles andere Fehler“).
+  **Antwort (02.12.2026):** A.
 
   Nach der *Klarstellung (16.11.2026)* oben sind damit auch `unsynced` vor einer Deklaration, die weder eine Klasse
   noch ein Interface ist, und `unsynced` doppelt geschrieben Fehler. Folgerungen des Bauenden, keine Aussagen des
@@ -2882,9 +2882,10 @@ Spec 10.1, 10.4, 10.6, 12.2 und 14 nur teilweise.
   - `static unsafe_static …` ist ein Fehler. Spec 10.6 (*unsafe_static*) sagt, dass `unsafe_static` vor einem Feld an
     der Stelle von `static` steht, und hatte diese Form schon als Gegenbeispiel; unter A hat die Form mit beiden keine
     Bedeutung.
-  - Vor einem Parameter hat kein Modifikator eine Bedeutung: Spec 14.2 nennt `synchronized` und `volatile` vor einem
-    Parameter ohne `&` schon Fehler (nach `&` stehen sie im Typ, Spec 14.2 und 13.3), und eine Konstante braucht einen
-    Startwert (Spec 5.1), den ein Parameter nicht hat. Unter A ist deshalb auch `const` vor einem Parameter ein Fehler.
+  - Vor einem Parameter hat kein Modifikator eine Bedeutung: Keiner der Abschnitte, die Option A nennt, gibt einem
+    Modifikator dort eine Bedeutung (`const` steht nur in der Deklaration einer Konstante, Spec 5.1 und 10.1; Spec 14.2
+    nennt `synchronized` und `volatile` vor einem Parameter ohne `&` schon Fehler, nach `&` stehen sie im Typ, Spec
+    14.2 und 13.3). Unter A ist deshalb auch `const` vor einem Parameter ein Fehler (Gegenbeispiel in Spec 10.8).
   - A legt nur fest, was die anderen offenen Teile nicht fragen. Offen bleiben und in Spec 10.8 als *not fixed yet*
     genannt sind: Teil 1 (andere Reihenfolge), Teil 3 (`final` vor einer Methode ohne `override`; Option A von Teil 2
     verweist dafür auf Teil 3), Teil 4 (Stellung von `unsynced`), Modifikatoren vor Methoden eines Interfaces, auch

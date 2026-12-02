@@ -3429,25 +3429,25 @@ Constructors:
 ```
 // module shapes.panel (package shapes)
 export class Panel {
-  export Panel() { }            // visible everywhere
-  protected Panel(i32 w) { }    // visible in the package shapes and in the body of every subclass
-  Panel(bool hidden) { }        // visible only in the module shapes.panel
+  export Panel() { }              // visible everywhere
+  protected Panel(i32 w) { }      // visible in the package shapes and in the body of every subclass
+  Panel(bool hidden, i32 w) { }   // visible only in the module shapes.panel
 }
 
-export class Plain { }          // no constructor: its empty constructor is visible everywhere, as Plain is
+export class Plain { }            // no constructor: its empty constructor is visible everywhere, as Plain is
 
 // module main (another package)
 class Wide extends panel.Panel {
   Wide() {
-    super(80);                  // protected: visible in the body of a subclass
+    super(80);                    // protected: visible in the body of a subclass
   }
 }
 
 fn build() {
-  panel.Panel a = new panel.Panel();       // export: visible everywhere
-  panel.Plain b = new panel.Plain();       // the empty constructor of an exported class
-  panel.Panel c = new panel.Panel(80);     // error: protected, and called neither in the package nor in a subclass
-  panel.Panel d = new panel.Panel(true);   // error: visible only in the module shapes.panel
+  panel.Panel a = new panel.Panel();          // export: visible everywhere
+  panel.Plain b = new panel.Plain();          // the empty constructor of an exported class
+  panel.Panel c = new panel.Panel(80);        // error: protected, and called neither in the package nor in a subclass
+  panel.Panel d = new panel.Panel(true, 80);  // error: visible only in the module shapes.panel
 }
 ```
 
@@ -4528,7 +4528,8 @@ Examples: `export final override fn f64 area()`, `export static const i32 MAX = 
 places** gives it a meaning:
 
 - `protected` and `export` (the visibility): before a field, a method and a constructor of a class (section 10.2),
-  and before a function, a class, an interface and a global constant (section 12.2);
+  and at every place where section 12 (modules) or section 15 (native libraries) gives them a meaning; the list
+  of places does not repeat these places;
 - `static`: before a field and a method of a class (section 10.6), and before `threadlocker` (section 14.5);
 - `unsafe_static`: before a field (section 10.6);
 - `synchronized`: before a local variable, a field, and a method that is declared with a body in a class (sections
@@ -4542,9 +4543,9 @@ places** gives it a meaning:
 - `unsynced`: before a class and an interface (section 10.6).
 
 A modifier before any other declaration is an error: for example `static` before a class, `final` or `abstract`
-before a field, `unsynced` before a field or a function, and every modifier other than `protected` and `export`
-before a constructor. Section 10.1 says that the destructor has no modifiers. The list of places does not change
-section 14.2 for `synchronized` and `volatile` after `&` in the type of a reference parameter.
+before a field, `unsynced` before a field or a function, `const` before a parameter, and every modifier other than
+`protected` and `export` before a constructor. Section 10.1 says that the destructor has no modifiers. The list of
+places does not change section 14.2 for `synchronized` and `volatile` after `&` in the type of a reference parameter.
 
 The list of places does not decide the cases that other sections leave open; they stay not fixed yet: modifiers before a
 method of an interface, also before a default method (section 10.5); `final` before a method without `override` (section
@@ -4594,6 +4595,7 @@ abstract final class K { }                  // error: abstract together with fin
 static class L { }                          // error: static before a class
 unsynced fn h() { }                         // error: unsynced before a function
 unsynced unsynced class M { }               // error: unsynced written twice
+fn take(const i32 n) { }                    // error: const before a parameter
 
 class Fields {
   final i32 x = 0;                          // error: final before a field

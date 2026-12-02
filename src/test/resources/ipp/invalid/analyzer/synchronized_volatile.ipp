@@ -1,6 +1,6 @@
 // Rules for synchronized and volatile (spec 14.2, 14.3; 13.1 and 13.3 with synchronized and volatile reference
-// parameters, F7 A; 6.1: goto into a synchronized block, in a function because of F117 part 2). Another order of the
-// two modifiers and a modifier written twice are not tested: spec 10.8 leaves open whether they are errors (F123).
+// parameters, F7 A; 6.1: goto into a synchronized block, in a function, F117 part 2). Another order is not tested
+// (F123 part 1). Written twice, before a constructor: invalid/{parser,analyzer}/modifiers_threads.ipp (spec 10.8).
 // stage: M11
 class Account {
   i64 balance = 0;

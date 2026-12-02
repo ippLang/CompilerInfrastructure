@@ -5,7 +5,7 @@ export abstract class Shape {
   f64 cache = 0.0;                   // only this module
   export str name;                   // everywhere
 
-  Shape(str n) {
+  protected Shape(str n) {           // package shapes + the body of every subclass, also in other packages
     name = n;
   }
 

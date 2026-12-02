@@ -4,7 +4,7 @@ export class Shape {
   protected f64 area = 0.0;
   f64 cache = 0.0;
 
-  Shape() {
+  export Shape() {                   // export: main calls it with new (spec 10.2)
     area = 0.0;
     cache = 0.0;
   }

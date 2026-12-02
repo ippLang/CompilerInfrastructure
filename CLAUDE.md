@@ -515,7 +515,8 @@ haben je Spec-Kapitel dieselben Schritte:
 - F84 bis F101. F90 ist mit F89 zusammengelegt und hat keinen eigenen Inhalt.
 - F103 bis F110;
 - F112 bis F117, F119 bis F123, F125, F126. F123 hat seit dem 16.11.2026 einen neuen Teil 4 (Stellung von
-  `unsynced` unter den Modifikatoren).
+  `unsynced` unter den Modifikatoren). Von F119 ist Teil 5, von F123 Teil 2 am 02.12.2026 beantwortet; F119 hat
+  seitdem einen neuen Teil 7 (nicht sichtbare Konstruktoren und Methoden als Kandidaten beim Überladen).
 - F128 bis F133 (Gruppe R, Generics, aus M0.9).
 - F134 bis F136 (Gruppe S, Funktionen und Threads, aus M0.11); dazu F100 Teil 3 und 4 (neu in M0.11).
 
@@ -663,6 +664,22 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
     `synchronized` vor einer Methode ohne Rumpf, Sperrliste vor einem Feld, Reihenfolge über diese Sperren);
   - `index.html` und `terms.js`: die Begriffe *pattern variable*, *default method*, *method lock* und *lock list*
     (Spec 0.2) fehlen.
+- Antworten vom 02.12.2026 zu F119 Teil 5 und F123 Teil 2 (Spec 10.2, 10.3, 10.8; Nachtrag vor M0.13):
+  - `classes.html` ~48 ("A class without a constructor gets an empty one without parameters, as in Java"): es fehlt,
+    dass dieser leere Konstruktor die Sichtbarkeit der Klasse hat; es fehlen die Sichtbarkeit von Konstruktoren
+    (`protected P()`, `export P()`, ohne Modifikator nur im Modul der Klasse), der Fehler bei `new` und `super(…)` mit
+    einem Konstruktor, der dort nicht sichtbar ist (~40, ~107), und der offene Teil F119 Teil 7 (nicht sichtbare
+    Konstruktoren und Methoden als Kandidaten beim Überladen);
+  - `classes.html` ~130 und ~236 (Reihenfolge der Modifikatoren): es fehlt, welche Modifikatoren vor welchen
+    Deklarationen stehen dürfen (vor einem Konstruktor nur `protected` und `export`) und welche Kombinationen Fehler
+    sind (doppelt, zwei Sichtbarkeiten, zwei von `abstract`, `final`, `const`, `static` mit `override` oder
+    `unsafe_static`); dass eine andere Reihenfolge offen ist (F123 Teil 1), fehlt ebenfalls;
+  - `classes.html` ~329: `unsynced` vor einer anderen Deklaration als einer Klasse oder einem Interface und doppelt
+    geschrieben ist jetzt ein Fehler; offen ist nur noch seine Stellung unter den Modifikatoren;
+  - `modules.html` ~37–40 (Tabelle der Sichtbarkeit): Konstruktoren fehlen;
+  - `threads.html` ~104–107 und ~188: `synchronized` oder `volatile` doppelt und vor einem Konstruktor ist ein Fehler;
+    offen ist nur noch eine andere Reihenfolge (der Punkt "dass eine andere Reihenfolge und ein doppelter Modifikator
+    offen sind" weiter oben gilt damit nur noch für die Reihenfolge).
 
 ---
 

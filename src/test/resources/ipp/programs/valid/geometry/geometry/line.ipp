@@ -6,7 +6,7 @@ export class Line {
   point.Point start;
   point.Point end;
 
-  Line(point.Point a, point.Point b) {
+  export Line(point.Point a, point.Point b) {
     start = a;
     end = b;
   }

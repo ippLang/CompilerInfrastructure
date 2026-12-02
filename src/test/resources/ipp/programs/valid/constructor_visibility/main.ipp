@@ -1,6 +1,6 @@
 // Module main – another package than shapes (spec 10.2, 10.3: visibility of constructors)
 // stage: M7
-import shapes.panel;
+import "shapes/panel.ipp";
 
 class Wide extends panel.Panel {
   Wide() {

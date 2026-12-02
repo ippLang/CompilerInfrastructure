@@ -18,5 +18,5 @@ export abstract class Shape {
 
 // can only be extended inside the package shapes
 protected class Outline {
-  f64 width = 0.0;
+  protected f64 width = 0.0;
 }

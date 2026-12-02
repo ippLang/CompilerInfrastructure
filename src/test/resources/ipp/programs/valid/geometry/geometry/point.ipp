@@ -7,7 +7,7 @@ export class Point {
   export f64 x = 0.0;
   export f64 y = 0.0;
 
-  Point(f64 px, f64 py) {
+  export Point(f64 px, f64 py) {
     x = px;
     y = py;
   }

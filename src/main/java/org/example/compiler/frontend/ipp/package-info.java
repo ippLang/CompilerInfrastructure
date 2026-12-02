@@ -101,7 +101,8 @@
  *
  * <ul>
  *   <li><b>Schlüsselwörter:</b> {@code fn const return if else while for break continue true false cast} und alle
- *       Typnamen {@code i8 i16 i32 i64 u8 u16 u32 u64 f32 f64 chr bool}. Achtung: {@code i32} sieht aus wie ein Bezeichner –
+ *       Typnamen {@code i8 i16 i32 i64 u8 u16 u32 u64 f32 f64 chr bool} (Auszug; vollständige Liste: Spec 2.3).
+ *       Achtung: {@code i32} sieht aus wie ein Bezeichner –
  *       der Lexer muss erst das ganze Wort lesen und dann in der Schlüsselwort-Tabelle nachschauen.
  *   <li><b>Bezeichner ({@code IDENT}):</b> beginnt mit Buchstabe oder {@code _}, danach Buchstaben, Ziffern,
  *       {@code _}.
@@ -198,14 +199,15 @@
  *       genau das verhindert diese Regel. Wer mischen will, castet: {@code cast<i64>(a) + cast<i64>(b)}.
  *   <li><b>Literale:</b> {@code 1234} darf für jeden Ganzzahltyp stehen, wenn der Wert
  *       hineinpasst ({@code u8 x = 300;} und {@code u32 x = -1;} sind Fehler). {@code 3.14} hat den Typ {@code f64},
- *       {@code 3.14f} den Typ {@code f32}. Ohne Kontext ist eine Ganzzahl {@code i32}.
+ *       {@code 3.14f} den Typ {@code f32}. Ohne Kontext ist eine Ganzzahl {@code i32} (Ausnahmen offen, Spec 4.2).
  *   <li>Unäres Minus nur für signed Ganzzahlen und Gleitkommazahlen, nicht für {@code u8} ... {@code u64}.
  *   <li><b>Überlauf</b> zur Laufzeit "läuft herum": {@code u8} 255 + 1 ergibt 0, {@code i8} 127 + 1 ergibt
  *       -128. (Das liefert die IR automatisch; man muss nichts extra tun.)
  *   <li>Bedingungen von {@code if}, {@code while}, {@code for} müssen {@code bool} sein. {@code &&}, {@code
  *       ||}, {@code !} nehmen und liefern {@code bool}; Vergleiche liefern {@code bool}.
  *   <li>{@code %} nur für Ganzzahlen. Rechnen mit {@code chr} und {@code bool} ist verboten (erlaubt sind
- *       {@code ==} und {@code !=}; {@code <}, {@code <=}, {@code >}, {@code >=} und Casts mit {@code chr} sind in Spec 4.1/4.3 offen).
+ *       {@code ==} und {@code !=}; {@code <}, {@code <=}, {@code >}, {@code >=} und Casts mit {@code chr} oder
+ *       {@code bool} sind in Spec 4.1/4.3 offen).
  *   <li>Variablen gelten vom Ort ihrer Deklaration bis zum Ende ihres Blocks; die Variable aus einem {@code
  *       for}-Kopf nur innerhalb der Schleife. Doppelte Deklaration im selben Block ist ein Fehler.
  *   <li>Funktionen mit Rückgabetyp brauchen auf jedem Weg ein {@code return} mit Wert; Funktionen ohne

@@ -398,7 +398,7 @@ keyword is one token. The groups only help reading; they do not restrict where a
 | values                | `true`, `false`, `null`                                                                                |
 | classes and objects   | `class`, `new`, `delete`, `this`, `with`, `as`, `extends`, `implements`, `interface`, `abstract`, `final`, `override`, `super`, `static`, `unsafe_static`, `unsynced` |
 | casts and type tests  | `cast`, `unsafe_cast`, `instanceof`                                                                    |
-| modules               | `import`, `export`, `protected`                                                                        |
+| modules               | `import`, `export`, `protected`, `from`                                                        |
 | functions and threads | `ref`, `lambda`, `synchronized`, `volatile`, `threadlocker`                                            |
 | generics              | `primitive_type`, `primitive_num`                                                                      |
 | native libraries      | `DLL_PATH`, `import_from`                                                                              |
@@ -4791,7 +4791,11 @@ In these examples, `N` is the class of the first example.
   folder, the standard library folder, or a search folder passed via `--path`), without the `.ipp` extension and with
   `/` replaced by `.`: `geometry/point.ipp` below the source folder is the module `geometry.point`, and `std/m.ipp`
   below the standard library folder (`m` is a placeholder for a module name) is the module `std.m`. The file does not
-  repeat its name.
+  repeat its name. (Using the path below a `--path` folder as the module name is an inference; see F204.)
+- A **program** consists of every `.ipp` file in the source folder and all of its subfolders (even if no other module
+  imports it), together with every module from the standard library and from any `--path` folder that is imported by a
+  module of the program, including transitive imports (F74 A). Every module belonging to the program is checked and
+  compiled in full.
 - A folder is a **package** (section 0.2). A package contains only the modules directly in its folder, not the modules
   in its subfolders: `geometry/point.ipp` and `geometry/line.ipp` belong to the package `geometry`, whereas
   `geometry/shapes/circle.ipp` belongs to the separate package `geometry.shapes`.
@@ -4805,11 +4809,9 @@ In these examples, `N` is the class of the first example.
   **Clarification:** This restriction applies only to the source folder of the program and to `--path` folders, not to
   the standard library folder itself, which contains `std.ipp` and the `std/` folder (section 12.3).
 
-- Not fixed yet: which modules belong to a program — in particular, whether `.ipp` files in the source folder
-  and its subfolders that no module imports belong to the program — is not fixed yet.
-- Not fixed yet: whether two folders with the same relative path in the source folder and in a `--path` folder
+- Not fixed yet is whether two folders with the same relative path in the source folder and in a `--path` folder
   (or in two `--path` folders) form the same package, and whether the same relative path may exist in both the source
-  folder and a `--path` folder, are not fixed yet.
+  folder and a `--path` folder.
 
 ```
 // valid source folder layout:
@@ -4827,8 +4829,8 @@ const i32 std = 1;             // valid: std is not a keyword
 
 ### 12.2 Visibility
 A top-level declaration (function, class, interface, or global constant; section 5.1) is **visible** at a place when it
-may be named there. Naming a declaration at a place where it is not visible is an error. Where a top-level declaration
-is visible depends on its modifier:
+may be named there through an import (section 12.3) or, in its own module, directly. Naming a declaration at a place
+where it is not visible is an error. Where a top-level declaration is visible depends on its modifier:
 
 | Written as                  | Visible in                      |
 |-----------------------------|---------------------------------|
@@ -4850,6 +4852,7 @@ other.
 // file geometry/box.ipp (package geometry)
 export class Box {
   export i32 size = 0;
+  export Box() { }
 }
 protected fn i32 packageHelper() { return 1; }
 fn i32 moduleOnly() { return 2; }
@@ -4866,15 +4869,15 @@ fn i32 usePrivate() {
 // file outside.ipp (outside package geometry)
 import "geometry/box.ipp";
 fn i32 useOutside() {
-  box.Box b = new box.Box();           // ok: Box is exported
+  box.Box b = new box.Box();           // ok: Box and Box() are exported
   return box.packageHelper();          // error: packageHelper is protected and not in package geometry
 }
 ```
 
 ### 12.3 Imports
-**Position.** Every `import` (including `export import`) must stand at the top level of the module before every other
-top-level declaration (section 5.1); otherwise it is an error. An `import` inside a function, class, or interface is an
-error.
+**Position.** Every `import` (including `export import`) must stand at the top level of the module before everything
+else that section 5.1 allows at the top level, including `DLL_PATH` declarations; otherwise it is an error. An
+`import` inside a function, class, or interface is an error.
 
 **Forms.** Every `import` has one of the following forms, where `"path"` is a regular string literal `"…"` of type
 `str` (section 2.7; whether other string literal forms of section 2.7 are allowed is not fixed yet, below), `<path>`
@@ -4899,24 +4902,27 @@ Not fixed yet is:
 **Short names and qualification.**
 - For a whole-module import without `as`, its **short name** is the file name of the imported file without `.ipp` (for
   example, `point` for `"geometry/point.ipp"`). If that file name without `.ipp` is not a valid identifier (section
-  2.2), the import without `as` is an error (`import "geometry/3D.ipp";` is an error; `import "geometry/3D.ipp" as geo3d;`
-  is valid).
+  2.2), the import without `as` is an error (`import "geometry/3D.ipp";` is an error; `import "geometry/3D.ipp"
+  as geo3d;` is valid). If the resulting short name is `std` without `<std.ipp>` (for example `import "lib/std.ipp";`),
+  it is an error just like `as std` (F30).
 - For a whole-module import with `as name`, its **short name** is `name`. `name` must not be `std`; otherwise it is an
   error (`import "util.ipp" as std;` and `import <std.ipp> as std;` are errors).
 - Declarations of a module imported as a whole module are named using its short name followed by `.` and the
   declaration's name, both in expressions and in types (for example `point.Point` or `ln.square(2.0)`).
 - A declaration imported via a single-declaration import (`import X from …;`) is named directly by `X`, without a
   module prefix.
-- Two imports in the same module must not have the same short name; otherwise it is an error, reported on the line of the
-  second import.
+- Two imports in the same module must not have the same short name; otherwise it is an error, reported on the line of
+  the second import. Likewise, a whole-module import and a single-declaration import with the same name (for example
+  `import "geometry/point.ipp";` and `import point from "util.ipp";`) are an error on the line of the second import
+  (F200, part 4).
 
 **Import paths and module lookup.**
 - In both `"…"` and `<…>`, folder separators must be `/` (not `\`), and the path must end with `.ipp`; otherwise it is
   an error.
-- Paths in `"…"` and `<…>` must not contain `..` and must not be absolute paths (such as `"C:/libs/x.ipp"` or
-  `"/libs/x.ipp"`); otherwise it is an error.
-- Not fixed yet: whether `.` as a path segment (such as `"./point.ipp"`), empty path segments (such as
-  `"geometry//point.ipp"`), or case differences on Windows are allowed or errors is not fixed yet.
+- Paths in `"…"` and `<…>` must not contain `..` as a path segment and must not be absolute paths (such as
+  `"C:/libs/x.ipp"` or paths starting with `/`, like `"/libs/x.ipp"`); otherwise it is an error.
+- Not fixed yet is whether `.` as a path segment (such as `"./point.ipp"`), empty path segments (such as
+  `"geometry//point.ipp"`), or case differences on Windows are allowed or errors.
 - A path in `"…"` is resolved relative to a root folder:
   - In a module of the program (under the source folder), `"…"` is resolved relative to the source folder, not relative
     to the folder of the importing file.
@@ -4935,10 +4941,10 @@ Not fixed yet is:
 **Cycles and inheritance.**
 - Modules may import each other in a cycle (for example `geometry/point.ipp` imports `"geometry/line.ipp"` while
   `geometry/line.ipp` imports `"geometry/point.ipp"`).
-- Not fixed yet: whether a module may import itself (`import "self.ipp";`), whether the same module may be
+- Not fixed yet is whether a module may import itself (`import "self.ipp";`), whether the same module may be
   imported twice with different short names or together with a single-declaration import, whether two single-declaration
   imports in the same module may have the same name `X`, and whether the short name of a whole-module import conflicts
-  with declarations in the importing module are not fixed yet.
+  with declarations in the importing module.
 - A class may extend an `export` class of another module or a `protected` class of a module in the same package
   (`class Square extends shape.Shape { … }`, section 10.3), and a class may implement an `export` interface of another
   module or a `protected` interface of a module in the same package (section 10.5).
@@ -4958,10 +4964,14 @@ Not fixed yet is:
   with its short name as prefix (`util.helper()`). A top-level declaration named `helper` in the importing module is
   therefore not a conflict with `util.helper`.
 
-- Not fixed yet: what holds when `import f from …;` (`f` is a placeholder) names an overloaded function in the
-  target module is not fixed yet.
+- Not fixed yet is what holds when `import f from …;` or `export import f from …;` (`f` is a placeholder) names an
+  overloaded function in the target module, including when those overloads have mixed visibility (for example some
+  `export` and some `protected` or without modifier).
 
 **Re-export (`export import`) and `import <std.ipp>;`:**
+- **Own use and conflicts:** `export import` imports the module or declaration into the re-exporting module itself with
+  the same short name or declaration name and the same name-conflict rules (`facade.ipp` may use `point.Point` or
+  `helper` directly without another `import`; F203, part 1 A).
 - **Whole module:** A module passed on with `export import "…";` (or with `as`, or with `<…>`) is reachable through the
   re-exporting module: if `facade.ipp` contains `export import "geometry/point.ipp";`, a module with
   `import "facade.ipp";` writes `facade.point.Point` (or `facade.ln.Line` if `facade.ipp` wrote
@@ -4979,10 +4989,9 @@ Not fixed yet is:
   **Clarification:** Although `import … as std;` is an error, `import <std.ipp>;` gives the prefix `std.` because the
   file name of `<std.ipp>` without `.ipp` is `std`.
 
-- Not fixed yet: whether the re-exporting module itself may use a module or declaration passed on with
-  `export import` without another `import`, whether a re-exported whole module may be imported via
-  `import m from "facade.ipp";` (`m` is a placeholder), what holds for multi-step `export import` chains and `export import` cycles, and what
-  visibility applies to `protected` declarations of a re-exported whole module are not fixed yet.
+- Not fixed yet is whether a re-exported whole module may be imported via `import m from "facade.ipp";` (`m` is a
+  placeholder), what holds for multi-step `export import` chains and `export import` cycles, and what visibility applies
+  to `protected` declarations of a re-exported whole module.
 
 ```
 // file util.ipp
@@ -4993,6 +5002,11 @@ export fn i32 extra() { return 2; }
 export import "geometry/point.ipp";
 export import helper from "util.ipp";
 
+fn point.Point facadeOrigin() {
+  i32 x = helper();
+  return new point.Point(0.0, 0.0);    // ok: export import also imports for facade.ipp itself
+}
+
 // file main.ipp
 import "geometry/point.ipp";
 import "geometry/line.ipp" as ln;
@@ -5000,7 +5014,7 @@ import "geometry/3D.ipp" as geo3d;
 import "facade.ipp";
 import <std.ipp>;
 
-fn i32 extra() { return 3; }           // ok: util.ipp is not imported singly
+fn i32 extra() { return 3; }           // ok: extra is not imported singly
 fn i32 use() {
   point.Point a = new point.Point(0.0, 0.0);
   ln.Line l = a.lineTo(new point.Point(3.0, 4.0));
@@ -5020,23 +5034,33 @@ fn i32 useParam(i32 helper) {          // ok: parameter helper hides the singly 
 fn i32 helper(i32 x) { return x; }     // error: top-level declaration with the name of single-import helper
 ```
 
-In these examples, `Point`, `Line`, `lineTo` and `volume` are placeholders for exported declarations of the existing modules `geometry/point.ipp`, `geometry/line.ipp` and `geometry/3D.ipp`, and `m` and `f` are placeholders for a module name and a function name of the standard library.
+In these examples, `Point`, `Line`, `lineTo` and `volume` are placeholders for exported declarations of the existing
+modules `geometry/point.ipp` (with `export Point(f64 px, f64 py)`), `geometry/line.ipp` (with
+`export Line(point.Point a, point.Point b)`) and `geometry/3D.ipp`, and `m` and `f` are placeholders for a module name
+and a function name of the standard library.
 
 ```
-// counterexamples (each in its own module at top level unless grouped)
+// counterexamples (each in its own module at top level; multiple lines in one file only where shown together)
 import "first/text.ipp";
 import "second/text.ipp";              // error: same short name text
 
+import "geometry/point.ipp";
+import point from "util.ipp";          // error: same name point as whole-module import
+
 import "geometry/3D.ipp";              // error: 3D is not a valid identifier; needs as
+import "lib/std.ipp";                  // error: implicit short name std is reserved without as
 import "util.ipp" as std;              // error: std is reserved after as
 import <std.ipp> as std;               // error: std is reserved after as
 import "../other.ipp";                 // error: .. is not allowed in import paths
 import "C:/libs/x.ipp";                // error: absolute path is not allowed
+import "/libs/x.ipp";                  // error: leading / is an absolute path
 import "geometry\\point.ipp";          // error: folder separator must be /
 import "geometry/point";               // error: missing .ipp extension
 import "std/m.ipp";                    // error: searches source folder; std/ is forbidden there
 import "does/not/exist.ipp";           // error: module does not exist
 import secret from "util.ipp";         // error: secret is not visible here
+
+// file geometry/reexport_bad.ipp (package geometry)
 export import pkgOnly from "geometry/shapes.ipp"; // error: protected declaration cannot be re-exported
 
 const i32 late = 1;
@@ -5047,7 +5071,11 @@ fn inside() {
 }
 ```
 
-In these counterexamples, `first/text.ipp`, `second/text.ipp`, `geometry/shapes.ipp` and `other.ipp` are placeholders for existing modules, `m` is a placeholder for a module name, `secret` is a placeholder for a declaration of `util.ipp` that has no `export` or `protected` modifier (or is `protected` and imported from another package), and `pkgOnly` is a placeholder for a `protected` declaration of `geometry/shapes.ipp`.
+In these counterexamples, `first/text.ipp`, `second/text.ipp`, `lib/std.ipp` (outside the source folder or in a
+non-program path), `geometry/shapes.ipp` and `other.ipp` are placeholders for existing modules, `m` is a placeholder
+for a module name, `secret` is a placeholder for a declaration of `util.ipp` that has no `export` or `protected`
+modifier (or is `protected` and imported from another package), and `pkgOnly` is a placeholder for a `protected`
+declaration of `geometry/shapes.ipp`.
 
 ## 13. Lambdas and Function Pointers
 

@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 02.12.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133, F134 bis F136, F137 bis F142 und F200 bis F206 sind beantwortet** (28.10. bis 18.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133, F134 bis F136, F137 bis F142 und F200 bis F206 sind offen oder teilweise offen (von F111 sind Teil 3 und Teil 4 am 09.11.2026 beantwortet; von F118 Teil 1 am 16.11.2026; von F124 Teil 6 am 13.11.2026, die Teile 2 bis 5 und 8 bis 13 am 16.11.2026 und der Rest von Teil 4 am 17.11.2026, Teil 7 und 14 entfallen; von F137 Teil 1 bis 4, von F138 Teil 1 und 2, von F139 Teil 1, 2 und 4, von F140 Teil 1 bis 3, von F141 Teil 1 bis 5 und von F142 Teil 1 und 2 am 18.11.2026; von F119 Teil 5 und von F123 Teil 2 am 02.12.2026); F127 ist am 16.11.2026 beantwortet; F90 ist mit F89 zusammengelegt.
+Stand: 02.12.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133, F134 bis F136, F137 bis F142, F200 bis F206 und F208 sind beantwortet** (28.10. bis 02.12.2026; F74 und F207 sind am 02.12.2026 beantwortet, ebenso F200 Teil 4, F203 Teil 1, F119 Teil 5, F123 Teil 2 sowie Ergänzungen zu F30 und F59). F72, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133, F134 bis F136, F137 bis F142, F200 (Teil 1–3), F201, F202, F203 (Teil 2–4), F204 bis F206 und F208 sind offen oder teilweise offen; F127 ist am 16.11.2026 beantwortet; F90 ist mit F89 zusammengelegt.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -22,7 +22,9 @@ Stand: 02.12.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F
 > Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
 > Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei
 > der Prüfung der Antworten (Gruppe F), F62–F66 bei der Freigabe der Vorschläge aus Entwurf 4.1 und F67 und F68 aus einer
-> Klarstellung des Besitzers zu F53 (F62–F68: Gruppe G), F69 bis F72 beim Schreiben des Arbeitsplans (Gruppe H), F73 bis F76 beim Schreiben von Spec 0 in Aufgabe M0.2 (Gruppe I), F77 bis F79 beim Schreiben von Spec 1 und 2 in Aufgabe M0.3 und F80, F81 bei der Prüfung dieser Aufgabe (Gruppe J), F82 und F83 aus Änderungen, die der Besitzer beim Lesen des Leitfadens verlangt hat, F84 bei der Prüfung dieser Änderungen (Gruppe L), F85 bis F92 beim Schreiben von Spec 3 und 4 in Aufgabe M0.5 (Gruppe M), F93 bis F101 beim Schreiben von Spec 5, 6, 7, 9.1 und 13.3 in Aufgabe M0.6 und bei ihrer Prüfung (Gruppe N), F102 aus einem neuen Sprachmittel, das der Besitzer verlangt hat (Gruppe O), F103 bis F116 beim Schreiben von Spec 6.3, 8 und 9 in Aufgabe M0.7 und bei ihrer Prüfung (Gruppe P), F117 bis F127 beim Schreiben von Spec 10 und 11 in Aufgabe M0.8 und bei ihrer Prüfung (Gruppe Q) F128 bis F133 beim Schreiben von Spec 19 in Aufgabe M0.9 (Gruppe R) und F134 bis F136 sowie die Teile 3 und 4 von F100 beim Schreiben von Spec 13 und 14 in Aufgabe M0.11 (Gruppe S) und F137 bis F142 aus neuen Sprachmitteln, die der Besitzer am 18.11.2026 verlangt hat (Gruppe V), und F200 bis F206 beim Überarbeiten von Spec 12 in Aufgabe M0.10 (Gruppe T). F49–F55 stehen am Ende ihrer Gruppe.
+> F134 bis F136 sowie die Teile 3 und 4 von F100 beim Schreiben von Spec 13 und 14 in Aufgabe M0.11 (Gruppe S) und F137
+> bis F142 aus neuen Sprachmitteln, die der Besitzer am 18.11.2026 verlangt hat (Gruppe V), und F200 bis F208 beim
+> Überarbeiten von Spec 12 in Aufgabe M0.10 (Gruppe T). F49–F55 stehen am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
 > ein Platzhalter für den Tag der Antwort). Ein Buchstabe nennt die gewählte Option. Weicht der Besitzer von den
@@ -745,6 +747,8 @@ ist das Original `lang.print`. **Diese Antwort gilt nicht mehr (F62, F63, 02.11.
 **Antwort (30.10.2026):** A. In den Import-Formen aus F54 sind `import "…" as std;` und `import <…> as std;` ein
 Fehler. Ein Import `import "std/…";` in einem Modul des Programms sucht nach F54 im Quellordner. Weil dort kein Ordner `std/` stehen darf, findet er nie ein Modul
 und ist deshalb ein Fehler (Spec 12.3: "Importing a module that does not exist is an error").
+**Antwort Teil 2 (Besitzer `RikaCPP`, 02.12.2026):** `std` ist als Name auch für Klasse, Interface, globale
+Konstante und Parameter erlaubt. `import "lib/std.ipp";` (Kurzname `std` ohne `as`) ist wie `as std` ein Fehler.
 
 **F31 – `import std;`.**
 - A: Die Bibliothek enthält ein Modul `std` (Datei `std.ipp` neben dem Ordner `std/`), das jedes andere Modul
@@ -994,6 +998,8 @@ und F55 gefunden. Sie ergänzen diese Antworten. Alle sind am selben Tag beantwo
 - B: Absolute Pfade und `..` sind erlaubt. Ein `std/` in einem `--path`-Ordner wird nicht beachtet.
 
 **Antwort (30.10.2026):** A.
+**Antwort Teil 2 (Besitzer `RikaCPP`, 02.12.2026):** Auch ein Import-Pfad, der mit `/` beginnt (z.B. `"/libs/x.ipp"`),
+ist ein absoluter Pfad und damit wie `"C:/libs/x.ipp"` ein Fehler.
 
 **F60 – Wann ein Programm ein Symbol "aufrufen kann" (F45), und wie tief F36 schaut.** (ergänzt F45 und F36)
 - Teil 1 – F45:
@@ -1209,6 +1215,13 @@ und Verhalten, das nur im Entwurf steht, gilt als Abweichung (Entwurf 2, Anti-Zi
   dieser Module wird vollständig geprüft und übersetzt. **(Empfehlung, wie Entwurf 6.2 und 6.10)**
 - B: Zu einem Programm gehören nur das Modul mit `main` und jedes Modul, das es importiert, auch über weitere
   Importe. Andere Dateien im Quellordner liest der Compiler nicht.
+
+**Antwort (02.12.2026):** A (steht in Spec 12.1). Zusätzlich (Meldungsart *Info* kommt erst mit N3 in die Spec;
+Einzelheiten zu totem Code gehören in Spec 20 / Aufgabe M0.12):
+- Standard: Der Compiler gibt eine *Info* für ein Modul, das kein Modul importiert (außer dem Modul mit `main`),
+  und für jede Funktion, Klasse, jedes Interface und jede globale Konstante, die im Programm nie genannt wird.
+- Mit einem Compiler-Flag zusätzlich eine *Info* für nie benutzte Felder, Methoden, Parameter und lokale Variablen.
+  Den Flag-Namen (Entwurf 6.10) fragt `F208`.
 
 **F75 – Welches Schreiben der Fall „Schreiben der Ausgabe schlägt fehl“ meint.** (Spec 0, Begriff *runtime
 error*, Fall 4; Entwurf 4.1, Zeile *Laufzeitfehler*; F46) F46 A macht einen Laufzeitfehler daraus, dass „das
@@ -5427,22 +5440,22 @@ class Parcel implements Box, Crate {
 
 ## T – Nachfragen beim Schreiben von Spec 12 (M0.10)
 
-> **Klarstellung:** Die Fragen `F200` bis `F206` sind beim Überarbeiten von Spec 12 (*Modules*) in Aufgabe M0.10
-> entstanden. Sie sind offen und enthalten keine Antworten des Besitzers.
+> **Klarstellung:** Die Fragen `F200` bis `F208` sind beim Überarbeiten von Spec 12 (*Modules*) in Aufgabe M0.10 und
+> ihrer Prüfung am 02.12.2026 entstanden. `F200` Teil 4, `F203` Teil 1 und `F207` sind am 02.12.2026 beantwortet;
+> die übrigen Teile sind offen.
 
 **F200 – Namenskonflikte ganzer Modul-Importe, mehrfache Importe und Selbstimport.** (Spec 12.3; entstanden in
-Aufgabe M0.10) Spec 12.3 regelt bisher nur, dass zwei Importe mit demselben Kurznamen ein Fehler sind, und `F63`/`F66`
-regeln nur Konflikte mit einzeln importierten Deklarationen (`import X from …;`, wobei `X` ein Platzhalter für den
-Namen einer Deklaration ist). Offen sind die folgenden Fälle (`util`, `u`, `helper` und `self` sind Platzhalter für
-Namen):
+Aufgabe M0.10) Spec 12.3 regelt sonst nur Konflikte zwischen Kurznamen ganzer Modul-Importe, Teil 4 (02.12.2026)
+sowie `F63`/`F66` für Einzelimporte (`import X from …;`, `X` als Platzhalter). Offen sind die Teile 1 bis 3
+(`util`, `u`, `helper` und `self` sind Platzhalter für Namen):
 - Teil 1 – Darf ein Modul neben einem ganzen Modul-Import (`import "util.ipp";` mit Kurzname `util` oder
   `import "a.ipp" as u;` mit Kurzname `u`) selbst eine Deklaration mit dem Namen `util` bzw. `u` enthalten (auf
   oberster Ebene `fn util() { }`, `class util { }`, `interface util { }`, `const i32 util = 1;` oder als Methode, Feld,
   Parameter oder lokale Variable `i32 util = 1;`)?
   - A: Genau wie bei einem Einzelimport (`F63` A, `F66` A): Eine eigene Deklaration auf oberster Ebene mit dem Namen
-    `util` bzw. `u` ist ein Fehler auf der Zeile der eigenen Deklaration; eine Methode, ein Feld, ein Parameter oder eine
-    lokale Variable mit diesem Namen ist kein Fehler und verdeckt den Kurznamen des Imports in ihrem Gültigkeitsbereich.
-    **(Empfehlung; einheitliche Regel für alle Namen auf oberster Ebene eines Moduls)**
+    `util` bzw. `u` ist ein Fehler auf der Zeile der eigenen Deklaration; eine Methode, ein Feld, ein Parameter oder
+    eine lokale Variable mit diesem Namen ist kein Fehler und verdeckt den Kurznamen des Imports in ihrem
+    Gültigkeitsbereich. **(Empfehlung; einheitliche Regel für alle Namen auf oberster Ebene eines Moduls)**
   - B: Eine Deklaration auf oberster Ebene mit dem Namen `util` bzw. `u` ist ein Fehler auf ihrer Zeile, und auch eine
     Methode, ein Feld, ein Parameter oder eine lokale Variable mit diesem Namen ist ein Fehler.
   - C: Der Kurzname eines ganzen Modul-Imports steht nur vor `.` und kollidiert nicht mit Deklarationen des Moduls:
@@ -5467,6 +5480,10 @@ Namen):
     Re-Export-Schleifen über sich selbst wie `self.self.x`)**
   - B: Erlaubt wie jeder andere Import-Zyklus (bei `import helper from "self.ipp";` greift `F63` A bei gleichnamiger
     eigener Deklaration).
+- Teil 4 – Ganzer Modul-Import und Einzelimport mit demselben Namen (z.B. `import "geometry/point.ipp";` und
+  `import point from "util.ipp";`):
+  **Antwort Teil 4 (Besitzer `RikaCPP`, 02.12.2026):** Ein ganzer Modul-Import und ein Einzelimport mit demselben Namen
+  sind ein Fehler auf der Zeile des zweiten Imports (steht in Spec 12.3).
 
 **F201 – Einzelimport und Weitergeben überladener Funktionen.** (Spec 12.3, 5.4; entstanden in Aufgabe M0.10) Ein Modul
 `ops.ipp` deklariert mehrere Funktionen mit demselben Namen `calc` (`calc` ist ein Platzhalter).
@@ -5487,19 +5504,20 @@ Namen):
   - B: Sobald mindestens eine Überladung namens `calc` nicht sichtbar ist (bzw. bei `export import` kein `export`
     trägt), ist der Import ein Fehler auf seiner Zeile.
 
-**F202 – `as` beim Einzelimport und `protected import`.** (Spec 12.3; entstanden in Aufgabe M0.10) `F54` nennt `as` nur
-beim Import eines ganzen Moduls, und Entwurf 4.1 sowie `F54` Teil 7 nennen nur `export` vor `import`. Beispiel (`helper`,
-`util`, `h` und `facade` sind Platzhalter):
+**F202 – `as` beim Einzelimport und `protected import`.** (Spec 12.3; entstanden in Aufgabe M0.10) Die bisherigen
+Festlegungen (`F54` und Entwurf 4.1) beschreiben `as` nur beim Import eines ganzen Moduls und nur `export` vor
+`import`. Beispiel (`helper`, `util`, `h` und `facade` sind Platzhalter):
 ```
 import helper from "util.ipp" as h;    // (1) as bei Einzelimport
 protected import "util.ipp";           // (2) protected vor import
 ```
 - Teil 1 – Form (1) (`as` bei `import X from …;` und `export import X from …;`):
-  - A: Fehler (Syntaxfehler), da `as` nur beim Import eines ganzen Moduls erlaubt ist. **(Empfehlung; entspricht `F54`)**
+  - A: Fehler (Syntaxfehler); nur ganze Modul-Importe bekommen einen eigenen Kurznamen per `as`, Einzelimporte behalten
+    ihren Namen ohne zusätzliche Grammatikform. **(Empfehlung)**
   - B: Erlaubt; die einzeln importierte Deklaration ist im importierenden Modul unter dem Namen `h` sichtbar (und bei
     `export import` für Importeure als `facade.h`).
 - Teil 2 – Form (2) (`protected` vor `import` oder `import X from …;`):
-  - A: Fehler (Syntaxfehler), da vor `import` nur `export` stehen darf. **(Empfehlung; entspricht `F54` Teil 7 A)**
+  - A: Fehler (Syntaxfehler); die Sichtbarkeit beim Weitergeben ist auf `export import` beschränkt. **(Empfehlung)**
   - B: Erlaubt; das weitergegebene Modul bzw. die weitergegebene Deklaration ist über das weitergebende Modul nur in
     Modulen desselben Pakets sichtbar.
 
@@ -5514,6 +5532,7 @@ Zeile `export import`; entstanden in Aufgabe M0.10) Entwurf 4.1 legt fest: Enth�
     Re-Export ist Import plus Weitergabe)**
   - B: Nein: `export import` reicht nur nach außen weiter; für die eigene Nutzung braucht `facade.ipp` einen eigenen
     `import`.
+  **Antwort Teil 1 (02.12.2026):** A (steht in Spec 12.3).
 - Teil 2 – Darf ein anderes Modul ein mit `export import "geometry/point.ipp";` weitergegebenes Modul über
   `import point from "facade.ipp";` (oder `export import point from "facade.ipp";`) einzeln importieren?
   - A: Nein, das ist ein Fehler auf der Zeile des Imports (`import X from …;` und `export import X from …;` nehmen nur
@@ -5538,8 +5557,8 @@ Zeile `export import`; entstanden in Aufgabe M0.10) Entwurf 4.1 legt fest: Enth�
   - B: Über `export import` eines ganzen Moduls sind nur `export`-Deklarationen von `point.ipp` erreichbar; auch
     `geometry/user.ipp` darf `facade.point.square` nicht benutzen.
 
-**F204 – Paket-Zugehörigkeit und Überdeckung zwischen Quellordner und `--path`-Ordnern.** (Spec 12.1, 12.2; entstanden
-in Aufgabe M0.10)
+**F204 – Paket-Zugehörigkeit, Modulnamen und Überdeckung zwischen Quellordner und `--path`-Ordnern.** (Spec 12.1, 12.2;
+entstanden in Aufgabe M0.10)
 - Teil 1 – Ein Programm hat `src/geometry/a.ipp` im Quellordner und `libs/geometry/b.ipp` in einem `--path`-Ordner
   `libs/`. Gehören `a.ipp` und `b.ipp` für `protected` (Spec 12.2) zu demselben Paket `geometry`? (Entsprechend für
   zwei `--path`-Ordner `libs1/geometry/` und `libs2/geometry/`.)
@@ -5550,9 +5569,9 @@ in Aufgabe M0.10)
     Paket `geometry` gehören.
 - Teil 2 – Darf ein relativer Pfad (z. B. `json/parser.ipp`) sowohl im Quellordner als auch in einem `--path`-Ordner
   existieren, sodass `import "json/parser.ipp";` das Modul im Quellordner und `import <json/parser.ipp>;` das Modul aus
-  `--path` lädt?
-  - A: Ja, beide Suchräume sind getrennt, und jedes Modul heißt relativ zu seinem Wurzelordner `json.parser`.
-    **(Empfehlung; folgt direkt aus `F54`)**
+  `--path` lädt? (Spec 12.1 leitet zudem den Modulnamen auch unter `--path` relativ zum jeweiligen Suchordner her.)
+  - A: Ja, beide Suchräume sind getrennt (Quellordner über `"…"`, `--path` über `<…>`), und jedes Modul erhält seinen
+    Modulnamen relativ zu seinem Wurzelordner, hier jeweils `json.parser`. **(Empfehlung)**
   - B: Ein gleicher relativer Modulpfad im Quellordner und in einem benutzten `--path`-Ordner ist ein Fehler.
 
 **F205 – Randformen von Import-Pfaden.** (Spec 12.3; entstanden in Aufgabe M0.10) `F54` und `F59` legen `/` als
@@ -5567,7 +5586,8 @@ Ordnertrenner und `.ipp` als Endung fest und verbieten `..` sowie absolute Pfade
   - A: Fehler beim Vergleich gegen den tatsächlichen Dateinamen (Pfade müssen auch in der Groß- und Kleinschreibung
     genau mit den Ordner- und Dateinamen übereinstimmen, damit Programme auf allen Systemen gleich geprüft werden).
     **(Empfehlung)**
-  - B: Auf Windows wird Groß- und Kleinschreibung nicht unterschieden; `"Geometry/Point.ipp"` findet `geometry/point.ipp`.
+  - B: Auf Windows wird Groß- und Kleinschreibung nicht unterschieden; `"Geometry/Point.ipp"` findet
+    `geometry/point.ipp`.
 
 **F206 – String-Literal-Formen für `"path"` und lexikalische/syntaktische Behandlung von `<path>`.** (Spec 12.3, 2,
 2.1, 2.4, 2.7; entstanden in Aufgabe M0.10) Spec 12.3 schreibt für Import-Zeilen die Formen `"path"` und `<path>`
@@ -5577,7 +5597,8 @@ Ordnertrenner und `.ipp` als Endung fest und verbieten `..` sowie absolute Pfade
   `u8`-Textblöcke (`u8"""…"""`). `F54` Teil 1 nennt nur Beispiele mit regulärem `str`-Literal („als String wie bei
   `DLL_PATH`“). Beispiel (`util` ist ein Platzhalter): `import u8"util.ipp";` und `import """util.ipp""";`.
   - A: Nur ein reguläres `str`-Literal (`"…"`), keine `u8`-Literale und keine Textblöcke (`u8"…"`, `"""…"""` und
-    `u8"""…"""` sind Fehler). **(Empfehlung; einfach und eindeutig für Import-Zeilen, entspricht den Beispielen in `F54`)**
+    `u8"""…"""` sind Fehler). **(Empfehlung; einfach und eindeutig für Import-Zeilen, entspricht den Beispielen in
+    `F54`)**
   - B: Alle regulären String-Literale (`"…"` und `u8"…"`), keine Textblöcke.
   - C: Alle vier String-Literal-Formen aus Spec 2.7 (`"…"`, `u8"…"`, `"""…"""`, `u8"""…"""`).
 - Teil 2 – Wie wird `<path>` in `import <path>;` und `export import … <path>;` lexikalisch und syntaktisch gelesen?
@@ -5586,9 +5607,27 @@ Ordnertrenner und `.ipp` als Endung fest und verbieten `..` sowie absolute Pfade
   Leerraum sowie Kommentare nach Spec 2.1 wären zwischen `<` und `>` erlaubt (z. B. `import < std.ipp >;` oder
   `import <std/ /* c */ io.ipp>;`, wobei `geometry`, `3D` und `c` Platzhalter bzw. Beispielnamen sind).
   - A: Eigene oder kontextabhängige Lexer-/Parser-Regel zwischen `<` und `>`: Alle Zeichen zwischen `<` und `>` (ohne
-    Zeilenumbruch) bilden den Pfad ohne Spec-2.1-Kommentar-/Leerraumtrennung und ohne Spec-2.4-Zahlenprüfung, sodass
-    auch `<geometry/3D.ipp>` gültig ist und Kommentare/Leerraum in `<…>` Teil des Pfads (bzw. ein Fehler) sind.
-    **(Empfehlung; behandelt Pfadnamen wie `3D` unter `<…>` genauso wie unter `"…"`)**
-  - B: Normale Tokens nach Spec 2 zwischen `<` und `>`: Leerraum und Kommentare nach Spec 2.1 zwischen `<` und `>` sind
+    Zeilenumbruch) bilden den rohen Pfad ohne Spec-2.1-Kommentar-/Leerraumtrennung und ohne Spec-2.4-Zahlenprüfung;
+    `<geometry/3D.ipp>` ist gültig, während Leerraum oder Kommentarzeichen im rohen Pfad Teil des Pfadnamens sind und
+    deshalb kein Modul finden (Fehler). **(Empfehlung; behandelt Pfadnamen wie `3D` unter `<…>` wie unter `"…"`)**
+  - B: Eigene oder kontextabhängige Regel zwischen `<` und `>` wie A, aber Leerzeichen und Kommentare innerhalb
+    von `<…>` sind bereits ein Syntaxfehler (nicht erst über „Modul nicht gefunden“).
+  - C: Normale Tokens nach Spec 2 zwischen `<` und `>`: Leerraum und Kommentare nach Spec 2.1 zwischen `<` und `>` sind
     erlaubt und werden überlesen, der Parser setzt den Pfad aus den Tokens zusammen, und `3D` in `<geometry/3D.ipp>`
     ist ein Lexer-Fehler nach Spec 2.4 (wie `2fast`).
+
+**F207 – Ist `from` ein Schlüsselwort?** (Spec 2.3, 12.3; entstanden bei Prüfung PR #11 am 02.12.2026) Gilt `from` wie
+`as` als Schlüsselwort (sodass z. B. `i32 from = 1;` ein Fehler ist) oder nur kontextabhängig in `import X from …;`?
+
+**Antwort (Besitzer `RikaCPP`, 02.12.2026):** `from` ist ein Schlüsselwort (wie `as`). `i32 from = 1;` ist ein Fehler
+(steht in Spec 2.3).
+
+**F208 – Name des Compiler-Flags für zusätzliche Dead-Code-`Info`-Meldungen.** (Spec 20, Entwurf 6.10; entstanden aus
+Antwort zu `F74` am 02.12.2026) Laut `F74` gibt der Compiler standardmäßig eine `Info` für ein Modul ohne Importeur
+(außer `main`-Modul) und ungenannte Top-Level-Deklarationen aus; mit einem Flag zusätzlich für nie benutzte Felder,
+Methoden, Parameter und lokale Variablen. Wie heißt dieses Flag in `ippc` (Entwurf 6.10 nutzt `--…`-Flags wie
+`--emit=…`, `--stdlib`, `--path`)?
+- A: `--dead-code=all` (Standard entspricht `--dead-code=top-level`, bei Bedarf später erweiterbar auf `off`).
+  **(Empfehlung; passt zum `--<name>=<wert>`-Muster wie `--emit=…` in Entwurf 6.10)**
+- B: `--unused-members` (einzelner Schalter ohne Wert zusätzlich zur Standardprüfung).
+- C: `-Wunused-all` (Anlehnung an C-/GCC-Flags statt `--…`-Form in Entwurf 6.10).

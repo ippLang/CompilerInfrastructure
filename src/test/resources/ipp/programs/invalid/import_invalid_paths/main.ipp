@@ -9,7 +9,7 @@ import "../other.ipp";
 // expect-error
 import "C:/libs/x.ipp";
 // expect-error
-import "/libs/x.ipp";
+import "/libs/y.ipp";
 // expect-error
 import "geometry\\3D.ipp" as back;
 // expect-error

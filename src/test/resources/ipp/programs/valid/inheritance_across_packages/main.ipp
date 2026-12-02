@@ -1,6 +1,6 @@
-// Module main – another package than shapes
+// Module main – another package than shapes (spec 12.1, 12.2, 12.3, 10.3)
 // stage: M7
-import shapes.shape;
+import "shapes/shape.ipp";
 
 class Square extends shape.Shape {           // exported class: allowed everywhere
   f64 side = 0.0;

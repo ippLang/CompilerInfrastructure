@@ -1,7 +1,7 @@
-// Module main – uses the package geometry from outside
+// Module main – uses the package geometry from outside (spec 12.1, 12.2, 12.3)
 // stage: M7
-import geometry.point;
-import geometry.line as ln;
+import "geometry/point.ipp";
+import "geometry/line.ipp" as ln;
 
 export const i32 VERSION = 1;
 

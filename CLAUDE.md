@@ -621,7 +621,26 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
     dass eine andere Reihenfolge und ein doppelter Modifikator offen sind (Spec 10.8);
   - ~110–115: das Beispiel übergibt `total` ohne `ref` (F6 A) und benutzt `sum += step` mit einem Startwert davor
     (F135 Teil 1 und 5).
-- `modules.html`: ~62–63 (`f64 x;`, `f64 y;` ohne Startwert, F118 Teil 1 C).
+- `modules.html` (Stand Spec 12, M0.10):
+  - ~22–30 (*One file is one module*): ~23 leitet den Modulnamen nur vom Pfad unter dem Quellordner her und lässt die
+    Standardbibliothek und `--path`-Ordner weg (Spec 12.1); außerdem fehlen das Verbot von `std/` und `std.ipp` direkt
+    im Quellordner und in `--path`-Ordnern (F30 A, F59 A), dass ein Modul und ein Paket denselben Namen haben dürfen
+    (F31 A), sowie die offenen Fragen F74 (welche Dateien zum Programm gehören) und F204 (Pakete/Pfade über Quellordner
+    und `--path`);
+  - ~46–47 (nicht ~62–63): `f64 x;` und `f64 y;` ohne Startwert (F118 Teil 1 C) und ohne `protected`/`export` für
+    den Zugriff aus `geometry.line` (Spec 10.2);
+  - ~57–72 (*Importing a module*): ~58–60 und ~70 zeigen noch die alte Punkt-Syntax (`import geometry.point;`,
+    `import geometry.line as ln;`, `import first.text;`, `import second.text;`) statt Pfaden in `"…"` oder `<…>` mit
+    `/` und `.ipp` (F54); ~58 und ~69 ("last part of the module name", "The prefix (`point.`, `ln.`) is always
+    required") sind veraltet (Kurzname ist der Dateiname ohne `.ipp`, ungültiger Bezeichner wie `3D` braucht `as`,
+    Einzelimport `import X from …;` hat kein Präfix); es fehlen `import X from …;` (F53, F54), `export import …`
+    (Entwurf 4.1, F53, F54, F68), `import <std.ipp>;` (F31 A, F64 A), `as std` als Fehler (F30 A), Suche über `"…"`
+    (relativ zum jeweiligen Wurzelordner) vs. `<…>` (`std` bzw. `--path`) samt Verbot von `..` und absoluten Pfaden
+    (F54, F59 A), Sichtbarkeitsregeln beim Einzelimport (F67 A) und beim Re-Export (F68 A), Namenskonflikt auf
+    oberster Ebene vs. Verdecken (F63 A, F66 A) sowie die offenen Fragen F200–F203, F205 und F206; (~63:
+    `new point.Point(0.0, 0.0)` passt nicht zu Z. 45–48 ohne Konstruktor);
+  - ~81–84 (*Not fixed yet*): nennt Re-Export und das Finden der Standardbibliothek noch als offen (jetzt in Spec 12
+    geregelt), dafür fehlen F74 und F200–F206.
 - `arrays.html`: ~126, ~156–163, ~175. Es fehlen die Fälle aus Spec 8.8.
 - `pointers.html`: ~178, ~185. Es fehlen die Fälle aus Spec 8.8. ~217 (`i32 value;` ohne Startwert, F118 Teil 1 C).
 - `statements.html`: ~48. Es fehlt die Ausnahme für `const` und Arrays mit eigenem Speicher auf der linken Seite.
@@ -657,6 +676,8 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
   - `classes.html` *Type patterns in switch* (~353–372): unter *Not fixed yet* fehlen F140 Teil 4 (Wege, wo Spec 8.8
     offen ist, auch für das Durchfallen), Teil 5 (Typmuster, das nie passen kann), Teil 6 (Warnung bei `when`) und
     Teil 7;
+  - `classes.html` *Inheriting across modules* (~398–402): ~399 schreibt `import shapes.shape;` statt
+    `import "shapes/shape.ipp";` (F54); außerdem fehlt der Einzelimport (`import Shape from "shapes/shape.ipp";`);
   - `threads.html` (~64–105): `threadlocker` ist auch in einem Interface und in einem Rumpf ein Fehler, nicht nur auf
     oberster Ebene (~81); unter *Not fixed yet* (~105) fehlen F141 Teil 11 bis 16 (nicht sichtbare Felder bei `this+`,
     weitere Einträge der Liste und Formen im Block, Sichtbarkeit, Vererbung und Namen benannter Sperren,

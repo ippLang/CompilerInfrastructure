@@ -28,7 +28,7 @@
  *   Variable(String name)
  *   Unary(String operator, Expr operand)               // -x, !b
  *   Binary(Expr left, String operator, Expr right)     // a + b, a &lt; b, a &amp;&amp; b
- *   Cast(Type target, Expr value)                      // (i64) x
+ *   Cast(Type target, Expr value)                      // cast&lt;i64&gt;(x)
  *   Call(String function, List&lt;Expr&gt; arguments)
  * </pre>
  *

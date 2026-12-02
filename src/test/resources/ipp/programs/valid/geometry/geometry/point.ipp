@@ -1,22 +1,22 @@
-// Module geometry.point – package geometry
-// Imports geometry.line, which imports this module again: cycles are allowed.
+// Module geometry.point – package geometry (spec 12.1, 12.2, 12.3, 10.1, 10.2)
+// Imports geometry/line.ipp, which imports this module again: cycles are allowed.
 // stage: M7
-import geometry.line;
+import "geometry/line.ipp";
 
 export class Point {
-  f64 x;
-  f64 y;
+  export f64 x = 0.0;
+  export f64 y = 0.0;
 
   Point(f64 px, f64 py) {
     x = px;
     y = py;
   }
 
-  fn f64 distanceTo(Point other) {
+  export fn f64 distanceTo(Point other) {
     return root(square(other.x - x) + square(other.y - y));
   }
 
-  fn line.Line lineTo(Point other) {
+  export fn line.Line lineTo(Point other) {
     return new line.Line(this, other);
   }
 }

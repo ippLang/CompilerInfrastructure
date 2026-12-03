@@ -1,0 +1,23 @@
+#!/bin/sh
+# managed by setupGitHooks (gradle/git-hooks.gradle). Installed as pre-commit and as pre-push.
+# Runs every check in <hooks folder>/<hook name>.d/ in name order and stops at the first check that fails.
+# Skip all checks once: git commit --no-verify or git push --no-verify.
+
+hook_name=$(basename "$0")
+check_dir="$(dirname "$0")/$hook_name.d"
+[ -d "$check_dir" ] || exit 0
+
+# Git passes the pushed refs to pre-push on standard input. Every check receives the same lines.
+if [ "$hook_name" = "pre-push" ]; then
+    input=$(cat)
+fi
+
+for check in "$check_dir"/*; do
+    [ -f "$check" ] || continue
+    if [ "$hook_name" = "pre-push" ]; then
+        printf '%s\n' "$input" | sh "$check" "$@" || exit 1
+    else
+        sh "$check" "$@" || exit 1
+    fi
+done
+exit 0

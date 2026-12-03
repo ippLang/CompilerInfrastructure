@@ -1,0 +1,36 @@
+#!/bin/sh
+# managed by setupGitHooks. Check push-guard (pre-push):
+# blocks pushes to main, master and release/*, and force pushes (pushes that are not a fast-forward) to any branch.
+# Git passes one line per pushed ref on standard input: <local ref> <local sha> <remote ref> <remote sha>
+
+zero=0000000000000000000000000000000000000000
+status=0
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+    [ -n "$remote_ref" ] || continue
+    branch=${remote_ref#refs/heads/}
+
+    case "$branch" in
+        main|master|release/*)
+            echo "push-guard: pushes to '$branch' are blocked."
+            echo "  Push your own branch and open a pull request."
+            echo "  Only if this push to '$branch' is explicitly allowed: git push --no-verify"
+            status=1
+            continue
+            ;;
+    esac
+
+    # New remote branch or deleted branch: no force push possible.
+    case "$remote_sha" in *[!0]*) ;; *) continue ;; esac
+    case "$local_sha" in *[!0]*) ;; *) continue ;; esac
+
+    if ! git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+        echo "push-guard: the remote state of '$branch' is unknown here. Run git fetch first."
+        status=1
+    elif ! git merge-base --is-ancestor "$remote_sha" "$local_sha"; then
+        echo "push-guard: force push to '$branch' is blocked (the push is not a fast-forward)."
+        echo "  Merge the remote state instead: git fetch, then git merge origin/$branch"
+        status=1
+    fi
+done
+exit $status

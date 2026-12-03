@@ -1,0 +1,169 @@
+// Task setupGitHooks: makes this repository use its own hook folder instead of global Git hooks,
+// and installs the hook checks you choose.
+//
+// Step 1: A global core.hooksPath (for example in ~/.gitconfig) runs the same hooks in every repository.
+//         The task sets core.hooksPath in the local .git/config of this repository to
+//         <absolute git-common-dir>/hooks. Then only the hooks in that folder run, as in plain Git.
+//         The setting applies to all worktrees of this clone, because they share .git/config.
+// Step 2: For each check below the task asks whether to install it. A check is copied from
+//         gradle/githooks/<hook>.d/<check> to <hooks folder>/<hook>.d/<check>. The hook file itself
+//         (<hooks folder>/pre-commit, <hooks folder>/pre-push) is a dispatcher (gradle/githooks/dispatcher)
+//         that runs every check in <hook>.d/.
+//
+// The global configuration is not changed. The task asks before it overrides anything.
+// Only "y" or "yes" changes something.
+//
+// Run it in a terminal:      ./gradlew setupGitHooks --console=plain
+// Answer every question "y": ./gradlew setupGitHooks -Pyes
+//                            This also overrides existing checks and hooks not made by setupGitHooks.
+//                            -Pyes=false asks as usual.
+// Remove one check:          delete <hooks folder>/<hook>.d/<check>
+// Skip all checks once:      git commit --no-verify   or   git push --no-verify
+// Undo step 1:               git config --local --unset core.hooksPath
+
+tasks.register('setupGitHooks') {
+    group = 'git'
+    description = 'Asks, then sets the local core.hooksPath to this repository\'s own hooks folder and installs the chosen hook checks.'
+
+    def workDir = layout.projectDirectory.asFile
+    def templateDir = layout.projectDirectory.dir('gradle/githooks').asFile
+    // -Pyes or -Pyes=true: answer every question "y". Missing or -Pyes=false: ask.
+    def yesToAll = providers.gradleProperty('yes')
+            .map { it.trim().toLowerCase() != 'false' }
+            .orElse(false)
+
+    doLast {
+        final String marker = 'managed by setupGitHooks'
+        def tools = [
+                [name: 'branch-guard', hook: 'pre-commit',
+                 text: 'blocks commits directly on main, master and release/*'],
+                [name: 'push-guard', hook: 'pre-push',
+                 text: 'blocks pushes to main, master and release/*, and force pushes to any branch'],
+                [name: 'stray-files', hook: 'pre-commit',
+                 text: 'blocks *.stackdump, *.class, *.exe, *.obj, build/, .gradle/, out/ and files over 1 MB'],
+                [name: 'secret-scan', hook: 'pre-commit',
+                 text: 'blocks added lines that look like a private key, an access token or a password'],
+        ]
+
+        def git = { List<String> args ->
+            def process = new ProcessBuilder((['git'] + args)*.toString())
+                    .directory(workDir)
+                    .redirectErrorStream(true)
+                    .start()
+            def output = process.inputStream.getText('UTF-8').trim()
+            [exit: process.waitFor(), output: output]
+        }
+
+        boolean answerYes = yesToAll.get()
+        def input = new BufferedReader(new InputStreamReader(System.in))
+        // Returns true for "y" or "yes", false for any other answer, null if no input is available.
+        // With -Pyes it prints the question and answers "y" without reading input.
+        def ask = { String question ->
+            println question
+            if (answerYes) {
+                println 'y (answered by -Pyes)'
+                return true
+            }
+            System.out.flush()
+            def answer = input.readLine()
+            answer == null ? null : answer.trim().toLowerCase() in ['y', 'yes']
+        }
+        def noInput = { println 'No answer received (no input available). Nothing more changed.' }
+
+        // Copies a template with LF line endings (sh fails on CRLF) and makes it executable.
+        def install = { File source, File target ->
+            target.parentFile.mkdirs()
+            target.setText(source.getText('UTF-8').replace('\r\n', '\n'), 'UTF-8')
+            target.setExecutable(true, false)
+        }
+
+        // Step 1: core.hooksPath
+        def commonDir = git(['rev-parse', '--path-format=absolute', '--git-common-dir'])
+        if (commonDir.exit != 0) {
+            throw new GradleException("Not a Git repository or Git not found: ${commonDir.output}")
+        }
+        String hooksPath = "${commonDir.output}/hooks"
+
+        // Exit code 0: a local value exists. Exit code 1: no local value.
+        def current = git(['config', '--local', '--get', 'core.hooksPath'])
+        def question
+        if (current.exit == 0) {
+            println "Local core.hooksPath is already set: ${current.output}"
+            println "New value would be:                  ${hooksPath}"
+            question = 'Do you want to override the local standard githooks? [y/N]'
+        } else {
+            println "Local core.hooksPath is not set. New value would be: ${hooksPath}"
+            question = 'Do you want to create local standard githooks? [y/N]'
+        }
+        def setPath = ask(question)
+        if (setPath == null) {
+            noInput()
+            return
+        }
+        if (setPath) {
+            def set = git(['config', '--local', 'core.hooksPath', hooksPath])
+            if (set.exit != 0) {
+                throw new GradleException("git config failed: ${set.output}")
+            }
+            println "Done: ${git(['config', '--show-origin', '--get', 'core.hooksPath']).output}"
+        } else {
+            println 'core.hooksPath not changed.'
+        }
+
+        def effective = git(['rev-parse', '--path-format=absolute', '--git-path', 'hooks']).output
+        if (new File(effective).canonicalFile != new File(hooksPath).canonicalFile) {
+            println "Note: Git currently runs hooks from ${effective}."
+            println "      The checks below go to ${hooksPath} and only run once core.hooksPath points there."
+        }
+
+        // Step 2: checks
+        println ''
+        println 'Choose the hook checks for this repository.'
+        for (tool in tools) {
+            def target = new File(hooksPath, "${tool.hook}.d/${tool.name}")
+            def answer = target.exists()
+                    ? ask("Check '${tool.name}' (${tool.hook}) is already installed. Do you want to override it? [y/N]")
+                    : ask("Do you want to install check '${tool.name}' (${tool.hook}): ${tool.text}? [y/N]")
+            if (answer == null) {
+                noInput()
+                return
+            }
+            if (!answer) {
+                println "  '${tool.name}' not changed."
+                continue
+            }
+
+            def dispatcher = new File(hooksPath, tool.hook)
+            if (dispatcher.exists() && !dispatcher.getText('UTF-8').contains(marker)) {
+                def replace = ask("A ${tool.hook} hook not made by setupGitHooks exists: ${dispatcher}. " +
+                        "Do you want to override it with the setupGitHooks dispatcher? [y/N]")
+                if (replace == null) {
+                    noInput()
+                    return
+                }
+                if (!replace) {
+                    println "  '${tool.name}' not installed: it would not run without the dispatcher."
+                    continue
+                }
+            }
+            install(new File(templateDir, 'dispatcher'), dispatcher)
+            install(new File(templateDir, "${tool.hook}.d/${tool.name}"), target)
+            println "  Installed: ${target}"
+        }
+
+        // Summary
+        println ''
+        def active = new File(hooksPath).listFiles()
+                ?.findAll { it.isFile() && !it.name.endsWith('.sample') }
+                ?.sort { it.name }
+                ?.collect { hook ->
+                    def checks = new File(hooksPath, "${hook.name}.d").listFiles()?.findAll { it.isFile() }*.name?.sort()
+                    checks ? "${hook.name} (${checks.join(', ')})" : hook.name
+                }
+        if (active) {
+            println "Hooks in ${hooksPath}: ${active.join('; ')}"
+        } else {
+            println "The hooks folder ${hooksPath} contains no active hooks (only *.sample files or nothing)."
+        }
+    }
+}

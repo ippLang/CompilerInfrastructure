@@ -1,0 +1,35 @@
+#!/bin/sh
+# managed by setupGitHooks. Check stray-files (pre-commit):
+# blocks staged files that do not belong in the repository:
+# *.stackdump, *.class, *.exe, *.obj, files in build/, .gradle/ or out/, and files over 1 MB.
+
+max_bytes=1048576
+status=0
+
+files=$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR)
+[ -n "$files" ] || exit 0
+
+old_ifs=$IFS
+IFS='
+'
+for file in $files; do
+    reason=""
+    case "$file" in
+        *.stackdump|*.class|*.exe|*.obj) reason="file type not allowed" ;;
+        build/*|*/build/*|.gradle/*|*/.gradle/*|out/*|*/out/*) reason="build output" ;;
+    esac
+    if [ -z "$reason" ]; then
+        size=$(git cat-file -s ":$file" 2>/dev/null || echo 0)
+        [ "$size" -gt "$max_bytes" ] && reason="larger than 1 MB ($size bytes)"
+    fi
+    if [ -n "$reason" ]; then
+        echo "stray-files: $file: $reason"
+        status=1
+    fi
+done
+IFS=$old_ifs
+
+if [ $status -ne 0 ]; then
+    echo "  Remove it from the commit: git restore --staged <file>"
+fi
+exit $status

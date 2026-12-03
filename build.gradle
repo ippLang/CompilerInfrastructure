@@ -22,3 +22,5 @@ tasks.withType(JavaCompile).configureEach {
 test {
     useJUnitPlatform()
 }
+
+apply from: 'gradle/git-hooks.gradle'

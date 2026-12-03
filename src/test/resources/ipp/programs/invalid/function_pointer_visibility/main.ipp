@@ -2,7 +2,7 @@
 // F119 part 8 A). Of the two functions f of util only f(i64 n) is visible here, and of the two functions apply only
 // apply(@fn i64 (i64) g).
 // stage: M9
-import util;
+import "util.ipp";
 
 fn i64 twice(i64 x) { return x * 2; }
 fn i32 twice(i32 x) { return x * 2; }

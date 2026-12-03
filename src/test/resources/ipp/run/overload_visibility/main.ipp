@@ -7,10 +7,10 @@
 // main returns 12345678.
 // stage: M7
 // expect-exit: 12345678
-import util;
-import shapes.panel;
-import shapes.calc;
-import shapes.frame;
+import "util.ipp";
+import "shapes/panel.ipp";
+import "shapes/calc.ipp";
+import "shapes/frame.ipp";
 
 fn i64 main() {
   panel.P p = new panel.P(5);                // P(i64 n): P(i32 n) is visible only in the module shapes.panel

@@ -6,7 +6,7 @@
 // @fn i64 (i32) selects f(i32 n) (digit 2). main returns 123.
 // stage: M9
 // expect-exit: 123
-import util;
+import "util.ipp";
 
 fn i64 digit(i64 x) { return 3; }
 fn i64 digit(i32 x) { return 9; }

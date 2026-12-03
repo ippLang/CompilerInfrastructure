@@ -4,7 +4,7 @@
 // constructors and the two methods m of Q only those with the parameter i64. The functions h are only here so that
 // this file has a warning marker and its warnings are compared: the other calls with the literal 5 give no warning.
 // stage: M7
-import lib.util;
+import "lib/util.ipp";
 
 fn i64 h(i64 n) { return n; }
 fn i32 h(i32 n) { return n; }

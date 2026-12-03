@@ -511,7 +511,7 @@ haben je Spec-Kapitel dieselben Schritte:
 ### 5.1 Offene Fragen an den Besitzer
 
 **Offen (ohne Antwort):**
-- F72, F74;
+- F72;
 - F84 bis F101. F90 ist mit F89 zusammengelegt und hat keinen eigenen Inhalt.
 - F103 bis F110;
 - F112 bis F117, F119 bis F123, F125, F126. F123 hat seit dem 16.11.2026 einen neuen Teil 4 (Stellung von
@@ -519,6 +519,10 @@ haben je Spec-Kapitel dieselben Schritte:
   F119 ist Teil 8 (nicht sichtbare Funktionen bei `&f`) am 03.12.2026 beantwortet.
 - F128 bis F133 (Gruppe R, Generics, aus M0.9).
 - F134 bis F136 (Gruppe S, Funktionen und Threads, aus M0.11); dazu F100 Teil 3 und 4 (neu in M0.11).
+- F200 bis F206 und F208 (Gruppe T, Module, aus M0.10). Von F200 ist Teil 4, von F203 Teil 1 am 02.12.2026
+  beantwortet.
+
+**F74** und **F207** sind am 02.12.2026 beantwortet (Strang B, M0.10, Spec 12.1 bzw. 2.3 und 12.3).
 
 **F111** ist teilweise beantwortet: Teil 3 und 4 sind beantwortet, die Teile 1, 2, 5 und 6 sind offen.
 
@@ -554,13 +558,14 @@ F137 Teil 5 bis 20, F138 Teil 3, F139 Teil 3, F140 Teil 4 bis 7, F141 Teil 6 bis
 vor seiner Zeile gelesen wird, ergibt den Nullwert. Nach dem Entwurf vom 16.11.2026 gilt das auf jedem Weg außer dem
 direkten Lesen (Fehler), und die Warnung folgt F124 Teil 12 C.
 
-Die offenen Fragen der letzten fünf Gruppen im Fragen-Dokument:
+Die offenen Fragen der letzten sechs Gruppen im Fragen-Dokument:
 - **P** (F103–F116): Speicher, `defer`, Pfade;
 - **Q** (F117–F127): Klassen und statische Initialisierung;
 - **R** (F128–F133): Generics (Spec 19);
 - **S** (F134–F136): Funktionen und Threads (Spec 13 und 14);
 - **V** (F137–F142): neue Sprachmittel (`switch`, `match`, `yield`, for-each, Typmuster, `synchronized`-Methoden,
-  Default-Methoden).
+  Default-Methoden);
+- **T** (F200–F208): Module (Spec 12) und ein Compiler-Flag (Spec 20, F208).
 
 **Fragen, die Teile von M4 zurückhalten** (Arbeitsplan Teil 2.1): F85, F86, F87, F88, F91, F93, F94, F95 Teil 1,
 F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die Antwort in der Spec steht.

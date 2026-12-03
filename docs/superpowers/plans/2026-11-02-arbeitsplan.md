@@ -447,7 +447,7 @@ verletzenden Test verlangt, *entfällt (unspecified)* bei Regeln mit *is unspeci
 | 10.7 | ein `switch` mit Typmuster braucht `default`; Durchfallen in einen Fall mit Typmuster ist ein Fehler (F140 Teil 3 Punkt 3 und 5; wo Spec 8.8 offen ist: F140 Teil 4) | `valid/type_patterns.ipp` (`oldForm`) | `invalid/analyzer/type_patterns_errors.ipp:38`, `:64` |
 | 10.8 | Reihenfolge der Modifikatoren (Folge eines Verstoßes: F123 Teil 1 offen; Stellung von `unsynced`: F123 Teil 4 offen; Stellung einer Sperrliste: F141 Teil 9 offen) | `valid/static_members.ipp` (`export static const`, M7), `valid/synchronized_and_volatile.ipp` | entfällt (offen, F123 Teil 1) |
 | 10.8 *Where modifiers stand* | ein Modifikator steht nur vor den Deklarationen, für die die Liste in Spec 10.8 ihm eine Bedeutung gibt (die Sichtbarkeit: vor Feld, Methode und Konstruktor einer Klasse und an jeder Stelle, an der Spec 12 oder 15 ihr eine Bedeutung gibt; die Liste zählt diese Stellen nicht auf); vor jeder anderen ist er ein Fehler, z.B. `static` vor einer Klasse, `final` oder `abstract` vor einem Feld, `unsynced` vor einem Feld oder einer Funktion, `const` vor einem Parameter, jeder Modifikator außer `protected` und `export` vor einem Konstruktor (F123 Teil 2 A mit der Klarstellung vom 16.11.2026; Konstruktor: F119 Teil 5 A, Folgerung des Bauenden; Parameter: Folgerung des Bauenden); offen bleiben Modifikatoren vor Methoden eines Interfaces (F122 Teil 2), `final` ohne `override` (F123 Teil 3), `synchronized` vor einer Methode ohne Rumpf oder einer Default-Methode, eine Sperrliste vor einer anderen Deklaration und eine Sichtbarkeit vor `threadlocker` (F141 Teil 13 bis 15) | `valid/modifiers.ipp` (M7), `valid/static_members.ipp` (M7), `valid/unsynced.ipp` | `invalid/analyzer/modifiers.ipp:14`, `:17`, `:21`, `:23`, `:25`, `:30`, `:32`, `:34`, `:36`, `:38`, `:40`; `invalid/parser/modifiers.ipp:28`, `:33` (M7); `invalid/parser/module_syntax.ipp:59` (M7); `invalid/analyzer/modifiers_threads.ipp:7`, `:9` (M11) |
-| 10.8 *Combinations* | jeder Modifikator höchstens einmal, höchstens eine Sichtbarkeit, höchstens einer von `abstract`, `final` und `const`, `static` weder mit `override` noch mit `unsafe_static`; jede andere Kombination von Modifikatoren, die je vor der Deklaration stehen dürfen, ist erlaubt (F123 Teil 2 A; `unsafe_static`: Spec 10.6) | `valid/modifiers.ipp` (M7), `valid/synchronized_and_volatile.ipp` | `invalid/parser/modifiers.ipp:9`, `:16`, `:23` (M7); `invalid/parser/module_syntax.ipp:41`, `:48` (M7); `invalid/analyzer/modifiers_threads.ipp:7`, `:12` (M11); `invalid/analyzer/modifiers.ipp:11`, `:49`; `invalid/analyzer/static_initialization.ipp:69` |
+| 10.8 *Combinations* | jeder Modifikator höchstens einmal, höchstens eine Sichtbarkeit, höchstens einer von `abstract`, `final` und `const`, `static` weder mit `override` noch mit `unsafe_static`; jede andere Kombination von Modifikatoren, die je vor der Deklaration stehen dürfen, ist erlaubt (F123 Teil 2 A; `unsafe_static`: Spec 10.6) | `valid/modifiers.ipp` (M7), `valid/synchronized_and_volatile.ipp` | `invalid/parser/modifiers.ipp:9`, `:16`, `:23` (M7); `invalid/parser/module_syntax.ipp:41`, `:48` (M7); `invalid/parser/modifiers_threads.ipp:7`, `:12` (M11); `invalid/analyzer/modifiers.ipp:11`, `:49`; `invalid/analyzer/static_initialization.ipp:69` |
 | 11 | `with`-Block: Kontextobjekt mit Klassen- oder Interface-Typ, als Name einer lokalen Variable, eines Parameters oder Felds; läuft einmal an seiner Stelle; Mitglieder des Kontextobjekts sind Zugriffe über es (Spec 8.7; weitere Formen und Auswertung: F126 Teil 1 offen) | `valid/with_block.ipp`, `valid/defer_in_with_block.ipp` | `invalid/analyzer/with_block.ipp:69` |
 | 11.1 | Namenssuche: lokale Namen im Block, übergebene Namen, Mitglieder des Kontextobjekts, globale Konstanten und Funktionen; Namen der Umgebung ohne Übergabe sind Fehler; `this` ist das Kontextobjekt (Sichtbarkeit, weitere globale Namen, gleiche Namen, Verschachtelung: F126 Teil 2, 3, 5, 6 offen) | `valid/with_block.ipp` | `invalid/analyzer/with_block.ipp:19`, `:27`, `:34`, `:48`, `:54` |
 | 11.2 | Argumente: Variable, Methode (mit ihrem `this`), Methodenaufruf nur mit `as`; andere Ausdrücke Fehler, auch mit `as`; eine übergebene Variable ist dieselbe Variable; ein Aufruf wird einmal vor dem Block ausgewertet, sein Name ist keine Variable (welche Aufrufe und Ausdrücke sonst: F126 Teil 4 offen) | `valid/with_block.ipp` (`sharedVariable`, `getterWithExpressionArgument`); Laufzeit: – (`run/`-Test in M6) | `invalid/parser/with_arguments.ipp:10`, `:13`, `:16`; `invalid/analyzer/with_block.ipp:41`, `:60`, `:62` |
@@ -768,12 +768,13 @@ Request nach `ipp-reference`); nach dessen Merge passt Strang B den Pull Request
 
 | Spec | Inhalt | Fragen |
 |---|---|---|
-| 10.2, 10.3 | Sichtbarkeit von Konstruktoren, der leere Konstruktor einer Klasse ohne Konstruktor, `new`/`super(…)` mit einem nicht sichtbaren Konstruktor | F119 Teil 5 A; neu offen: F119 Teil 7 |
+| 10.2, 10.3 | Sichtbarkeit von Konstruktoren, der leere Konstruktor einer Klasse ohne Konstruktor, `new`/`super(…)` mit einem nicht sichtbaren Konstruktor | F119 Teil 5 A; dabei neu entstanden: F119 Teil 7 (am selben Tag beantwortet, unten) |
 | 10.8, mit Verweisen in 10.1, 10.4, 10.6, 14.2 | Modifikatoren nur vor Deklarationen, denen sie eine Bedeutung geben; verbotene Kombinationen | F123 Teil 2 A |
 
 **Abgrenzung:** Kein Satz in Spec 12, 15, 16, 17, 18 und 20, keine Änderung unter `programs/valid/geometry/`, kein
-Leitfaden (Abweichungen in CLAUDE.md 5.3). Offen bleiben F119 Teil 1 bis 4, 6 und 7, F123 Teil 1, 3 und 4, F122 Teil
-2 und F141 Teil 9 und 13 bis 15; kein Test erwartet etwas dafür.
+Leitfaden (Abweichungen in CLAUDE.md 5.3). Offen bleiben F119 Teil 1 bis 4 und 6, F123 Teil 1, 3 und 4, F122 Teil 2
+und F141 Teil 9 und 13 bis 15; kein Test erwartet etwas dafür. F119 Teil 7 ist in dieser Aufgabe neu entstanden und
+am selben Tag beantwortet (nächster Absatz).
 
 **Antwort F119 Teil 7 (02.12.2026):** Am selben Tag hat der Besitzer F119 Teil 7 mit A beantwortet und auf Rückfrage
 A auch für Funktionen anderer Module gewählt: Beim Überladen sind nur Funktionen, Methoden und Konstruktoren
@@ -781,9 +782,9 @@ Kandidaten, die an der Stelle des Aufrufs sichtbar sind. Strang A trägt das als
 `task-11k2-plan.md` im lokalen Ledger von Strang A): in Spec 5.4 (*Selecting the function of a call* und Schritt 1;
 Spec 5 liegt außerhalb der Spalte von Strang A, die Aufgabe verlangt die Änderung, `CLAUDE.md` Abschnitt 3) und in
 Spec 10.2, mit den neuen Tests `run/overload_visibility/` und `programs/invalid/overload_visibility/`. Spec 12.2
-(Strang B) bleibt unverändert. Von F119 bleiben danach Teil 1 bis 4 und 6 offen, dazu Teil 8 (Spec 13.3: zählt eine
-nicht sichtbare Funktion bei `&f`?), der in der Prüfung dieser Aufgabe neu entstanden ist; kein Test erwartet etwas
-dafür.
+(Strang B) bleibt unverändert. Von F119 bleiben danach Teil 1 bis 4 und 6 offen; kein Test erwartet etwas dafür. In
+der Prüfung dieser Aufgabe ist Teil 8 neu entstanden (Spec 13.3: zählt eine nicht sichtbare Funktion bei `&f`?); er
+ist am 03.12.2026 beantwortet (nächster Absatz).
 
 **Antwort F119 Teil 8 (03.12.2026):** Der Besitzer hat F119 Teil 8 mit A beantwortet: Bei `&f` zählen nur die
 Funktionen, die an der Stelle sichtbar sind, als Funktionen mit dem Namen `f`, und im vierten Punkt von Spec 13.3 ist
@@ -791,6 +792,13 @@ die aufgerufene Funktion nur überladen, wenn an der Stelle des Aufrufs mehrere 
 sind. Strang A trägt das in derselben Aufgabe ein (Korrekturrunde 2, Plan `task-11k2-plan.md` im lokalen Ledger von
 Strang A): in Spec 13.3, mit den neuen Tests `run/function_pointer_visibility/` und
 `programs/invalid/function_pointer_visibility/`. Von F119 bleiben Teil 1 bis 4 und 6 offen.
+
+**Nach dem Merge von Pull Request #11 (03.12.2026):** Der Besitzer hat entschieden: "ipp-reference in ipp-m0-a
+mergen, Konflikte lösen und die neuen Tests auf Pfad-Importe umstellen". Seitdem enthält `ipp-m0-a` Spec 12 aus
+Aufgabe M0.10 (Strang B). Die Importe der vier neuen Testordner `run/overload_visibility/`,
+`run/function_pointer_visibility/`, `programs/invalid/overload_visibility/` und
+`programs/invalid/function_pointer_visibility/` haben die Pfad-Form von Spec 12.3, z.B. `import "shapes/panel.ipp";`.
+Kurznamen, Zeilen der Fehler und Warnungen und die erwarteten Exit-Codes bleiben gleich.
 
 ### Aufgabe M0.13: Abschluss von M0
 

@@ -2802,8 +2802,9 @@ calls the constructor of the superclass; only inside a constructor", "`super.m()
 
   **Antwort (03.12.2026):** A.
 
-  Vorgelegt im Chat und auf einer Seite (`f119-t8-funktionszeiger.html`) mit dem Wortlaut von Spec 13.3, den Antworten
-  F11 A und F119 Teil 7 A mit Zusatz, den Beispielen (1) und (2) und den Optionen A und B wie oben.
+  Vorgelegt sinngemäß im Chat und auf einer Seite (`f119-t8-funktionszeiger.html`): ein Auszug aus Spec 13.3, die
+  Antworten F11 A und F119 Teil 7 A mit Zusatz, die Beispiele (1) und (2) und die Optionen A und B mit denselben
+  Ergebnissen wie oben, dazu die Empfehlung A mit Begründung.
 
   Folgerung des Bauenden, keine Aussage des Besitzers (eingetragen in Spec 13.3): Weil nach A eine nicht sichtbare
   Funktion nicht mitzählt, wählt `&f` sie auch mit einem Zieltyp nie. `@fn i32 (i32) q = &(util.f);` im Modul `main`

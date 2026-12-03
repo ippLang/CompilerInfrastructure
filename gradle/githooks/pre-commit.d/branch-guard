@@ -1,0 +1,15 @@
+#!/bin/sh
+# managed by setupGitHooks. Check branch-guard (pre-commit):
+# blocks commits directly on main, master and release/*.
+
+branch=$(git symbolic-ref --quiet --short HEAD) || exit 0   # detached HEAD: no branch, nothing to block
+
+case "$branch" in
+    main|master|release/*)
+        echo "branch-guard: direct commits on '$branch' are blocked."
+        echo "  Work on an own branch: git switch -c <branch>"
+        echo "  Only if this commit on '$branch' is explicitly allowed: git commit --no-verify"
+        exit 1
+        ;;
+esac
+exit 0

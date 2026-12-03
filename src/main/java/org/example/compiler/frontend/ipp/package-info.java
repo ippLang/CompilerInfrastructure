@@ -32,12 +32,12 @@
  * fn i64 fakultaet(i32 n) {
  *   i64 ergebnis = 1;
  *   for (i32 i = 2; i &lt;= n; i++) {
- *     ergebnis = ergebnis * (i64) i;
+ *     ergebnis = ergebnis * cast&lt;i64&gt;(i);
  *   }
  *   return ergebnis;
  * }
  *
- * fn i32 main() {
+ * fn i64 main() {
  *   i32 summe = 0;
  *   i32 zaehler = 0;
  *   while (zaehler &lt; MAX_ANZAHL) {
@@ -74,7 +74,7 @@
  * u64       ganze Zahl, 64 Bit, ohne Vorzeichen    0 .. ca. 18,4 Trillionen         IntegerType(64)
  * f32       Gleitkommazahl, 32 Bit (float)         ca. 7 Stellen genau              FloatType(32)
  * f64       Gleitkommazahl, 64 Bit (double)        ca. 15 Stellen genau             FloatType(64)
- * chr       ein Zeichen (ASCII, 1 Byte)            0 .. 127                         IntegerType(8)
+ * chr       eine UTF-16-Einheit, 2 Byte            0 .. 65 535                      IntegerType(16)
  * bool      true / false                                                            IntegerType(1)
  * </pre>
  *
@@ -100,16 +100,20 @@
  * <h2>Lexikalische Regeln (für den Lexer)</h2>
  *
  * <ul>
- *   <li><b>Schlüsselwörter:</b> {@code fn const return if else while for break continue true false} und alle
- *       Typnamen {@code i8 i16 i32 i64 u8 u16 u32 u64 f32 f64 chr bool}. Achtung: {@code i32} sieht aus wie ein Bezeichner –
+ *   <li><b>Schlüsselwörter:</b> {@code fn const return if else while for break continue true false cast} und alle
+ *       Typnamen {@code i8 i16 i32 i64 u8 u16 u32 u64 f32 f64 chr bool} (Auszug; vollständige Liste: Spec 2.3).
+ *       Achtung: {@code i32} sieht aus wie ein Bezeichner –
  *       der Lexer muss erst das ganze Wort lesen und dann in der Schlüsselwort-Tabelle nachschauen.
  *   <li><b>Bezeichner ({@code IDENT}):</b> beginnt mit Buchstabe oder {@code _}, danach Buchstaben, Ziffern,
  *       {@code _}.
  *   <li><b>Ganzzahl ({@code INT_LITERAL}):</b> {@code 0}, {@code 1234}.
- *   <li><b>Gleitkommazahl ({@code FLOAT_LITERAL}):</b> Ziffern, Punkt, Ziffern: {@code 3.14}. Der Lexer
- *       erkennt sie, wenn nach den Ziffern ein {@code .} und eine weitere Ziffer folgt.
- *   <li><b>Zeichen ({@code CHAR_LITERAL}):</b> genau ein Zeichen in einfachen Anführungszeichen: {@code 'A'},
- *       mit Escape-Sequenzen {@code '\n'}, {@code '\t'}, {@code '\''}, {@code '\\'}, {@code '\0'}.
+ *   <li><b>Gleitkommazahl ({@code FLOAT_LITERAL}):</b> Dezimalzahl mit Punkt, Exponent ({@code e}) und/oder
+ *       Suffix {@code f}, z.B. {@code 3.14}, {@code 3.}, {@code .5}, {@code 1e5}, {@code 1f}, {@code 3.14f}
+ *       (Spec 2.5; mit {@code f} Typ {@code f32}, sonst {@code f64}).
+ *   <li><b>Zeichen ({@code CHAR_LITERAL}):</b> eine UTF-16-Einheit ({@code U+0000} bis {@code U+FFFF}) oder eine
+ *       Escape-Sequenz in einfachen Anführungszeichen, z.B. {@code 'A'}, mit {@code '\n'}, {@code '\r'},
+ *       {@code '\t'}, {@code '\0'}, {@code '\\'}, {@code '\"'}, {@code '\''} und
+ *       <code>'&#92;uXXXX'</code> (Spec 2.6, 2.8).
  *   <li><b>Operatoren:</b> {@code + - * / % = += -= *= /= ++ -- == != < <= > >= && || !}, dazu {@code ( ) {
  *       } , ;}. Längste Übereinstimmung zuerst: {@code ++} vor {@code +=} vor {@code +}.
  *   <li><b>Kommentare:</b> {@code //} bis zum Zeilenende, {@code /*} bis zum ersten {@code *}{@code /} (Spec 2.1).
@@ -148,17 +152,15 @@
  *              | IDENT ( "++" | "--" )
  *              | call ;
  *
- * expr         = logicOr ;
- * logicOr      = logicAnd ( "||" logicAnd )* ;
- * logicAnd     = equality ( "&amp;&amp;" equality )* ;
- * equality     = comparison ( ( "==" | "!=" ) comparison )* ;
- * comparison   = additive ( ( "&lt;" | "&lt;=" | "&gt;" | "&gt;=" ) additive )* ;
+ * expr         = logicExpr ;
+ * logicExpr    = comparison ( ( "&amp;&amp;" comparison )+ | ( "||" comparison )+ )? ;
+ * comparison   = additive ( ( "&lt;" | "&lt;=" | "&gt;" | "&gt;=" | "==" | "!=" ) additive )? ;
  * additive     = term ( ( "+" | "-" ) term )* ;
  * term         = unary ( ( "*" | "/" | "%" ) unary )* ;
  * unary        = ( "-" | "!" ) unary
- *              | "(" type ")" unary                    // Cast, z.B. (i64) x
  *              | primary ;
  * primary      = INT_LITERAL | FLOAT_LITERAL | CHAR_LITERAL | "true" | "false"
+ *              | "cast" "&lt;" type "&gt;" "(" expr ")"  // Cast, z.B. cast&lt;i64&gt;(x)
  *              | call
  *              | IDENT
  *              | "(" expr ")" ;
@@ -176,8 +178,11 @@
  *   <li>Ein Statement, das mit einem Typ-Schlüsselwort beginnt, ist immer eine Variablendeklaration. Eines,
  *       das mit {@code IDENT} beginnt, ist Zuweisung, {@code ++}/{@code --} oder Aufruf – das entscheidet das
  *       <i>nächste</i> Token ({@code =}, {@code +=}, {@code ++}, {@code (}).
- *   <li>{@code (} gefolgt von einem Typ-Schlüsselwort ist ein Cast, sonst ein geklammerter Ausdruck. Weil
- *       Typnamen Schlüsselwörter sind, ist das eindeutig.
+ *   <li>Ein Cast beginnt mit {@code cast<...>(...)} (Spec 4.1); {@code (} in einem Ausdruck beginnt immer
+ *       einen geklammerten Ausdruck.
+ *   <li>Vergleiche ({@code <}, {@code <=}, {@code >}, {@code >=}, {@code ==}, {@code !=}) dürfen nicht verkettet
+ *       werden ({@code a < b < c} ist ein Fehler), und {@code &&} und {@code ||} dürfen nicht ohne Klammern gemischt
+ *       werden (Spec 7.1, Stufen 5 und 6).
  *   <li>{@code i++}, {@code +=} und {@code =} sind bewusst nur als Statement erlaubt, nicht mitten in
  *       Ausdrücken ({@code a = b++ + c} gibt es nicht). Das erspart viele Sonderfälle und schwer lesbaren
  *       Code.
@@ -188,20 +193,21 @@
  * <ul>
  *   <li><b>Keine automatischen Umwandlungen:</b> Beide Seiten von {@code +}, {@code ==}, {@code =} usw.
  *       müssen denselben Typ haben. {@code i64 x = n;} mit {@code n} vom Typ {@code i32} ist ein Fehler;
- *       richtig ist {@code i64 x = (i64) n;}. Das ist am einfachsten zu prüfen und vermeidet Überraschungen.
+ *       richtig ist {@code i64 x = cast<i64>(n);}. Das ist am einfachsten zu prüfen und vermeidet Überraschungen.
  *   <li><b>Signed und unsigned nie mischen:</b> {@code i32 + u32} ist ein Fehler, ebenso {@code i32 < u32}.
  *       In C ergibt {@code -1 < 1u} überraschend {@code false}, weil -1 heimlich zu 4 294 967 295 wird –
- *       genau das verhindert diese Regel. Wer mischen will, castet: {@code (i64) a + (i64) b}.
- *   <li><b>Literale</b> passen sich an: {@code 1234} darf für jeden Ganzzahltyp stehen, wenn der Wert
- *       hineinpasst ({@code u8 x = 300;} und {@code u32 x = -1;} sind Fehler). {@code 3.14} passt zu {@code
- *       f32} und {@code f64}. Ohne Kontext ist eine Ganzzahl {@code i32}, eine Gleitkommazahl {@code f64}.
+ *       genau das verhindert diese Regel. Wer mischen will, castet: {@code cast<i64>(a) + cast<i64>(b)}.
+ *   <li><b>Literale:</b> {@code 1234} darf für jeden Ganzzahltyp stehen, wenn der Wert
+ *       hineinpasst ({@code u8 x = 300;} und {@code u32 x = -1;} sind Fehler). {@code 3.14} hat den Typ {@code f64},
+ *       {@code 3.14f} den Typ {@code f32}. Ohne Kontext ist eine Ganzzahl {@code i32} (Ausnahmen offen, Spec 4.2).
  *   <li>Unäres Minus nur für signed Ganzzahlen und Gleitkommazahlen, nicht für {@code u8} ... {@code u64}.
  *   <li><b>Überlauf</b> zur Laufzeit "läuft herum": {@code u8} 255 + 1 ergibt 0, {@code i8} 127 + 1 ergibt
  *       -128. (Das liefert die IR automatisch; man muss nichts extra tun.)
  *   <li>Bedingungen von {@code if}, {@code while}, {@code for} müssen {@code bool} sein. {@code &&}, {@code
  *       ||}, {@code !} nehmen und liefern {@code bool}; Vergleiche liefern {@code bool}.
- *   <li>{@code %} nur für Ganzzahlen. Rechnen mit {@code chr} und {@code bool} ist verboten (nur
- *       Vergleiche); per Cast kann man {@code chr} in eine Zahl umwandeln.
+ *   <li>{@code %} nur für Ganzzahlen. Rechnen mit {@code chr} und {@code bool} ist verboten (erlaubt sind
+ *       {@code ==} und {@code !=}; {@code <}, {@code <=}, {@code >}, {@code >=} und Casts mit {@code chr} oder
+ *       {@code bool} sind in Spec 4.1/4.3 offen).
  *   <li>Variablen gelten vom Ort ihrer Deklaration bis zum Ende ihres Blocks; die Variable aus einem {@code
  *       for}-Kopf nur innerhalb der Schleife. Doppelte Deklaration im selben Block ist ein Fehler.
  *   <li>Funktionen mit Rückgabetyp brauchen auf jedem Weg ein {@code return} mit Wert; Funktionen ohne

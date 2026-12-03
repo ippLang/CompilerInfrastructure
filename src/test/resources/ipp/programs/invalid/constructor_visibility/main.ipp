@@ -1,6 +1,6 @@
 // Constructors that are not visible at the place of the call (spec 10.2, 10.3).
 // stage: M7
-import shapes.panel;
+import "shapes/panel.ipp";
 
 class Covered extends panel.Hidden {
   Covered() {

@@ -1,6 +1,6 @@
-// Visibility of classes and members across packages.
+// Visibility of classes and members across packages (spec 12.2, 12.3, 10.2, 10.3).
 // stage: M7
-import shapes.shape;
+import "shapes/shape.ipp";
 
 // expect-error
 class Frame extends shape.Outline { }        // protected class from another package

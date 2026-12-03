@@ -14,6 +14,9 @@
 // Only "y" or "yes" changes something.
 //
 // Run it in a terminal:      ./gradlew setupGitHooks --console=plain
+// Answer every question "y": ./gradlew setupGitHooks -Pyes
+//                            This also overrides existing checks and hooks not made by setupGitHooks.
+//                            -Pyes=false asks as usual.
 // Remove one check:          delete <hooks folder>/<hook>.d/<check>
 // Skip all checks once:      git commit --no-verify   or   git push --no-verify
 // Undo step 1:               git config --local --unset core.hooksPath
@@ -24,6 +27,10 @@ tasks.register('setupGitHooks') {
 
     def workDir = layout.projectDirectory.asFile
     def templateDir = layout.projectDirectory.dir('gradle/githooks').asFile
+    // -Pyes or -Pyes=true: answer every question "y". Missing or -Pyes=false: ask.
+    def yesToAll = providers.gradleProperty('yes')
+            .map { it.trim().toLowerCase() != 'false' }
+            .orElse(false)
 
     doLast {
         final String marker = 'managed by setupGitHooks'
@@ -47,10 +54,16 @@ tasks.register('setupGitHooks') {
             [exit: process.waitFor(), output: output]
         }
 
+        boolean answerYes = yesToAll.get()
         def input = new BufferedReader(new InputStreamReader(System.in))
         // Returns true for "y" or "yes", false for any other answer, null if no input is available.
+        // With -Pyes it prints the question and answers "y" without reading input.
         def ask = { String question ->
             println question
+            if (answerYes) {
+                println 'y (answered by -Pyes)'
+                return true
+            }
             System.out.flush()
             def answer = input.readLine()
             answer == null ? null : answer.trim().toLowerCase() in ['y', 'yes']

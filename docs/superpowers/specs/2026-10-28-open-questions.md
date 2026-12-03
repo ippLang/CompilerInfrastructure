@@ -1,6 +1,6 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 02.12.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133, F134 bis F136, F137 bis F142, F200 bis F206 und F208 sind beantwortet** (28.10. bis 02.12.2026; F74 und F207 sind am 02.12.2026 beantwortet, ebenso F200 Teil 4, F203 Teil 1, F119 Teil 5, F123 Teil 2 sowie Ergänzungen zu F30 und F59). F72, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133, F134 bis F136, F137 bis F142, F200 (Teil 1–3), F201, F202, F203 (Teil 2–4), F204 bis F206 und F208 sind offen oder teilweise offen; F127 ist am 16.11.2026 beantwortet; F90 ist mit F89 zusammengelegt.
+Stand: 02.12.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133, F134 bis F136, F137 bis F142, F200 bis F206 und F208 bis F211 sind beantwortet** (28.10. bis 02.12.2026; F74 und F207 sind am 02.12.2026 beantwortet, ebenso F200 Teil 4, F203 Teil 1, F119 Teil 5, F123 Teil 2 sowie Ergänzungen zu F30 und F59). F72, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133, F134 bis F136, F137 bis F142, F200 (Teil 1–3), F201, F202, F203 (Teil 2–4), F204 bis F206 und F208 bis F211 sind offen oder teilweise offen; F127 ist am 16.11.2026 beantwortet; F90 ist mit F89 zusammengelegt.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -22,9 +22,10 @@ Stand: 02.12.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F84, F
 > Entstehung vergeben, nicht nach Gruppe: Innerhalb einer Gruppe stehen die neuen Fragen am Ende. K1–K4 sind
 > Bestätigungen zum Ablauf. F49–F55 sind beim Beantworten aus den Antworten des Besitzers entstanden, F56–F61 bei
 > der Prüfung der Antworten (Gruppe F), F62–F66 bei der Freigabe der Vorschläge aus Entwurf 4.1 und F67 und F68 aus einer
-> F134 bis F136 sowie die Teile 3 und 4 von F100 beim Schreiben von Spec 13 und 14 in Aufgabe M0.11 (Gruppe S) und F137
-> bis F142 aus neuen Sprachmitteln, die der Besitzer am 18.11.2026 verlangt hat (Gruppe V), und F200 bis F208 beim
-> Überarbeiten von Spec 12 in Aufgabe M0.10 (Gruppe T). F49–F55 stehen am Ende ihrer Gruppe.
+> F134 bis F136 sowie die Teile 3 und 4 von F100 beim Schreiben von Spec 13 und 14 in Aufgabe M0.11 (Gruppe S), F137
+> bis F142 aus neuen Sprachmitteln, die der Besitzer am 18.11.2026 verlangt hat (Gruppe V), F200 bis F208 beim
+> Überarbeiten von Spec 12 in Aufgabe M0.10 (Gruppe T) und F209 bis F211 beim Überarbeiten von Spec 5.1, 15, 16, 18
+> und 20 in Aufgabe M0.12 (Gruppe U). F49–F55 stehen am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
 > ein Platzhalter für den Tag der Antwort). Ein Buchstabe nennt die gewählte Option. Weicht der Besitzer von den
@@ -5631,3 +5632,48 @@ Methoden, Parameter und lokale Variablen. Wie heißt dieses Flag in `ippc` (Entw
   **(Empfehlung; passt zum `--<name>=<wert>`-Muster wie `--emit=…` in Entwurf 6.10)**
 - B: `--unused-members` (einzelner Schalter ohne Wert zusätzlich zur Standardprüfung).
 - C: `-Wunused-all` (Anlehnung an C-/GCC-Flags statt `--…`-Form in Entwurf 6.10).
+
+---
+
+## U – Nachfragen beim Schreiben von Spec 5.1, 15, 16, 18 und 20 (M0.12)
+
+**F209 – `DLL_PATH` unterhalb von `import_from` und modulübergreifende Ordner-DLL-Reihenfolge.** (Spec 15; entstanden
+in Aufgabe M0.12)
+- Teil 1 – Darf eine `DLL_PATH`-Deklaration im selben Modul auch *unterhalb* einer `import_from`-Deklaration (oder
+  einer Klasse mit `import_from`) stehen, die ihren Namen benutzt? Globale Konstanten, Funktionen und Klassen gelten im
+  ganzen Modul auch oberhalb ihrer Deklaration; nur `import` muss laut Spec 12.3 vor allem anderen stehen.
+  - A: Ja, `DLL_PATH` gilt im ganzen Modul (also auch oberhalb seiner Deklaration; nur `import` steht davor).
+    **(Empfehlung; wie globale Konstanten, Funktionen und Klassen)**
+  - B: Nein, `DLL_PATH` muss vor jeder `import_from`-Deklaration stehen, die ihn benutzt; sonst Fehler auf der Zeile
+    von `import_from`.
+- Teil 2 – Wenn zwei Ordner-DLLs in zwei verschiedenen Modulen denselben Dateinamen haben (ohne Beachtung der
+  Groß- und Kleinschreibung, Entwurf 4.1): Welcher der beiden `DLL_PATH`-Einträge zählt als „der zweite“, auf dessen
+  Zeile der Fehler gemeldet wird?
+  - A: Sortierung nach dem relativen Modulpfad (lexikographisch: das spätere Modul erhält den Fehler auf der Zeile
+    seines `DLL_PATH`). **(Empfehlung; deterministisch und unabhängig von der Reihenfolge auf der Kommandozeile)**
+  - B: Fehler auf der Zeile jedes beteiligten `DLL_PATH` (analog zu Zyklen in Spec 10.3 und 10.6).
+
+**F210 – Zeile der Meldung für Fehler innerhalb eines geschlossenen Textblocks.** (Spec 20.1, 2.7, 2.8; Übertrag aus
+Arbeitsplan Teil 2.4 Z. 214 und Z. 218, entstanden in Aufgabe M0.12)
+- Teil 1 – Auf welcher Zeile wird ein Lexer-Fehler *innerhalb* eines geschlossenen Textblocks (`"""…"""` oder
+  `u8"""…"""`) gemeldet, z. B. eine ungültige Escape-Sequenz (`\q`) oder `\` direkt vor einem Zeilenumbruch? (Bei einem
+  *nicht geschlossenen* Textblock meldet Spec 20.1 die Zeile der öffnenden `"""` bzw. `u8"""`; innerhalb eines
+  Textblocks kann kein `// expect-error` stehen.)
+  - A: Auf der Zeile der öffnenden `"""` bzw. `u8"""` (wie bei einem nicht geschlossenen Textblock; kompatibel mit
+    `// expect-error` direkt über dem Textblock). **(Empfehlung; passt zum Start-Span des Tokens und erlaubt
+    `.ipp`-Tests mit `// expect-error`)**
+  - B: Auf der inneren Zeile im Textblock, auf der die fehlerhafte Stelle steht.
+- Teil 2 – Auf welcher Zeile wird der Parser-Fehler für ein einzelnes Surrogat (`\uD800` bis `\uDFFF`) innerhalb eines
+  geschlossenen `u8"""…"""`-Textblocks gemeldet?
+  - A: Auf der Zeile der öffnenden `u8"""` (gleiche Zeile wie das `U8_STRING_LITERAL`-Token). **(Empfehlung; passt zu
+    Teil 1 A und `// expect-error` außerhalb des Textblocks)**
+  - B: Auf der inneren Zeile im Textblock, auf der das einzelne Surrogat steht.
+
+**F211 – Folgefehler nach `\` + Zeilenumbruch in einem Zeichen-Literal.** (Spec 20.1, 2.6, 2.8; Übertrag aus Arbeitsplan
+Teil 2.4 Z. 217, entstanden in Aufgabe M0.12) Nach Spec 2.6 und 2.8 ist `\` direkt vor einem Zeilenumbruch in einem
+Zeichen-Literal (`chr c = '\` + Zeilenumbruch + `a';`) ein Fehler. Entwurf 4.1 und Spec 20.2 regeln Folgefehler nur für
+den Parser, nicht für den Lexer. Was meldet der Lexer bei `chr c = '\` + Zeilenumbruch + `a';`?
+- A: Das fehlerhafte Zeichen-Literal endet am Zeilenumbruch (Fehler auf der Öffnungszeile), und das schließende `'` auf
+  der Folgezeile beginnt ein neues Zeichen-Literal und verursacht dort eine zweite Fehlermeldung.
+- B: Nur ein Lexer-Fehler auf der Zeile des öffnenden `'`; die Folgezeile erhält keine eigene Folgemeldung aus dem
+  abgebrochenen Literal. **(Empfehlung; ein einziger Schreibfehler erzeugt genau eine Meldung)**

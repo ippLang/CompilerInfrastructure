@@ -7,8 +7,8 @@ the rules of the test framework come from the design
 (`docs/superpowers/specs/2026-10-28-ipp-reference-compiler-design.md`, *the design*). If this file contradicts
 the spec or the design, the spec or the design is right.
 
-**Clarification:** The section *Where an error is reported* is not yet part of the spec. The design (section 8)
-moves these rules into the spec in stage `M0`; until then this file is their only source.
+**Clarification:** The rules for which line a diagnostic is reported on and how the parser handles follow-on errors
+stand in spec 20 (*Diagnostics*). If this file contradicts the spec, the spec applies.
 
 Every `.ipp` file in this folder is run by `IppSourceFileTest`, except the files under `programs/` (see the
 section *Programs made of several modules*) and under `run/` (see the section *End-to-end programs*).
@@ -244,27 +244,12 @@ Example that fails: the error is on a line without a marker.
 
 ## Where an error is reported
 
-Each item names a case and the line on which the diagnostic of that case is reported:
-
-- an unterminated string, text block or character literal: on the line of the opening quote
-- an unterminated block comment (a `/*` without a `*/` before the end of the file, spec 2.1): on the line of the
-  `/*`
-- a `goto` that breaks a rule: on the line of the `goto`
-- a missing `return`: on the line of the `fn` of the function
-- a duplicate declaration: on the line of the second declaration
-- a class that does not implement an abstract or interface method, or that declares an abstract method without
-  being abstract: on the line of the class
-- an inheritance cycle: on the line of every class in the cycle
-- a cycle between static fields (direct references or `unsafe_static(…)` lists): on the line of every field in
-  the cycle
-- a static field whose starting value directly reads the field itself or a static field of its own class that is
-  declared with `static` and stands below it (spec 10.6, *Direct read*): on the line of the field that reads
-- a field without a starting value whose type needs one (spec 10.1): on the line of the field
-- a class that is not declared `unsynced` but extends an `unsynced` class or names an `unsynced` interface after
-  `implements` (spec 10.6, *unsynced*): on the line of that class
-- an `#ifdef`, `#ifndef` or `#switch-start` that is never closed: on the line that opens it
-- a macro defined twice: on the line of the second `#define`
-- a missing `return` in a lambda: on the line of `lambda`
+Spec 20.1 (*Where Diagnostics Are Reported*) defines the line on which each diagnostic is reported (for example: on
+the opening quote of an unterminated string, text block, or character literal; on `/*` for an unterminated block
+comment; on `goto`; on `fn` for a missing `return`; on `lambda`; on the second declaration of a duplicate name; on
+the opening line of an unclosed `#ifdef`/`#ifndef`/`#switch-start`; on the second `#define`; on both the macro usage
+line and definition line for errors in expanded macro tokens; on `DLL_PATH` or `import_from` for native library
+errors; and on `import` or the module's own declaration for module import errors).
 
 Example: the duplicate declaration is reported on the line of the second `x`.
 
@@ -285,6 +270,16 @@ fn f() {
   i32 x = 2;
 }
 ```
+
+### Follow-on errors of the parser
+
+As spec 20.2 (*Follow-On Errors of the Parser*) defines: after a syntax error, the parser skips tokens up to and
+including the next `;` or up to right before the next `}`, whichever comes first (`}` then closes the enclosing block).
+The parser does not report another parser error until it reads a `;` or `}` that it did **not** skip (the `;` skipped
+during recovery does not end this suppression).
+
+Therefore, `invalid/parser/` files mark only the syntax errors that are actually reported, and separate consecutive
+syntax errors with a valid `;`-terminated declaration or statement (or a closing `}`).
 
 ## Programs made of several modules
 

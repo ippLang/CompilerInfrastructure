@@ -793,8 +793,9 @@ sind. Strang A trägt das in derselben Aufgabe ein (Korrekturrunde 2, Plan `task
 Strang A): in Spec 13.3, mit den neuen Tests `run/function_pointer_visibility/` und
 `programs/invalid/function_pointer_visibility/`. Von F119 bleiben Teil 1 bis 4 und 6 offen.
 
-**Nach dem Merge von Pull Request #11 (03.12.2026):** Der Besitzer hat entschieden: "ipp-reference in ipp-m0-a
-mergen, Konflikte lösen und die neuen Tests auf Pfad-Importe umstellen". Seitdem enthält `ipp-m0-a` Spec 12 aus
+**Nach dem Merge von Pull Request #11 (03.12.2026):** Der Controller hat den Besitzer gefragt: "Soll ich
+ipp-reference in ipp-m0-a mergen und die neuen Tests auf Pfad-Importe umstellen?" Der Besitzer hat mit dem Knopf "Ja, so
+machen" (Knopftext des Controllers) geantwortet. Seitdem enthält `ipp-m0-a` Spec 12 aus
 Aufgabe M0.10 (Strang B). Die Importe der vier neuen Testordner `run/overload_visibility/`,
 `run/function_pointer_visibility/`, `programs/invalid/overload_visibility/` und
 `programs/invalid/function_pointer_visibility/` haben die Pfad-Form von Spec 12.3, z.B. `import "shapes/panel.ipp";`.

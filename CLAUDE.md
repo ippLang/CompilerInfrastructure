@@ -522,7 +522,7 @@ haben je Spec-Kapitel dieselben Schritte:
 - F200 bis F206 und F208 (Gruppe T, Module, aus M0.10). Von F200 ist Teil 4, von F203 Teil 1 am 02.12.2026
   beantwortet.
 
-**F74** und **F207** sind am 02.12.2026 beantwortet (Strang B, M0.10, Spec 12.1 bzw. 2.3 und 12.3).
+**F74** und **F207** sind am 02.12.2026 beantwortet (Strang B, M0.10; F74 steht in Spec 12.1, F207 in Spec 2.3).
 
 **F111** ist teilweise beantwortet: Teil 3 und 4 sind beantwortet, die Teile 1, 2, 5 und 6 sind offen.
 

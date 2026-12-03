@@ -1,0 +1,72 @@
+// Task setupGitHooks: makes this repository use its own hook folder instead of global Git hooks.
+//
+// A global core.hooksPath (for example in ~/.gitconfig) runs the same hooks in every repository.
+// This task sets core.hooksPath in the local .git/config of this repository to
+// <absolute git-common-dir>/hooks. Then only the hooks in that folder run, as in plain Git.
+// The setting applies to all worktrees of this clone, because they share .git/config.
+// The global configuration is not changed. No hook files are created, moved or deleted.
+//
+// Run it in a terminal:      ./gradlew setupGitHooks --console=plain
+// The task asks before it changes anything. Only "y" or "yes" changes the setting.
+// Undo it:                   git config --local --unset core.hooksPath
+
+tasks.register('setupGitHooks') {
+    group = 'git'
+    description = 'Asks, then sets core.hooksPath in the local .git/config to this repository\'s own hooks folder.'
+
+    def workDir = layout.projectDirectory.asFile
+
+    doLast {
+        def git = { List<String> args ->
+            def process = new ProcessBuilder((['git'] + args)*.toString())
+                    .directory(workDir)
+                    .redirectErrorStream(true)
+                    .start()
+            def output = process.inputStream.getText('UTF-8').trim()
+            [exit: process.waitFor(), output: output]
+        }
+
+        def commonDir = git(['rev-parse', '--path-format=absolute', '--git-common-dir'])
+        if (commonDir.exit != 0) {
+            throw new GradleException("Not a Git repository or Git not found: ${commonDir.output}")
+        }
+        String hooksPath = "${commonDir.output}/hooks"
+
+        // Exit code 0: a local value exists. Exit code 1: no local value.
+        def current = git(['config', '--local', '--get', 'core.hooksPath'])
+        def question
+        if (current.exit == 0) {
+            println "Local core.hooksPath is already set: ${current.output}"
+            println "New value would be:                  ${hooksPath}"
+            question = 'Do you want to override the local standard githooks? [y/N]'
+        } else {
+            println "Local core.hooksPath is not set. New value would be: ${hooksPath}"
+            question = 'Do you want to create local standard githooks? [y/N]'
+        }
+        println question
+        System.out.flush()
+
+        def answer = new BufferedReader(new InputStreamReader(System.in)).readLine()
+        if (answer == null) {
+            println 'No answer received (no input available). Nothing changed.'
+            return
+        }
+        if (!(answer.trim().toLowerCase() in ['y', 'yes'])) {
+            println 'Nothing changed.'
+            return
+        }
+
+        def set = git(['config', '--local', 'core.hooksPath', hooksPath])
+        if (set.exit != 0) {
+            throw new GradleException("git config failed: ${set.output}")
+        }
+        println "Done: ${git(['config', '--show-origin', '--get', 'core.hooksPath']).output}"
+
+        def hooks = new File(hooksPath).listFiles()?.findAll { it.isFile() && !it.name.endsWith('.sample') }
+        if (hooks) {
+            println "These hooks will run from now on: ${hooks*.name.sort().join(', ')}"
+        } else {
+            println 'The hooks folder contains no active hooks (only *.sample files or nothing).'
+        }
+    }
+}

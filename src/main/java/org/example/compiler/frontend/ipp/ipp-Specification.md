@@ -5035,20 +5035,12 @@ f = g;                          // same type
   `f`, `&f` has the type of that function. Whether the fourth item also holds for an argument of a method or of a
   constructor that is not overloaded, and for an argument of a call through a function pointer, is not fixed yet.
 
-  Not fixed yet is also whether a function that is not visible at the place of `&f` counts as one of several
-  functions with the name `f`, and whether a function that is not visible at the place of a call counts when the
-  fourth item asks whether the called function is overloaded; section 5.4 says this only for the selection of the
-  function of a call. For example, the module `util` has `export fn i64 f(i64 n) { return n; }` and
-  `fn i32 f(i32 n) { return n; }`, and the module `main` has `fn i64 use(@fn i64 (i64) g) { return g(1); }` and
-  `fn i64 use(i32 x) { return 0; }`; `f(i32 n)` is visible only in the module `util` (section 12.2). For
-  `i64 s = use(&(util.f));` in the module `main`: when only the visible `f` counts, `&(util.f)` has the type of
-  `f(i64 n)` and the call selects `use(@fn i64 (i64) g)`; when both `f` count, `&(util.f)` has no target type,
-  because `use` is overloaded, and the line is an error. In the same way, the module `util` has
-  `export fn i64 apply(@fn i64 (i64) g) { return g(1); }` and `fn i64 apply(@fn i32 (i32) g) { return 2; }`, the
-  second visible only in `util`, and the module `main` has `fn i64 twice(i64 x) { return x * 2; }` and
-  `fn i32 twice(i32 x) { return x * 2; }`. For `i64 r = util.apply(&twice);` in the module `main`: when only the
-  visible `apply` counts, `apply` is not overloaded there, and `&twice` gets the target type `@fn i64 (i64)` and
-  selects `twice(i64 x)`; when both `apply` count, `&twice` has no target type, and the line is an error.
+  Only the functions that are visible at the place of `&f` (section 12.2; a `protected` function in every module of
+  its package) count as functions with the name `f` in this section; the same holds for `&g` in the last item. A
+  function that is not visible at the place of `&f` is not one of several functions with the name `f`, and `&f`
+  never selects it. For the fourth item, the called function is overloaded only when several functions with its
+  name are visible at the place of the call; a function with that name that is not visible there does not count
+  (section 5.4, *Selecting the function of a call*). The second example below shows both.
 
 ```
 fn i32 twice(i32 x) { return x * 2; }
@@ -5066,6 +5058,42 @@ bool d = a == &twice;                              // the type of a selects twic
 run(&twice);                                       // error: run is overloaded, so &twice has no target type
 bool h = &twice == &twice;                         // error: neither operand has a type of its own
 ```
+
+Functions that are not visible at the place of `&f` or of a call:
+
+```
+// module util
+export fn i64 f(i64 n) { return n; }                    // visible in every module (section 12.2)
+fn i32 f(i32 n) { return n; }                           // no modifier: visible only in the module util
+export fn i64 apply(@fn i64 (i64) g) { return g(1); }   // visible in every module
+fn i64 apply(@fn i32 (i32) g) { return 2; }             // no modifier: visible only in the module util
+
+fn i64 inside() {
+  @fn i32 (i32) p = &f;                 // both f count here: the declared type selects f(i32 n)
+  i64 a = apply(&f);                    // error: both apply count here, so &f has no target type
+  return 0;
+}
+
+// module main
+fn i64 twice(i64 x) { return x * 2; }
+fn i32 twice(i32 x) { return x * 2; }
+fn i64 use(@fn i64 (i64) g) { return g(1); }
+fn i64 use(i32 x) { return 0; }         // use is overloaded here
+
+fn i64 outside() {
+  i64 s = use(&(util.f));               // f(i64 n), the only f visible here: use(@fn i64 (i64) g)
+  i64 r = util.apply(&twice);           // apply is not overloaded here: twice(i64 x)
+  @fn i32 (i32) q = &(util.f);          // error: f(i32 n) is not visible here; &(util.f) is @fn i64 (i64)
+  return s + r;
+}
+```
+
+In this example, the two modules are separate files; `util` is the imported module `util` (section 12.3). In the
+module `main`, only `f(i64 n)` and `apply(@fn i64 (i64) g)` of the module `util` are visible. `&(util.f)` therefore
+has the type `@fn i64 (i64)` of `f(i64 n)`, and the call `use(&(util.f))` selects `use(@fn i64 (i64) g)`
+(section 5.4, step 1). `util.apply` is not overloaded in the module `main`, so `&twice` gets the target type
+`@fn i64 (i64)` and selects `twice(i64 x)`. In the module `util`, both `f` and both `apply` count.
+
 - **Calls.** Every expression of a function pointer type may be called, with the arguments for the parameters of its
   type in parentheses after it: `f(3)`, `handlers[i](3)`, `make()(3)` and `o.cb(3)`, where `handlers` is a placeholder
   for an array of function pointers, `make` for a function that returns a function pointer and `cb` for a field of a

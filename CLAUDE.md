@@ -515,8 +515,8 @@ haben je Spec-Kapitel dieselben Schritte:
 - F84 bis F101. F90 ist mit F89 zusammengelegt und hat keinen eigenen Inhalt.
 - F103 bis F110;
 - F112 bis F117, F119 bis F123, F125, F126. F123 hat seit dem 16.11.2026 einen neuen Teil 4 (Stellung von
-  `unsynced` unter den Modifikatoren). Von F119 ist Teil 5, von F123 Teil 2 am 02.12.2026 beantwortet; F119 hat
-  seitdem einen neuen Teil 7 (nicht sichtbare Konstruktoren und Methoden als Kandidaten beim Überladen).
+  `unsynced` unter den Modifikatoren). Von F119 sind Teil 5 und 7, von F123 Teil 2 am 02.12.2026 beantwortet; von
+  F119 ist Teil 8 (nicht sichtbare Funktionen bei `&f`) am 03.12.2026 beantwortet.
 - F128 bis F133 (Gruppe R, Generics, aus M0.9).
 - F134 bis F136 (Gruppe S, Funktionen und Threads, aus M0.11); dazu F100 Teil 3 und 4 (neu in M0.11).
 
@@ -684,9 +684,9 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
   (~100–106) nennt als Kandidaten alle Funktionen mit passenden Parametern; es fehlt, dass nur Funktionen, Methoden
   und Konstruktoren zählen, die an der Stelle des Aufrufs sichtbar sind, und dass derselbe Aufruf im eigenen Modul eine
   andere Funktion wählen kann als in einem anderen Modul.
-- Neuer offener Teil F119 Teil 8 vom 02.12.2026 (Spec 13.3): `variables.html` ~167 und ~175 nennen nicht, dass offen
-  ist, ob eine an der Stelle nicht sichtbare Funktion gleichen Namens bei `&twice` mitzählt (mehrere Funktionen mit
-  dem Namen; Argument einer Funktion, die nicht überladen ist).
+- Antwort vom 03.12.2026 zu F119 Teil 8 (Spec 13.3): `variables.html` ~167 nennt nicht, dass bei `&twice` nur die
+  Funktionen zählen, die an der Stelle sichtbar sind, sowohl unter den Funktionen mit dem Namen als auch bei der
+  Frage, ob die aufgerufene Funktion nicht überladen ist (und damit einen Zieltyp gibt).
 
 ---
 

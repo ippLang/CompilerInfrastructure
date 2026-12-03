@@ -1,6 +1,13 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 02.12.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133, F134 bis F136 und F137 bis F142 sind beantwortet** (28.10. bis 18.11.2026). F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133, F134 bis F136 und F137 bis F142 sind offen oder teilweise offen (von F111 sind Teil 3 und Teil 4 am 09.11.2026 beantwortet; von F118 Teil 1 am 16.11.2026; von F124 Teil 6 am 13.11.2026, die Teile 2 bis 5 und 8 bis 13 am 16.11.2026 und der Rest von Teil 4 am 17.11.2026, Teil 7 und 14 entfallen; von F137 Teil 1 bis 4, von F138 Teil 1 und 2, von F139 Teil 1, 2 und 4, von F140 Teil 1 bis 3, von F141 Teil 1 bis 5 und von F142 Teil 1 und 2 am 18.11.2026; von F119 Teil 5 und 7 und von F123 Teil 2 am 02.12.2026); F127 ist am 16.11.2026 beantwortet; F90 ist mit F89 zusammengelegt.
+Stand: 03.12.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F74, F84, F85 bis F89, F91 bis F101, F103 bis
+F126, F128 bis F133, F134 bis F136 und F137 bis F142 sind beantwortet** (28.10. bis 18.11.2026). F72, F74, F84, F85 bis
+F89, F91 bis F101, F103 bis F126, F128 bis F133, F134 bis F136 und F137 bis F142 sind offen oder teilweise offen (von
+F111 sind Teil 3 und Teil 4 am 09.11.2026 beantwortet; von F118 Teil 1 am 16.11.2026; von F124 Teil 6 am 13.11.2026, die
+Teile 2 bis 5 und 8 bis 13 am 16.11.2026 und der Rest von Teil 4 am 17.11.2026, Teil 7 und 14 entfallen; von F137 Teil 1
+bis 4, von F138 Teil 1 und 2, von F139 Teil 1, 2 und 4, von F140 Teil 1 bis 3, von F141 Teil 1 bis 5 und von F142 Teil 1
+und 2 am 18.11.2026; von F119 Teil 5 und 7 und von F123 Teil 2 am 02.12.2026; von F119 Teil 8 am 03.12.2026); F127 ist
+am 16.11.2026 beantwortet; F90 ist mit F89 zusammengelegt.
 
 > **Art dieses Dokuments:** Arbeitsdokument, **nicht verbindlich**. Es sammelt Fragen, die nur der Besitzer
 > entscheiden kann, weil die Antwort das Verhalten der Sprache i++ oder den Ablauf der Arbeit festlegt. Eine
@@ -2585,7 +2592,7 @@ Antworten zu F36 (ergänzt), F118 Teil 1, F124 Teil 2 bis 5, 8, 10, 12 und 13 un
 Teil 4 sind dabei neu entstanden; am 17.11.2026 kam die Antwort zum Rest von F124 Teil 4 dazu. Am 02.12.2026 kamen
 die Antworten zu F119 Teil 5 und F123 Teil 2 dazu (Spec 10.2 und 10.8); F119 Teil 7 ist dabei neu entstanden. Am
 selben Tag kam die Antwort zu F119 Teil 7 mit einem Zusatz für Funktionen dazu (Spec 5.4 und 10.2); F119 Teil 8 ist
-dabei neu entstanden. In den
+dabei neu entstanden. Am 03.12.2026 kam die Antwort zu F119 Teil 8 dazu (Spec 13.3). In den
 Beispielen sind `Shape` eine Klasse, `Circle` und `Square` zwei Unterklassen von `Shape`, von denen keine eine
 Unterklasse der anderen ist, `Drawable` ein Interface und `c` ein Parameter vom Typ `bool`, wo nichts anderes steht.
 
@@ -2792,6 +2799,15 @@ calls the constructor of the superclass; only inside a constructor", "`super.m()
     Zieltyp; Fehler. (2): Zwei Funktionen heißen `f`, `use` ist überladen, `&(util.f)` hat keinen Zieltyp; Fehler.
     Man schreibt `@fn i64 (i64) t = &twice;` und dann `util.apply(t)` bzw. `@fn i64 (i64) u = &(util.f);` und
     `use(u)`.
+
+  **Antwort (03.12.2026):** A.
+
+  Vorgelegt im Chat und auf einer Seite (`f119-t8-funktionszeiger.html`) mit dem Wortlaut von Spec 13.3, den Antworten
+  F11 A und F119 Teil 7 A mit Zusatz, den Beispielen (1) und (2) und den Optionen A und B wie oben.
+
+  Folgerung des Bauenden, keine Aussage des Besitzers (eingetragen in Spec 13.3): Weil nach A eine nicht sichtbare
+  Funktion nicht mitzählt, wählt `&f` sie auch mit einem Zieltyp nie. `@fn i32 (i32) q = &(util.f);` im Modul `main`
+  ist ein Fehler: Dort ist nur `f(i64 n)` sichtbar, also hat `&(util.f)` den Typ `@fn i64 (i64)`.
 
 **F120 – Gleiche Namen in Klassen.** (Spec 10.1) F8 Teil b legt fest: Feld und Methode gleichen Namens in einer Klasse
 (auch geerbt, außer nicht sichtbar) sind ein Fehler. Die alte Spec 11.3 sagt, dass ein Parameter ein Feld gleichen

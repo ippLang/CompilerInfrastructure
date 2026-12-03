@@ -194,7 +194,7 @@ to an owned array (section 8).
 | read, write (in section 14)                        | 14.2    |
 | data race                                          | 14.4    |
 | method lock, named lock, lock list                 | 14.5    |
-| system library, folder library                     | 15      |
+| system library, folder library, usable (`import_from` symbol) | 15 |
 | directive                                          | 16.1    |
 | target information                                 | 16.2    |
 | generic class, generic interface, generic function, generic method, generic declaration, constraint, binding | 19 |
@@ -5687,8 +5687,8 @@ or a `static` method of a class.
   literal `"…"` (section 2.7).
   - It must stand at the top level of a module (section 5.1) after all `import` declarations (section 12.3); otherwise
     it is an error.
-  - No visibility modifier (`protected`, `export`) or other modifier may stand before `DLL_PATH` (section 10.8);
-    otherwise it is an error.
+  - A visibility modifier (`protected`, `export`) or any other modifier must not stand before `DLL_PATH` (section
+    10.8); otherwise it is an error.
   - `name` only names the library for `import_from` and the linker; it is not a value and must not be used in
     expressions or types; otherwise it is an error.
   - Each `name` must be declared at most once per module; a second `DLL_PATH` with the same `name` in the same module
@@ -5702,11 +5702,11 @@ or a `static` method of a class.
   - If `"path"` contains `/` or `\`, it names a **folder library**:
     - An absolute path is used as written; a relative path is resolved relative to the source folder (sections 0.2 and
       12.1), not relative to the folder of the module that declares it.
-    - The file at that path must exist at compile time, regardless of `--emit`; otherwise it is an error, reported by
-      the analyzer on the line of the `DLL_PATH` declaration.
-    - When the translated program can use at least one `import_from` symbol of that library (see *Usable symbols*
-      below), the library file is copied next to the executable file, and the executable's import table contains only
-      its file name (without its folder).
+    - The file at that path must exist at compile time, even when no executable file is produced; otherwise it is an
+      error on the line of the `DLL_PATH` declaration.
+    - When the translated program can use at least one `import_from` symbol of that library (*Usable symbols and
+      libraries* in this section), the library file is copied next to the executable file, and the executable's
+      import table contains only its file name (without its folder).
   - Two folder libraries in the program must not have the same file name (compared without case); otherwise it is an
     error on the line of the second `DLL_PATH` declaration. A folder library must not have the same file name (compared
     without case) as a system library that the program or the runtime imports (for example `"kernel32.dll"`); otherwise
@@ -5717,16 +5717,18 @@ or a `static` method of a class.
     name.
 - **`import_from` declarations.** An `import_from` declaration has the form `import_from library.Symbol as …;`, where
   `library` and `Symbol` are placeholders for identifiers.
-  - `library` must be a `DLL_PATH` name declared in the same module (subject to the open question above when
-    `DLL_PATH` stands below `import_from`); otherwise it is an error on the line of `import_from`.
+  - `library` must be a `DLL_PATH` name declared in the same module (subject to the open question in *System
+    libraries vs. folder libraries* in this section when `DLL_PATH` stands below `import_from`); otherwise it is an
+    error on the line of `import_from`.
   - `Symbol` is the exact name of the exported function in the native library.
   - After `as` follows a complete signature without a body: optional visibility (`protected` or `export`), optional
     return type, the i++ name, named parameters in `(…)`, and `;`. To keep the original name, write `Symbol` again
     after `as`.
   - At the **top level** of a module (section 5.1), `import_from` declares a function of that module. `protected` or
     `export` after `as` sets its visibility under section 12.2. It participates in overloading (section 5.4) and, when
-    visible, may be imported singly (`import X from …;`) or re-exported (`export import X from …;`) under section 12.3
-    (what section 12.3 leaves open for overloaded functions in single-declaration imports holds here as well).
+    visible, may be imported singly (`import X from …;`) or re-exported (`export import X from …;`), where `X`
+    is a placeholder for the function's name, under section 12.3 (what section 12.3 leaves open for overloaded
+    functions in single-declaration imports holds here as well).
   - Inside a **class**, `import_from` declares a `static` method of that class (section 10.6). `protected` or `export`
     after `as` sets its visibility under section 10.2. It must be called on the class (`KernelServices.sleep(10)`), not
     on an object; calling it through an object is an error.
@@ -5768,10 +5770,14 @@ fn useNative() {
   @fn u64 () ticksFn = &(KernelServices.GetTickCount64);   // static method pointer (section 13.3)
   KernelServices.sleep(10);
   u64 ticks = KernelServices.GetTickCount64();
+  badSleep(10);                                            // undefined behaviour: wrong parameter type
 }
 
-import_from kernel32.Sleep as badSleep(i64 wrongType);     // undefined behaviour on call: wrong parameter type
+import_from kernel32.Sleep as badSleep(i64 wrongType);
 ```
+
+Note: `native/imaging.dll` and `native/kernel32.dll` exist in the source folder; `KernelServices` comes from the
+preceding example.
 
 Counterexamples:
 
@@ -5801,21 +5807,21 @@ fn inside(KernelServices ks) {
 
 ### 16.1 Directives
 
-A **directive** begins with `#` directly followed by a directive name (section 2.10), such as `#define` or
-`#switch-start`.
+A **directive** begins with a directive name (section 2.10), such as `#define` or `#switch-start`.
 
 - A directive must be the first token on its line; otherwise it is an error.
 - Spaces (U+0020) and comments (section 2.1) may stand before a directive on its line, including a block comment that
-  begins on an earlier line and ends before `#` on that line (section 2.1, second clarification).
+  begins on an earlier line and ends before the directive name on that line (section 2.1, second clarification).
 - Not fixed yet is whether tabs (U+0009) may stand before a directive name on its line.
 - A directive ends at the end of its line, including a line break inside a block comment that began on that line
   (section 2.1, second clarification), unless it is continued with `\`:
   - If `\` stands as the last character of a directive line directly before a line break (with no space, tab, or comment
     after `\`), the next line continues that directive, and the line break counts as whitespace between tokens. This
     holds for every directive.
-  - If whitespace or a comment follows `\` on a directive line, that `\` does not continue the directive and is an
-    error (section 2). Outside directives, comments, character literals, regular string literals, and text blocks,
-    `\` is an error (section 2).
+  - If any character other than a line break (such as whitespace, a comment, or another token) follows `\` on a
+    directive line, that `\` does not continue the directive and is an error (section 2). Outside comments, character
+    literals, regular string literals, text blocks, and the line-continuation position at the end of a directive
+    line, `\` is an error (section 2).
   - **Clarification:** Every character of a comment is ignored (section 2.1), so a `\` inside a line comment or a block
     comment never continues a directive.
 - The preprocessor operates on tokens (section 2), not on raw text: nothing is replaced inside character literals,
@@ -5854,8 +5860,8 @@ are the only preprocessor names shared across the whole program.
 | `Arch`   | `x86_64`, `aarch64`                                        |
 
 - `Target` and `Arch` must not be defined with `#define` or undefined with `#undef`; otherwise it is an error.
-- `#ifdef Target`, `#ifdef Arch`, `#ifndef Target`, and `#ifndef Arch` are errors. Target information must be queried
-  only with `#switch-start` (section 16.3).
+- `#ifdef Target`, `#ifdef Arch`, `#ifndef Target`, and `#ifndef Arch` are errors. Target information is queried only
+  with `#switch-start` (section 16.3).
 
 Counterexamples:
 
@@ -5881,12 +5887,12 @@ DLL_PATH system = "libc.so.6";
 #switch-end
 ```
 
-- `#switch-start NAME`, where `NAME` is a placeholder for `Target` or `Arch`, opens a target switch; otherwise it is
-  an error.
+- `#switch-start NAME`, where `NAME` is a placeholder, opens a target switch. `NAME` must be `Target` or `Arch`;
+  otherwise it is an error.
 - Each `#case(VALUE)`, where `VALUE` is a placeholder, must name a value from the table in section 16.2 that
   belongs to that target information, and must not repeat a value already used in the same `#switch-start`;
   otherwise it is an error.
-- `#default` is optional and may appear at most once per `#switch-start`; otherwise it is an error.
+- `#default` is optional and must appear at most once per `#switch-start`; otherwise it is an error.
 - `#case`, `#default`, and `#switch-end` must belong to an open `#switch-start`, and every `#switch-start` must be
   closed by `#switch-end` before the end of the file (section 20.1); otherwise it is an error.
 - The first `#case` whose value matches is kept; `#default` is kept when no `#case` matches. All other branches are
@@ -5926,7 +5932,7 @@ const i32 MODE = 0;
 ```
 
 - There is no `#if` directive (section 2.10). Conditions use only `#ifdef`, `#ifndef`, `#else`, `#endif`, or
-  `#switch-start` (16.3).
+  `#switch-start` (section 16.3).
 - A `#define` is valid from its line to the end of the file. It is never visible in other modules, also not through
   `import`.
 - Defining a name that is already defined in the same file is an error on the line of the second `#define` (section
@@ -5936,9 +5942,10 @@ const i32 MODE = 0;
   argument replaces every occurrence of its parameter in the replacement tokens and is evaluated as many times as that
   parameter appears.
 - A macro is not replaced again inside its own replacement.
-- `#ifdef NAME`, `#ifndef NAME`, `#else`, and `#endif` may be nested, also inside `#case` or `#default`. Each
-  `#ifdef` and `#ifndef` must have at most one `#else` and must be closed by `#endif` before the end of the file
-  (section 20.1), and `#else` and `#endif` must belong to an open `#ifdef` or `#ifndef`; otherwise it is an error.
+- `#ifdef NAME`, `#ifndef NAME` (`NAME` is a placeholder), `#else`, and `#endif` may be nested, also inside `#case` or
+  `#default`. Each `#ifdef` and `#ifndef` must have at most one `#else` and must be closed by `#endif` before the end
+  of the file (section 20.1), and `#else` and `#endif` must belong to an open `#ifdef` or `#ifndef`; otherwise it is an
+  error.
 - Dropped branches must consist only of valid tokens (section 2); otherwise it is an error. Names and types in dropped
   branches are not checked.
 - `#error "…"` in a branch that is kept stops compilation with an error; in a dropped branch it has no effect.
@@ -6605,8 +6612,9 @@ In addition, these line rules from earlier sections apply:
   - Invisible single-declaration `import` or `export import` of a `protected` declaration: on the line of that `import`
     or `export import`.
   - Missing folder library, duplicate file name of two folder libraries, or folder library with the same file name as
-    an imported system library: on the line of `DLL_PATH` (the second `DLL_PATH` for two folder libraries; the folder
-    library's `DLL_PATH` for a conflict with a system library).
+    an imported system library: on the line of `DLL_PATH` (for two folder libraries, the second `DLL_PATH`, where
+    which counts as the second across modules is not fixed yet, section 15; for a system library conflict, the folder
+    library's `DLL_PATH`).
   - Missing symbol in a folder library's export table: on the line of `import_from`.
 
 Not fixed yet is

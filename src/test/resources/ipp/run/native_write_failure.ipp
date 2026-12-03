@@ -6,7 +6,7 @@
 
 DLL_PATH kernel32 = "kernel32.dll";
 
-import_from kernel32.WriteFile as i32 writeFile(@u8 file, @u8 buffer, u32 bytesToWrite, @u32 bytesWritten, @u8 overlapped);
+import_from kernel32.WriteFile as i32 writeFile(@u8 file, @u8 buf, u32 len, @u32 written, @u8 ovl);
 
 fn i64 main() {
   u32 written = 0;

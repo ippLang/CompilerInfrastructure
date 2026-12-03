@@ -5654,7 +5654,7 @@ in Aufgabe M0.12)
   - B: Fehler auf der Zeile jedes beteiligten `DLL_PATH` (analog zu Zyklen in Spec 10.3 und 10.6).
 
 **F210 – Zeile der Meldung für Fehler innerhalb eines geschlossenen Textblocks.** (Spec 20.1, 2.7, 2.8; Übertrag aus
-Arbeitsplan Teil 2.4 Z. 211 und Z. 215, entstanden in Aufgabe M0.12)
+Arbeitsplan Teil 2.4 Z. 214 und Z. 218, entstanden in Aufgabe M0.12)
 - Teil 1 – Auf welcher Zeile wird ein Lexer-Fehler *innerhalb* eines geschlossenen Textblocks (`"""…"""` oder
   `u8"""…"""`) gemeldet, z. B. eine ungültige Escape-Sequenz (`\q`) oder `\` direkt vor einem Zeilenumbruch? (Bei einem
   *nicht geschlossenen* Textblock meldet Spec 20.1 die Zeile der öffnenden `"""` bzw. `u8"""`; innerhalb eines
@@ -5670,7 +5670,7 @@ Arbeitsplan Teil 2.4 Z. 211 und Z. 215, entstanden in Aufgabe M0.12)
   - B: Auf der inneren Zeile im Textblock, auf der das einzelne Surrogat steht.
 
 **F211 – Folgefehler nach `\` + Zeilenumbruch in einem Zeichen-Literal.** (Spec 20.1, 2.6, 2.8; Übertrag aus Arbeitsplan
-Teil 2.4 Z. 214, entstanden in Aufgabe M0.12) Nach Spec 2.6 und 2.8 ist `\` direkt vor einem Zeilenumbruch in einem
+Teil 2.4 Z. 217, entstanden in Aufgabe M0.12) Nach Spec 2.6 und 2.8 ist `\` direkt vor einem Zeilenumbruch in einem
 Zeichen-Literal (`chr c = '\` + Zeilenumbruch + `a';`) ein Fehler. Entwurf 4.1 und Spec 20.2 regeln Folgefehler nur für
 den Parser, nicht für den Lexer. Was meldet der Lexer bei `chr c = '\` + Zeilenumbruch + `a';`?
 - A: Das fehlerhafte Zeichen-Literal endet am Zeilenumbruch (Fehler auf der Öffnungszeile), und das schließende `'` auf

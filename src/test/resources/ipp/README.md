@@ -251,16 +251,6 @@ the opening line of an unclosed `#ifdef`/`#ifndef`/`#switch-start`; on the secon
 line and definition line for errors in expanded macro tokens; on `DLL_PATH` or `import_from` for native library
 errors; and on `import` or the module's own declaration for module import errors).
 
-### Follow-on errors of the parser
-
-As spec 20.2 (*Follow-On Errors of the Parser*) defines: after a syntax error, the parser skips tokens up to and
-including the next `;` or up to right before the next `}`, whichever comes first (`}` then closes the enclosing block).
-The parser does not report another parser error until it reads a `;` or `}` that it did **not** skip (the `;` skipped
-during recovery does not end this suppression).
-
-Therefore, `invalid/parser/` files mark only the syntax errors that are actually reported, and separate consecutive
-syntax errors with a valid `;`-terminated declaration or statement (or a closing `}`).
-
 Example: the duplicate declaration is reported on the line of the second `x`.
 
 ```
@@ -280,6 +270,16 @@ fn f() {
   i32 x = 2;
 }
 ```
+
+### Follow-on errors of the parser
+
+As spec 20.2 (*Follow-On Errors of the Parser*) defines: after a syntax error, the parser skips tokens up to and
+including the next `;` or up to right before the next `}`, whichever comes first (`}` then closes the enclosing block).
+The parser does not report another parser error until it reads a `;` or `}` that it did **not** skip (the `;` skipped
+during recovery does not end this suppression).
+
+Therefore, `invalid/parser/` files mark only the syntax errors that are actually reported, and separate consecutive
+syntax errors with a valid `;`-terminated declaration or statement (or a closing `}`).
 
 ## Programs made of several modules
 

@@ -511,14 +511,18 @@ haben je Spec-Kapitel dieselben Schritte:
 ### 5.1 Offene Fragen an den Besitzer
 
 **Offen (ohne Antwort):**
-- F72, F74;
+- F72;
 - F84 bis F101. F90 ist mit F89 zusammengelegt und hat keinen eigenen Inhalt.
 - F103 bis F110;
 - F112 bis F117, F119 bis F123, F125, F126. F123 hat seit dem 16.11.2026 einen neuen Teil 4 (Stellung von
-  `unsynced` unter den Modifikatoren). Von F119 ist Teil 5, von F123 Teil 2 am 02.12.2026 beantwortet; F119 hat
-  seitdem einen neuen Teil 7 (nicht sichtbare Konstruktoren und Methoden als Kandidaten beim Überladen).
+  `unsynced` unter den Modifikatoren). Von F119 sind Teil 5 und 7, von F123 Teil 2 am 02.12.2026 beantwortet; von
+  F119 ist Teil 8 (nicht sichtbare Funktionen bei `&f`) am 03.12.2026 beantwortet.
 - F128 bis F133 (Gruppe R, Generics, aus M0.9).
 - F134 bis F136 (Gruppe S, Funktionen und Threads, aus M0.11); dazu F100 Teil 3 und 4 (neu in M0.11).
+- F200 bis F206 und F208 (Gruppe T, Module, aus M0.10). Von F200 ist Teil 4, von F203 Teil 1 am 02.12.2026
+  beantwortet.
+
+**F74** und **F207** sind am 02.12.2026 beantwortet (Strang B, M0.10; F74 steht in Spec 12.1, F207 in Spec 2.3).
 
 **F111** ist teilweise beantwortet: Teil 3 und 4 sind beantwortet, die Teile 1, 2, 5 und 6 sind offen.
 
@@ -554,13 +558,14 @@ F137 Teil 5 bis 20, F138 Teil 3, F139 Teil 3, F140 Teil 4 bis 7, F141 Teil 6 bis
 vor seiner Zeile gelesen wird, ergibt den Nullwert. Nach dem Entwurf vom 16.11.2026 gilt das auf jedem Weg außer dem
 direkten Lesen (Fehler), und die Warnung folgt F124 Teil 12 C.
 
-Die offenen Fragen der letzten fünf Gruppen im Fragen-Dokument:
+Die offenen Fragen der letzten sechs Gruppen im Fragen-Dokument:
 - **P** (F103–F116): Speicher, `defer`, Pfade;
 - **Q** (F117–F127): Klassen und statische Initialisierung;
 - **R** (F128–F133): Generics (Spec 19);
 - **S** (F134–F136): Funktionen und Threads (Spec 13 und 14);
 - **V** (F137–F142): neue Sprachmittel (`switch`, `match`, `yield`, for-each, Typmuster, `synchronized`-Methoden,
-  Default-Methoden).
+  Default-Methoden);
+- **T** (F200–F208): Module (Spec 12) und ein Compiler-Flag (Spec 20, F208).
 
 **Fragen, die Teile von M4 zurückhalten** (Arbeitsplan Teil 2.1): F85, F86, F87, F88, F91, F93, F94, F95 Teil 1,
 F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die Antwort in der Spec steht.
@@ -691,8 +696,8 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
   - `classes.html` ~48 ("A class without a constructor gets an empty one without parameters, as in Java"): es fehlt,
     dass dieser leere Konstruktor die Sichtbarkeit der Klasse hat; es fehlen die Sichtbarkeit von Konstruktoren
     (`protected P()`, `export P()`, ohne Modifikator nur im Modul der Klasse), der Fehler bei `new` und `super(…)` mit
-    einem Konstruktor, der dort nicht sichtbar ist (~40, ~107), und der offene Teil F119 Teil 7 (nicht sichtbare
-    Konstruktoren und Methoden als Kandidaten beim Überladen);
+    einem Konstruktor, der dort nicht sichtbar ist (~40, ~107), und dass beim Überladen nur Konstruktoren und
+    Methoden Kandidaten sind, die an der Stelle des Aufrufs sichtbar sind (F119 Teil 7 A, Spec 5.4 und 10.2);
   - `classes.html` ~130 und ~236 (Reihenfolge der Modifikatoren): es fehlt, welche Modifikatoren vor welchen
     Deklarationen stehen dürfen (vor einem Konstruktor nur `protected` und `export`) und welche Kombinationen Fehler
     sind (doppelt, zwei Sichtbarkeiten, zwei von `abstract`, `final`, `const`, `static` mit `override` oder
@@ -703,6 +708,13 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
   - `threads.html` ~104–107 und ~188: `synchronized` oder `volatile` doppelt und vor einem Konstruktor ist ein Fehler;
     offen ist nur noch eine andere Reihenfolge (der Punkt "dass eine andere Reihenfolge und ein doppelter Modifikator
     offen sind" weiter oben gilt damit nur noch für die Reihenfolge).
+- Antwort vom 02.12.2026 zu F119 Teil 7 mit Zusatz für Funktionen (Spec 5.4, 10.2): `variables.html` *Overloading*
+  (~100–106) nennt als Kandidaten alle Funktionen mit passenden Parametern; es fehlt, dass nur Funktionen, Methoden
+  und Konstruktoren zählen, die an der Stelle des Aufrufs sichtbar sind, und dass derselbe Aufruf im eigenen Modul eine
+  andere Funktion wählen kann als in einem anderen Modul.
+- Antwort vom 03.12.2026 zu F119 Teil 8 (Spec 13.3): `variables.html` ~167 nennt nicht, dass bei `&twice` nur die
+  Funktionen zählen, die an der Stelle sichtbar sind, sowohl unter den Funktionen mit dem Namen als auch bei der
+  Frage, ob die aufgerufene Funktion nicht überladen ist (und damit einen Zieltyp gibt).
 
 ---
 

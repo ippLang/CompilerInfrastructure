@@ -41,3 +41,4 @@ https://github.com/RikaCPP/ipp-std/tree/main
 ipp-ide
 --------
 Planned IDE for i++. Development not started. Development starts, when compiler is finished mostly
+https://github.com/RikaCPP/ipp-ide

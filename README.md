@@ -32,3 +32,6 @@ SETUP
 3. Build and test
 
     ./gradlew test
+
+Planned std Library. Development not started. Waiting for first compiled application with dll/lib.so import before starting std writing.
+https://github.com/RikaCPP/ipp-std/tree/main

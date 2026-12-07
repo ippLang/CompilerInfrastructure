@@ -33,9 +33,11 @@ SETUP
 
     ./gradlew test
 
-#Planned std Library.
+Planned std Library.
+--------------------
 Development not started. Waiting for first compiled application with dll/lib.so import before starting std writing.
 https://github.com/RikaCPP/ipp-std/tree/main
 
-#ipp-ide
+ipp-ide
+--------
 Planned IDE for i++. Development not started. Development starts, when compiler is finished mostly

@@ -430,6 +430,38 @@ bringt jede fertige Aufgabe per Pull Request nach `ipp-reference` (Abschnitt 2.5
   - Sagt der Mensch von Strang B "Pause", gilt das Pause-Protokoll aus Abschnitt 2.3 ebenso.
 - **Überträge je Strang:**
   - A: Spec 10.6 braucht die Ausnahme `&(K.m)` (in M0.11).
+  - B: `#target`-Kurzform (Idee des Besitzers vom 19.11.2026; betrifft Spec 15 und 16, also M0.12). Fällig ist
+    sie jetzt, solange M0.12 offen ist.
+    - Wortlaut des Besitzers (gekürzt): kompakte `#target`-Schreibweise
+      `DLL_PATH = #target(win: "kernel32.dll", unix: "libc.so.6")`. Heute braucht derselbe Fall einen Block mit
+      `#switch-start` (Beispiel in Spec 16.3).
+    - Zuordnung: Am 19.11.2026 war gezeigt (Wortlaut des Controllers): "jetzt = #target-Kurzform an Strang B". Der
+      Besitzer antwortete wörtlich "Ja, so übernehmen".
+    - Zeitpunkt: Am 02.12.2026 hat der Besitzer die Option mit der Beschriftung "Sofort bei Spec 15/16" gewählt.
+      Die Beschriftung stammt vom Controller, nicht vom Besitzer. Sinngemäß heißt die Wahl: Strang B legt dem
+      Besitzer die offenen Punkte der Kurzform vor, sobald er an Spec 15 und 16 arbeitet. An Spec 15 und 16
+      arbeitet Strang B in M0.12 (PR #14). PR #14 nennt die Kurzform bisher nicht.
+    - Ablauf nach dem Weitergabetext vom 19.11.2026 (von einer KI-Sitzung geschrieben, vom Besitzer an Strang B
+      weitergeleitet): Strang B schreibt die sechs Punkte unten als Fragen nach Abschnitt 2.1 (neutrale Optionen,
+      Empfehlung, keine Antwort), mit Nummern aus seinem Bereich (Abschnitt 3) in Gruppe U. Er legt sie dem
+      Besitzer auf dem Weg aus *Strang B und der Besitzer* vor. Erst nach den Antworten des Besitzers kommt das
+      Sprachmittel in Spec 15 und 16 und in Tests.
+    - Die sechs Punkte (aus dem Weitergabetext; das Beispiel in Punkt 2 ist an die Werte in Spec 16.2 angepasst):
+      1. Name: Spec 15 schreibt `DLL_PATH name = "path";`. Im Wortlaut des Besitzers fehlt der Name. Der
+         Weitergabetext vermutet `DLL_PATH system = #target(win: "kernel32.dll", unix: "libc.so.6");`.
+      2. Kein passender Wert: Ist es ein Fehler, wenn kein Wert zum Ziel passt? Beispiel:
+         `#target(win: "kernel32.dll", linux: "libc.so.6")` beim Ziel `macos`. Nach Spec 16.2 passt `linux` nur
+         zu `linux`; `unix` würde zu `linux` und `macos` passen, steht hier aber nicht. Gibt es einen Zweig
+         `default:`?
+      3. Andere Namen: Gibt es die Kurzform nur für `Target` oder auch für `Arch` (Spec 16.2), zum Beispiel
+         `#arch(x86_64: …, aarch64: …)`?
+      4. Ort: Ist `#target(…)` nur als Wert von `DLL_PATH` erlaubt oder überall, wo ein Ausdruck oder eine
+         Token-Folge stehen darf?
+      5. Ebene: Ist `#target(…)` eine Direktive des Präprozessors (Spec 16), obwohl sie nicht das erste Token
+         ihrer Zeile ist (Spec 16.1)? Dann braucht Spec 16.1 eine Ausnahme.
+      6. Doppelte Werte: Ist ein Wert, der zweimal vorkommt (zweimal `win:`), ein Fehler wie bei `#case` (Spec
+         16.3: "the same value twice are errors")? Was gilt für zwei Werte, die zum selben Ziel passen (`unix:`
+         neben `linux:`)? Bei `#case` gilt der erste passende Fall (Spec 16.3).
   - B (erledigt in M0.10): `programs/valid/geometry` an Spec 10.1 und 10.2 angeglichen.
   - B: Nach Spec 5.1 besteht der Startwert einer globalen Konstante nur aus *literals*, globalen Konstanten,
     Casts, Klammern und Operatoren. `true`, `false` und `null` sind aber Schlüsselwörter (Spec 2.3), keine
@@ -443,6 +475,71 @@ bringt jede fertige Aufgabe per Pull Request nach `ipp-reference` (Abschnitt 2.5
     Stränge von `origin/ipp-reference` ab.
   - Statt Schritt 8 (`git push origin ipp-reference`) kommt das Ergebnis per Pull Request nach Abschnitt 2.5 nach
     `ipp-reference`.
+- **Angekündigte Nachträge des Besitzers (Stand 09.12.2026):**
+  - Ein *Nachtrag* ist ein Paket neuer Sprachmittel, das der Besitzer zusätzlich zum Arbeitsplan bestellt. Die
+    Entwürfe zu N1 bis N3 hat Strang A geschrieben, N1 und N2 hat Strang A gebaut. N3 und N4 hat der Besitzer am
+    19.11.2026 der Sitzung von Strang A aufgetragen (wörtlich "wenn N2 fertig ist mache N3 und N4 in einem Neuen
+    Kontext/Sitzung …"). Wer bei N3 die Teile in der Spalte von Strang B schreibt, ist offen (unten, N3, *Offen*).
+  - **N1 und N2** (Nachtrag vom 18.11.2026, Abschnitt 5.1; N1 = F137 bis F139, N2 = F140 bis F142) liegen auf
+    `ipp-reference`. Dort liegen auch die Runden K, K2 und K3 von Strang A (PR #13 und #16, Antworten zu F119 Teil
+    5, 7 und 8 und zu F123 Teil 2); sie sind keine Nachträge.
+  - **Kennungen:** `O<n>`, `P<n>`, `FL<n>` und *Nachfrage <n>* sind Nummern im N3-Entwurf
+    (`docs/superpowers/specs/2026-11-19-n3-syntaxzucker-design.md`, noch nicht committet).
+    - `O1` bis `O26` und `P1` bis `P3` sind dort Punkte, die der Besitzer am 19.11.2026 beantwortet hat. Der
+      Buchstabe dahinter ist die gewählte Option, zum Beispiel `O11 A`.
+    - *Nachfrage 14* und *Nachfrage 16* sind Nachfragen an den Besitzer vom 19.11.2026, ebenfalls mit Buchstabe.
+    - `FL1` bis `FL6` sind *Festlegungen*: Der Bauende hat sie festgelegt und legt sie dem Besitzer mit dem Entwurf
+      vor. Bis zur Freigabe des Entwurfs ist keine von ihnen eine Antwort des Besitzers.
+  - **N3 (Syntaxzucker):**
+    - Stand: Der Entwurf ist geschrieben. Drei kleine Lücken klärt die N3-Sitzung noch mit dem Besitzer. Danach
+      legt sie ihm den Entwurf mit `FL1` bis `FL6` zur Freigabe vor. Nach der Freigabe wird er auf `ipp-m0-a`
+      committet und kommt per Pull Request nach `ipp-reference`. Bis dahin ruhen die Umsetzung von N3 und ganz
+      N4; sie gehen danach auf einem anderen Gerät weiter.
+    - Antworten des Besitzers vom 19.11.2026 im N3-Entwurf, die Abschnitte in der Spalte von Strang B betreffen.
+      Den Spec-Abschnitt in Klammern nennt der N3-Entwurf (Abschnitt 6); diese Zuordnung ist eine Folgerung des
+      Bauenden, keine Antwort des Besitzers.
+      - Eine Deklaration darf mehrere Namen haben, auch die Deklaration einer globalen Konstante (`O11 A`; Spec
+        5.1, oberste Ebene). Ein Modifikator vor einer solchen Deklaration gilt für jeden ihrer Namen, auch
+        `export` (`P2 A`; Spec 12).
+      - Ein einzelnes `;` ist auch auf oberster Ebene erlaubt; der Compiler gibt dafür eine Info (`O26 B`; Spec
+        5.1, oberste Ebene).
+      - Im Startwert einer globalen Konstante dürfen `<T>.min` und `<T>.max` stehen, zum Beispiel `i32.max`
+        (`O18 A`; Spec 5.1). Für `f32` und `f64` sind das der kleinste und der größte endliche Wert (`O16 B`).
+        Für `chr` und `bool` sind sie ein Fehler (`O17 A`), ebenso für einen Typparameter mit `primitive_num`
+        (`O19 B`). Für `str` sind sie nach der Festlegung `FL4` des Entwurfs ein Fehler; das ist keine Antwort
+        des Besitzers.
+      - Im Startwert einer globalen Konstante darf auch `nameof(…)` stehen, wie ein String-Literal (`O25 A`;
+        Spec 5.1).
+      - Neue Schlüsselwörter (Spec 2.3, außerhalb beider Spalten): `do` (Wahl des Besitzers vom 18.11.2026; gezeigt
+        war "`do … while` mit neuem Schlüsselwort `do`"), `assert` (`O7 A`) und `nameof` (`O24 A`). Folgerung des
+        Bauenden: Ein Spec-Beispiel oder Test, der eines dieser Wörter als Namen benutzt, widerspricht der Spec,
+        sobald N3 in ihr steht.
+    - **Offen** (Frage an den Besitzer, Stand 09.12.2026 ohne Antwort):
+      - wie Strang B mit den Antworten zu N3 oben umgeht, solange der N3-Entwurf nicht auf `ipp-reference` liegt.
+        Beispiel: Strang B schreibt in M0.12 die Liste in Spec 5.1, woraus der Startwert einer globalen Konstante
+        bestehen darf. Nach `O18 A` gehört `i32.max` dazu, aber kein Abschnitt der Spec kennt `i32.max` bisher.
+      - wer die N3-Teile in der Spalte von Strang B (Spec 5.1, oberste Ebene; Spec 12) schreibt und wann, auch für
+        den Fall, dass M0.12 dann schon gemergt ist.
+
+      Bis zur Antwort gelten dafür nur die Regeln aus Abschnitt 2.1 und diesem Abschnitt 3. Der Punkt *Offen*
+      fügt keine Regel hinzu.
+  - **Meldungsart Info:** Sie kommt mit M0.12 (PR #14, Strang B), nicht mit N3; N3 benutzt sie.
+    - Der Besitzer hat am 09.12.2026 auf die Frage, wann die Info in die Spec kommt, "A" geantwortet. Gezeigt war
+      für A (Wortlaut des Controllers, sinngemäß): jetzt mit M0.12; Spec 20 bekommt den Satz "A diagnostic is an
+      error, a warning or an info"; eine Info stoppt die Übersetzung nicht; Testmarke `// expect-info`; Info für
+      toten Code nach der Antwort zu F74 vom 02.12.2026.
+    - Eine Zeile `// expect-info` markiert wie `// expect-warning` die nächste Zeile. Diese Testmarke hat der
+      Besitzer am 19.11.2026 festgelegt (*Nachfrage 16 A*). Eine Info darf allein stehen, ohne vorherige Meldung
+      (*Nachfrage 14 A*, 19.11.2026).
+  - **`true`, `false` und `null` im Startwert einer globalen Konstante** (Spec 5.1): Der Besitzer hat am 08.12.2026
+    "A" geantwortet; gezeigt war für A: alle drei sind erlaubt, wie in PR #14. Damit ist der Widerspruch aus dem
+    Übertrag B zu Spec 5.1 unter *Überträge je Strang* entschieden. Die Antwortzeile schreibt Strang B in M0.12,
+    nach dem Review-Kommentar zu PR #14, den der Besitzer am 09.12.2026 freigegeben hat.
+  - **N4:** Der Besitzer hat ihn am 19.11.2026 als eigenen Nachtrag nach N3 bestellt (wörtlich "Ja, als N4").
+    Inhalt nach der Notiz des Controllers zu dieser Antwort: sättigende Operatoren, `infinity`, `bitcast`, `fits`,
+    `unsafe_assume` und Suffixe mit SI-Präfixen für Zahl-Literale (Wahl des Besitzers vom selben Tag, wörtlich
+    "Zahl-Suffix wie 64Ki"); dazu der Leak-Report als Zeile im N4-Entwurf. Einen N4-Entwurf gibt es noch
+    nicht. Welche Spec-Abschnitte N4 ändert, legt erst dieser Entwurf fest.
 - **Ab M1** wird die Aufteilung neu festgelegt.
 
 ---

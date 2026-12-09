@@ -446,7 +446,8 @@ bringt jede fertige Aufgabe per Pull Request nach `ipp-reference` (Abschnitt 2.5
     - Ablauf nach Abschnitt 2.1 und 3: Strang B schreibt die sechs Punkte als Fragen nach Abschnitt 2.1 (neutrale
       Optionen, Empfehlung, keine Antwort), mit Nummern aus seinem Bereich und in Gruppe U (Abschnitt 3). Er legt
       sie dem Besitzer auf dem Weg aus *Strang B und der Besitzer* (Abschnitt 3) vor. Erst nach den Antworten des
-      Besitzers kommt das Sprachmittel in Spec 15 und 16 und in Tests (Abschnitt 2.1, Punkt 5).
+      Besitzers kommt das Sprachmittel in Spec 15 und 16 und in Tests (Abschnitt 2.1: "Der Bauende entscheidet keine
+      Sprachfrage.").
     - Die sechs Punkte stammen aus dem Weitergabetext vom 19.11.2026. Ihn hat eine KI-Sitzung für Strang B
       geschrieben; er kam bis 09.12.2026 nicht bei Strang B an. Die Punkte 2, 5 und 6 sind an den Wortlaut von
       Spec 16.1 bis 16.3 angepasst.
@@ -501,8 +502,8 @@ bringt jede fertige Aufgabe per Pull Request nach `ipp-reference` (Abschnitt 2.5
       Lücken klärt die N3-Sitzung vorher mit dem Besitzer. Mit dem Entwurf legt sie ihm `FL1` bis `FL6` vor. Nach
       der Freigabe kommt N3 wie jede Arbeit von Strang A über `ipp-m0-a` per Pull Request nach `ipp-reference`
       (Abschnitt 2.5).
-    - Die N3-Sitzung hat am 09.12.2026 empfohlen, die Umsetzung von N3 und N4 bis zur Freigabe ruhen zu lassen und
-      auf einem anderen Gerät fortzusetzen. Der Besitzer hat darüber noch nicht entschieden.
+    - Die N3-Sitzung hat am 09.12.2026 empfohlen, nach Freigabe und Commit des Entwurfs die Umsetzung von N3 und N4
+      zu pausieren und auf dem neuen Gerät fortzusetzen. Der Besitzer hat darüber noch nicht entschieden.
     - Antworten des Besitzers vom 19.11.2026 im N3-Entwurf, die Abschnitte in der Spalte von Strang B betreffen.
       Abschnitt 6 des N3-Entwurfs listet sie unter *Strang B*; Punkte dort, nach denen sich in der Spalte von Strang
       B nichts ändert (z.B. Spec 17 bleibt unverändert), fehlen hier. Den Spec-Abschnitt in Klammern nennt der
@@ -521,9 +522,10 @@ bringt jede fertige Aufgabe per Pull Request nach `ipp-reference` (Abschnitt 2.5
       - Im Startwert einer globalen Konstante darf auch `nameof(…)` stehen, wie ein String-Literal (`O25 A`;
         Spec 5.1).
       - Der Operand von `nameof` ist ein einzelner Name oder ein qualifizierter Name wie `a.b` oder `a.b.c`; das
-        Ergebnis ist der Text des letzten Teils (`O22`, entspricht Option B). Ob ein Modulname der erste Teil sein
-        darf (`nameof(point.Point)`; Spec 12), legt keine Antwort des Besitzers fest. Der N3-Entwurf überlässt
-        diesen Punkt Strang B. Diese Lücke geht als Frage an den Besitzer (Stand 09.12.2026 ohne Antwort).
+        Ergebnis ist der Text des letzten Teils (`O22`, wörtlich "Alles gültig.", Restfrage wörtlich `"balance"`; der
+        N3-Entwurf liest das als Option B). Ob ein Modulname der erste Teil sein darf (`nameof(point.Point)`; Spec 12),
+        legt keine Antwort des Besitzers fest. Der N3-Entwurf überlässt diesen Punkt Strang B. Diese Lücke geht als
+        Frage an den Besitzer (Stand 09.12.2026 ohne Antwort).
       - `assert` wird in jeder Übersetzung geprüft, mit jeder Optimierungsstufe; der Compiler darf die Prüfung
         nicht weglassen (*N3-Frage 2 A*). Der N3-Entwurf folgert daraus für Spec 20: Keine Option des Compilers
         schaltet `assert` ab, solange der Besitzer diese Antwort nicht ändert.
@@ -532,16 +534,18 @@ bringt jede fertige Aufgabe per Pull Request nach `ipp-reference` (Abschnitt 2.5
         Schreiben dieses Abschnitts (09.12.2026): Ein Spec-Beispiel oder Test, der eines dieser Wörter als Namen
         benutzt, widerspricht der Spec, sobald N3 in ihr steht.
     - **Regeln des Besitzers vom 09.12.2026 für die N3-Teile in der Spalte von Strang B** (Antwort "A" auf zwei
-      Fragen; die Punkte unten geben die gezeigten Optionen sinngemäß wieder):
-      - Strang B lässt die N3-Fälle in seinen Abschnitten weg: kein Satz, kein Test, keine Frage, kein *not fixed
-        yet*. Der Pull Request von N3 erweitert Spec 5.1 später. Beispiel: Bis dahin nennt die Liste in Spec 5.1,
-        woraus der Startwert einer globalen Konstante bestehen darf, weder `i32.max` noch `nameof(…)`.
-      - Strang A schreibt alle N3-Teile im Pull Request von N3, auch die in der Spalte von Strang B. Spec 5.1
-        (oberste Ebene) ändert er, soweit N3 es verlangt (Abschnitt 3, *Spec-Abschnitte anderer Stränge*). In
-        Spec 12 schreibt er genau einen Satz: den zu `P2 A` (`export` vor einer Deklaration mit mehreren Namen
-        gilt für jeden Namen). Dieser Satz ist eine einmalige Ausnahme von der Regel "Strang A ändert Spec 12,
-        15, 16, 18 und 20 nicht" (Abschnitt 3, *Abhängigkeiten*). Sie gilt nur für diesen einen Satz und nur im
-        Pull Request von N3. Strang B muss nichts nachziehen.
+      Fragen der Steuerung):
+      - Strang B: Gezeigt war für A (Wortlaut der Steuerung): "Strang B lässt N3 ganz weg. Spec 5.1 bleibt wie in
+        PR #14. Der N3-PR erweitert die Liste später um `T.min`, `T.max`, `nameof`. Bis dahin wäre `i32.max` dort
+        nach der Spec ein Fehler – so wie für jedes N3-Sprachmittel, das noch nicht in der Spec steht." Folgerung
+        beim Schreiben dieses Abschnitts (09.12.2026): Zu N3-Fällen in seinen Abschnitten schreibt Strang B keinen
+        Satz, keinen Test, keine Frage und kein *not fixed yet*.
+      - Strang A (gezeigte Option A, sinngemäß wiedergegeben): Strang A schreibt alle N3-Teile im Pull Request von N3,
+        auch die in der Spalte von Strang B. Spec 5.1 (oberste Ebene) ändert er, soweit N3 es verlangt (Abschnitt 3,
+        *Spec-Abschnitte anderer Stränge*). In Spec 12 schreibt er genau einen Satz: den zu `P2 A` (`export` vor einer
+        Deklaration mit mehreren Namen gilt für jeden Namen). Dieser Satz ist eine einmalige Ausnahme von der Regel
+        "Strang A ändert Spec 12, 15, 16, 18 und 20 nicht" (Abschnitt 3, *Abhängigkeiten*). Sie gilt nur für diesen
+        einen Satz und nur im Pull Request von N3. Strang B muss nichts nachziehen.
   - **Meldungsart Info:** Sie kommt mit M0.12 (PR #14, Strang B), nicht mit N3; N3 benutzt sie.
     - Der Besitzer hat am 09.12.2026 auf die Frage, wann die Info in die Spec kommt, "A" geantwortet. Gezeigt war
       für A (Wiedergabe der Steuerung): jetzt mit M0.12; Spec 20 bekommt den Satz "A diagnostic is an error, a

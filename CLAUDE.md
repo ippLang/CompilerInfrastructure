@@ -54,7 +54,7 @@ keinen Code.
 | **Fragen-Dokument** (deutsch) | `docs/superpowers/specs/2026-10-28-open-questions.md` | Fragen an den Besitzer und seine Antworten (K1–K4, F1 …) |
 | **Arbeitsplan** (deutsch) | `docs/superpowers/plans/2026-11-02-arbeitsplan.md` | Aufgaben je Etappe, offene Lücken (Teil 2.1), verworfene Prüfer-Funde (Teil 2.2), Zuordnung Spec → Tests (Teil 2.4) |
 | **Test-README** (englisch) | `src/test/resources/ipp/README.md` | Aufbau der `.ipp`-Tests, Markierungen, Etappen |
-| **Leitfaden** (HTML, englisch) | `src/main/java/org/example/compiler/frontend/ipp/guide/*.html` | nichts. Er erklärt nur und darf keine Regel enthalten, die nicht in der Spec steht. |
+| **Leitfaden** (HTML, englisch) | Repository `ippLang/ippLang.github.io` (https://github.com/ippLang/ippLang.github.io), Dateien `*.html` im Wurzelverzeichnis. Seit dem 10.12.2026 liegt er nicht mehr in diesem Repository. | nichts. Er erklärt nur und darf keine Regel enthalten, die nicht in der Spec steht. |
 
 **Vor jeder Arbeit liest du:**
 - den Kopf des Entwurfs (bis vor Entwurf 1);
@@ -310,8 +310,9 @@ keinen Code.
 
   `git fetch`, `git merge`, `git push`, `git worktree` und Pull Requests führt nur die Hauptsitzung des Strangs aus.
 - Nie `git stash`, `git reset`, `git rebase` oder `--force`.
-- Erzeugte Dokumente (z.B. der Leitfaden) gehören ins Projekt, neben die zugehörigen Dateien. Nichts wird
-  unaufgefordert extern veröffentlicht.
+- Erzeugte Dokumente gehören ins Projekt, neben die zugehörigen Dateien. Einzige Ausnahme ist der Leitfaden: Er
+  liegt im Repository `ippLang/ippLang.github.io` (Tabelle in Abschnitt 1). Nichts wird unaufgefordert extern
+  veröffentlicht.
 
 ### 2.5 Branches, Commits, Push
 

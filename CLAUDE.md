@@ -282,6 +282,9 @@ keinen Code.
     Schritt 3 der M0-Aufgaben und die Leitfaden-Prüfung in M0.13 aus.
   - Implementer listen stattdessen die Stellen auf, die nicht mehr zur Spec passen (Abschnitt 5.3).
   - Prüfer werten ein fehlendes Leitfaden-Update nicht als Fund.
+  - Die Regeln dieses Abschnitts zu `.html`-Dateien und zum Leitfaden gelten auch für den Leitfaden im
+    Repository `ippLang/ippLang.github.io`. Commits und Pushes in dieses Repository macht nur, wer vom
+    Besitzer ausdrücklich dazu aufgefordert wurde.
 - **Kein `./gradlew test` bei reinen HTML-Änderungen.** Kein Test liest den Leitfaden.
 - Unteragenten führen nur diese Befehle aus:
   - `./gradlew`;

@@ -819,8 +819,8 @@ Kurznamen, Zeilen der Fehler und Warnungen und die erwarteten Exit-Codes bleiben
   for f in src/main/java/org/example/compiler/frontend/ipp/ipp-Specification.md; do sed -E 's/object references?|reference parameters?|reference\.html//gI' "$f" | grep -niwE "references?" | sed "s|^|$f:|"; done
   grep -niE "initial value|compile-time error|reference or copy" src/main/java/org/example/compiler/frontend/ipp/ipp-Specification.md
   ```
-  Die beiden Befehle lesen den Leitfaden nicht, weil er seit dem 10.12.2026 im Repository
-  `ippLang/ippLang.github.io` liegt.
+  Die beiden Befehle durchsuchen den Leitfaden bewusst nicht mehr, weil er seit dem 10.12.2026 im
+  Repository `ippLang/ippLang.github.io` liegt. Dort sucht auch kein anderer Befehl dieser Aufgabe.
   Der Bauende prüft jeden Treffer von Hand. Jeder Treffer außerhalb von Spec 0 ist ein Fund. **Ausnahme:** Ist ein
   erlaubter Begriff über einen Zeilenumbruch getrennt (`object` am Ende einer Zeile, `reference` am Anfang der
   nächsten), ist der Treffer kein Fund; das prüft der Bauende ebenfalls von Hand.

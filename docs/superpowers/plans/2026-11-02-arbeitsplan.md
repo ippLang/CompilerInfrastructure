@@ -569,7 +569,7 @@ von Typparametern) ergänzt.
 - **Testdateien:** Jede neue oder geänderte `.ipp`-Datei trägt `// stage: M<n>` nach Aufgabe M0.1 und nennt im
   Kopfkommentar jeden Spec-Abschnitt, den sie prüft (Entwurf 3.1, Punkt 2). Ihre Etappe ist die späteste Etappe
   aller Sprachmittel, die sie benutzt, nach der Tabelle in Entwurf 5. Kommentare in Testdateien sind englisch.
-- **Leitfaden:** HTML unter `src/main/java/org/example/compiler/frontend/ipp/guide/`, englisch. Er enthält keine
+- **Leitfaden:** HTML im Wurzelverzeichnis des Repositorys `ippLang/ippLang.github.io`, englisch; nicht mehr in diesem Repository. Er enthält keine
   Regel, die nicht in der Spec steht (Entwurf 3.1, Punkt 5), und kein Beispiel in alter Schreibweise.
 - **Prüfung pro Aufgabe:** Vor dem Commit liest ein neu gestarteter Unteragent die geänderten Texte nach Entwurf
   3.2, *Prüfung* Punkt 1: jede geänderte Datei vollständig (Spec, README, Leitfaden-Seiten, geänderte
@@ -798,9 +798,11 @@ Leitfaden (Abweichungen in CLAUDE.md 5.3). Offen bleiben F119 Teil 1 bis 4, 6 un
   *object reference*, *reference parameter* und den Dateinamen `reference.html` und sucht dann das Wort
   *reference* (Groß- und Kleinschreibung egal); die Zeilennummern bleiben dabei erhalten:
   ```bash
-  for f in src/main/java/org/example/compiler/frontend/ipp/ipp-Specification.md src/main/java/org/example/compiler/frontend/ipp/guide/*.html; do sed -E 's/object references?|reference parameters?|reference\.html//gI' "$f" | grep -niwE "references?" | sed "s|^|$f:|"; done
-  grep -niE "initial value|compile-time error|reference or copy" src/main/java/org/example/compiler/frontend/ipp/ipp-Specification.md src/main/java/org/example/compiler/frontend/ipp/guide/*.html
+  for f in src/main/java/org/example/compiler/frontend/ipp/ipp-Specification.md; do sed -E 's/object references?|reference parameters?|reference\.html//gI' "$f" | grep -niwE "references?" | sed "s|^|$f:|"; done
+  grep -niE "initial value|compile-time error|reference or copy" src/main/java/org/example/compiler/frontend/ipp/ipp-Specification.md
   ```
+  Die beiden Befehle lesen den Leitfaden nicht, weil er seit dem 10.12.2026 im Repository
+  `ippLang/ippLang.github.io` liegt.
   Der Bauende prüft jeden Treffer von Hand. Jeder Treffer außerhalb von Spec 0 ist ein Fund. **Ausnahme:** Ist ein
   erlaubter Begriff über einen Zeilenumbruch getrennt (`object` am Ende einer Zeile, `reference` am Anfang der
   nächsten), ist der Treffer kein Fund; das prüft der Bauende ebenfalls von Hand.

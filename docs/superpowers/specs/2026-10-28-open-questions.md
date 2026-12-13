@@ -6197,8 +6197,9 @@ DLL_PATH f = "link/imaging.dll";              // über den symbolischen Link
 **F224 – Erholung des Parsers an `}` außerhalb von Anweisungsblöcken.** (Spec 20.2, 6, 10; entstanden im Review zu
 PR #14) Spec 20.2 sagt: Nach einem Syntaxfehler überspringt der Parser Tokens bis einschließlich des nächsten `;`
 oder bis vor das nächste `}`; kommt `}` zuerst „inside a block (section 6)“, schließt es den umgebenden Block. Was
-geschieht, wenn die Erholung vor `}` im Rumpf einer `class` oder eines `interface` oder auf der obersten Ebene hält, sagt Spec 20.2 mit *is not fixed yet*: Spec 6 definiert *block* nur für Anweisungen. Bis zur Antwort prüft
-kein Test diese Fälle. Beispiel (`Box` und `f` sind Beispielnamen):
+geschieht, wenn die Erholung vor `}` im Rumpf einer `class` oder eines `interface` oder auf der obersten Ebene hält,
+sagt Spec 20.2 mit *is not fixed yet*: Spec 6 definiert *block* nur für Anweisungen. Bis zur Antwort prüft kein Test
+diese Fälle. Beispiel (`Box` und `f` sind Beispielnamen):
 ```
 class Box {
   i32 size =                       // (1) Syntaxfehler im Rumpf einer Klasse; das nächste Token ist }

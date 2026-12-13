@@ -228,8 +228,9 @@ on which a block comment ends, because the line before it belongs to the comment
 
 The test compares the set of lines: every marked line needs a diagnostic, and no other line may have one.
 Several diagnostics of the same kind on the same line count as one. Warnings are only compared in files that contain an
-`// expect-warning` marker, and infos are only compared in files that contain an `// expect-info` marker. An info may
-stand alone without a preceding error or warning (spec 20).
+`// expect-warning` marker. Checking `// expect-info` in `IppSourceFileTest` is not implemented yet in stage `M0`;
+once implemented, infos are only compared in files that contain an `// expect-info` marker, and an info may stand alone
+without a preceding error or warning (spec 20).
 
 Example that passes: the error is on the marked line.
 
@@ -246,12 +247,16 @@ Example that fails: the error is on a line without a marker.
 
 ## Where an error is reported
 
-Spec 20.1 (*Where Diagnostics Are Reported*) defines the line on which each diagnostic is reported (for example: on
-the opening quote of an unterminated string, text block, or character literal; on `/*` for an unterminated block
-comment; on `goto`; on `fn` for a missing `return`; on `lambda`; on the second declaration of a duplicate name; on
-the opening line of an unclosed `#ifdef`/`#ifndef`/`#switch-start`; on the second `#define`; on both the macro usage
-line and definition line for diagnostics (errors, warnings, and infos) in expanded macro tokens; on `DLL_PATH` or
-`import_from` for native library errors; and on `import` or the module's own declaration for module import errors).
+Spec 20.1 (*Where Diagnostics Are Reported*) defines the line on which multi-line and cross-construct diagnostics are
+reported (for example: on the opening quote of an unterminated string, text block, or character literal; on `/*` for an
+unterminated block comment; on `goto`; on `fn` for a missing `return`; on `lambda`; on the second declaration of a
+duplicate name; on the opening line of an unclosed `#ifdef`/`#ifndef`/`#switch-start`; on the second `#define`; on the
+line where the macro is used for diagnostics (errors, warnings, and infos) in expanded macro tokens, which also names
+the definition line; on `DLL_PATH` or `import_from` for native library errors; and on `import` or the module's own
+declaration for module import errors).
+
+For single-file phase tests (`valid/` and `invalid/`), `IppSourceFileTest` runs one `.ipp` file at a time, and any
+relative `DLL_PATH` folder path (spec 15) is resolved relative to the folder that contains that test file.
 
 Example: the duplicate declaration is reported on the line of the second `x`.
 
@@ -298,9 +303,9 @@ frontend can load and analyze several modules together.
 The design (section 7) defines the folder `run/`: a file `run/<name>.ipp` is a program of one module, a folder
 `run/<name>/` a program of several modules. Such a program is translated into an executable file and run; its exit
 code and its standard output are compared with the markers `// expect-exit: <n>` and `// expect-output: <text>`, as
-section 7 of the design says (`<n>` and `<text>` are placeholders). The markers `// expect-error` and
-`// expect-error`, `// expect-warning` and `// expect-info` do not appear there, and warnings and infos are not
-compared. Every file carries its `// stage:` line like every other `.ipp` file.
+section 7 of the design says (`<n>` and `<text>` are placeholders). The markers `// expect-error`,
+`// expect-warning` and `// expect-info` do not appear there, and warnings and infos are not compared. Every file
+carries its `// stage:` line like every other `.ipp` file.
 
 These programs are **not run yet**: no test reads the folder `run/` until the end-to-end test framework exists
 (design, section 7: every end-to-end test runs from stage `M3` on).

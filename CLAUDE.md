@@ -445,8 +445,9 @@ bringt jede fertige Aufgabe per Pull Request nach `ipp-reference` (Abschnitt 2.5
       Die Beschriftung stammt vom Controller, nicht vom Besitzer. Sinngemäß heißt die Wahl: Strang B legt dem
       Besitzer die offenen Punkte der Kurzform vor, sobald er an Spec 15 und 16 arbeitet. An Spec 15 und 16
       arbeitet Strang B in M0.12 (PR #14).
-    - Stand 09.12.2026: Der Auftrag ist bisher nicht bei Strang B angekommen, und PR #14 nennt die Kurzform nicht.
-      Eine Ergänzung zum Review-Kommentar zu PR #14 mit denselben sechs Punkten ist geschrieben.
+    - Stand 09.12.2026: Der Auftrag war bis dahin nicht bei Strang B angekommen; PR #14 (9940299) nannte die Kurzform
+      noch nicht. Nach der Ergänzung zum Review-Kommentar zu PR #14 stehen die sechs Punkte jetzt als offene Frage
+      `F218` in Gruppe U.
     - Ablauf nach Abschnitt 2.1 und 3: Strang B schreibt die sechs Punkte als Fragen nach Abschnitt 2.1 (neutrale
       Optionen, Empfehlung, keine Antwort), mit Nummern aus seinem Bereich und in Gruppe U (Abschnitt 3). Er legt
       sie dem Besitzer auf dem Weg aus *Strang B und der Besitzer* (Abschnitt 3) vor. Erst nach den Antworten des
@@ -561,8 +562,8 @@ bringt jede fertige Aufgabe per Pull Request nach `ipp-reference` (Abschnitt 2.5
       (*Nachfrage 14 A*, 19.11.2026).
   - **`true`, `false` und `null` im Startwert einer globalen Konstante** (Spec 5.1): Der Besitzer hat am 08.12.2026
     "A" geantwortet; gezeigt war für A: alle drei sind erlaubt, wie in PR #14. Damit ist der Widerspruch aus dem
-    Übertrag B zu Spec 5.1 unter *Überträge je Strang* entschieden. Die Antwortzeile schreibt Strang B in M0.12,
-    nach dem Review-Kommentar zu PR #14, den der Besitzer am 09.12.2026 freigegeben hat.
+    Übertrag B zu Spec 5.1 unter *Überträge je Strang* entschieden. Die Antwortzeile steht als `F212` in Gruppe U
+    (nach dem Review-Kommentar zu PR #14, den der Besitzer am 09.12.2026 freigegeben hat).
   - **N4:** Der Besitzer hat ihn am 19.11.2026 als eigenen Nachtrag nach N3 bestellt (wörtlich "Ja, als N4").
     Inhalt nach der Notiz des Controllers zu dieser Antwort: sättigende Operatoren, `infinity`, `bitcast`, `fits`,
     `unsafe_assume` und Suffixe mit SI-Präfixen für Zahl-Literale (Wahl des Besitzers vom selben Tag, wörtlich
@@ -646,7 +647,7 @@ haben je Spec-Kapitel dieselben Schritte:
 - F134 bis F136 (Gruppe S, Funktionen und Threads, aus M0.11); dazu F100 Teil 3 und 4 (neu in M0.11).
 - F200 bis F206 und F208 (Gruppe T, Module, aus M0.10). Von F200 ist Teil 4, von F203 Teil 1 am 02.12.2026
   beantwortet.
-- F209 bis F211 und F218 bis F221 (Gruppe U, Nachfragen aus M0.12, Spec 15, 16, 20).
+- F209 bis F211 und F218 bis F224 (Gruppe U, Nachfragen aus M0.12, Spec 15, 16, 20).
 
 **F74** und **F207** sind am 02.12.2026 beantwortet (Strang B, M0.10; F74 steht in Spec 12.1 und 20, F207 in Spec 2.3).
 **F212 bis F217** sind am 08.12. und 09.12.2026 beantwortet (Strang B, M0.12: Q1–Q6 in Spec 5.1, 15, 16.3, 20).
@@ -693,7 +694,7 @@ Die offenen Fragen der letzten sieben Gruppen im Fragen-Dokument:
 - **V** (F137–F142): neue Sprachmittel (`switch`, `match`, `yield`, for-each, Typmuster, `synchronized`-Methoden,
   Default-Methoden);
 - **T** (F200–F208): Module (Spec 12) und ein Compiler-Flag (Spec 20, F208);
-- **U** (F209–F221): Nachfragen aus M0.12 (Spec 5.1, 15, 16, 18, 20; F212–F217 beantwortet, F209–F211 und F218–F221
+- **U** (F209–F224): Nachfragen aus M0.12 (Spec 5.1, 15, 16, 18, 20; F212–F217 beantwortet, F209–F211 und F218–F224
   offen).
 
 **Fragen, die Teile von M4 zurückhalten** (Arbeitsplan Teil 2.1): F85, F86, F87, F88, F91, F93, F94, F95 Teil 1,

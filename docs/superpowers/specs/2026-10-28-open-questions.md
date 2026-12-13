@@ -1,10 +1,10 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
 Stand: 13.12.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F84, F85 bis F89, F91 bis F101, F103 bis F126,
-F128 bis F133, F134 bis F136, F137 bis F142, F200 bis F206, F208 bis F211 und F218 bis F221 sind beantwortet**
+F128 bis F133, F134 bis F136, F137 bis F142, F200 bis F206, F208 bis F211 und F218 bis F224 sind beantwortet**
 (28.10. bis 09.12.2026; F74 und F207 am 02.12.2026; F212 bis F214 am 08.12.2026; F215 bis F217 am 09.12.2026).
 F72, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133, F134 bis F136, F137 bis F142, F200 bis F206, F208
-bis F211 und F218 bis F221 sind offen oder teilweise offen (von F111 sind Teil 3 und Teil 4
+bis F211 und F218 bis F224 sind offen oder teilweise offen (von F111 sind Teil 3 und Teil 4
 am 09.11.2026 beantwortet; von F118 Teil 1 am 16.11.2026; von F124 Teil 6 am 13.11.2026, die Teile 2 bis 5 und 8 bis 13
 am 16.11.2026 und der Rest von Teil 4 am 17.11.2026, Teil 7 und 14 entfallen; von F137 Teil 1 bis 4, von F138 Teil 1
 und 2, von F139 Teil 1, 2 und 4, von F140 Teil 1 bis 3, von F141 Teil 1 bis 5 und von F142 Teil 1 und 2 am 18.11.2026;
@@ -43,7 +43,7 @@ zusammengelegt.
 > beim Schreiben von Spec 19 in Aufgabe M0.9 (Gruppe R), F134 bis F136 sowie die Teile 3 und 4 von F100 beim Schreiben
 > von Spec 13 und 14 in Aufgabe M0.11 (Gruppe S), F137 bis F142 aus neuen Sprachmitteln, die der Besitzer am
 > 18.11.2026 verlangt hat (Gruppe V), F200 bis F208 beim Überarbeiten von Spec 12 in Aufgabe M0.10 (Gruppe T) und
-> F209 bis F221 beim Überarbeiten von Spec 5.1, 15, 16, 18 und 20 in Aufgabe M0.12 und im Review zu PR #14 (Gruppe U).
+> F209 bis F224 beim Überarbeiten von Spec 5.1, 15, 16, 18 und 20 in Aufgabe M0.12 und im Review zu PR #14 (Gruppe U).
 > F49–F55 stehen am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
@@ -1238,8 +1238,9 @@ und Verhalten, das nur im Entwurf steht, gilt als Abweichung (Entwurf 2, Anti-Zi
 
 **Antwort (02.12.2026):** A (steht in Spec 12.1). Zusätzlich (Meldungsart *Info* kommt erst mit N3 in die Spec;
 Einzelheiten zu totem Code gehören in Spec 20 / Aufgabe M0.12):
-- Standard: Der Compiler gibt eine *Info* für ein Modul, das kein Modul importiert (außer dem Modul mit `main`),
-  und für jede Funktion, Klasse, jedes Interface und jede globale Konstante, die im Programm nie genannt wird.
+- Standard: Der Compiler gibt eine *Info* für ein Modul, das von keinem anderen Modul importiert wird (außer dem
+  Modul mit `main`), und für jede Funktion, Klasse, jedes Interface und jede globale Konstante, die im Programm nie
+  genannt wird.
 - Mit einem Compiler-Flag zusätzlich eine *Info* für nie benutzte Felder, Methoden, Parameter und lokale Variablen.
   Den Flag-Namen (Entwurf 6.10) fragt `F208`.
 
@@ -5732,8 +5733,8 @@ in Aufgabe M0.12)
   sagt zur Stellung von `DLL_PATH` wörtlich: „must stand at the top level … after all `import` declarations (section
   12.3)“. Der Satz nennt nur `import`-Deklarationen und sagt nichts zu `import_from`. Deshalb ist Option A (ganzes
   Modul) damit nicht schon entschieden.
-  - A: Ja, `DLL_PATH` gilt im ganzen Modul (also auch oberhalb seiner Deklaration; nur `import` steht davor).
-    **(Empfehlung; wie globale Konstanten, Funktionen und Klassen)**
+  - A: Ja, `DLL_PATH` gilt im ganzen Modul (also auch oberhalb seiner Deklaration; alle `import`-Deklarationen müssen
+    davor stehen). **(Empfehlung; wie globale Konstanten, Funktionen und Klassen)**
   - B: Nein, `DLL_PATH` muss vor jeder `import_from`-Deklaration stehen, die ihn benutzt; sonst Fehler auf der Zeile
     von `import_from`.
 - Teil 2 – Wenn zwei Ordner-DLLs in zwei verschiedenen Modulen denselben Dateinamen haben (ohne Beachtung der
@@ -5761,8 +5762,9 @@ den Zeilen zu Spec 2.7, 2.8 von Arbeitsplan Teil 2.4, Spalte *verletzend*; entst
   - B: Auf der inneren Zeile im Textblock, auf der das einzelne Surrogat steht.
 
 **F211 – Folgefehler nach `\` + Zeilenumbruch in einem Zeichen-Literal.** (Spec 20.1, 2.6, 2.8; Übertrag aus der
-Zeile zu Spec 2.6, 2.8 von Arbeitsplan Teil 2.4, Spalte *verletzend*; entstanden in Aufgabe M0.12) Nach Spec 2.6 und
-2.8 ist `\` direkt vor einem Zeilenumbruch in einem Zeichen-Literal (`chr c = '\` + Zeilenumbruch + `a';`) ein Fehler.
+Zeile zu Spec 2.8, Regel Zeilenfortsetzung im Zeichen-Literal, von Arbeitsplan Teil 2.4, Spalte *verletzend*;
+entstanden in Aufgabe M0.12) Nach Spec 2.6 und 2.8 ist `\` direkt vor einem Zeilenumbruch in einem Zeichen-Literal
+(`chr c = '\` + Zeilenumbruch + `a';`) ein Fehler.
 Entwurf 4.1 und Spec 20.2 regeln Folgefehler nur für den Parser, nicht für den Lexer. Was meldet der Lexer bei
 `chr c = '\` + Zeilenumbruch + `a';`?
 - A: Das fehlerhafte Zeichen-Literal endet am Zeilenumbruch (Fehler auf der Öffnungszeile), und das schließende `'` auf
@@ -5843,17 +5845,18 @@ Für sie bleibt offen, welches `DLL_PATH` als das zweite zählt (`F209` Teil 2).
 **F215 – Ordner-Bibliothek mit dem Dateinamen einer deklarierten System-Bibliothek ohne benutzte Symbole.** (Spec 15;
 Review zu PR #14, `Q4`) Spec 15: Eine Ordner-Bibliothek darf nicht denselben Dateinamen (ohne Beachtung der Groß- und
 Kleinschreibung) haben wie eine System-Bibliothek, die das Programm oder die Laufzeit importiert. Beispiel (`sys` und
-`mine` sind Beispielnamen; `native/kernel32.dll` ist eine vorhandene Datei im Quellordner):
+`mine` sind Beispielnamen; `native/user32.dll` ist eine vorhandene Datei im Quellordner; mit `kernel32.dll` wäre der
+Konflikt ohnehin ein Fehler, weil die Laufzeit sie importiert):
 ```
-DLL_PATH sys = "kernel32.dll";             // System-Bibliothek, aber kein import_from benutzt sie
-DLL_PATH mine = "native/kernel32.dll";     // Ordner-Bibliothek mit demselben Dateinamen
+DLL_PATH sys = "user32.dll";               // System-Bibliothek, aber kein import_from benutzt sie
+DLL_PATH mine = "native/user32.dll";       // Ordner-Bibliothek mit demselben Dateinamen
 ```
 - A: Fehler nur bei Benutzung: Die Regel gilt nur für eine System-Bibliothek, von der das Programm mindestens ein
   Symbol benutzt.
 - B: Fehler für jede deklarierte System-Bibliothek, ob benutzt oder nicht (Fehler auf der Zeile des `DLL_PATH` mit dem
   Ordner, hier `mine`).
 - C: Wie A, dazu eine Warnung, wenn die System-Bibliothek nicht benutzt wird.
-- D: Kein Fehler; nur bei einem Konflikt bekommt die Kopie der Ordner-Bibliothek ein Präfix im Schlüssel.
+- D: Nur bei einem Konflikt erhält die Kopie der Ordner-Bibliothek ein Schlüssel-Präfix.
 
 **Antwort (09.12.2026):** Besitzer wörtlich: `"B"`.
 
@@ -5892,7 +5895,11 @@ mit N3 in die Spec. Die maßgeblichen früheren Worte des Besitzers:
 
 - A: Jetzt mit M0.12: Spec 20 sagt „A diagnostic is an error, a warning or an info“; eine Info stoppt die
   Übersetzung nicht; der Testmarker ist `// expect-info` (Korrektur aus `CLAUDE.md` Abschnitt 3: im Dialog stand
-  versehentlich `// info:`); die Dead-Code-Infos nach `F74` stehen in Spec 20, als Standard und mit dem Flag (`F208`).
+  versehentlich `// info:`); die Dead-Code-Infos nach `F74` stehen in Spec 20:
+  - Standard: eine Info für ein Modul, das von keinem anderen Modul importiert wird (außer dem Modul mit `main`), und
+    für jede Funktion, Klasse, jedes Interface und jede globale Konstante, die nie genannt wird.
+  - Mit einem Compiler-Flag zusätzlich eine Info für nie benutzte Felder, Methoden, Parameter und lokale Variablen;
+    der Name des Flags ist offen (`F208`).
 - B: Nur die Meldungsart jetzt; der tote Code (Dead-Code-Infos nach `F74`) kommt später.
 - C: Alles erst mit N3.
 
@@ -5933,8 +5940,9 @@ steht die Kurzform nicht in Spec 15 und 16, und kein Test benutzt sie. In den Te
   - B: Ein Zweig `default:` ist erlaubt und gilt, wenn kein anderer Wert passt (wie `#default` in Spec 16.3); ohne
     `default:` ist es ein Fehler, wenn kein Wert passt. **(Empfehlung; ein Fehler an dieser Stelle statt einer
     fehlenden Bibliothek erst später)**
-  - C: Passt kein Wert, entfällt die Deklaration für dieses Ziel (wie ein verworfener Zweig in Spec 16.3); ein
-    `import_from` auf ihren Namen ist dann ein Fehler (Spec 15: der Name ist nicht deklariert).
+  - C: Es gibt keinen Zweig `default:`; ein `default:` ist ein Fehler. Passt kein Wert zum Ziel, ist das kein Fehler:
+    Die Deklaration entfällt für dieses Ziel (wie ein verworfener Zweig in Spec 16.3), und ein `import_from` auf ihren
+    Namen ist dann ein Fehler (Spec 15: der Name ist nicht deklariert).
 - Teil 3 – Weitere Namen. Gibt es die Kurzform nur für `Target` oder auch für `Arch` (Spec 16.2)?
   ```
   DLL_PATH system = #target(win: "kernel32.dll", unix: "libc.so.6");     // Target
@@ -5966,8 +5974,8 @@ steht die Kurzform nicht in Spec 15 und 16, und kein Test benutzt sie. In den Te
 - Teil 5 – Ebene und Ausnahme in Spec 16.1. Ist `#target(…)` eine Direktive des Präprozessors (Spec 16, wirkt auf
   Tokens)? Spec 16.1 verlangt, dass eine Direktive das erste Token ihrer Zeile ist; `#target(…)` steht hinter
   `DLL_PATH system =`.
-  - A: Eine Direktive des Präprozessors; Spec 16.1 bekommt eine Ausnahme von „nicht erstes Token der Zeile“ für
-    `#target`. **(Empfehlung; die Ziel-Information gehört zum Präprozessor, Spec 16.2)**
+  - A: Eine Direktive des Präprozessors; Spec 16.1 bekommt für `#target` eine Ausnahme von der Pflicht, das erste
+    Token der Zeile zu sein. **(Empfehlung; die Ziel-Information gehört zum Präprozessor, Spec 16.2)**
   - B: Eine eigene Syntaxform des Parsers, keine Direktive; Spec 16.1 bleibt unverändert.
 - Teil 6 – Doppelte und überlappende Werte. Spec 16.3 sagt: Ein Wert, der in `#case` zweimal steht, ist ein Fehler;
   der erste passende `#case` gilt.
@@ -5981,23 +5989,43 @@ steht die Kurzform nicht in Spec 15 und 16, und kein Test benutzt sie. In den Te
   - C: Beide Fälle sind kein Fehler; es gilt der erste passende Wert.
 
 **F219 – Mehrfache Bindung desselben `Symbol` über `import_from`.** (Spec 15; Review zu PR #14, `M5`) Spec 15 legt
-nicht fest, ob dasselbe Symbol derselben Bibliothek mehrmals gebunden werden darf (*is not fixed yet*). Beispiel
-(`sleepMs`, `pause`, `badSleep` und `Sys` sind Beispielnamen):
-```
-DLL_PATH kernel32 = "kernel32.dll";
-import_from kernel32.Sleep as sleepMs(u32 milliseconds);        // (1) Sleep als sleepMs
-import_from kernel32.Sleep as pause(u32 milliseconds);          // (2) dasselbe Symbol unter einem anderen Namen
-import_from kernel32.Sleep as badSleep(i64 wrongType);          // (3) dasselbe Symbol mit anderer Signatur
-export class Sys {
-  import_from kernel32.Sleep as protected sleep(u32 milliseconds);   // (4) dasselbe Symbol als static-Methode
-}
-```
-- A: Erlaubt. Jede Bindung ist eine eigene Deklaration mit eigenem Namen und eigener Signatur (Überladen nach Spec 5.4,
-  wenn der Name gleich ist). **(Empfehlung; der Compiler prüft die Signatur ohnehin nicht, Spec 15 *Signatures and
-  writes*, und jede Bindung hat ihren eigenen Namen)**
-- B: Erlaubt, aber alle Bindungen desselben Symbols müssen dieselben Parametertypen und denselben Rückgabetyp haben;
-  sonst ist es ein Fehler auf der Zeile der Bindung, die abweicht (hier (3)).
-- C: Fehler auf der Zeile der zweiten Bindung desselben `Symbol` aus derselben Bibliothek, auch unter anderem Namen.
+nicht fest, ob dasselbe Symbol derselben Bibliothek mehrmals gebunden werden darf (*is not fixed yet*).
+- Teil 1 – Mehrfache Bindung desselben `Symbol` derselben Bibliothek unter verschiedenen oder gleichen Namen und
+  Signaturen, im selben Modul oder in verschiedenen Modulen. Beispiel (`sleepMs`, `pause`, `badSleep`, `Sys`, `sleep`
+  und `a.ipp` sind Beispielnamen):
+  ```
+  // a.ipp
+  DLL_PATH kernel32 = "kernel32.dll";
+  import_from kernel32.Sleep as sleepMs(u32 milliseconds);        // (1) Sleep als sleepMs
+  import_from kernel32.Sleep as pause(u32 milliseconds);          // (2) dasselbe Symbol unter einem anderen Namen
+  import_from kernel32.Sleep as badSleep(i64 wrongType);          // (3) dasselbe Symbol mit anderer Signatur
+  import_from kernel32.Sleep as sleepMs(u32 milliseconds);        // (4) dasselbe Symbol, gleicher Name und Signatur
+  export class Sys {
+    import_from kernel32.Sleep as protected sleep(u32 milliseconds);   // (5) dasselbe Symbol als static-Methode
+  }
+  ```
+  Dazu ein zweites Modul, das dieselbe Bibliothek mit demselben Symbol bindet:
+  ```
+  // b.ipp
+  DLL_PATH k = "kernel32.dll";
+  import_from k.Sleep as sleepMs(u32 milliseconds);               // (6) dasselbe Symbol in einem anderen Modul
+  ```
+  - A: Erlaubt. Jede Bindung ist eine eigene Deklaration mit eigenem Namen und eigener Signatur (Überladen nach
+    Spec 5.4, wenn der Name gleich ist; Fall (4) ist dann wie jede Funktion mit gleichen Parametertypen ein Fehler nach
+    Spec 5.4). **(Empfehlung; der Compiler prüft die Signatur ohnehin nicht, Spec 15 *Signatures and writes*, und
+    jede Bindung hat ihren eigenen Namen)**
+  - B: Erlaubt, aber alle Bindungen desselben Symbols müssen dieselben Parametertypen und denselben Rückgabetyp haben;
+    sonst ist es ein Fehler auf der Zeile der Bindung, die abweicht (hier (3)).
+  - C: Fehler auf der Zeile der zweiten Bindung desselben `Symbol` aus derselben Bibliothek, auch unter anderem
+    Namen, auch in einem anderen Modul.
+- Teil 2 – Zählen zwei `DLL_PATH`-Deklarationen mit derselben System-Bibliothek (hier `"kernel32.dll"` in `a.ipp` und
+  in `b.ipp`) für Teil 1 als dieselbe Bibliothek? Für zwei Ordner-Bibliotheken mit derselben aufgelösten Datei gilt
+  `F214` A (eine Bibliothek); für System-Bibliotheken sagt Spec 15 das nicht.
+  - A: Ja. Gleiche Dateinamen (ohne Beachtung der Groß- und Kleinschreibung) nennen dieselbe System-Bibliothek, auch
+    unter verschiedenen `DLL_PATH`-Namen und in verschiedenen Modulen; Teil 1 gilt dann auch für (6).
+    **(Empfehlung; dieselbe Regel wie für Ordner-Bibliotheken nach `F214`)**
+  - B: Nein. Jede `DLL_PATH`-Deklaration ist eine eigene Bibliothek; Teil 1 gilt nur für Bindungen über denselben
+    `DLL_PATH`-Namen im selben Modul, also nicht für (6).
 
 **F220 – Randformen von `#switch-start`.** (Spec 16.3; Review zu PR #14, `M6`)
 - Teil 1 – `#switch-start` innerhalb eines `#case`- oder `#default`-Zweigs:
@@ -6051,25 +6079,134 @@ export class Sys {
     gehören zum innersten offenen `#switch-start`, `#else` und `#endif` zum innersten offenen `#ifdef` oder `#ifndef`.
 
 **F221 – Abgrenzung von *syntax error* für die Folgefehler-Unterdrückung (Spec 20.2).** (Spec 20.2, 15; Review zu
-PR #14, Punkt 3.4b) Spec 20.2 regelt, was der Parser nach einem *syntax error* tut (bis `;` bzw. vor `}` überspringen,
-bis dahin keinen weiteren Parser-Fehler melden). Was ein *syntax error* ist, sagt die Spec nicht. Offen ist die
-Einordnung dieser Fehler aus Spec 15 (Spec 20.2 nennt sie als offen: `DLL_PATH` außerhalb der obersten Ebene oder
-nach einer anderen Deklaration der obersten Ebene sowie unzulässige Modifikatoren vor `DLL_PATH` oder `import_from`):
+PR #14, Punkt 3.4b) Spec 20.2 nennt *syntax error* einen Fehler, den der Parser meldet, wenn Tokens nicht zur
+Grammatik passen oder an einer syntaktisch unzulässigen Stelle stehen. Dazu zählen unter anderem `import` außerhalb
+der obersten Ebene oder nach einer anderen Deklaration der obersten Ebene, `import_from` in einer Funktion, einem
+Konstruktor, Destruktor, Lambda oder `interface` oder ohne `.Symbol`, `as`, vollständige Signatur oder
+Parameternamen oder mit Rumpf, und `DLL_PATH` ohne `=`, ohne reguläres String-Literal `"…"` vom Typ `str` oder ohne
+`;`. Nach einem *syntax error* überspringt der Parser Tokens und meldet keinen weiteren Syntaxfehler, bis er ein `;`
+oder `}` liest, das er nicht übersprungen hat. Offen ist die Einordnung der übrigen Stellen aus Spec 15: `DLL_PATH`
+außerhalb der obersten Ebene oder vor einem `import`, und unzulässige Modifikatoren vor `DLL_PATH` oder `import_from`.
+Drei getrennte Beispiele (jedes steht in einem eigenen Modul):
 ```
+// Modul 1
 fn inside() {
   DLL_PATH local = "user32.dll";             // (1) DLL_PATH nicht auf der obersten Ebene
   i32 x = ;                                  // weiterer Syntaxfehler direkt danach
 }
-DLL_PATH early = "user32.dll";               // (2) DLL_PATH nach einer anderen Deklaration der obersten Ebene
-import "util.ipp";                           //     (Spec 15: DLL_PATH steht nach allen import-Deklarationen)
+```
+```
+// Modul 2
+DLL_PATH early = "user32.dll";               // (2) DLL_PATH vor einem import
+import "util.ipp";                           // Syntaxfehler nach Spec 20.2: import nach einer anderen Deklaration
+```
+```
+// Modul 3
+DLL_PATH kernel32 = "kernel32.dll";
 export DLL_PATH user32 = "user32.dll";       // (3) Modifikator vor DLL_PATH
-const i32 OK = 1;                            // dieses ; wird nicht übersprungen
+const i32 OK = 1;                            // dieses ; wird nicht übersprungen und beendet die Unterdrückung
 static import_from kernel32.Sleep as s(u32 ms);   // (4) Modifikator vor import_from
 ```
 - A: Die Fälle (1) bis (4) sind Syntaxfehler des Parsers; nach ihnen gilt die Folgefehler-Unterdrückung nach
-  Spec 20.2. Die Zeile `i32 x = ;` meldet dann keinen eigenen Fehler, weil das `;` der `DLL_PATH`-Zeile beim
-  Überspringen gelesen wurde. **(Empfehlung; der Parser erkennt alle vier Fälle ohne Namensauflösung)**
+  Spec 20.2. In Modul 1 meldet die Zeile `i32 x = ;` keinen eigenen Fehler, weil das `;` der `DLL_PATH`-Zeile beim
+  Überspringen gelesen wurde; in Modul 2 meldet auch die `import`-Zeile keinen eigenen Fehler. **(Empfehlung; der
+  Parser erkennt alle vier Fälle ohne Namensauflösung)**
 - B: Die Fälle (1) bis (4) sind semantische Fehler des Analyzers; der Parser liest die Deklaration vollständig, und
-  die Unterdrückung gilt nicht. Die Zeile `i32 x = ;` meldet einen eigenen Syntaxfehler.
+  die Unterdrückung gilt nicht. In Modul 1 meldet die Zeile `i32 x = ;` einen eigenen Syntaxfehler, in Modul 2 die
+  `import`-Zeile.
 - C: Die Fälle (1) und (2) (Stellung) sind Syntaxfehler des Parsers; die Fälle (3) und (4) (Modifikatoren) sind
   semantische Fehler des Analyzers.
+
+**F222 – Einzelheiten der Dead-Code-`Info`-Meldungen, Meldezeilen und Etappe.** (Spec 20, 20.1; Entwurf 5; Antwort zu
+`F74` und `F217`; entstanden im Review zu PR #14) `F74` und `F217` legen fest, dass der Compiler standardmäßig eine
+`Info` für ein Modul gibt, das von keinem anderen Modul importiert wird (außer dem Modul mit `main`), und für jede
+Funktion, Klasse, jedes Interface und jede globale Konstante, die nie genannt wird; mit einem Flag (`F208`)
+zusätzlich für nie benutzte Felder, Methoden, Parameter und lokale Variablen. Folgende Einzelheiten sagen beide
+Antworten nicht. Bis zur Antwort steht dazu in Spec 20 nichts, und kein Test prüft sie.
+- Teil 1 – Gilt die Info für eine nie genannte Funktion auch für `main`? `F74` nimmt nur das *Modul* mit `main` aus,
+  die Funktion `main` nennt es nicht:
+  ```
+  fn i64 main() { return 0; }      // main wird nirgends genannt (Spec 5.3: der Einstieg des Programms)
+  ```
+  - A: Nein, für `main` gibt es keine Info. **(Empfehlung; `main` wird vom Programmstart aufgerufen, Spec 5.3)**
+  - B: Ja, wie für jede andere Funktion, die nie genannt wird.
+- Teil 2 – Was zählen „nie genannt“ und „nie benutzt“ in Randfällen?
+  ```
+  import helper from "util.ipp";                                // (c) Einzelimport, der nie genannt wird
+  fn i32 fact(i32 n) { return n <= 1 ? 1 : n * fact(n - 1); }   // (a) nur im eigenen Rumpf genannt
+  fn show(i32 v) { }                                            // (b) Überladung, die ein Aufruf wählt
+  fn show(f64 v) { }                                            //     Überladung, die kein Aufruf wählt
+  #ifdef OFF
+  fn i32 onlyHere() { return 1; }                               // (d) im verworfenen Zweig
+  #endif
+  fn use() { show(1); i32 w = 0; w = 5; @i32 p = &w; }          // (e) Schreiben ohne Lesen; `&w`
+  ```
+  - (a) Selbstrekursion: A: Eine Nennung im eigenen Rumpf zählt nicht, `fact` bekommt eine Info.
+    **(Empfehlung; sonst wäre jede rekursive Funktion „genannt“)** B: Sie zählt, `fact` bekommt keine Info.
+  - (b) Überladungen: A: Nur die Deklaration, die ein Aufruf nach Spec 5.4 wählt, ist genannt; `show(f64)` bekommt eine
+    Info. **(Empfehlung)** B: Der Name zählt; ein Aufruf von `show` nennt alle Überladungen.
+  - (c) Einzelimport `import X from …;`, der nie genannt wird: A: Info auf der Zeile des Imports. B: Keine Info.
+    **(Empfehlung; die Info gehört zu Deklarationen und Modulen, `F74`)**
+  - (d) Eine Nennung in einem verworfenen Präprozessor-Zweig (Spec 16): A: Sie zählt nicht, nur die Tokens, die nach
+    dem Präprozessor bleiben, nennen. **(Empfehlung; der Parser sieht den Zweig nie)** B: Sie zählt.
+  - (e) Mit dem Flag: Ein Schreibzugriff ohne Lesen (`w = 5;`) und `&w`: A: Nur Lesen und `&w` zählen als Benutzung.
+    B: Jeder Zugriff zählt, auch das Schreiben. C: Nur Lesen zählt; `&w` zählt nicht.
+- Teil 3 – Gilt die Info auch für Deklarationen in Modulen der Standardbibliothek und aus `--path`-Ordnern, die nach
+  Spec 12.1 zum Programm gehören?
+  - A: Nur für Module im Quellordner. **(Empfehlung; der Programmierer kann nur dort aufräumen)**
+  - B: Für jedes Modul des Programms.
+- Teil 4 – Zeile und Etappe:
+  - (a) Auf welcher Zeile steht die Info für ein Modul, das von keinem anderen importiert wird (Spec 20.1; eine Datei
+    hat keine Deklarationszeile dafür)? A: Auf Zeile 1 der Datei. **(Empfehlung; eindeutig und für
+    `// expect-info` markierbar)** B: Auf der Zeile der ersten Deklaration. C: Ohne Zeile.
+  - (b) Auf welcher Zeile steht die Info für eine Deklaration über mehrere Zeilen (`export`, Modifikatoren und `fn` auf
+    verschiedenen Zeilen)? A: Auf der Zeile mit `fn`, `class`, `interface` bzw. `const` (wie bei einem fehlenden
+    `return`, Spec 20.1). **(Empfehlung)** B: Auf der Zeile des ersten Tokens der Deklaration.
+  - (c) Ab welcher Etappe (Entwurf 5) wird die Info gebaut, und ab wann prüft das Testgerüst `// expect-info`? A: In
+    der Etappe des Sprachmittels, wie jede Warnung (Entwurf 3.1, Punkt 2): Funktionen und globale Konstanten `M4`,
+    Klassen und Interfaces `M6`, Module `M7`. **(Empfehlung)** B: Alles in `M12` (Entwurf 5: restliche Warnungen).
+
+**F223 – Was „resolve to the same file“ bei `DLL_PATH` bedeutet.** (Spec 15; entstanden im Review zu PR #14, zu
+`F214`) Nach `F214` A nennen zwei `DLL_PATH`-Deklarationen mit Pfaden, die zur selben Datei auflösen, eine
+Bibliothek. Nicht festgelegt ist, wann zwei Pfade dieselbe Datei nennen. Beispiel (`native/imaging.dll` ist eine
+vorhandene Datei im Quellordner, `link` ein symbolischer Link auf `native`):
+```
+DLL_PATH a = "native/imaging.dll";
+DLL_PATH b = "native\\imaging.dll";           // anderer Trenner
+DLL_PATH c = "native//imaging.dll";           // doppelter Trenner
+DLL_PATH d = "native/../native/imaging.dll";  // Umweg über ..
+DLL_PATH e = "NATIVE/Imaging.dll";            // andere Groß- und Kleinschreibung
+DLL_PATH f = "link/imaging.dll";              // über den symbolischen Link
+```
+- A: Dateisystem-Identität: dieselbe Datei nach dem kanonischen Dateipfad (symbolische Links aufgelöst, Groß- und
+  Kleinschreibung nach dem Dateisystem des Rechners, auf dem der Compiler läuft). Alle sechs Pfade nennen dieselbe
+  Datei (`e` nur auf einem Dateisystem ohne Unterscheidung der Schreibweise).
+- B: Normalisierter Pfadtext: `/` und `\` gelten gleich, doppelte Trenner und `.` entfallen, `..` wird aufgelöst;
+  Groß- und Kleinschreibung zählt. Die Pfade `a` bis `d` nennen dieselbe Datei; `e` und `f` nicht.
+  **(Empfehlung; der Vergleich hängt nicht vom Rechner ab, und er passt zu den Randformen in `F205`)**
+- C: Wie B, aber ohne Unterscheidung der Groß- und Kleinschreibung (wie beim Vergleich des Dateinamens in Spec 15);
+  `a` bis `e` nennen dieselbe Datei, `f` nicht.
+
+**F224 – Erholung des Parsers an `}` außerhalb von Anweisungsblöcken.** (Spec 20.2, 6, 10; entstanden im Review zu
+PR #14) Spec 20.2 sagt: Nach einem Syntaxfehler überspringt der Parser Tokens bis einschließlich des nächsten `;`
+oder bis vor das nächste `}`, und dieses `}` schließt den umgebenden Block. Spec 6 definiert *block* nur für
+Anweisungen. Beispiel (`Box` und `f` sind Beispielnamen):
+```
+class Box {
+  i32 size =                       // (1) Syntaxfehler im Rumpf einer Klasse; das nächste Token ist }
+}
+fn i32 f() { return 1; }
+```
+```
+i32 bad =                          // (2) Syntaxfehler auf der obersten Ebene; kein umgebender Block
+}                                  // dieses } steht ohne offenen Block
+fn i32 g() { return 1; }
+```
+- A: In einer `class` oder einem `interface` gilt `}` wie in einem Anweisungsblock: Es wird nicht übersprungen und
+  schließt den Rumpf. Auf der obersten Ebene gibt es keinen umgebenden Block: Der Parser überspringt bis einschließlich
+  des nächsten `;`, ein `}` davor wird mit übersprungen. **(Empfehlung; hält die Deklaration `f` im Beispiel (1)
+  lesbar und braucht keinen Halt auf oberster Ebene)**
+- B: Außerhalb von Anweisungsblöcken überspringt der Parser nur bis einschließlich des nächsten `;`, auch über ein `}`
+  hinweg; vor `}` hält er nur in Anweisungsblöcken.
+- C: Wie A, aber auch auf der obersten Ebene hält der Parser vor `}`, ohne es zu überspringen, und meldet das `}`
+  als nächsten Syntaxfehler, sobald die Unterdrückung endet.

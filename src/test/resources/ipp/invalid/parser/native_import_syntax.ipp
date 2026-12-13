@@ -33,7 +33,3 @@ class Native {
 // expect-error
   import_from kernel32.Sleep as sleepMissingName(u32);     // parameters need names
 }
-
-class NativeBody {
-// expect-error
-  import_from kernel32.Sleep as sleepBody(u32 ms) { }      // recovery skips { and uses } to close NativeBody

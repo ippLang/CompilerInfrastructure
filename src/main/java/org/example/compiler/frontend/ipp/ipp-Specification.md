@@ -199,7 +199,7 @@ to an owned array (section 8).
 | directive                                          | 16.1    |
 | target information                                 | 16.2    |
 | generic class, generic interface, generic function, generic method, generic declaration, constraint, binding | 19 |
-| diagnostic, error, warning, info                     | 20      |
+| diagnostic                                         | 20      |
 | syntax error                                       | 20.2    |
 
 ### 0.3 Notation
@@ -5809,6 +5809,9 @@ or a `static` method of a class.
   - If the paths in two `DLL_PATH` declarations resolve to the same file, they name one folder library, even in
     different modules. For example, `"native/imaging.dll"` and `"native\\imaging.dll"` name the same file. When the
     compiler copies that file, it copies it only once.
+  - Whether "resolve to the same file" is determined by normalized path text or by file-system identity
+    (for example, in the presence of case differences on a case-sensitive host or symbolic links)
+    *is not fixed yet*.
   - Two folder libraries are different files after path resolution. If they have the same file name (compared
     without case), it is an error on the line of the second `DLL_PATH` declaration.
   - A folder library with the same file name (compared without case) as any system library declared in the program
@@ -5823,8 +5826,9 @@ or a `static` method of a class.
     libraries vs. folder libraries* in this section when `DLL_PATH` stands below `import_from`); otherwise it is an
     error on the line of `import_from`.
   - `Symbol` is the exact name of the exported function in the native library.
-  - Whether `import_from` may bind the same `Symbol` of the same library more than once under different names
-    or with different signatures *is not fixed yet*.
+  - Whether `import_from` may bind the same `Symbol` of the same library (or of two `DLL_PATH` declarations
+    naming the same system library) more than once—under the same or different names or signatures, or in the
+    same or different modules—*is not fixed yet*.
   - After `as` follows a complete signature without a body: optional visibility (`protected` or `export`), optional
     return type, the i++ name, named parameters in `(…)`, and `;`. To keep the original name, write `Symbol` again
     after `as`.
@@ -5852,9 +5856,9 @@ or a `static` method of a class.
     whether either library has a usable symbol.
   - If an imported library or symbol is missing when the program starts, what happens is unspecified.
 - **Signatures and writes.**
-  - Calls on Windows x64 use the Windows x64 calling convention. The compiler cannot check that the signature
-    after `as` matches the function in the library. A wrong return type, parameter type, parameter count, or
-    calling convention is undefined behaviour.
+  - Calls of a function bound with `import_from` on Windows x64 use the Windows x64 calling convention.
+    The compiler cannot check that the signature after `as` matches the function in the library. A wrong return
+    type, parameter type, parameter count, or calling convention is undefined behaviour.
   - When a module outside the standard library calls a function bound with `import_from` and a write that this function
     performs fails, that is not a runtime error (section 0.2, *runtime error*, third clarification): the program gets
     the return value of that function.
@@ -5909,14 +5913,14 @@ interface BadNative {
 }
 
 class KernelServices {
-  import_from kernel32.Sleep as sleep(u32 ms);
+  import_from kernel32.SetLastError as setErr(u32 code);
 }
 
 fn inside(KernelServices ks) {
   DLL_PATH local = "user32.dll";                           // error: DLL_PATH must stand at the top level
   i32 ok = 1;
   import_from kernel32.GetTickCount as u32 localTicks();   // error: import_from must not stand in a function
-  ks.sleep(10);                                            // error: sleep is static, call KernelServices.sleep(10)
+  ks.setErr(10);                                           // error: setErr is static, call KernelServices.setErr(10)
   i64 x = kernel32;                                        // error: a DLL_PATH name is not a value
 }
 ```
@@ -6073,6 +6077,7 @@ const i32 MODE = 0;
   branches are not checked.
 - `#error "…"` in a branch that is kept stops compilation with an error with that message; in a dropped branch it
   has no effect.
+  For example, `#error "unsupported target"` stops compilation with the message `unsupported target`.
 - A diagnostic inside replaced macro tokens points to where the macro is used and also names where the macro is defined
   (section 20.1).
 
@@ -6708,18 +6713,31 @@ A **diagnostic** is an error, a warning or an info reported by the compiler (sec
 - **Dead-code infos.** By default, the compiler gives an info for:
   - a module of the program that no other module imports, except the module that contains `main` (sections 5.3 and
     12.1);
-  - every function, class, interface, and global constant (section 5.1) that is never named anywhere in the program,
-    except `main` (section 5.3).
+  - every function, class, interface, and global constant (section 5.1) that is never named anywhere in the program.
 - With an optional compiler flag, the compiler additionally gives an info for every field, method, parameter, and local
   variable that is never used. The name of that compiler flag *is not fixed yet*.
+- For dead-code infos, the following details *are not fixed yet*:
+  - whether `main` itself (section 5.3) is exempt from the dead-code info for unreferenced functions or counts as
+    named by the runtime;
+  - what counts as "named" or "used" in edge cases (a function that only calls itself, overloaded declarations where
+    only one overload is selected by a call, references inside discarded preprocessor branches, a single-declaration
+    `import X from …;` that is never named afterwards, and write-only accesses or taking `&` on fields, parameters,
+    and local variables);
+  - whether dead-code infos apply also to unreferenced declarations in imported modules of the standard library and
+    `--path` folders (section 12.1) or only to modules in the source folder.
 
 ```
 fn used() { }
 fn unused() { }                        // info: unused top-level function is never named
 const i32 UNUSED_LIMIT = 10;           // info: unused global constant is never named
 
-fn i64 main() {
+fn inspect(i32 unusedParam) {          // info (only with optional dead-code flag): unused parameter
+  i32 unusedLocal = 1;                 // info (only with optional dead-code flag): unused local variable
   used();
+}
+
+fn i64 main() {
+  inspect(1);
   return 0;
 }
 ```
@@ -6762,12 +6780,15 @@ In addition, these line rules from earlier sections apply:
   - Invisible single-declaration `import` or `export import` of a `protected` declaration: on the line of that `import`
     or `export import`.
   - Missing folder library, duplicate file name of two folder libraries, or folder library with the same file name as
-    an imported system library: on the line of `DLL_PATH` (for two folder libraries, the second `DLL_PATH`, where
-    which counts as the second across modules is not fixed yet, section 15; for a system library conflict, the folder
-    library's `DLL_PATH`).
+    any system library declared in the program or imported by the runtime: on the line of `DLL_PATH` (for two folder
+    libraries, the second `DLL_PATH`, where which counts as the second across modules is not fixed yet, section 15;
+    for a system library conflict, the folder library's `DLL_PATH`).
   - Missing symbol in a folder library's export table: on the line of `import_from`.
 
 Not fixed yet is
+
+- on which line a dead-code `info` (section 20) is reported for an unimported module and for declarations that span
+  several lines;
 
 - on which line a diagnostic for an error inside a closed text block (`"""…"""` or `u8"""…"""`, sections 2.7 and 2.8)
   is reported — such as an invalid escape sequence, a `\` directly followed by a line break, or a single surrogate in a
@@ -6806,25 +6827,26 @@ const i32 K = 1;
 
 ### 20.2 Follow-On Errors of the Parser
 
-A **syntax error** is an error reported by the parser when tokens do not match the grammar of i++ or stand in a
-syntactically disallowed place:
+A **syntax error** is an error reported by the parser in one of the following grammatical cases:
 
-- missing or unexpected tokens, disallowed operator mixing (section 7.1), invalid declaration, statement, or
-  expression forms;
+- missing or unexpected tokens, or disallowed operator mixing (section 7.1);
 - `import` outside the top level or after another top-level declaration (section 12.3);
 - `import_from` inside a function, constructor, destructor, lambda, or `interface`, or missing `.Symbol`, `as`, a
   complete signature, or parameter names, or carrying a body (section 15);
-- `DLL_PATH` missing `=`, a regular string literal `"…"` of type `str`, or `;` (section 15).
+- `DLL_PATH` missing `=`, a regular string literal `"…"` of type `str` (for example `u8"…"` instead of `"…"`), or `;`
+  (section 15).
 
-Errors that are checked only after parsing (such as unknown names, type mismatches, visibility errors, duplicate
-declaration names, or missing files) are not syntax errors in the sense of this rule. Whether `DLL_PATH` outside the
-top level or after another top-level declaration and disallowed modifiers before `DLL_PATH` or `import_from`
-(section 15) count as syntax errors in the sense of this rule or as errors checked after parsing *is not fixed yet*.
+Errors checked only after parsing (such as unknown names, type mismatches, visibility errors, duplicate declaration
+names, or missing files) are not syntax errors in the sense of this rule. Whether `DLL_PATH` outside the top level or
+before an `import` declaration (section 15) and disallowed modifiers before `DLL_PATH` or `import_from` (sections 10.8
+and 15) count as syntax errors in the sense of this rule or as errors checked after parsing *is not fixed yet*.
 
 - After reporting a syntax error at a token, the parser skips tokens starting from that token up to and including the
   next `;`, or up to right before the next `}`, whichever comes first. If the syntax error is detected at `;`, that
-  `;` is skipped; if it is detected at `}`, that `}` is not skipped. When `}` comes first, that `}` is not skipped
-  and closes the enclosing block. The parser then continues with the next statement or declaration.
+  `;` is skipped; if it is detected at `}`, that `}` is not skipped. When `}` comes first inside a statement block
+  (section 6), that `}` is not skipped and closes the enclosing block. The parser then continues with the next
+  statement or declaration. What happens when recovery stops before `}` inside a `class` or `interface` body or at the
+  top level *is not fixed yet*.
 - After that syntax error, the parser does not report another syntax error until it has read a `;` or `}` that it did
   not skip.
 

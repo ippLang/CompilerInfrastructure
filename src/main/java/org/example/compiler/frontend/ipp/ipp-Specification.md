@@ -5829,6 +5829,8 @@ or a `static` method of a class.
   - Whether `import_from` may bind the same `Symbol` of the same library (or of two `DLL_PATH` declarations
     naming the same system library) more than once—under the same or different names or signatures, or in the
     same or different modules—*is not fixed yet*.
+    (The error of section 5.4 for two functions with the same name and the same parameter types, and the
+    corresponding rule of section 10.1 for methods of a class, hold regardless.)
   - After `as` follows a complete signature without a body: optional visibility (`protected` or `export`), optional
     return type, the i++ name, named parameters in `(…)`, and `;`. To keep the original name, write `Symbol` again
     after `as`.
@@ -6717,8 +6719,8 @@ A **diagnostic** is an error, a warning or an info reported by the compiler (sec
 - With an optional compiler flag, the compiler additionally gives an info for every field, method, parameter, and local
   variable that is never used. The name of that compiler flag *is not fixed yet*.
 - For dead-code infos, the following details *are not fixed yet*:
-  - whether `main` itself (section 5.3) is exempt from the dead-code info for unreferenced functions or counts as
-    named by the runtime;
+  - whether `main` itself (section 5.3) is exempt from the dead-code info for unreferenced functions or receives an
+    info when nothing in the program names it;
   - what counts as "named" or "used" in edge cases (a function that only calls itself, overloaded declarations where
     only one overload is selected by a call, references inside discarded preprocessor branches, a single-declaration
     `import X from …;` that is never named afterwards, and write-only accesses or taking `&` on fields, parameters,
@@ -6731,8 +6733,8 @@ fn used() { }
 fn unused() { }                        // info: unused top-level function is never named
 const i32 UNUSED_LIMIT = 10;           // info: unused global constant is never named
 
-fn inspect(i32 unusedParam) {          // info (only with optional dead-code flag): unused parameter
-  i32 unusedLocal = 1;                 // info (only with optional dead-code flag): unused local variable
+fn inspect(i32 unusedParam) {          // info: unused parameter (when the optional dead-code flag is enabled)
+  i32 unusedLocal = 1;                 // info: unused local variable (when the optional dead-code flag is enabled)
   used();
 }
 
@@ -6843,10 +6845,10 @@ and 15) count as syntax errors in the sense of this rule or as errors checked af
 
 - After reporting a syntax error at a token, the parser skips tokens starting from that token up to and including the
   next `;`, or up to right before the next `}`, whichever comes first. If the syntax error is detected at `;`, that
-  `;` is skipped; if it is detected at `}`, that `}` is not skipped. When `}` comes first inside a statement block
-  (section 6), that `}` is not skipped and closes the enclosing block. The parser then continues with the next
-  statement or declaration. What happens when recovery stops before `}` inside a `class` or `interface` body or at the
-  top level *is not fixed yet*.
+  `;` is skipped; if it is detected at `}`, that `}` is not skipped. When `}` comes first inside a block (section 6),
+  that `}` is not skipped and closes the enclosing block. The parser then continues with the next statement or
+  declaration. What happens when recovery stops before `}` inside a `class` or `interface` body or at the top level
+  *is not fixed yet*.
 - After that syntax error, the parser does not report another syntax error until it has read a `;` or `}` that it did
   not skip.
 

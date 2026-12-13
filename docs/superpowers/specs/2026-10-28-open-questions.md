@@ -1245,7 +1245,8 @@ Einzelheiten zu totem Code gehören in Spec 20 / Aufgabe M0.12):
   Den Flag-Namen (Entwurf 6.10) fragt `F208`.
 
 **Nachtrag (09.12.2026, `F217`):** Die Meldungsart *Info* und die Regeln zu totem Code kommen nicht erst mit N3,
-sondern schon mit M0.12 in Spec 0.1 und 20 (Antwort A zu `F217`). Offen bleibt nur der Flag-Name (`F208`).
+sondern schon mit M0.12 in Spec 0.1 und 20 (Antwort A zu `F217`). Offen sind der Flag-Name (`F208`) und weitere
+Einzelheiten (`F222`).
 
 **F75 – Welches Schreiben der Fall „Schreiben der Ausgabe schlägt fehl“ meint.** (Spec 0, Begriff *runtime
 error*, Fall 4; Entwurf 4.1, Zeile *Laufzeitfehler*; F46) F46 A macht einen Laufzeitfehler daraus, dass „das
@@ -5992,7 +5993,9 @@ steht die Kurzform nicht in Spec 15 und 16, und kein Test benutzt sie. In den Te
 nicht fest, ob dasselbe Symbol derselben Bibliothek mehrmals gebunden werden darf (*is not fixed yet*).
 - Teil 1 – Mehrfache Bindung desselben `Symbol` derselben Bibliothek unter verschiedenen oder gleichen Namen und
   Signaturen, im selben Modul oder in verschiedenen Modulen. Beispiel (`sleepMs`, `pause`, `badSleep`, `Sys`, `sleep`
-  und `a.ipp` sind Beispielnamen):
+  und `a.ipp` sind Beispielnamen). Unabhängig von der Antwort gilt: Zwei Funktionen mit gleichem Namen und gleichen
+  Parametertypen im selben Modul sind ein Fehler (Spec 5.4), ebenso zwei Methoden in derselben Klasse (Spec 10.1);
+  das gilt auch für `import_from`-Deklarationen, also schon für Fall (4).
   ```
   // a.ipp
   DLL_PATH kernel32 = "kernel32.dll";
@@ -6011,9 +6014,8 @@ nicht fest, ob dasselbe Symbol derselben Bibliothek mehrmals gebunden werden dar
   import_from k.Sleep as sleepMs(u32 milliseconds);               // (6) dasselbe Symbol in einem anderen Modul
   ```
   - A: Erlaubt. Jede Bindung ist eine eigene Deklaration mit eigenem Namen und eigener Signatur (Überladen nach
-    Spec 5.4, wenn der Name gleich ist; Fall (4) ist dann wie jede Funktion mit gleichen Parametertypen ein Fehler nach
-    Spec 5.4). **(Empfehlung; der Compiler prüft die Signatur ohnehin nicht, Spec 15 *Signatures and writes*, und
-    jede Bindung hat ihren eigenen Namen)**
+    Spec 5.4, wenn der Name gleich ist; der Fehler für Fall (4) bleibt, siehe oben). **(Empfehlung; der Compiler prüft
+    die Signatur ohnehin nicht, Spec 15 *Signatures and writes*, und jede Bindung hat ihren eigenen Namen)**
   - B: Erlaubt, aber alle Bindungen desselben Symbols müssen dieselben Parametertypen und denselben Rückgabetyp haben;
     sonst ist es ein Fehler auf der Zeile der Bindung, die abweicht (hier (3)).
   - C: Fehler auf der Zeile der zweiten Bindung desselben `Symbol` aus derselben Bibliothek, auch unter anderem
@@ -6079,15 +6081,16 @@ nicht fest, ob dasselbe Symbol derselben Bibliothek mehrmals gebunden werden dar
     gehören zum innersten offenen `#switch-start`, `#else` und `#endif` zum innersten offenen `#ifdef` oder `#ifndef`.
 
 **F221 – Abgrenzung von *syntax error* für die Folgefehler-Unterdrückung (Spec 20.2).** (Spec 20.2, 15; Review zu
-PR #14, Punkt 3.4b) Spec 20.2 nennt *syntax error* einen Fehler, den der Parser meldet, wenn Tokens nicht zur
-Grammatik passen oder an einer syntaktisch unzulässigen Stelle stehen. Dazu zählen unter anderem `import` außerhalb
-der obersten Ebene oder nach einer anderen Deklaration der obersten Ebene, `import_from` in einer Funktion, einem
-Konstruktor, Destruktor, Lambda oder `interface` oder ohne `.Symbol`, `as`, vollständige Signatur oder
-Parameternamen oder mit Rumpf, und `DLL_PATH` ohne `=`, ohne reguläres String-Literal `"…"` vom Typ `str` oder ohne
-`;`. Nach einem *syntax error* überspringt der Parser Tokens und meldet keinen weiteren Syntaxfehler, bis er ein `;`
-oder `}` liest, das er nicht übersprungen hat. Offen ist die Einordnung der übrigen Stellen aus Spec 15: `DLL_PATH`
-außerhalb der obersten Ebene oder vor einem `import`, und unzulässige Modifikatoren vor `DLL_PATH` oder `import_from`.
-Drei getrennte Beispiele (jedes steht in einem eigenen Modul):
+PR #14, Punkt 3.4b) Spec 20.2 nennt *syntax error* einen Fehler, den der Parser in einem der folgenden grammatischen
+Fälle meldet (abschließende Aufzählung): fehlende oder unerwartete Tokens oder unzulässiges Mischen von Operatoren
+(Spec 7.1); `import` außerhalb der obersten Ebene oder nach einer anderen Deklaration der obersten Ebene; `import_from`
+in einer Funktion, einem Konstruktor, Destruktor, Lambda oder `interface` oder ohne `.Symbol`, `as`, vollständige
+Signatur oder Parameternamen oder mit Rumpf; `DLL_PATH` ohne `=`, ohne reguläres String-Literal `"…"` vom Typ `str`
+oder ohne `;`. Fehler, die erst nach dem Parsen geprüft werden (unbekannte Namen, Typfehler, Sichtbarkeit, doppelte
+Namen, fehlende Dateien), sind keine. Nach einem *syntax error* überspringt der Parser Tokens und meldet keinen
+weiteren Syntaxfehler, bis er ein `;` oder `}` liest, das er nicht übersprungen hat. Spec 20.2 sagt, dass die
+Einordnung von `DLL_PATH` außerhalb der obersten Ebene oder vor einem `import` und von unzulässigen Modifikatoren vor
+`DLL_PATH` oder `import_from` *is not fixed yet* ist. Drei getrennte Beispiele (jedes steht in einem eigenen Modul):
 ```
 // Modul 1
 fn inside() {
@@ -6122,7 +6125,8 @@ static import_from kernel32.Sleep as s(u32 ms);   // (4) Modifikator vor import_
 `Info` für ein Modul gibt, das von keinem anderen Modul importiert wird (außer dem Modul mit `main`), und für jede
 Funktion, Klasse, jedes Interface und jede globale Konstante, die nie genannt wird; mit einem Flag (`F208`)
 zusätzlich für nie benutzte Felder, Methoden, Parameter und lokale Variablen. Folgende Einzelheiten sagen beide
-Antworten nicht. Bis zur Antwort steht dazu in Spec 20 nichts, und kein Test prüft sie.
+Antworten nicht. Spec 20 (Liste *For dead-code infos*) und Spec 20.1 (Liste *Not fixed yet*) sagen dazu *is not
+fixed yet*; Teil 4 (c) betrifft Entwurf 5, nicht die Spec. Kein Test prüft die Einzelheiten.
 - Teil 1 – Gilt die Info für eine nie genannte Funktion auch für `main`? `F74` nimmt nur das *Modul* mit `main` aus,
   die Funktion `main` nennt es nicht:
   ```
@@ -6136,8 +6140,9 @@ Antworten nicht. Bis zur Antwort steht dazu in Spec 20 nichts, und kein Test pr�
   fn i32 fact(i32 n) { return n <= 1 ? 1 : n * fact(n - 1); }   // (a) nur im eigenen Rumpf genannt
   fn show(i32 v) { }                                            // (b) Überladung, die ein Aufruf wählt
   fn show(f64 v) { }                                            //     Überladung, die kein Aufruf wählt
+  fn i32 onlyHere() { return 1; }                               // (d) genannt nur im verworfenen Zweig
   #ifdef OFF
-  fn i32 onlyHere() { return 1; }                               // (d) im verworfenen Zweig
+  fn nothing() { onlyHere(); }                                  //     diese Nennung steht im verworfenen Zweig
   #endif
   fn use() { show(1); i32 w = 0; w = 5; @i32 p = &w; }          // (e) Schreiben ohne Lesen; `&w`
   ```
@@ -6148,8 +6153,10 @@ Antworten nicht. Bis zur Antwort steht dazu in Spec 20 nichts, und kein Test pr�
   - (c) Einzelimport `import X from …;`, der nie genannt wird: A: Info auf der Zeile des Imports. B: Keine Info.
     **(Empfehlung; die Info gehört zu Deklarationen und Modulen, `F74`)**
   - (d) Eine Nennung in einem verworfenen Präprozessor-Zweig (Spec 16): A: Sie zählt nicht, nur die Tokens, die nach
-    dem Präprozessor bleiben, nennen. **(Empfehlung; der Parser sieht den Zweig nie)** B: Sie zählt.
+    dem Präprozessor bleiben, nennen; `onlyHere` bekommt eine Info. **(Empfehlung; der Parser sieht den Zweig nie)**
+    B: Sie zählt; `onlyHere` bekommt keine Info.
   - (e) Mit dem Flag: Ein Schreibzugriff ohne Lesen (`w = 5;`) und `&w`: A: Nur Lesen und `&w` zählen als Benutzung.
+    **(Empfehlung; ein nur beschriebener Wert wird nie gelesen, aber über `&w` kann ein Zeiger ihn lesen)**
     B: Jeder Zugriff zählt, auch das Schreiben. C: Nur Lesen zählt; `&w` zählt nicht.
 - Teil 3 – Gilt die Info auch für Deklarationen in Modulen der Standardbibliothek und aus `--path`-Ordnern, die nach
   Spec 12.1 zum Programm gehören?
@@ -6157,8 +6164,8 @@ Antworten nicht. Bis zur Antwort steht dazu in Spec 20 nichts, und kein Test pr�
   - B: Für jedes Modul des Programms.
 - Teil 4 – Zeile und Etappe:
   - (a) Auf welcher Zeile steht die Info für ein Modul, das von keinem anderen importiert wird (Spec 20.1; eine Datei
-    hat keine Deklarationszeile dafür)? A: Auf Zeile 1 der Datei. **(Empfehlung; eindeutig und für
-    `// expect-info` markierbar)** B: Auf der Zeile der ersten Deklaration. C: Ohne Zeile.
+    hat keine Deklarationszeile dafür)? A: Auf Zeile 1 der Datei. **(Empfehlung; die Zeile ist eindeutig)** B: Auf der
+    Zeile der ersten Deklaration. C: Ohne Zeile.
   - (b) Auf welcher Zeile steht die Info für eine Deklaration über mehrere Zeilen (`export`, Modifikatoren und `fn` auf
     verschiedenen Zeilen)? A: Auf der Zeile mit `fn`, `class`, `interface` bzw. `const` (wie bei einem fehlenden
     `return`, Spec 20.1). **(Empfehlung)** B: Auf der Zeile des ersten Tokens der Deklaration.
@@ -6189,8 +6196,9 @@ DLL_PATH f = "link/imaging.dll";              // über den symbolischen Link
 
 **F224 – Erholung des Parsers an `}` außerhalb von Anweisungsblöcken.** (Spec 20.2, 6, 10; entstanden im Review zu
 PR #14) Spec 20.2 sagt: Nach einem Syntaxfehler überspringt der Parser Tokens bis einschließlich des nächsten `;`
-oder bis vor das nächste `}`, und dieses `}` schließt den umgebenden Block. Spec 6 definiert *block* nur für
-Anweisungen. Beispiel (`Box` und `f` sind Beispielnamen):
+oder bis vor das nächste `}`; kommt `}` zuerst „inside a block (section 6)“, schließt es den umgebenden Block. Was
+geschieht, wenn die Erholung vor `}` im Rumpf einer `class` oder eines `interface` oder auf der obersten Ebene hält, sagt Spec 20.2 mit *is not fixed yet*: Spec 6 definiert *block* nur für Anweisungen. Bis zur Antwort prüft
+kein Test diese Fälle. Beispiel (`Box` und `f` sind Beispielnamen):
 ```
 class Box {
   i32 size =                       // (1) Syntaxfehler im Rumpf einer Klasse; das nächste Token ist }

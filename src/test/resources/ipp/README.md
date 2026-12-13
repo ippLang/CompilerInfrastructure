@@ -282,8 +282,9 @@ fn f() {
 
 As spec 20.2 (*Follow-On Errors of the Parser*) defines: after reporting a syntax error at a token, the parser skips
 tokens starting from that token up to and including the next `;`, or up to right before the next `}`, whichever comes
-first (`}` is not skipped and closes the enclosing block). The parser does not report another syntax error until it
-reads a `;` or `}` that it did **not** skip (the `;` skipped during recovery does not end this suppression).
+first (inside a block, `}` is not skipped and closes that block; outside blocks this is not fixed yet, spec 20.2).
+The parser does not report another syntax error until it reads a `;` or `}` that it did **not** skip (the `;` skipped
+during recovery does not end this suppression).
 
 Therefore, `invalid/parser/` files mark only the syntax errors that are actually reported, and separate consecutive
 syntax errors with a valid `;`-terminated declaration or statement (or a closing `}`).

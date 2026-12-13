@@ -1,10 +1,13 @@
-// Syntax of DLL_PATH and import_from (spec 15, spec 20.2).
+// Syntax of DLL_PATH and import_from (spec 2.7, spec 15, spec 20.2).
 // stage: M10
 // expect-error
 DLL_PATH missingValue;
 DLL_PATH ok1 = "user32.dll";
 // expect-error
 DLL_PATH notAString = 5;
+const i32 OK = 1;
+// expect-error
+DLL_PATH u8Lib = u8"user32.dll";                           // DLL_PATH requires a regular string literal of type str
 
 DLL_PATH kernel32 = "kernel32.dll";
 
@@ -31,5 +34,6 @@ class Native {
   import_from kernel32.Sleep as sleepMissingName(u32);     // parameters need names
 }
 
+class NativeBody {
 // expect-error
-import_from kernel32.Sleep as sleepBody(u32 ms) { }        // no body: the code is in the library
+  import_from kernel32.Sleep as sleepBody(u32 ms) { }      // recovery skips { and uses } to close NativeBody

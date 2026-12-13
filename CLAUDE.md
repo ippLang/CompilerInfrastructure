@@ -646,8 +646,10 @@ haben je Spec-Kapitel dieselben Schritte:
 - F134 bis F136 (Gruppe S, Funktionen und Threads, aus M0.11); dazu F100 Teil 3 und 4 (neu in M0.11).
 - F200 bis F206 und F208 (Gruppe T, Module, aus M0.10). Von F200 ist Teil 4, von F203 Teil 1 am 02.12.2026
   beantwortet.
+- F209 bis F211 und F218 bis F221 (Gruppe U, Nachfragen aus M0.12, Spec 15, 16, 20).
 
-**F74** und **F207** sind am 02.12.2026 beantwortet (Strang B, M0.10; F74 steht in Spec 12.1, F207 in Spec 2.3).
+**F74** und **F207** sind am 02.12.2026 beantwortet (Strang B, M0.10; F74 steht in Spec 12.1 und 20, F207 in Spec 2.3).
+**F212 bis F217** sind am 08.12. und 09.12.2026 beantwortet (Strang B, M0.12: Q1–Q6 in Spec 5.1, 15, 16.3, 20).
 
 **F111** ist teilweise beantwortet: Teil 3 und 4 sind beantwortet, die Teile 1, 2, 5 und 6 sind offen.
 
@@ -683,14 +685,16 @@ F137 Teil 5 bis 20, F138 Teil 3, F139 Teil 3, F140 Teil 4 bis 7, F141 Teil 6 bis
 vor seiner Zeile gelesen wird, ergibt den Nullwert. Nach dem Entwurf vom 16.11.2026 gilt das auf jedem Weg außer dem
 direkten Lesen (Fehler), und die Warnung folgt F124 Teil 12 C.
 
-Die offenen Fragen der letzten sechs Gruppen im Fragen-Dokument:
+Die offenen Fragen der letzten sieben Gruppen im Fragen-Dokument:
 - **P** (F103–F116): Speicher, `defer`, Pfade;
 - **Q** (F117–F127): Klassen und statische Initialisierung;
 - **R** (F128–F133): Generics (Spec 19);
 - **S** (F134–F136): Funktionen und Threads (Spec 13 und 14);
 - **V** (F137–F142): neue Sprachmittel (`switch`, `match`, `yield`, for-each, Typmuster, `synchronized`-Methoden,
   Default-Methoden);
-- **T** (F200–F208): Module (Spec 12) und ein Compiler-Flag (Spec 20, F208).
+- **T** (F200–F208): Module (Spec 12) und ein Compiler-Flag (Spec 20, F208);
+- **U** (F209–F221): Nachfragen aus M0.12 (Spec 5.1, 15, 16, 18, 20; F212–F217 beantwortet, F209–F211 und F218–F221
+  offen).
 
 **Fragen, die Teile von M4 zurückhalten** (Arbeitsplan Teil 2.1): F85, F86, F87, F88, F91, F93, F94, F95 Teil 1,
 F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die Antwort in der Spec steht.
@@ -805,7 +809,7 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
   - *Function pointers* (~141–170): es fehlen der Aufruf jedes Ausdrucks vom Typ `@fn …` (`make()(3)`, `o.cb(3)`),
     `(@f)(3)` als Fehler (F8 Teil a A), `ref` beim Aufruf über einen Funktionszeiger, Methodenzeiger `&(K.m)` (F9 A)
     und die offenen Teile F134.
-- `reference.html`: ~127–136 (*Open questions*, Stand Spec 18, M0.12): Z. 129–130 (Punkt 1) nennt noch `join`,
+- `reference.html`: ~127–136 (*Open questions*, Stand Spec 18, M0.12): Z. 130 (Punkt 1) nennt noch `join`,
   Ergebnisse und ungeschützten Zugriff als offen (erledigt in Spec 14.1 und Spec 14.4 / F20 C; offen bleibt nur
   noch die übrige API von `Thread`); Z. 131–133 und Z. 136 (alte Punkte 2–7) sind aus Spec 18 gestrichen;
   Z. 134 (alter Punkt 8) nennt noch Re-Export als offen (erledigt in Spec 12.3; offen bleibt nur noch die übrige
@@ -876,10 +880,11 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
   JUnit-Version aus `build.gradle` (`junit-bom:6.0.0`) bleibt.
 - **Testdateien:**
   - Jede `.ipp`-Datei trägt `// stage: M<n>` und nennt im Kopfkommentar die Spec-Abschnitte, die sie prüft.
-  - Eine Zeile `// expect-error` bzw. `// expect-warning` markiert die **nächste** Zeile (Test-README, *Markers*).
-  - Wo eine Meldung steht, regelt bis M0.12 die Test-README, Abschnitt *Where an error is reported*.
-  - Die Folgefehler-Regel des Parsers (nach einem Syntaxfehler bis einschließlich zum nächsten `;` oder bis vor
-    das nächste `}` überspringen) steht bisher nur in Entwurf 6.2. Sie kommt in M0.12 in Spec 20 und in die README.
+  - Eine Zeile `// expect-error`, `// expect-warning` bzw. `// expect-info` markiert die **nächste** Zeile (Test-README,
+    *Markers*).
+  - Wo eine Meldung steht, regelt Spec 20.1 (Test-README, *Where an error is reported*, verweist darauf).
+  - Die Folgefehler-Regel des Parsers (nach einem Syntaxfehler ab dem auslösenden Token bis einschließlich zum
+    nächsten `;` oder bis vor das nächste `}` überspringen) steht in Spec 20.2 und in der Test-README.
   - Programme unter `run/` prüfen den Exit-Code mit `// expect-exit: <n>`. Fehlt die Markierung, wird 0 erwartet.
     Die Standardausgabe prüfen sie mit `// expect-output: <text>` (Entwurf 7).
 - **Lokaler Ledger:** Der Fortschritts-Ledger (`.superpowers/`, mit Aufgabenbeschreibungen, Prüfberichten und Diffs)

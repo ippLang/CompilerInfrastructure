@@ -4,8 +4,8 @@
 fn recoverAtSemicolon() {
 // expect-error
   i32 bad1 = ;
-  i32 suppressed = ;             // suppressed: no non-skipped ; or } since bad1
-  i32 ok = 1;                    // non-skipped ; ends suppression
+  i32 suppressed = ;             // this error is not reported while suppression is active
+  i32 ok = 1;                    // the parser reads this ; without skipping it, ending suppression
 // expect-error
   i32 bad2 = ;
 }

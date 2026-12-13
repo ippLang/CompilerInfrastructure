@@ -15,7 +15,7 @@ section *Programs made of several modules*) and under `run/` (see the section *E
 
 | Folder                  | Meaning                                                                        |
 |-------------------------|--------------------------------------------------------------------------------|
-| `valid/`                | Correct programs. No phase may report an error. Warnings are allowed.          |
+| `valid/`                | Correct programs. No phase may report an error. Warnings and infos are allowed. |
 | `invalid/lexer/`        | The lexer must report the marked errors.                                       |
 | `invalid/preprocessor/` | The lexer must succeed; the preprocessor must report the marked errors.        |
 | `invalid/parser/`       | Lexer and preprocessor must succeed; the parser must report the marked errors. |
@@ -213,11 +213,12 @@ A comment line marks the **next** line:
 
 - `// expect-error`: at least one error is reported on the next line.
 - `// expect-warning`: at least one warning is reported on the next line.
+- `// expect-info`: at least one info is reported on the next line.
 
 A line is a marker when, after removing the whitespace at its start and end (as Java's `String.strip()` does),
-it starts with `// expect-error` or `// expect-warning`. The test reads the lines as text. A marker line therefore also counts
-when it stands inside a block comment (spec 2.1). This is the only way to mark the line on which a block comment
-ends, because the line before it belongs to the comment:
+it starts with `// expect-error`, `// expect-warning` or `// expect-info`. The test reads the lines as text. A marker
+line therefore also counts when it stands inside a block comment (spec 2.1). This is the only way to mark the line
+on which a block comment ends, because the line before it belongs to the comment:
 
 ```
 #define X 1 /* the line break in this comment ends the directive
@@ -226,8 +227,9 @@ ends, because the line before it belongs to the comment:
 ```
 
 The test compares the set of lines: every marked line needs a diagnostic, and no other line may have one.
-Several errors on the same line count as one. Warnings are only compared in files that contain an
-`// expect-warning` marker.
+Several diagnostics of the same kind on the same line count as one. Warnings are only compared in files that contain an
+`// expect-warning` marker, and infos are only compared in files that contain an `// expect-info` marker. An info may
+stand alone without a preceding error or warning (spec 20).
 
 Example that passes: the error is on the marked line.
 
@@ -248,8 +250,8 @@ Spec 20.1 (*Where Diagnostics Are Reported*) defines the line on which each diag
 the opening quote of an unterminated string, text block, or character literal; on `/*` for an unterminated block
 comment; on `goto`; on `fn` for a missing `return`; on `lambda`; on the second declaration of a duplicate name; on
 the opening line of an unclosed `#ifdef`/`#ifndef`/`#switch-start`; on the second `#define`; on both the macro usage
-line and definition line for errors in expanded macro tokens; on `DLL_PATH` or `import_from` for native library
-errors; and on `import` or the module's own declaration for module import errors).
+line and definition line for diagnostics (errors, warnings, and infos) in expanded macro tokens; on `DLL_PATH` or
+`import_from` for native library errors; and on `import` or the module's own declaration for module import errors).
 
 Example: the duplicate declaration is reported on the line of the second `x`.
 
@@ -273,10 +275,10 @@ fn f() {
 
 ### Follow-on errors of the parser
 
-As spec 20.2 (*Follow-On Errors of the Parser*) defines: after a syntax error, the parser skips tokens up to and
-including the next `;` or up to right before the next `}`, whichever comes first (`}` then closes the enclosing block).
-The parser does not report another parser error until it reads a `;` or `}` that it did **not** skip (the `;` skipped
-during recovery does not end this suppression).
+As spec 20.2 (*Follow-On Errors of the Parser*) defines: after reporting a syntax error at a token, the parser skips
+tokens starting from that token up to and including the next `;`, or up to right before the next `}`, whichever comes
+first (`}` is not skipped and closes the enclosing block). The parser does not report another syntax error until it
+reads a `;` or `}` that it did **not** skip (the `;` skipped during recovery does not end this suppression).
 
 Therefore, `invalid/parser/` files mark only the syntax errors that are actually reported, and separate consecutive
 syntax errors with a valid `;`-terminated declaration or statement (or a closing `}`).
@@ -297,8 +299,8 @@ The design (section 7) defines the folder `run/`: a file `run/<name>.ipp` is a p
 `run/<name>/` a program of several modules. Such a program is translated into an executable file and run; its exit
 code and its standard output are compared with the markers `// expect-exit: <n>` and `// expect-output: <text>`, as
 section 7 of the design says (`<n>` and `<text>` are placeholders). The markers `// expect-error` and
-`// expect-warning` do not appear there, and warnings are not compared. Every file carries its `// stage:` line like
-every other `.ipp` file.
+`// expect-error`, `// expect-warning` and `// expect-info` do not appear there, and warnings and infos are not
+compared. Every file carries its `// stage:` line like every other `.ipp` file.
 
 These programs are **not run yet**: no test reads the folder `run/` until the end-to-end test framework exists
 (design, section 7: every end-to-end test runs from stage `M3` on).

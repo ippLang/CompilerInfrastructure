@@ -1,11 +1,11 @@
-// Feature: functions from native libraries at top level and in classes, system libraries without folder (spec 15)
+// Native functions at top level and in classes, system libraries and function pointers (spec 13.3, spec 15).
 // stage: M10
 
 DLL_PATH kernel32 = "kernel32.dll";      // system library: not copied, export table not checked
 DLL_PATH user32 = "user32.dll";
 
 import_from kernel32.GetCurrentProcessId as export u32 currentProcessId();
-import_from kernel32.Sleep as protected packageSleep(u32 milliseconds);
+import_from kernel32.GetLastError as protected u32 packageLastError();
 import_from user32.MessageBoxW as i32 showBox(@u8 hwnd, @u16 text, @u16 caption, u32 boxType);
 
 export class KernelServices {
@@ -16,7 +16,7 @@ export class KernelServices {
 
 fn useNative() {
   u32 pid = currentProcessId();
-  packageSleep(0);
+  u32 code = packageLastError();
   @fn u32 () pidFn = &currentProcessId;          // taking & counts as usable (spec 15, spec 13.3)
   @fn u64 () ticksFn = &(KernelServices.GetTickCount64);
   u32 id = KernelServices.currentThreadId();     // imported functions in a class are static

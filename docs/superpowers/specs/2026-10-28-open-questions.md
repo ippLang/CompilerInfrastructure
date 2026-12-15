@@ -1,10 +1,11 @@
 # Offene Fragen an den Besitzer – Referenz-Compiler für i++
 
-Stand: 13.12.2026 · Branch: `ipp-reference` · **Alle Fragen außer F72, F84, F85 bis F89, F91 bis F101, F103 bis F126,
-F128 bis F133, F134 bis F136, F137 bis F142, F200 bis F206, F208 bis F211 und F218 bis F224 sind beantwortet**
-(28.10. bis 09.12.2026; F74 und F207 am 02.12.2026; F212 bis F214 am 08.12.2026; F215 bis F217 am 09.12.2026).
+Stand: 15.12.2026 · Branch: `ipp-m0-b` · **Alle Fragen außer F72, F84, F85 bis F89, F91 bis F101, F103 bis F126,
+F128 bis F133, F134 bis F136, F137 bis F142, F200 bis F206, F208 bis F211 und F219 bis F225 sind beantwortet**
+(28.10. bis 15.12.2026; F74 und F207 am 02.12.2026; F212 bis F214 am 08.12.2026; F215 bis F217 am 09.12.2026; F218 am
+14./15.12.2026).
 F72, F84, F85 bis F89, F91 bis F101, F103 bis F126, F128 bis F133, F134 bis F136, F137 bis F142, F200 bis F206, F208
-bis F211 und F218 bis F224 sind offen oder teilweise offen (von F111 sind Teil 3 und Teil 4
+bis F211 und F219 bis F225 sind offen oder teilweise offen (von F111 sind Teil 3 und Teil 4
 am 09.11.2026 beantwortet; von F118 Teil 1 am 16.11.2026; von F124 Teil 6 am 13.11.2026, die Teile 2 bis 5 und 8 bis 13
 am 16.11.2026 und der Rest von Teil 4 am 17.11.2026, Teil 7 und 14 entfallen; von F137 Teil 1 bis 4, von F138 Teil 1
 und 2, von F139 Teil 1, 2 und 4, von F140 Teil 1 bis 3, von F141 Teil 1 bis 5 und von F142 Teil 1 und 2 am 18.11.2026;
@@ -43,7 +44,7 @@ zusammengelegt.
 > beim Schreiben von Spec 19 in Aufgabe M0.9 (Gruppe R), F134 bis F136 sowie die Teile 3 und 4 von F100 beim Schreiben
 > von Spec 13 und 14 in Aufgabe M0.11 (Gruppe S), F137 bis F142 aus neuen Sprachmitteln, die der Besitzer am
 > 18.11.2026 verlangt hat (Gruppe V), F200 bis F208 beim Überarbeiten von Spec 12 in Aufgabe M0.10 (Gruppe T) und
-> F209 bis F224 beim Überarbeiten von Spec 5.1, 15, 16, 18 und 20 in Aufgabe M0.12 und im Review zu PR #14 (Gruppe U).
+> F209 bis F225 beim Überarbeiten von Spec 5.1, 15, 16, 18 und 20 in Aufgabe M0.12 und im Review zu PR #14 (Gruppe U).
 > F49–F55 stehen am Ende ihrer Gruppe.
 >
 > **Antworten:** Jede Antwort steht direkt unter ihrer Frage in einem Absatz **Antwort (<Datum>):** (`<Datum>` ist
@@ -5918,9 +5919,8 @@ mit N3 in die Spec. Die maßgeblichen früheren Worte des Besitzers:
 **F218 – `#target`-Kurzform für den Wert von `DLL_PATH`.** (Spec 15, 16; Idee des Besitzers vom 19.11.2026, `CLAUDE.md`
 Abschnitt 3, *Überträge je Strang*; sechs Punkte aus dem Review-Kommentar zu PR #14, `#issuecomment-7553705749`)
 Wortlaut des Besitzers (gekürzt): kompakte `#target`-Schreibweise `DLL_PATH = #target(win: "kernel32.dll", unix:
-"libc.so.6")`. Heute braucht derselbe Fall einen Block mit `#switch-start` (Beispiel in Spec 16.3). Bis zur Antwort
-steht die Kurzform nicht in Spec 15 und 16, und kein Test benutzt sie. In den Teilen 1 bis 6 sind `win`, `unix`,
-`linux` und `macos` Werte aus Spec 16.2.
+"libc.so.6")` (Stand vor der Antwort vom 14.12.2026: bis dahin brauchte derselbe Fall einen Block mit `#switch-start`,
+Beispiel in Spec 16.3). In den Teilen 1 bis 6 sind `win`, `unix`, `linux` und `macos` Werte aus Spec 16.2.
 - Teil 1 – Name. Spec 15 schreibt `DLL_PATH name = "path";`; `import_from` nennt die Bibliothek mit diesem Namen. Im
   Wortlaut des Besitzers fehlt der Name. Muss er auch bei der Kurzform vor `=` stehen?
   ```
@@ -5988,6 +5988,36 @@ steht die Kurzform nicht in Spec 15 und 16, und kein Test benutzt sie. In den Te
   - B: (1) ist ein Fehler, bei (2) gilt der erste passende Wert (`unix:`). **(Empfehlung; dieselbe Regel wie bei
     `#case`)**
   - C: Beide Fälle sind kein Fehler; es gilt der erste passende Wert.
+
+**Antwort:**
+- Teil 1 (14.12.2026): `A` (Name vor `=` bleibt Pflicht).
+- Teil 2 (14.12.2026): `B` (`default:` ist erlaubt; ohne passenden Zweig und ohne `default:` ein Fehler).
+- Teil 3 (14.12.2026): `B` (`#target(…)` und `#arch(…)`).
+- Teil 4 (a) (14.12.2026, Rückfrage 15.12.2026), eigene Regel des Besitzers: „Überall bei strings und DLL_Paths reicht
+  die Form "STRING". `i32 SYS = #arch(x86_64: 0, aarch64: 1) + #target(win: 0, unix: 2);` Bei mehreren Tokens mit angles
+  brackets und hashtag Form `<#TOKEN, TOKEN... TOKEN#>` Beispiel: `i32 example = #arch(x86_64: #<e.getFileName+"ed",
+  >#, aarch64: 1)`“ (Rückfrage 15.12.2026: `#< … >#` ist die richtige Klammerform; `<#…#>` und das Komma direkt vor
+  `>#` waren Tippfehler, und `...` im Wortlaut meint dort „weitere Tokens“, nicht das Token `ELLIPSIS`). *Folgerung
+  des Bauenden:* `#target(…)` und `#arch(…)` sind Inline-Direktiven an beliebiger Token-Stelle außerhalb von
+  Zeilendirektiven; ein Zweigwert ist ein einzelnes Token oder eine Folge von Tokens in `#<` und `>#`; `#<` und `>#`
+  sind zwei-Zeichen-Tokens in Spec 2 und 2.10 und außerhalb einer solchen Zweigstelle ein Fehler (da außerhalb von
+  Kommentaren und Literalen nach Spec 2.10 kein `#` außerhalb definierter Direktivenformen stehen darf). Offene
+  Randformen stehen in `F225`.
+- Teil 4 (b) (14.12.2026), eigene Regel des Besitzers: „`DLL_Path`'s an sich wollen einen normale string. Das ist nichts
+  präprozessor Spezifisches.“ *Folgerung des Bauenden:* Der Präprozessor ersetzt `#target(…)` / `#arch(…)` durch die
+  Tokens des gewählten Zweigs, danach prüft Spec 15 auf ein reguläres `str`-Literal `"…"`; verworfene Zweige müssen nur
+  aus gültigen Tokens bestehen (wie `#switch-start`, Spec 16.3).
+- Teil 5 (14.12.2026, Rückfrage 15.12.2026), eigene Regel des Besitzers: „"Spec 16.1 verlangt, dass eine Direktive das
+  erste Token ihrer Zeile ist;" ist ein Fehler in der Spec“ (Rückfrage 15.12.2026: „mitten in der Zeile dürfen nur
+  `#target`. ansonsten bis zur ende der Zeile.“). *Folgerung des Bauenden:* Alle übrigen Direktiven aus der Tabelle
+  in Spec 2.10 (*Zeilendirektiven*) stehen weiter als erstes Token ihrer Zeile bis zum Zeilenende (mit
+  `\`-Fortsetzung); Inline-Direktiven (`#target`, und nach dem Teil-4a-Beispiel auch `#arch`) dürfen an jeder
+  Token-Stelle außerhalb einer Zeilendirektive stehen und enden an ihrer schließenden `)`.
+- Teil 6 (14.12.2026): `B` (doppelter Schlüssel = Fehler, überlappende Schlüssel = erster Treffer gilt). *Folgerung des
+  Bauenden:* Auch ein zweites `default:` in demselben `#target(…)` oder `#arch(…)` ist ein Fehler (aus Teil 2 B „wie
+  `#default` in Spec 16.3“ zusammen mit F216 A).
+
+Eingetragen in Spec 0.2, 2, 2.1, 2.10, 15, 16.1–16.3 und 20.1; offene Randformen in `F225`.
 
 **F219 – Mehrfache Bindung desselben `Symbol` über `import_from`.** (Spec 15; Review zu PR #14, `M5`) Spec 15 legt
 nicht fest, ob dasselbe Symbol derselben Bibliothek mehrmals gebunden werden darf (*is not fixed yet*).
@@ -6219,3 +6249,62 @@ fn i32 g() { return 1; }
   hinweg; vor `}` hält er nur in Anweisungsblöcken.
 - C: Wie A, aber auch auf der obersten Ebene hält der Parser vor `}`, ohne es zu überspringen, und meldet das `}`
   als nächsten Syntaxfehler, sobald die Unterdrückung endet.
+
+**F225 – Randformen von `#target(…)`, `#arch(…)` und `#< … >#`.** (Spec 2, 2.10, 16.1, 16.3, 16.4, 20.1; entstanden
+bei der Einarbeitung von `F218` im Review zu PR #14) Spec 2, 2.10, 16.1, 16.3 und 20.1 nennen folgende Punkte
+*is not fixed yet*; bis zur Antwort prüft kein Test diese Fälle.
+- Teil 1 – Mehrzeilige Inline-Direktiven und Zeilenfortsetzung:
+  - (a) Darf eine Inline-Direktive `#target(…)` oder `#arch(…)` (samt `#< … >#`) ohne `\` am Zeilenende über mehrere
+    Zeilen laufen?
+    - A: Ja (Zeilenumbruch als Leerraum, wie in Ausdrücken). **(Empfehlung; sonst bricht jede längere Liste die
+      Zeilenlänge)**
+    - B: Nein, sie ist ein Fehler auf der Öffnungszeile.
+  - (b) Gilt `\` direkt vor Zeilenumbruch oder ein Zeilenumbruch in einem Block-Kommentar (Spec 2.1) innerhalb einer
+    Inline-Direktive?
+    - A: In Inline-Direktiven ist `\` ein Fehler, ein Zeilenumbruch im Block-Kommentar zählt wie ein normaler
+      Zeilenumbruch. **(Empfehlung)**
+    - B: Wie bei Zeilendirektiven: `\` direkt vor dem Zeilenumbruch setzt fort, und ein Zeilenumbruch in einem
+      Block-Kommentar beendet die Inline-Direktive vor `)` (was dort ein Fehler ist).
+- Teil 2 – Mindestzahl der Tokens in `#< … >#` (z. B. `#target(win: #< >#, unix: export)` und
+  `#target(win: #<1>#, unix: 2)`):
+  - A: `0` Tokens (`#< >#`) sind erlaubt; der Zweig ersetzt durch null Tokens. **(Empfehlung; nützlich für bedingte
+    Modifikatoren wie `export`)**
+  - B: Mindestens `1` Token muss zwischen `#<` und `>#` stehen; `#< >#` ist ein Fehler.
+  - C: Mindestens `2` Tokens müssen zwischen `#<` und `>#` stehen; `#< >#` und `#<1>#` sind Fehler.
+- Teil 3 – Verschachtelung und Zusammenspiel mit Zeilendirektiven und Makros:
+  - (a) Darf ein Zweig von `#target(…)` oder `#arch(…)` selbst ein `#target(…)` oder `#arch(…)` enthalten?
+    - A: Nein, ein Fehler.
+    - B: Ja. **(Empfehlung)**
+  - (b) Darf eine Inline-Direktive innerhalb einer Zeilendirektive (etwa `#ifdef`, `#switch-start`, `#case`, `#define`,
+    `#error`) stehen?
+    - A: Nein, Fehler. **(Empfehlung; Zeilendirektiven werten vor oder unabhängig aus)**
+    - B: Ja, nur in `#define`-Ersetzungen (als Makrotext).
+    - C: Ja, in jeder Zeilendirektive außer `#define`.
+  - (c) Werden vorher per `#define` definierte Makros innerhalb des ausgewählten Zweigs von `#target(…)` oder `#arch(…)`
+    ersetzt?
+    - A: Ja (wie in Spec 16.3 `#switch-start`, nach der Auswahl des Zweigs). **(Empfehlung)**
+    - B: Nein.
+- Teil 4 – Leere Liste, fehlendes `(`, abschließendes Komma und Begrenzer als Wert:
+  - (a) `#target()` / `#arch()` ohne Zweig und `#target` / `#arch` ohne `(` direkt dahinter:
+    - A: Beides sind Fehler. **(Empfehlung)**
+    - B: `#target()` ersetzt durch null Tokens; ohne `(` ist ein Fehler.
+  - (b) Abschließendes Komma nach dem letzten Zweig (`#target(win: 1, unix: 2,)`):
+    - A: Fehler. **(Empfehlung; wie bei Argumentlisten in Spec 5.2)**
+    - B: Erlaubt; das letzte Komma wird überlesen.
+  - (c) Ein einzelnes `,`, `)`, `#<`, `>#` direkt nach `:` (`#target(win: ,)`), sowie `,`, `)` oder verschachteltes
+    `#<`/`>#` innerhalb von `#< … >#` (z. B. `#target(win: #<f(a, b)>#, aarch64: 1)` oder `#target(win: #<1, >#,
+    aarch64: 2)`):
+    - A: Als Einzel-Token direkt nach `:` sind `,`, `)`, `#<` und `>#` Fehler; innerhalb von `#< … >#` sind `,` und `)`
+      erlaubt (auch ein `,` direkt vor `>#`), während verschachteltes `#<` und `>#` Fehler sind. **(Empfehlung)**
+    - B: Wie A, aber innerhalb von `#< … >#` gilt für `(`/`#target`/`#arch` und `#<`/`>#` nur ausgewogene Klammerung;
+      ein `,` direkt vor `>#` bleibt ein Fehler.
+- Teil 5 – `>` direkt vor `#target` oder `#arch` ohne Leerraum (`x>#arch(x86_64: 1, aarch64: 2)`) und Erkennung von
+  `#<` / `>#`:
+  - A: `#<` und `>#` sind überall Token-Arten nach Spec 2 (*Longest match*), daher wird `x>#arch(…)` zu `x`, `>#`,
+    `arch` (Fehler), und `#<`/`>#` außerhalb von `#target(…)`/`#arch(…)` meldet der Präprozessor als Fehler.
+    **(Empfehlung; keine Ausnahme von *Longest match*)**
+  - B: `#<` und `>#` werden nur innerhalb von `#target(…)`/`#arch(…)` gebildet; `x>#arch(…)` ist `x`, `>`, `#arch`, …,
+    und ein `#<` außerhalb meldet bereits der Lexer als `#`-Fehler (Spec 2.10).
+- Teil 6 – Zeile der Diagnose (Spec 20.1), falls Inline-Direktiven mehrzeilig sein dürfen (Teil 1 A oder B):
+  - A: Immer auf der Zeile des öffnenden `#target` oder `#arch`. **(Empfehlung; wie bei `#switch-start` in Spec 20.1)**
+  - B: Jeweils auf der Zeile des fehlerhaften Schlüssels bzw. Tokens (`windoze:`, zweites `win:`, zweites `default:`).

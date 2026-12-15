@@ -1,4 +1,4 @@
-// Syntax of DLL_PATH and import_from (spec 2.7, spec 15, spec 20.2).
+// Syntax of DLL_PATH and import_from (spec 2.7, spec 15, spec 16.3, spec 20.2).
 // stage: M10
 // expect-error
 DLL_PATH missingValue;
@@ -8,6 +8,12 @@ DLL_PATH notAString = 5;
 const i32 OK = 1;
 // expect-error
 DLL_PATH u8Lib = u8"user32.dll";                           // DLL_PATH requires a regular string literal of type str
+const i32 OK2 = 2;
+// expect-error
+DLL_PATH = #target(win: "user32.dll", unix: "libc.so.6");  // missing library name before =
+const i32 OK3 = 3;
+// expect-error
+DLL_PATH u8Sel = #target(win: u8"user32.dll", unix: "a.so");  // selected branch yields u8"…" for Target = win
 
 DLL_PATH kernel32 = "kernel32.dll";
 

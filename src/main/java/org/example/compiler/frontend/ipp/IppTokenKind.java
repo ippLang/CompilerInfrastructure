@@ -202,6 +202,14 @@ public enum IppTokenKind implements TokenKind {
   HASH_SWITCH_END("#switch-end"),
   /** {@code #error "Meldung"} – bricht die Kompilierung mit dieser Meldung ab. */
   HASH_ERROR("#error"),
+  /** {@code #target(win: "a.dll", unix: "b.so")} – Inline-Zielauswahl nach {@code Target} (Spec 2.10, 16.3). */
+  HASH_TARGET("#target"),
+  /** {@code #arch(x86_64: 0, aarch64: 1)} – Inline-Zielauswahl nach {@code Arch} (Spec 2.10, 16.3). */
+  HASH_ARCH("#arch"),
+  /** {@code #<} – öffnet eine Mehr-Token-Ersetzung in {@code #target(…)} oder {@code #arch(…)} (Spec 2.10, 16.3). */
+  HASH_LESS(null),
+  /** {@code >#} – schließt eine Mehr-Token-Ersetzung in {@code #target(…)} oder {@code #arch(…)} (Spec 2.10, 16.3). */
+  GREATER_HASH(null),
 
   I8("i8"),
   I16("i16"),

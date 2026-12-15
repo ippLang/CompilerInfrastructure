@@ -196,8 +196,10 @@ to an owned array (section 8).
 | data race                                          | 14.4    |
 | method lock, named lock, lock list                 | 14.5    |
 | system library, folder library, usable (`import_from` symbol) | 15 |
-| directive                                          | 16.1    |
+| multi-token delimiters (`#<`, `>#`)                 | 2.10    |
+| directive, line directive, inline directive         | 16.1    |
 | target information                                 | 16.2    |
+| multi-token replacement                            | 16.3    |
 | generic class, generic interface, generic function, generic method, generic declaration, constraint, binding | 19 |
 | diagnostic                                         | 20      |
 | syntax error                                       | 20.2    |
@@ -279,11 +281,12 @@ The text of a module is a sequence of tokens, whitespace and comments (2.1). A *
 - a **literal**: an integer literal (2.4), a floating-point literal (2.5), a character literal (2.6) or a string
   literal (2.7),
 - an operator or punctuation token (2.9),
-- a directive name, such as `#define` (2.10).
+- a directive name, such as `#define`, or one of the delimiter tokens `#<` and `>#` (2.10).
 
 **Longest match.** The text is read from its start to its end. Where `//` or `/*` stands outside a literal and
 outside a comment, a comment begins (2.1). At every other position that is not whitespace, the longest token that
-begins at this position is formed; the next token begins directly after it. This holds for every kind of token:
+begins at this position is formed (except the case that section 2.10 lists as not fixed yet); the next token begins
+directly after it. This holds for every kind of token:
 `classic` is one identifier and not the keyword `class` followed by `ic`, and `1000` is one integer literal.
 
 ```
@@ -298,7 +301,8 @@ i32 c = a+++b;                  // error: this is a, ++, +, b, not a, +, ++, b; 
 
 A character that stands outside every comment and every literal and that is neither whitespace nor part of a token
 is an error. For example, `` ` `` and `€` are not part of any token. `\` is not part of any token either; outside
-a comment and a literal it is an error, except a `\` that continues a directive line (section 16).
+a comment and a literal it is an error, except a `\` that continues a line directive (section 16.1) and except the case
+inside an inline directive that section 16.1 lists as not fixed yet.
 
 ```
 i32 a = 1 + 2;                  // the tokens i32, a, =, 1, +, 2 and ;
@@ -327,17 +331,17 @@ i32 b = 1 ` 2;                  // error: ` is not part of any token
   and `/*` inside a block comment therefore have no meaning.
 - `//` and `/*` inside a character literal, a string literal or a text block do not begin a comment.
 - A line break inside a block comment is a line break (section 1) like every other line break. Where section
-  16.1 says that a directive ends at the end of its line, a line break inside a block comment is such an end of
+  16.1 says that a line directive ends at the end of its line, a line break inside a block comment is such an end of
   line.
 
 **Clarification:** Block comments do not nest. `/* a /* b */ c */` is the block comment `/* a /* b */`, followed
 by the tokens `c`, `*` and `/`. In `/*/`, the `*` belongs to the `/*` and not to a `*/`, so `/*/` does not close
 the block comment it begins; `/**/` is a complete block comment.
 
-**Clarification:** A block comment that begins in a directive and contains a line break does not continue the
-directive on the next line. In `#define X 1 /* a`, followed by a line break and ` b */ + 2`, the directive ends at
+**Clarification:** A block comment that begins in a line directive and contains a line break does not continue the
+directive on the next line. In `#define X 1 /* a`, followed by a line break and ` b */ + 2`, the line directive ends at
 the line break inside the comment: `X` is defined as `1`, and `+ 2` is ordinary code on the next line. When a
-block comment ends before the directive name on the line of the directive name, the directive name is still the
+block comment ends before the name of a line directive on the line of that directive, the directive name is still the
 first token on its line (section 16.1), so the line is a directive, also when the comment begins on an earlier
 line: `/* c */ #define Y 2` is a directive, and so is `#define Z 3` in `/* a`, followed by a line break and
 `b */ #define Z 3`.
@@ -770,23 +774,34 @@ A directive name is one token. These are the directive names:
 | definitions | `#define`, `#undef`                                   |
 | conditions  | `#ifdef`, `#ifndef`, `#else`, `#endif`                |
 | switch      | `#switch-start`, `#case`, `#default`, `#switch-end`   |
+| inline      | `#target`, `#arch`                                    |
 | error       | `#error`                                              |
 
 - The name of the directive is the sequence of letters (2.2) and `-` directly after the `#`. Names are
   case-sensitive.
+- The two-character tokens `#<` and `>#` are the **multi-token delimiters** for a multi-token replacement inside a
+  branch of `#target(…)` or `#arch(…)` (section 16.3).
 - Outside a comment and a literal, a `#` together with the name directly after it must be one of the directive
-  names in the table; otherwise it is an error.
+  names in the table or part of the delimiter tokens `#<` or `>#`; otherwise it is an error.
+- Outside a branch replacement of `#target(…)` or `#arch(…)` (section 16.3), `#<` and `>#` are errors (whether such
+  an error is reported in the preprocessor as `#<`/`>#` or in the lexer as `#` follows the open question below).
+- Not fixed yet is whether `>` immediately before `#target` or `#arch` without whitespace between them (such as
+  `x>#arch(x86_64: 1, aarch64: 2)`) forms the token `>#` under longest match (section 2) or counts as `>` followed by
+  the directive, and whether `#<` and `>#` are recognized as two-character tokens only inside `#target(…)` and
+  `#arch(…)`.
 - What the directives do is described in section 16.
 
 ```
 #define LOGGING
-#switch-start Target
+const i32 SYS = #arch(x86_64: 0, aarch64: 1) + #target(win: 0, unix: 2);
+const i32 PAIR = #arch(x86_64: #<1 + 2>#, aarch64: 1);
 
 # define A                      // error: whitespace between # and the name
 #foo                            // error: foo is not the name of a directive
 #Define B                       // error: names are case-sensitive
 #definex C                      // error: the name is definex, not define
 #if X                           // error: there is no directive #if
+const i32 BAD = #<1 + 2>#;      // error: #< and ># outside #target(…) or #arch(…)
 ```
 
 ## 3. Data Types
@@ -5778,11 +5793,17 @@ names a library for the linker, and an `import_from` declaration binds one symbo
 or a `static` method of a class.
 
 - **`DLL_PATH` declarations.** A `DLL_PATH` declaration has the form `DLL_PATH name = "path";`, where `name` is a
-  placeholder for an identifier (section 2.2) and `path` is a placeholder for a library path. `"path"` must be a
-  regular string literal of type `str` of the form `"…"` (not `u8"…"` and not a text block, section 2.7);
-  otherwise it is an error.
-  - It must stand at the top level of a module (section 5.1) after all `import` declarations (section 12.3); otherwise
-    it is an error.
+  placeholder for an identifier (section 2.2) and `path` is a placeholder for a library path. After preprocessing
+  (section 16), `"path"` must be a regular string literal of type `str` of the form `"…"` (not `u8"…"` and not a text
+  block, section 2.7); otherwise it is an error. In particular, the preprocessor directives `#target(…)` and `#arch(…)`
+  (section 16.3) may produce `"path"` when their selected branch yields a single regular string literal `"…"` of type
+  `str`.
+  - `name` must always stand before `=`; omitting `name` (such as `DLL_PATH = #target(…);`) is an error.
+  - **Clarification:** When `#target(…)` or `#arch(…)` is used after `=`, any non-selected branch is dropped during
+    preprocessing and its tokens are not checked by this section, as long as they are valid tokens (section 16.3);
+    otherwise it is an error.
+  - A `DLL_PATH` declaration must stand at the top level of a module (section 5.1) after all `import` declarations
+    (section 12.3); otherwise it is an error.
   - A visibility modifier (`protected`, `export`) or any other modifier must not stand before `DLL_PATH` (section
     10.8); otherwise it is an error.
   - `name` only names the library for `import_from` and the linker; it is not a value and must not be used in
@@ -5910,6 +5931,10 @@ DLL_PATH bytes = u8"user32.dll";                           // error: the literal
 const i32 LAST = 3;
 import_from missingLib.Foo as fnFoo();                     // error: missingLib is not declared with DLL_PATH
 
+DLL_PATH = #target(win: "a.dll", unix: "b.so");          // error: missing library name before =
+const i32 SEP = 4;
+DLL_PATH u8Sel = #target(win: u8"a.dll", unix: "b.so");    // error: selected branch yields u8"…" for Target = win
+
 interface BadNative {
   import_from kernel32.GetLastError as u32 lastError();    // error: import_from is not allowed in an interface
 }
@@ -5931,23 +5956,32 @@ fn inside(KernelServices ks) {
 
 ### 16.1 Directives
 
-A **directive** begins with a directive name (section 2.10), such as `#define` or `#switch-start`.
+A **directive** begins with a directive name (section 2.10), such as `#define`, `#switch-start`, `#target`, or `#arch`.
+There are two kinds of directives: **inline directives** (`#target` and `#arch`) and **line directives** (every other
+directive in the table of section 2.10).
 
-- A directive must be the first token on its line; otherwise it is an error.
-- Spaces (U+0020) and comments (section 2.1) may stand before a directive on its line, including a block comment that
-  begins on an earlier line and ends before the directive name on that line (section 2.1, second clarification).
-- Not fixed yet is whether tabs (U+0009) may stand before a directive name on its line.
-- A directive ends at the end of its line, including a line break inside a block comment that began on that line
-  (section 2.1, second clarification), unless it is continued with `\`:
-  - If `\` stands as the last character of a directive line directly before a line break (with no space, tab, or comment
-    after `\`), the next line continues that directive, and the line break counts as whitespace between tokens. This
-    holds for every directive.
-  - If any character other than a line break (such as whitespace, a comment, or another token) follows `\` on a
-    directive line, that `\` does not continue the directive and is an error (section 2). Outside comments, character
-    literals, regular string literals, text blocks, and the line-continuation position at the end of a directive
-    line, `\` is an error (section 2).
-  - **Clarification:** Every character of a comment is ignored (section 2.1), so a `\` inside a line comment or a block
-    comment never continues a directive.
+- A **line directive** must be the first token on its line; otherwise it is an error.
+  - Spaces (U+0020) and comments (section 2.1) may stand before a line directive on its line, including a block
+    comment that begins on an earlier line and ends before the directive name on that line (section 2.1, second
+    clarification).
+  - Not fixed yet is whether tabs (U+0009) may stand before a line directive on its line.
+  - A line directive ends at the end of its line, including a line break inside a block comment that began on that line
+    (section 2.1, second clarification), unless it is continued with `\`:
+    - If `\` stands as the last character of a line directive directly before a line break (with no space, tab, or
+      comment after `\`), the next line continues that directive, and the line break counts as whitespace between
+      tokens. This holds for every line directive.
+    - If any character other than a line break (such as whitespace, a comment, or another token) follows `\` on a
+      directive line, that `\` does not continue the directive and is an error (section 2). Outside comments, character
+      literals, regular string literals, text blocks, the line-continuation position at the end of a line of a line
+      directive, and the case inside an inline directive that is not fixed yet below, `\` is an error (section 2).
+    - **Clarification:** Every character of a comment is ignored (section 2.1), so a `\` inside a line comment or a
+      block comment never continues a directive.
+- An **inline directive** (`#target` or `#arch`, section 16.3) may stand at any token position in source code outside a
+  line directive (at the start of a line or after other tokens) and ends at its closing `)`. It may appear multiple
+  times on the same line.
+  - Whether an inline directive may stand inside a line directive (such as `#ifdef`, `#case`, `#switch-start`,
+    `#define`, or `#error`), whether an inline directive may span multiple lines (with `\` or without `\`), and what
+    happens if a block comment inside an inline directive contains a line break *is not fixed yet*.
 - The preprocessor operates on tokens (section 2), not on raw text: nothing is replaced inside character literals,
   string literals, text blocks, comments, or inside longer identifiers.
 
@@ -5956,6 +5990,7 @@ A **directive** begins with a directive name (section 2.10), such as `#define` o
 #define SUM (1 + \
   2)                                   // continued across lines: SUM becomes (1 + 2)
 #define /* comment inside */ B 2
+const i32 MODE = #arch(x86_64: 0, aarch64: 1) + #target(win: 0, unix: 2);
 
 #define ONE 1 /* line break in comment
   */ const i32 TWO = ONE + 1;          // directive ends at the line break inside the comment
@@ -5965,8 +6000,8 @@ Counterexamples:
 
 ```
 fn wrongDirectives() {
-  i32 c = 1; #define LATE 2            // error: a directive must be the first token on its line
-  i32 k = 1 \ 2;                       // error: \ outside a directive, comment, or literal
+  i32 c = 1; #define LATE 2            // error: a line directive must be the first token on its line
+  i32 k = 1 \ 2;                       // error: \ outside a line directive continuation, comment, or literal
 }
 
 #define BAD_SPACE 1 \ 2                      // error: space and 2 after \ on directive line
@@ -5985,20 +6020,22 @@ are the only preprocessor names shared across the whole program.
 
 - `Target` and `Arch` must not be defined with `#define` or undefined with `#undef`; otherwise it is an error.
 - `#ifdef Target`, `#ifdef Arch`, `#ifndef Target`, and `#ifndef Arch` are errors. Target information is queried only
-  with `#switch-start` (section 16.3).
+  with `#switch-start`, `#target`, or `#arch` (section 16.3).
 
 Counterexamples:
 
 ```
 #define Target 1                       // error: Target cannot be defined
 #undef Arch                            // error: Arch cannot be undefined
-#ifdef Target                          // error: use #switch-start Target instead
+#ifdef Target                          // error: use #switch-start Target, #target, or #arch instead
 #endif
-#ifndef Arch                           // error: use #switch-start Arch instead
+#ifndef Arch                           // error: use #switch-start Arch, #target, or #arch instead
 #endif
 ```
 
-### 16.3 #switch
+### 16.3 `#switch`, `#target`, and `#arch`
+
+**Block switch (`#switch-start`).**
 
 ```
 #switch-start Target
@@ -6044,6 +6081,70 @@ Counterexamples:
 #switch-end
 
 #case(win)                             // error: #case without an open #switch-start
+```
+
+**Inline selectors (`#target` and `#arch`).**
+
+```
+DLL_PATH system = #target(win: "kernel32.dll", unix: "libc.so.6");
+const i32 SYS = #arch(x86_64: 0, aarch64: 1) + #target(win: 0, unix: 2);
+
+fn i32 scaled(i32 a) {
+  return #arch(x86_64: #<a * 2 + 1>#, aarch64: 1);
+}
+```
+
+- `#target(…)` selects tokens by `Target` (section 16.2), and `#arch(…)` selects tokens by `Arch` (section 16.2).
+  Both are inline directives (section 16.1).
+- Between `(` and `)` stands a comma-separated sequence of branches.
+  - Each branch has the form `KEY: REPLACEMENT` or `default: REPLACEMENT`, where `KEY` and `REPLACEMENT` are
+    placeholders.
+  - For `#target(…)`, each `KEY` must be a `Target` value from section 16.2 (`win`, `linux`, `macos`, or `unix`); for
+    `#arch(…)`, each `KEY` must be an `Arch` value from section 16.2 (`x86_64` or `aarch64`); otherwise it is an
+    error.
+  - Each `KEY` must appear at most once in the same `#target(…)` or `#arch(…)`, and `default:` must appear at most
+    once in the same `#target(…)` or `#arch(…)`; otherwise it is an error (on the line of the directive when it stands
+    on one line; section 20.1).
+  - Different keys that both match the current target (such as `unix:` and `linux:` when compiling for `linux`) are
+    allowed in the same `#target(…)`.
+  - `REPLACEMENT` is either a single token or a **multi-token replacement** enclosed in the multi-token delimiters `#<`
+    and `>#` (section 2.10). A replacement that consists of two or more tokens without `#<` and `>#` is an error.
+- **Selection and replacement.** In a non-empty `#target(…)` or `#arch(…)`, the first branch whose `KEY` matches the
+  target information of section 16.2 is selected; if no `KEY` branch matches and `default:` is present, the `default:`
+  branch is selected; if no `KEY` branch matches and there is no `default:`, it is an error (on the line of the
+  directive when it stands on one line; section 20.1).
+  - The entire inline directive from its `#target` or `#arch` token through its closing `)` is replaced by the tokens
+    of the selected `REPLACEMENT` (without `#<` and `>#`).
+  - Tokens in non-selected branches are dropped. Dropped branches must consist only of valid tokens (section 2);
+    otherwise it is an error. Names, types, and surrounding syntactic requirements (such as regular `str` literal form
+    for `DLL_PATH` in section 15) are not checked on dropped branches.
+- **Not fixed yet:**
+  - whether an inline directive `#target(…)` or `#arch(…)` may appear with zero branches (`#target()`, `#arch()`), and
+    whether `#target` or `#arch` without `(` is an error;
+  - whether `#target(…)` or `#arch(…)` may span multiple lines (section 16.1) or follow `>` without whitespace
+    (section 2.10);
+  - whether `#<` and `>#` must enclose at least one or two tokens (so `#< >#` with zero tokens is allowed or an error),
+    whether `,`, `)`, `#<`, or `>#` is allowed as a single-token replacement or inside a multi-token replacement (such
+    as `#<f(a, b)>#` or a trailing `,` directly before `>#`), and whether `#<` / `>#` may nest inside `#< … >#`;
+  - whether `#target(…)`, `#arch(…)`, or `#< … >#` may be nested inside a branch, whether an inline directive may
+    stand inside a line directive (section 16.1), and whether previously defined `#define` macros expand inside
+    branches;
+  - whether a trailing `,` after the last branch (such as `#target(win: 1, unix: 2,)`) is allowed.
+
+```
+DLL_PATH fallback = #target(linux: "libc.so.6", default: "kernel32.dll");
+const i32 ORDER = #target(win: 1, unix: 2, linux: 3);
+```
+
+Counterexamples:
+
+```
+const i32 BAD1 = #target(windoze: 1, default: 2);        // error: unknown Target key windoze
+const i32 BAD2 = #arch(arm32: 1, default: 2);            // error: unknown Arch key arm32
+const i32 BAD3 = #target(win: 1, win: 2);                // error: duplicate key win
+const i32 BAD4 = #target(linux: 1, default: 2, default: 3);  // error: second default:
+const i32 BAD5 = #target(linux: 1, macos: 2);            // error: no match for Target = win and no default:
+const i32 BAD6 = #arch(x86_64: 1 + 2, aarch64: 1);       // error: multiple tokens without #< and >#
 ```
 
 ### 16.4 #define, #undef, Conditions, and #error
@@ -6797,7 +6898,9 @@ Not fixed yet is
   `u8"""…"""` text block — whether on the line of the opening quotes or on the inner line where the construct stands;
 - whether, after a `\` directly followed by a line break inside a character literal (sections 2.6 and 2.8), the closing
   `'` on the next line starts a second character literal and causes a follow-on error on that next line, or whether only
-  one error is reported on the line of the opening `'`.
+  one error is reported on the line of the opening `'`;
+- on which line a diagnostic for `#target(…)`, `#arch(…)`, `#<`, or `>#` (sections 2.10, 16.1, and 16.3) is reported
+  if inline directives may span multiple lines.
 
 Examples:
 

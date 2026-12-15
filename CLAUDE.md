@@ -434,43 +434,22 @@ bringt jede fertige Aufgabe per Pull Request nach `ipp-reference` (Abschnitt 2.5
   - Sagt der Mensch von Strang B "Pause", gilt das Pause-Protokoll aus Abschnitt 2.3 ebenso.
 - **Überträge je Strang:**
   - A: Spec 10.6 braucht die Ausnahme `&(K.m)` (in M0.11).
-  - B: `#target`-Kurzform (Idee des Besitzers vom 19.11.2026; betrifft Spec 15 und 16, also M0.12). Fällig ist die
-    Vorlage der sechs Punkte unten jetzt, in M0.12.
+  - B: `#target`-Kurzform (Idee des Besitzers vom 19.11.2026; betrifft Spec 15 und 16, also M0.12). Stand bis zur
+    Antwort am 14./15.12.2026:
     - Wortlaut des Besitzers (gekürzt): kompakte `#target`-Schreibweise
       `DLL_PATH = #target(win: "kernel32.dll", unix: "libc.so.6")`.
-    - Heute braucht derselbe Fall einen Block mit `#switch-start` (Beispiel in Spec 16.3).
+    - Früher brauchte derselbe Fall einen Block mit `#switch-start` (Spec 16.3).
     - Zuordnung: Am 19.11.2026 war gezeigt (Wortlaut des Controllers): "jetzt = #target-Kurzform an Strang B". Der
       Besitzer antwortete wörtlich "Ja, so übernehmen".
     - Zeitpunkt: Am 02.12.2026 hat der Besitzer die Option mit der Beschriftung "Sofort bei Spec 15/16" gewählt.
       Die Beschriftung stammt vom Controller, nicht vom Besitzer. Sinngemäß heißt die Wahl: Strang B legt dem
       Besitzer die offenen Punkte der Kurzform vor, sobald er an Spec 15 und 16 arbeitet. An Spec 15 und 16
       arbeitet Strang B in M0.12 (PR #14).
-    - Stand 09.12.2026: Der Auftrag war bis dahin nicht bei Strang B angekommen; PR #14 (9940299) nannte die Kurzform
-      noch nicht. Nach der Ergänzung zum Review-Kommentar zu PR #14 stehen die sechs Punkte jetzt als offene Frage
-      `F218` in Gruppe U.
-    - Ablauf nach Abschnitt 2.1 und 3: Strang B schreibt die sechs Punkte als Fragen nach Abschnitt 2.1 (neutrale
-      Optionen, Empfehlung, keine Antwort), mit Nummern aus seinem Bereich und in Gruppe U (Abschnitt 3). Er legt
-      sie dem Besitzer auf dem Weg aus *Strang B und der Besitzer* (Abschnitt 3) vor. Erst nach den Antworten des
-      Besitzers kommt das Sprachmittel in Spec 15 und 16 und in Tests (Abschnitt 2.1: "Der Bauende entscheidet keine
-      Sprachfrage.").
-    - Die sechs Punkte stammen aus dem Weitergabetext vom 19.11.2026. Ihn hat eine KI-Sitzung für Strang B
-      geschrieben; er kam bis 09.12.2026 nicht bei Strang B an. Die Punkte 2, 5 und 6 sind an den Wortlaut von
-      Spec 16.1 bis 16.3 angepasst.
-      1. Name: Spec 15 schreibt `DLL_PATH name = "path";`. Im Wortlaut des Besitzers fehlt der Name. Der
-         Weitergabetext vermutet `DLL_PATH system = #target(win: "kernel32.dll", unix: "libc.so.6");`.
-      2. Kein passender Wert: Ist es ein Fehler, wenn kein Wert zum Ziel passt? Beispiel:
-         `#target(win: "kernel32.dll", linux: "libc.so.6")` beim Ziel `macos`. Nach Spec 16.2 passt `linux` nur
-         zu `linux`; `unix` würde zu `linux` und `macos` passen, steht hier aber nicht. Gibt es einen Zweig
-         `default:`?
-      3. Andere Namen: Gibt es die Kurzform nur für `Target` oder auch für `Arch` (Spec 16.2), zum Beispiel
-         `#arch(x86_64: …, aarch64: …)`?
-      4. Ort: Ist `#target(…)` nur als Wert von `DLL_PATH` erlaubt oder überall, wo ein Ausdruck oder eine
-         Token-Folge stehen darf?
-      5. Ebene: Ist `#target(…)` eine Direktive des Präprozessors (Spec 16), obwohl sie nicht das erste Token
-         ihrer Zeile ist (Spec 16.1)? Dann braucht Spec 16.1 eine Ausnahme.
-      6. Doppelte Werte: Ist ein Wert, der zweimal vorkommt (zweimal `win:`), ein Fehler wie bei `#case` (Spec
-         16.3: "the same value twice are errors")? Was gilt für zwei Werte, die zum selben Ziel passen (`unix:`
-         neben `linux:`)? Bei `#case` gilt der erste passende Fall (Spec 16.3).
+    - Stand 15.12.2026: `F218` ist vom Besitzer beantwortet (14./15.12.2026) und samt den zugehörigen *Folgerungen des
+      Bauenden* in Spec 0.2, 2, 2.1, 2.10, 15, 16.1–16.3 und 20.1 sowie in `valid/target_inline.ipp`,
+      `invalid/preprocessor/target_inline.ipp` und `invalid/parser/native_import_syntax.ipp` eingearbeitet
+      (`#target(…)` und `#arch(…)` als Inline-Direktive, `#< … >#` für mehrere Tokens, `default:`, doppelte Schlüssel
+      als Fehler, Spec-16.1-Ausnahme nur für Inline-Direktiven). Offene Randformen stehen in `F225`.
   - B (erledigt in M0.10): `programs/valid/geometry` an Spec 10.1 und 10.2 angeglichen.
   - B (erledigt in M0.12): Nach Spec 5.1 besteht der Startwert einer globalen Konstante nur aus *literals*,
     `true`, `false`, `null` (Schlüsselwörter aus Spec 2.3, ergänzt in Spec 5.1), globalen Konstanten, Casts,
@@ -647,10 +626,11 @@ haben je Spec-Kapitel dieselben Schritte:
 - F134 bis F136 (Gruppe S, Funktionen und Threads, aus M0.11); dazu F100 Teil 3 und 4 (neu in M0.11).
 - F200 bis F206 und F208 (Gruppe T, Module, aus M0.10). Von F200 ist Teil 4, von F203 Teil 1 am 02.12.2026
   beantwortet.
-- F209 bis F211 und F218 bis F224 (Gruppe U, Nachfragen aus M0.12, Spec 15, 16, 20).
+- F209 bis F211 und F219 bis F225 (Gruppe U, Nachfragen aus M0.12, Spec 15, 16, 20).
 
 **F74** und **F207** sind am 02.12.2026 beantwortet (Strang B, M0.10; F74 steht in Spec 12.1 und 20, F207 in Spec 2.3).
-**F212 bis F217** sind am 08.12. und 09.12.2026 beantwortet (Strang B, M0.12: Q1–Q6 in Spec 5.1, 15, 16.3, 20).
+**F212 bis F218** sind vom 08.12. bis 15.12.2026 beantwortet (Strang B, M0.12: Q1–Q6 und `#target`/`#arch` in Spec 0.2,
+2, 2.1, 2.10, 5.1, 15, 16.1–16.3, 20 und 20.1).
 
 **F111** ist teilweise beantwortet: Teil 3 und 4 sind beantwortet, die Teile 1, 2, 5 und 6 sind offen.
 
@@ -694,8 +674,8 @@ Die offenen Fragen der letzten sieben Gruppen im Fragen-Dokument:
 - **V** (F137–F142): neue Sprachmittel (`switch`, `match`, `yield`, for-each, Typmuster, `synchronized`-Methoden,
   Default-Methoden);
 - **T** (F200–F208): Module (Spec 12) und ein Compiler-Flag (Spec 20, F208);
-- **U** (F209–F224): Nachfragen aus M0.12 (Spec 5.1, 15, 16, 18, 20; F212–F217 beantwortet, F209–F211 und F218–F224
-  offen).
+- **U** (F209–F225): Nachfragen aus M0.12 (Spec 0.2, 2, 2.1, 2.10, 5.1, 15, 16, 18, 20; F212–F218 beantwortet,
+  F209–F211 und F219–F225 offen).
 
 **Fragen, die Teile von M4 zurückhalten** (Arbeitsplan Teil 2.1): F85, F86, F87, F88, F91, F93, F94, F95 Teil 1,
 F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die Antwort in der Spec steht.
@@ -748,14 +728,18 @@ F97, F98, F99, F100, F101. Was davon abhängt, wird in M4 erst gebaut, wenn die 
     Klarstellung zu `\` in Kommentaren (`F82 Teil 2`) und der offene Punkt `F84` (Tabs vor einer Direktive);
   - ~77–94 (*#ifdef and #ifndef*): es fehlt, dass `#ifdef Target`, `#ifdef Arch`, `#ifndef Target` und
     `#ifndef Arch` Fehler sind (`F35 A`);
+  - ~25 und ~77–94 (*What the preprocessor does*, *#ifdef and #ifndef*): nach `F218` (Spec 2.10, 16.1–16.3) fehlen die
+    Unterscheidung Zeilendirektive vs. Inline-Direktive (`#target`, `#arch`), die Klammerform `#< … >#` für mehrere
+    Tokens, `default:` und doppelte Schlüssel als Fehler (offene Randformen in `F225`);
   - ~100–134 (*Native libraries*): `import_from` wird nur in Klassen als statische Methode beschrieben, nicht auf
     oberster Ebene (Entwurf 4); ~113 (`"The path is relative to the source folder unless it is absolute"`) ist
     veraltet gegenüber Entwurf 4.1 (Unterscheidung System-DLL ohne `/` und `\` vs. Ordner-DLL, Existenz beim
     Kompilieren unabhängig von `--emit`, Kopieren neben `.exe`, Import-Tabelle nur Dateiname, doppelter Dateiname
     und Konflikt mit System-DLL inkl. `kernel32.dll`, Export-Tabellenprüfung `F32 A`, nur aufrufbare oder mit `&`
-    genommene Symbole `F45 A`/`F60 Teil 1 A`, Startverhalten *is unspecified*, offenes `F209`); zudem fehlt der
-    Hinweis auf Spec 0.2, 3. Klarstellung (`F75 Teil 3 A`, `F76 A`: Schreibvorgang über `import_from` außerhalb
-    der Standardbibliothek ist kein Laufzeitfehler).
+    genommene Symbole `F45 A`/`F60 Teil 1 A`, Startverhalten *is unspecified*, offenes `F209`; nach `F218` zusätzlich
+    `DLL_PATH name = #target(…);` / `#arch(…)` vor Prüfung auf reguläres `str`-Literal); zudem fehlt der Hinweis auf
+    Spec 0.2, 3. Klarstellung (`F75 Teil 3 A`, `F76 A`: Schreibvorgang über `import_from` außerhalb der
+    Standardbibliothek ist kein Laufzeitfehler).
 - `threads.html`: ~126 (`protected static synchronized volatile i64 count;` ohne Startwert, F118 Teil 1 C); das Warten
   auf die Initialisierung einer Klasse steht nur in einem Satz (~47, mit Verweis auf `unsynced`); es fehlt das Warten
   im Kreis mit `join()` (Spec 10.6, *Other threads*; Spec 14.1). Seit M0.11 (Spec 14):

@@ -8,6 +8,10 @@ const i32 SIZE = 4;
 const i32 LAST = 3;
 const i32[] PRIMES = {2, 3, 5, 7};
 const u8[] GREETING = u8"hi";
+const bool[] FLAGS = {true, false};
+const str EMPTY = null;
+const @i32 NO_INT = null;
+const str[] NULL_STRS = {null, "ok"};
 
 fn i64 sum(i32[] values) {
   i64 total = 0;

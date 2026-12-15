@@ -6,6 +6,9 @@ const i32 DOUBLE_MAX = MAX * 2;
 const f64 PI = 3.14159;
 const f64 TAU = PI * 2.0;
 const i64 BIG = cast<i64>(MAX) * 1000;
+const bool ENABLED = true;
+const bool DISABLED = false;
+const bool BOTH = ENABLED && !DISABLED;
 
 fn usesConstantDeclaredLater() {
   i32 limit = LATER;                 // global constants are visible before their declaration

@@ -592,8 +592,17 @@ public class IppLexerTokenTest {
         Map.entry("#else", HASH_ELSE), Map.entry("#endif", HASH_ENDIF),
         Map.entry("#switch-start", HASH_SWITCH_START), Map.entry("#case", HASH_CASE),
         Map.entry("#default", HASH_DEFAULT), Map.entry("#switch-end", HASH_SWITCH_END),
+        Map.entry("#target", HASH_TARGET), Map.entry("#arch", HASH_ARCH),
         Map.entry("#error", HASH_ERROR));
     directives.forEach(this::assertSingleToken);
+  }
+
+  @Test
+  public void inlineDirectives() {
+    assertKinds("const i32 X = #arch(x86_64: #<1 + 2>#, aarch64: 1);",
+        CONST, I32, IDENT, EQUAL, HASH_ARCH, LEFT_PAREN, IDENT, COLON,
+        HASH_LESS, INT_LITERAL, PLUS, INT_LITERAL, GREATER_HASH, COMMA,
+        IDENT, COLON, INT_LITERAL, RIGHT_PAREN, SEMICOLON, EOF);
   }
 
   @Test

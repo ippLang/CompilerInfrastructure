@@ -7,15 +7,15 @@ the rules of the test framework come from the design
 (`docs/superpowers/specs/2026-10-28-ipp-reference-compiler-design.md`, *the design*). If this file contradicts
 the spec or the design, the spec or the design is right.
 
-**Clarification:** The section *Where an error is reported* is not yet part of the spec. The design (section 8)
-moves these rules into the spec in stage `M0`; until then this file is their only source.
+**Clarification:** The rules for which line a diagnostic is reported on and how the parser handles follow-on errors
+stand in spec 20 (*Diagnostics*). If this file contradicts the spec, the spec applies.
 
 Every `.ipp` file in this folder is run by `IppSourceFileTest`, except the files under `programs/` (see the
 section *Programs made of several modules*) and under `run/` (see the section *End-to-end programs*).
 
 | Folder                  | Meaning                                                                        |
 |-------------------------|--------------------------------------------------------------------------------|
-| `valid/`                | Correct programs. No phase may report an error. Warnings are allowed.          |
+| `valid/`                | Correct programs. No phase may report an error. Warnings and infos are allowed. |
 | `invalid/lexer/`        | The lexer must report the marked errors.                                       |
 | `invalid/preprocessor/` | The lexer must succeed; the preprocessor must report the marked errors.        |
 | `invalid/parser/`       | Lexer and preprocessor must succeed; the parser must report the marked errors. |
@@ -213,11 +213,12 @@ A comment line marks the **next** line:
 
 - `// expect-error`: at least one error is reported on the next line.
 - `// expect-warning`: at least one warning is reported on the next line.
+- `// expect-info`: at least one info is reported on the next line.
 
 A line is a marker when, after removing the whitespace at its start and end (as Java's `String.strip()` does),
-it starts with `// expect-error` or `// expect-warning`. The test reads the lines as text. A marker line therefore also counts
-when it stands inside a block comment (spec 2.1). This is the only way to mark the line on which a block comment
-ends, because the line before it belongs to the comment:
+it starts with `// expect-error`, `// expect-warning` or `// expect-info`. The test reads the lines as text. A marker
+line therefore also counts when it stands inside a block comment (spec 2.1). This is the only way to mark the line
+on which a block comment ends, because the line before it belongs to the comment:
 
 ```
 #define X 1 /* the line break in this comment ends the directive
@@ -226,8 +227,10 @@ ends, because the line before it belongs to the comment:
 ```
 
 The test compares the set of lines: every marked line needs a diagnostic, and no other line may have one.
-Several errors on the same line count as one. Warnings are only compared in files that contain an
-`// expect-warning` marker.
+Several diagnostics of the same kind on the same line count as one. Warnings are only compared in files that contain an
+`// expect-warning` marker. Checking `// expect-info` in `IppSourceFileTest` is not implemented yet in stage `M0`;
+once implemented, infos are only compared in files that contain an `// expect-info` marker, and an info may stand alone
+without a preceding error or warning (spec 20).
 
 Example that passes: the error is on the marked line.
 
@@ -244,27 +247,16 @@ Example that fails: the error is on a line without a marker.
 
 ## Where an error is reported
 
-Each item names a case and the line on which the diagnostic of that case is reported:
+Spec 20.1 (*Where Diagnostics Are Reported*) defines the line on which multi-line and cross-construct diagnostics are
+reported (for example: on the opening quote of an unterminated string, text block, or character literal; on `/*` for an
+unterminated block comment; on `goto`; on `fn` for a missing `return`; on `lambda`; on the second declaration of a
+duplicate name; on the opening line of an unclosed `#ifdef`/`#ifndef`/`#switch-start`; on the second `#define`; on the
+line where the macro is used for diagnostics (errors, warnings, and infos) in expanded macro tokens, which also names
+the definition line; on `DLL_PATH` or `import_from` for native library errors; and on `import` or the module's own
+declaration for module import errors).
 
-- an unterminated string, text block or character literal: on the line of the opening quote
-- an unterminated block comment (a `/*` without a `*/` before the end of the file, spec 2.1): on the line of the
-  `/*`
-- a `goto` that breaks a rule: on the line of the `goto`
-- a missing `return`: on the line of the `fn` of the function
-- a duplicate declaration: on the line of the second declaration
-- a class that does not implement an abstract or interface method, or that declares an abstract method without
-  being abstract: on the line of the class
-- an inheritance cycle: on the line of every class in the cycle
-- a cycle between static fields (direct references or `unsafe_static(…)` lists): on the line of every field in
-  the cycle
-- a static field whose starting value directly reads the field itself or a static field of its own class that is
-  declared with `static` and stands below it (spec 10.6, *Direct read*): on the line of the field that reads
-- a field without a starting value whose type needs one (spec 10.1): on the line of the field
-- a class that is not declared `unsynced` but extends an `unsynced` class or names an `unsynced` interface after
-  `implements` (spec 10.6, *unsynced*): on the line of that class
-- an `#ifdef`, `#ifndef` or `#switch-start` that is never closed: on the line that opens it
-- a macro defined twice: on the line of the second `#define`
-- a missing `return` in a lambda: on the line of `lambda`
+For single-file phase tests (`valid/` and `invalid/`), `IppSourceFileTest` runs one `.ipp` file at a time, and any
+relative `DLL_PATH` folder path (spec 15) is resolved relative to the folder that contains that test file.
 
 Example: the duplicate declaration is reported on the line of the second `x`.
 
@@ -286,6 +278,17 @@ fn f() {
 }
 ```
 
+### Follow-on errors of the parser
+
+As spec 20.2 (*Follow-On Errors of the Parser*) defines: after reporting a syntax error at a token, the parser skips
+tokens starting from that token up to and including the next `;`, or up to right before the next `}`, whichever comes
+first (inside a block, `}` is not skipped and closes that block; outside blocks this is not fixed yet, spec 20.2).
+The parser does not report another syntax error until it reads a `;` or `}` that it did **not** skip (the `;` skipped
+during recovery does not end this suppression).
+
+Therefore, `invalid/parser/` files mark only the syntax errors that are actually reported, and separate consecutive
+syntax errors with a valid `;`-terminated declaration or statement (or a closing `}`).
+
 ## Programs made of several modules
 
 `programs/valid/<name>/` and `programs/invalid/<name>/` each hold one program: the folder is the source root,
@@ -301,9 +304,9 @@ frontend can load and analyze several modules together.
 The design (section 7) defines the folder `run/`: a file `run/<name>.ipp` is a program of one module, a folder
 `run/<name>/` a program of several modules. Such a program is translated into an executable file and run; its exit
 code and its standard output are compared with the markers `// expect-exit: <n>` and `// expect-output: <text>`, as
-section 7 of the design says (`<n>` and `<text>` are placeholders). The markers `// expect-error` and
-`// expect-warning` do not appear there, and warnings are not compared. Every file carries its `// stage:` line like
-every other `.ipp` file.
+section 7 of the design says (`<n>` and `<text>` are placeholders). The markers `// expect-error`,
+`// expect-warning` and `// expect-info` do not appear there, and warnings and infos are not compared. Every file
+carries its `// stage:` line like every other `.ipp` file.
 
 These programs are **not run yet**: no test reads the folder `run/` until the end-to-end test framework exists
 (design, section 7: every end-to-end test runs from stage `M3` on).

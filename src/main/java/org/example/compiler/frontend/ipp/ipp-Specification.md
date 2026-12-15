@@ -31,6 +31,7 @@ below the list):
 - *may*: allowed, but not required.
 - *is an error*: the compiler rejects the program.
 - *gives a warning*: the compiler reports a warning and translates the program.
+- *gives an info*: the compiler reports an info and translates the program.
 - *stops the program with a runtime error*: the running program writes a message to the standard error output
   and ends with exit code 70. When writing this message fails, the program ends with exit code 70 without a
   message. The cases in which this happens are listed under *runtime error* (0.2).
@@ -52,8 +53,8 @@ error*: the compiler finds it while it translates the program. A runtime error (
 sense. Fixed names that contain the word, such as *standard error output*, *runtime error* and the directive
 `#error`, are not meant.
 
-**Clarification:** A warning alone never makes the compiler reject a program. A program that has warnings but no
-error is translated.
+**Clarification:** Neither a warning nor an info alone makes the compiler reject a program. A program that has
+warnings or infos, or both, but no error is translated. An info may stand alone without a preceding error or warning.
 
 ### 0.2 Terms
 
@@ -194,9 +195,14 @@ to an owned array (section 8).
 | read, write (in section 14)                        | 14.2    |
 | data race                                          | 14.4    |
 | method lock, named lock, lock list                 | 14.5    |
-| directive                                          | 16.1    |
+| system library, folder library, usable (`import_from` symbol) | 15 |
+| multi-token delimiters (`#<`, `>#`)                 | 2.10    |
+| directive, line directive, inline directive         | 16.1    |
 | target information                                 | 16.2    |
+| multi-token replacement                            | 16.3    |
 | generic class, generic interface, generic function, generic method, generic declaration, constraint, binding | 19 |
+| diagnostic                                         | 20      |
+| syntax error                                       | 20.2    |
 
 ### 0.3 Notation
 
@@ -212,10 +218,11 @@ to an owned array (section 8).
   - `// error: …` marks the line because of which the example is an error: the compiler rejects a program that
     contains the example.
   - `// warning: …` marks a line for which the compiler gives a warning.
+  - `// info: …` marks a line for which the compiler gives an info.
   - `// output: …` shows what the running program writes as output at this line.
   - `// undefined behaviour` marks a line whose execution is undefined behaviour.
 
-  The text after `error:` and `warning:` explains the reason. It is not the message of the compiler.
+  The text after `error:`, `warning:` and `info:` explains the reason. It is not the message of the compiler.
 - A paragraph that begins with **Clarification:** follows a passage that could be misunderstood and says what
   that passage does not mean. It is as binding as the rest of this specification.
 - A comparison with another language, such as "as in C", only helps understanding. The rule is always written
@@ -274,11 +281,12 @@ The text of a module is a sequence of tokens, whitespace and comments (2.1). A *
 - a **literal**: an integer literal (2.4), a floating-point literal (2.5), a character literal (2.6) or a string
   literal (2.7),
 - an operator or punctuation token (2.9),
-- a directive name, such as `#define` (2.10).
+- a directive name, such as `#define`, or one of the delimiter tokens `#<` and `>#` (2.10).
 
 **Longest match.** The text is read from its start to its end. Where `//` or `/*` stands outside a literal and
 outside a comment, a comment begins (2.1). At every other position that is not whitespace, the longest token that
-begins at this position is formed; the next token begins directly after it. This holds for every kind of token:
+begins at this position is formed (except the case that section 2.10 lists as not fixed yet); the next token begins
+directly after it. This holds for every kind of token:
 `classic` is one identifier and not the keyword `class` followed by `ic`, and `1000` is one integer literal.
 
 ```
@@ -293,7 +301,8 @@ i32 c = a+++b;                  // error: this is a, ++, +, b, not a, +, ++, b; 
 
 A character that stands outside every comment and every literal and that is neither whitespace nor part of a token
 is an error. For example, `` ` `` and `€` are not part of any token. `\` is not part of any token either; outside
-a comment and a literal it is an error, except a `\` that continues a directive line (section 16).
+a comment and a literal it is an error, except a `\` that continues a line directive (section 16.1) and except the case
+inside an inline directive that section 16.1 lists as not fixed yet.
 
 ```
 i32 a = 1 + 2;                  // the tokens i32, a, =, 1, +, 2 and ;
@@ -322,17 +331,17 @@ i32 b = 1 ` 2;                  // error: ` is not part of any token
   and `/*` inside a block comment therefore have no meaning.
 - `//` and `/*` inside a character literal, a string literal or a text block do not begin a comment.
 - A line break inside a block comment is a line break (section 1) like every other line break. Where section
-  16.1 says that a directive ends at the end of its line, a line break inside a block comment is such an end of
+  16.1 says that a line directive ends at the end of its line, a line break inside a block comment is such an end of
   line.
 
 **Clarification:** Block comments do not nest. `/* a /* b */ c */` is the block comment `/* a /* b */`, followed
 by the tokens `c`, `*` and `/`. In `/*/`, the `*` belongs to the `/*` and not to a `*/`, so `/*/` does not close
 the block comment it begins; `/**/` is a complete block comment.
 
-**Clarification:** A block comment that begins in a directive and contains a line break does not continue the
-directive on the next line. In `#define X 1 /* a`, followed by a line break and ` b */ + 2`, the directive ends at
+**Clarification:** A block comment that begins in a line directive and contains a line break does not continue the
+directive on the next line. In `#define X 1 /* a`, followed by a line break and ` b */ + 2`, the line directive ends at
 the line break inside the comment: `X` is defined as `1`, and `+ 2` is ordinary code on the next line. When a
-block comment ends before the directive name on the line of the directive name, the directive name is still the
+block comment ends before the name of a line directive on the line of that directive, the directive name is still the
 first token on its line (section 16.1), so the line is a directive, also when the comment begins on an earlier
 line: `/* c */ #define Y 2` is a directive, and so is `#define Z 3` in `/* a`, followed by a line break and
 `b */ #define Z 3`.
@@ -765,23 +774,34 @@ A directive name is one token. These are the directive names:
 | definitions | `#define`, `#undef`                                   |
 | conditions  | `#ifdef`, `#ifndef`, `#else`, `#endif`                |
 | switch      | `#switch-start`, `#case`, `#default`, `#switch-end`   |
+| inline      | `#target`, `#arch`                                    |
 | error       | `#error`                                              |
 
 - The name of the directive is the sequence of letters (2.2) and `-` directly after the `#`. Names are
   case-sensitive.
+- The two-character tokens `#<` and `>#` are the **multi-token delimiters** for a multi-token replacement inside a
+  branch of `#target(…)` or `#arch(…)` (section 16.3).
 - Outside a comment and a literal, a `#` together with the name directly after it must be one of the directive
-  names in the table; otherwise it is an error.
+  names in the table or part of the delimiter tokens `#<` or `>#`; otherwise it is an error.
+- Outside a branch replacement of `#target(…)` or `#arch(…)` (section 16.3), `#<` and `>#` are errors (whether such
+  an error is reported in the preprocessor as `#<`/`>#` or in the lexer as `#` follows the open question below).
+- Not fixed yet is whether `>` immediately before `#target` or `#arch` without whitespace between them (such as
+  `x>#arch(x86_64: 1, aarch64: 2)`) forms the token `>#` under longest match (section 2) or counts as `>` followed by
+  the directive, and whether `#<` and `>#` are recognized as two-character tokens only inside `#target(…)` and
+  `#arch(…)`.
 - What the directives do is described in section 16.
 
 ```
 #define LOGGING
-#switch-start Target
+const i32 SYS = #arch(x86_64: 0, aarch64: 1) + #target(win: 0, unix: 2);
+const i32 PAIR = #arch(x86_64: #<1 + 2>#, aarch64: 1);
 
 # define A                      // error: whitespace between # and the name
 #foo                            // error: foo is not the name of a directive
 #Define B                       // error: names are case-sensitive
 #definex C                      // error: the name is definex, not define
 #if X                           // error: there is no directive #if
+const i32 BAD = #<1 + 2>#;      // error: #< and ># outside #target(…) or #arch(…)
 ```
 
 ## 3. Data Types
@@ -1168,18 +1188,18 @@ constant that is declared at the top level is a global constant (section 0.2).
     outer block), or the name of a parameter of its function;
   - whether a local variable, a local constant or a parameter may have the name of a global constant or of a
     function of its module.
-- **Global constants.** The starting value of a global constant must consist only of literals, global constants,
-  casts, parentheses and operators that are applied to these; otherwise it is an error. A global constant may be an
-  owned array (section 8.1); its starting value is then an array literal whose elements each consist only of these,
-  or a string literal with the prefix `u8`. Whether it may be a pattern (section 8.3) is not fixed yet. Its value is
-  computed at compile time. A call, `new` and a lambda are therefore errors in it. A global constant is valid in the whole
-  module, also above its declaration. Whether global constants whose starting values use each other in a cycle, as
-  `const i32 A = B + 1;` and `const i32 B = A;`, are an error, and on which line the error is reported, is not fixed
-  yet.
+- **Global constants.** The starting value of a global constant must consist only of literals, `true`, `false`, `null`
+  (keywords, section 2.3), global constants, casts, parentheses and operators that are applied to these; otherwise it
+  is an error. A global constant may be an owned array (section 8.1); its starting value is then an array literal whose
+  elements each consist only of these, or a string literal with the prefix `u8`. Whether it may be a pattern (section
+  8.3) is not fixed yet. Its value is computed at compile time. A call, `new` and a lambda are therefore errors in it.
+  A global constant is valid in the whole module, also above its declaration. Whether global constants whose starting
+  values use each other in a cycle, as `const i32 A = B + 1;` and `const i32 B = A;`, are an error, and on which line
+  the error is reported, is not fixed yet.
 - **Local constants.** The starting value of a local constant may be any expression of its type, also one that uses
   parameters or calls. A local constant only guarantees that its value does not change after its declaration.
-- At the top level of a file only imports, functions, classes, interfaces, global
-  constants and `DLL_PATH` declarations (section 15) may stand.
+- At the top level of a file only imports, functions, classes, interfaces, global constants, `DLL_PATH` declarations
+  and `import_from` declarations (section 15) may stand.
 - Local variables and fields can be `synchronized` and/or `volatile` (section 14).
 
 ```
@@ -1187,6 +1207,10 @@ const i32 MAX = 100;
 const i32 DOUBLE_MAX = MAX * 2;    // computed at compile time from another global constant
 const i32 EARLY = LATER + 1;       // LATER is valid above its declaration
 const i32 LATER = 5;
+const bool FLAG = true;            // keyword true is allowed
+const bool[] FLAGS = {true, false};
+const str EMPTY = null;            // keyword null is allowed
+const @i32 NO_INT = null;
 
 fn variables(i32 param) {
   i32 counter = 0;
@@ -1207,6 +1231,7 @@ fn variables(i32 param) {
 }
 
 const i32 START = compute();       // error: a call in the starting value of a global constant
+const bool[] BAD_FLAGS = {compute() > 0}; // error: a call in an element of a global constant's array literal
 
 fn mistakes() {
   const i32 NONE;                  // error: a constant needs a starting value
@@ -4877,7 +4902,9 @@ const i32 std = 1;             // valid: std is not a keyword
 ### 12.2 Visibility
 A top-level declaration (function, class, interface, or global constant; section 5.1) is **visible** at a place when it
 may be named there through an import (section 12.3) or, in its own module, directly. Naming a declaration at a place
-where it is not visible is an error. Where a top-level declaration is visible depends on its modifier:
+where it is not visible is an error. Only declarations visible at the call are candidates for overload resolution
+(section 5.4). Likewise, only functions visible at `&f` count when taking the address of `f` (section 13.3),
+where `f` is a placeholder for a function name. Where a top-level declaration is visible depends on its modifier:
 
 | Written as                  | Visible in                      |
 |-----------------------------|---------------------------------|
@@ -5760,46 +5787,256 @@ class Wrong {
 ```
 
 ## 15. Native Libraries
+
+i++ programs can call functions from native dynamic libraries (`.dll`, `.so`, `.dylib`). A `DLL_PATH` declaration
+names a library for the linker, and an `import_from` declaration binds one symbol of that library as a module function
+or a `static` method of a class.
+
+- **`DLL_PATH` declarations.** A `DLL_PATH` declaration has the form `DLL_PATH name = "path";`, where `name` is a
+  placeholder for an identifier (section 2.2) and `path` is a placeholder for a library path. After preprocessing
+  (section 16), `"path"` must be a regular string literal of type `str` of the form `"…"` (not `u8"…"` and not a text
+  block, section 2.7); otherwise it is an error. In particular, the preprocessor directives `#target(…)` and `#arch(…)`
+  (section 16.3) may produce `"path"` when their selected branch yields a single regular string literal `"…"` of type
+  `str`.
+  - `name` must always stand before `=`; omitting `name` (such as `DLL_PATH = #target(…);`) is an error.
+  - **Clarification:** When `#target(…)` or `#arch(…)` is used after `=`, any non-selected branch is dropped during
+    preprocessing and its tokens are not checked by this section, as long as they are valid tokens (section 16.3);
+    otherwise it is an error.
+  - A `DLL_PATH` declaration must stand at the top level of a module (section 5.1) after all `import` declarations
+    (section 12.3); otherwise it is an error.
+  - A visibility modifier (`protected`, `export`) or any other modifier must not stand before `DLL_PATH` (section
+    10.8); otherwise it is an error.
+  - `name` only names the library for `import_from` and the linker; it is not a value and must not be used in
+    expressions or types; otherwise it is an error.
+  - Each `name` must be declared at most once per module; a second `DLL_PATH` with the same `name` in the same module
+    is an error on the line of the second `DLL_PATH`.
+  - **Clarification:** Here, the *name* of a `DLL_PATH` declaration means only the identifier before `=`, such as
+    `kernel32` in `DLL_PATH kernel32 = "kernel32.dll";`, not the string `"path"`.
+- **System libraries vs. folder libraries.** The path is the value of the regular string literal `"path"` of type
+  `str` (`"…"`, not `u8"…"` and not a text block, section 2.7). Both `/` and `\` may separate folders in that value.
+  - **Clarification:** In the source text, `\` begins an escape sequence (section 2.8). Write `\\` for a single
+    `\` in the value, as in `"native\\imaging.dll"`.
+  - If the path contains no `/` and no `\`, it names a **system library** (for example `"kernel32.dll"`). At compile
+    time, the compiler neither checks that the file exists nor checks its export table, and does not copy it next to
+    the executable file; the operating system searches for it when the program starts.
+  - If the path contains `/` or `\`, it names a **folder library**:
+    - An absolute path is used as written; a relative path is resolved relative to the source folder (sections 0.2 and
+      12.1), not relative to the folder of the module that declares it.
+    - The file at that path must exist at compile time, even when no executable file is produced; otherwise it is an
+      error on the line of the `DLL_PATH` declaration.
+    - When the translated program can use at least one `import_from` symbol of that library (*Usable symbols and
+      libraries* in this section), the library file is copied next to the executable file, and the executable's
+      import table contains only its file name (without its folder).
+  - If the paths in two `DLL_PATH` declarations resolve to the same file, they name one folder library, even in
+    different modules. For example, `"native/imaging.dll"` and `"native\\imaging.dll"` name the same file. When the
+    compiler copies that file, it copies it only once.
+  - Whether "resolve to the same file" is determined by normalized path text or by file-system identity
+    (for example, in the presence of case differences on a case-sensitive host or symbolic links)
+    *is not fixed yet*.
+  - Two folder libraries are different files after path resolution. If they have the same file name (compared
+    without case), it is an error on the line of the second `DLL_PATH` declaration.
+  - A folder library with the same file name (compared without case) as any system library declared in the program
+    or imported by the runtime (for example `"kernel32.dll"`) is an error on the line of the folder library's
+    `DLL_PATH` declaration.
+  - Not fixed yet is whether a `DLL_PATH` declaration may stand below an `import_from` declaration that names it, and
+    which of two declarations in different modules counts as the second when two folder libraries have the same file
+    name.
+- **`import_from` declarations.** An `import_from` declaration has the form `import_from library.Symbol as …;`, where
+  `library` and `Symbol` are placeholders for identifiers.
+  - `library` must be a `DLL_PATH` name declared in the same module (subject to the open question in *System
+    libraries vs. folder libraries* in this section when `DLL_PATH` stands below `import_from`); otherwise it is an
+    error on the line of `import_from`.
+  - `Symbol` is the exact name of the exported function in the native library.
+  - Whether `import_from` may bind the same `Symbol` of the same library (or of two `DLL_PATH` declarations
+    naming the same system library) more than once—under the same or different names or signatures, or in the
+    same or different modules—*is not fixed yet*.
+    (The error of section 5.4 for two functions with the same name and the same parameter types, and the
+    corresponding rule of section 10.1 for methods of a class, hold regardless.)
+  - After `as` follows a complete signature without a body: optional visibility (`protected` or `export`), optional
+    return type, the i++ name, named parameters in `(…)`, and `;`. To keep the original name, write `Symbol` again
+    after `as`.
+  - At the **top level** of a module (section 5.1), `import_from` declares a function of that module. `protected` or
+    `export` after `as` sets its visibility under section 12.2. It participates in overloading (section 5.4) and, when
+    visible, may be imported singly (`import X from …;`) or re-exported (`export import X from …;`), where `X`
+    is a placeholder for the function's name, under section 12.3 (what section 12.3 leaves open for overloaded
+    functions in single-declaration imports holds here as well).
+  - Inside a **class**, `import_from` declares a `static` method of that class (section 10.6). `protected` or `export`
+    after `as` sets its visibility under section 10.2. It is reached as section 10.6 says for a static method;
+    calling it through an object is an error (section 10.6).
+  - `import_from` inside a function, constructor, destructor, lambda, or `interface` (section 10.5) is an error.
+  - **Clarification:** An `import_from` declaration is not a method declaration for the modifier list in section
+    10.8. A visibility modifier (`protected` or `export`) may stand only after `as`. Any modifier before
+    `import_from` or any other modifier after `as` is an error.
+- **Export-table check.** For a folder library, `Symbol` must exist in the library's export table at compile time;
+  otherwise it is an error on the line of the `import_from` declaration. For a system library, the compiler never checks
+  the export table at compile time.
+- **Usable symbols and libraries.** An `import_from` symbol counts as **usable** when it is called or its address is
+  taken with `&` (section 13.3) anywhere in the translated program, even at a place that is never reached at runtime.
+  - The executable's import table contains only the usable `import_from` symbols and their libraries. A library without
+    any usable symbol is neither imported nor copied next to the executable file.
+  - **Clarification:** The existence check for folder libraries and both file-name checks (folder against folder,
+    folder against every system library declared in the program or imported by the runtime) apply regardless of
+    whether either library has a usable symbol.
+  - If an imported library or symbol is missing when the program starts, what happens is unspecified.
+- **Signatures and writes.**
+  - Calls of a function bound with `import_from` on Windows x64 use the Windows x64 calling convention.
+    The compiler cannot check that the signature after `as` matches the function in the library. A wrong return
+    type, parameter type, parameter count, or calling convention is undefined behaviour.
+  - When a module outside the standard library calls a function bound with `import_from` and a write that this function
+    performs fails, that is not a runtime error (section 0.2, *runtime error*, third clarification): the program gets
+    the return value of that function.
+
 ```
-DLL_PATH kernel32 = "kernel32.dll";
+DLL_PATH kernel32 = "kernel32.dll";                        // system library: not copied, export table not checked
+DLL_PATH imaging = "native/imaging.dll";                   // folder library: relative to source folder
+
+import_from kernel32.GetCurrentProcessId as export u32 currentPid();
+import_from kernel32.GetLastError as u32 lastError();      // module-only function
 
 export class KernelServices {
-  import_from kernel32.CreateThread as protected i64 createThread(…);
-  import_from kernel32.GetTickCount64 as export u64 GetTickCount64();
+  import_from kernel32.Sleep as protected sleep(u32 milliseconds);
+  import_from kernel32.GetTickCount64 as export u64 GetTickCount64();  // keeps the original name
+  import_from imaging.blur as i32 blur(@u8 pixels, i32 width, i32 height);
 }
 
-u64 ticks = KernelServices.GetTickCount64();
+fn useNative() {
+  u32 pid = currentPid();
+  @fn u32 () pidFn = &currentPid;                          // taking & counts as usable
+  @fn u64 () ticksFn = &(KernelServices.GetTickCount64);   // static method pointer (section 13.3)
+  KernelServices.sleep(10);
+  u64 ticks = KernelServices.GetTickCount64();
+  i32 result = badBeep(440, 10);                           // undefined behaviour: wrong first parameter type
+}
+
+import_from kernel32.Beep as i32 badBeep(i64 wrongType, u32 duration);
 ```
-- `DLL_PATH name = "path";` declares a native library (`.dll`, `.so`, `.dylib`). It stands
-  at the top level. The path is relative to the source folder unless it is absolute. The
-  name is only a reference for the linker; it is not a value and cannot be used in
-  expressions. Each name is declared once per module.
-- `import_from library.Symbol as …;` binds the function `Symbol` of the library. It stands
-  inside a class. After `as` follows a complete signature: visibility (optional), return
-  type (optional) and a name with named parameters. There is no body.
-- To keep the original name, write it again after `as`.
-- An imported function is a static method of its class: `KernelServices.GetTickCount64()`.
-- The compiler cannot check that the signature matches the library. A wrong signature is
-  undefined behaviour.
+
+Note: `native/imaging.dll` and `native/kernel32.dll` exist in the source folder. `native/imaging.dll` exports `blur`.
+
+Counterexamples:
+
+```
+// separate module
+DLL_PATH kernel32 = "kernel32.dll";
+DLL_PATH duplicate = "first.dll";
+DLL_PATH duplicate = "other.dll";                          // error: duplicate DLL_PATH name in the same module
+DLL_PATH missing = "native/missing.dll";                   // error: folder library does not exist at compile time
+DLL_PATH shadow = "native/kernel32.dll";                   // error: conflicts with system library kernel32.dll
+
+export DLL_PATH user32 = "user32.dll";                     // error: visibility modifier before DLL_PATH
+const i32 OK = 1;
+export import_from kernel32.Beep as i32 beep(u32 f, u32 d); // error: modifier before import_from
+const i32 NEXT = 2;
+DLL_PATH bytes = u8"user32.dll";                           // error: the literal has type u8[]
+const i32 LAST = 3;
+import_from missingLib.Foo as fnFoo();                     // error: missingLib is not declared with DLL_PATH
+
+DLL_PATH = #target(win: "a.dll", unix: "b.so");          // error: missing library name before =
+const i32 SEP = 4;
+DLL_PATH u8Sel = #target(win: u8"a.dll", unix: "b.so");    // error: selected branch yields u8"…" for Target = win
+
+interface BadNative {
+  import_from kernel32.GetLastError as u32 lastError();    // error: import_from is not allowed in an interface
+}
+
+class KernelServices {
+  import_from kernel32.SetLastError as setErr(u32 code);
+}
+
+fn inside(KernelServices ks) {
+  DLL_PATH local = "user32.dll";                           // error: DLL_PATH must stand at the top level
+  i32 ok = 1;
+  import_from kernel32.GetTickCount as u32 localTicks();   // error: import_from must not stand in a function
+  ks.setErr(10);                                           // error: setErr is static, call KernelServices.setErr(10)
+  i64 x = kernel32;                                        // error: a DLL_PATH name is not a value
+}
+```
 
 ## 16. Preprocessor
 
 ### 16.1 Directives
-- A directive is the first token on its line (spaces before it are allowed; so are
-  comments, section 2.1) and ends at the end of that line.
-- The preprocessor works on tokens, not on text: nothing is replaced inside strings or
-  inside longer names.
+
+A **directive** begins with a directive name (section 2.10), such as `#define`, `#switch-start`, `#target`, or `#arch`.
+There are two kinds of directives: **inline directives** (`#target` and `#arch`) and **line directives** (every other
+directive in the table of section 2.10).
+
+- A **line directive** must be the first token on its line; otherwise it is an error.
+  - Spaces (U+0020) and comments (section 2.1) may stand before a line directive on its line, including a block
+    comment that begins on an earlier line and ends before the directive name on that line (section 2.1, second
+    clarification).
+  - Not fixed yet is whether tabs (U+0009) may stand before a line directive on its line.
+  - A line directive ends at the end of its line, including a line break inside a block comment that began on that line
+    (section 2.1, second clarification), unless it is continued with `\`:
+    - If `\` stands as the last character of a line directive directly before a line break (with no space, tab, or
+      comment after `\`), the next line continues that directive, and the line break counts as whitespace between
+      tokens. This holds for every line directive.
+    - If any character other than a line break (such as whitespace, a comment, or another token) follows `\` on a
+      directive line, that `\` does not continue the directive and is an error (section 2). Outside comments, character
+      literals, regular string literals, text blocks, the line-continuation position at the end of a line of a line
+      directive, and the case inside an inline directive that is not fixed yet below, `\` is an error (section 2).
+    - **Clarification:** Every character of a comment is ignored (section 2.1), so a `\` inside a line comment or a
+      block comment never continues a directive.
+- An **inline directive** (`#target` or `#arch`, section 16.3) may stand at any token position in source code outside a
+  line directive (at the start of a line or after other tokens) and ends at its closing `)`. It may appear multiple
+  times on the same line.
+  - Whether an inline directive may stand inside a line directive (such as `#ifdef`, `#case`, `#switch-start`,
+    `#define`, or `#error`), whether an inline directive may span multiple lines (with `\` or without `\`), and what
+    happens if a block comment inside an inline directive contains a line break *is not fixed yet*.
+- The preprocessor operates on tokens (section 2), not on raw text: nothing is replaced inside character literals,
+  string literals, text blocks, comments, or inside longer identifiers.
+
+```
+/* comment before directive */ #define A 1
+#define SUM (1 + \
+  2)                                   // continued across lines: SUM becomes (1 + 2)
+#define /* comment inside */ B 2
+const i32 MODE = #arch(x86_64: 0, aarch64: 1) + #target(win: 0, unix: 2);
+
+#define ONE 1 /* line break in comment
+  */ const i32 TWO = ONE + 1;          // directive ends at the line break inside the comment
+```
+
+Counterexamples:
+
+```
+fn wrongDirectives() {
+  i32 c = 1; #define LATE 2            // error: a line directive must be the first token on its line
+  i32 k = 1 \ 2;                       // error: \ outside a line directive continuation, comment, or literal
+}
+
+#define BAD_SPACE 1 \ 2                      // error: space and 2 after \ on directive line
+#define BAD_COMMENT 1 \ // note            // error: space and comment after \ on directive line
+```
 
 ### 16.2 Target Information
-The compiler provides the target it compiles for. These are the only names that are
-valid in the whole project; they cannot be defined or undefined.
+
+The compiler provides **target information** (`Target` and `Arch`) for the target it compiles for. `Target` and `Arch`
+are the only preprocessor names shared across the whole program.
 
 | Name     | Values                                                     |
 |----------|------------------------------------------------------------|
 | `Target` | `win`, `linux`, `macos`; `unix` matches `linux` and `macos` |
 | `Arch`   | `x86_64`, `aarch64`                                        |
 
-### 16.3 #switch
+- `Target` and `Arch` must not be defined with `#define` or undefined with `#undef`; otherwise it is an error.
+- `#ifdef Target`, `#ifdef Arch`, `#ifndef Target`, and `#ifndef Arch` are errors. Target information is queried only
+  with `#switch-start`, `#target`, or `#arch` (section 16.3).
+
+Counterexamples:
+
+```
+#define Target 1                       // error: Target cannot be defined
+#undef Arch                            // error: Arch cannot be undefined
+#ifdef Target                          // error: use #switch-start Target, #target, or #arch instead
+#endif
+#ifndef Arch                           // error: use #switch-start Arch, #target, or #arch instead
+#endif
+```
+
+### 16.3 `#switch`, `#target`, and `#arch`
+
+**Block switch (`#switch-start`).**
+
 ```
 #switch-start Target
 #case(win)
@@ -5810,34 +6047,158 @@ DLL_PATH system = "libc.so.6";
 #error "unsupported target"
 #switch-end
 ```
-- The first `#case` whose value matches is used; `#default` is used when none matches. All
-  other branches are dropped.
-- An unknown name or value and the same value twice are errors. `#default` is optional.
 
-### 16.4 #define and Conditions
+- `#switch-start NAME`, where `NAME` is a placeholder, opens a target switch. `NAME` must be `Target` or `Arch`;
+  otherwise it is an error.
+- Each `#case(VALUE)`, where `VALUE` is a placeholder, must name a value from the table in section 16.2 that
+  belongs to that target information, and must not repeat a value already used in the same `#switch-start`;
+  otherwise it is an error.
+- `#default` is optional and must appear at most once per `#switch-start`; otherwise it is an error.
+- Whether a `#case` or `#default` branch may contain another `#switch-start` *is not fixed yet*.
+- Whether any tokens may stand between the opening `#switch-start` directive and the first `#case` or `#default`
+  *is not fixed yet*. Whitespace and comments do not count as tokens (section 2.1).
+- Whether an `#ifdef` or `#ifndef` block may cross a `#case`, `#default` or `#switch-end` boundary
+  *is not fixed yet*.
+- `#case`, `#default`, and `#switch-end` must belong to an open `#switch-start`, and every `#switch-start` must be
+  closed by `#switch-end` before the end of the file (section 20.1); otherwise it is an error.
+- The first `#case` whose value matches is kept; `#default` is kept when no `#case` matches. All other branches are
+  dropped.
+- Dropped branches must consist only of valid tokens (section 2); otherwise it is an error. Names and types in dropped
+  branches are not checked.
+
+Counterexamples:
+
 ```
-#define LOGGING                       // a switch for #ifdef
-#define MAX_USERS 100                 // a name replaced by tokens
-#define SQUARE(x) ((x) * (x))         // a macro with parameters
+#switch-start Colour                   // error: unknown target information name
+#switch-end
+
+#switch-start Target
+#case(windoze)                         // error: unknown value for Target
+#case(unix)
+#case(unix)                            // error: duplicate #case(unix)
+#default
+#default                               // error: second #default in the same #switch-start
+#switch-end
+
+#case(win)                             // error: #case without an open #switch-start
+```
+
+**Inline selectors (`#target` and `#arch`).**
+
+```
+DLL_PATH system = #target(win: "kernel32.dll", unix: "libc.so.6");
+const i32 SYS = #arch(x86_64: 0, aarch64: 1) + #target(win: 0, unix: 2);
+
+fn i32 scaled(i32 a) {
+  return #arch(x86_64: #<a * 2 + 1>#, aarch64: 1);
+}
+```
+
+- `#target(…)` selects tokens by `Target` (section 16.2), and `#arch(…)` selects tokens by `Arch` (section 16.2).
+  Both are inline directives (section 16.1).
+- Between `(` and `)` stands a comma-separated sequence of branches.
+  - Each branch has the form `KEY: REPLACEMENT` or `default: REPLACEMENT`, where `KEY` and `REPLACEMENT` are
+    placeholders.
+  - For `#target(…)`, each `KEY` must be a `Target` value from section 16.2 (`win`, `linux`, `macos`, or `unix`); for
+    `#arch(…)`, each `KEY` must be an `Arch` value from section 16.2 (`x86_64` or `aarch64`); otherwise it is an
+    error.
+  - Each `KEY` must appear at most once in the same `#target(…)` or `#arch(…)`, and `default:` must appear at most
+    once in the same `#target(…)` or `#arch(…)`; otherwise it is an error (on the line of the directive when it stands
+    on one line; section 20.1).
+  - Different keys that both match the current target (such as `unix:` and `linux:` when compiling for `linux`) are
+    allowed in the same `#target(…)`.
+  - `REPLACEMENT` is either a single token or a **multi-token replacement** enclosed in the multi-token delimiters `#<`
+    and `>#` (section 2.10). A replacement that consists of two or more tokens without `#<` and `>#` is an error.
+- **Selection and replacement.** In a non-empty `#target(…)` or `#arch(…)`, the first branch whose `KEY` matches the
+  target information of section 16.2 is selected; if no `KEY` branch matches and `default:` is present, the `default:`
+  branch is selected; if no `KEY` branch matches and there is no `default:`, it is an error (on the line of the
+  directive when it stands on one line; section 20.1).
+  - The entire inline directive from its `#target` or `#arch` token through its closing `)` is replaced by the tokens
+    of the selected `REPLACEMENT` (without `#<` and `>#`).
+  - Tokens in non-selected branches are dropped. Dropped branches must consist only of valid tokens (section 2);
+    otherwise it is an error. Names, types, and surrounding syntactic requirements (such as regular `str` literal form
+    for `DLL_PATH` in section 15) are not checked on dropped branches.
+- **Not fixed yet:**
+  - whether an inline directive `#target(…)` or `#arch(…)` may appear with zero branches (`#target()`, `#arch()`), and
+    whether `#target` or `#arch` without `(` is an error;
+  - whether `#target(…)` or `#arch(…)` may span multiple lines (section 16.1) or follow `>` without whitespace
+    (section 2.10);
+  - whether `#<` and `>#` must enclose at least one or two tokens (so `#< >#` with zero tokens is allowed or an error),
+    whether `,`, `)`, `#<`, or `>#` is allowed as a single-token replacement or inside a multi-token replacement (such
+    as `#<f(a, b)>#` or a trailing `,` directly before `>#`), and whether `#<` / `>#` may nest inside `#< … >#`;
+  - whether `#target(…)`, `#arch(…)`, or `#< … >#` may be nested inside a branch, whether an inline directive may
+    stand inside a line directive (section 16.1), and whether previously defined `#define` macros expand inside
+    branches;
+  - whether a trailing `,` after the last branch (such as `#target(win: 1, unix: 2,)`) is allowed.
+
+```
+DLL_PATH fallback = #target(linux: "libc.so.6", default: "kernel32.dll");
+const i32 ORDER = #target(win: 1, unix: 2, linux: 3);
+```
+
+Counterexamples:
+
+```
+const i32 BAD1 = #target(windoze: 1, default: 2);        // error: unknown Target key windoze
+const i32 BAD2 = #arch(arm32: 1, default: 2);            // error: unknown Arch key arm32
+const i32 BAD3 = #target(win: 1, win: 2);                // error: duplicate key win
+const i32 BAD4 = #target(linux: 1, default: 2, default: 3);  // error: second default:
+const i32 BAD5 = #target(linux: 1, macos: 2);            // error: no match for Target = win and no default:
+const i32 BAD6 = #arch(x86_64: 1 + 2, aarch64: 1);       // error: multiple tokens without #< and >#
+```
+
+### 16.4 #define, #undef, Conditions, and #error
+
+```
+#define LOGGING                        // a switch for #ifdef
+#define MAX_USERS 100                  // a name replaced by tokens
+#define SQUARE(x) ((x) * (x))          // a macro with parameters
 
 #ifdef LOGGING
-print("area");
+const i32 MODE = 1;
 #else
-print("quiet");
+const i32 MODE = 0;
 #endif
 ```
-- A `#define` is valid from its line to the end of the file. It is **never** visible in
-  other files, also not through `import`.
-- Defining a name that is already defined is an error; `#undef NAME` removes it first.
-- A macro with parameters needs exactly as many arguments as it has parameters. Each
-  argument is inserted wherever its parameter appears, and is evaluated that many times.
+
+- There is no `#if` directive (section 2.10). Conditions use only `#ifdef`, `#ifndef`, `#else`, `#endif`, or
+  `#switch-start` (section 16.3).
+- A `#define` is valid from its line to the end of the file. It is never visible in other modules, also not through
+  `import`.
+- Defining a name that is already defined in the same file is an error on the line of the second `#define` (section
+  20.1); `#undef NAME` (`NAME` is a placeholder) removes a definition first so that the name may be defined again
+  afterwards.
+- A macro with parameters must be called with as many arguments as it has parameters; otherwise it is an error. Each
+  argument replaces every occurrence of its parameter in the replacement tokens and is evaluated as many times as that
+  parameter appears.
 - A macro is not replaced again inside its own replacement.
-- `#ifdef`, `#ifndef`, `#else` and `#endif` can be nested. Each `#else` appears at most
-  once per `#ifdef`/`#ifndef`. A block that is not closed is an error.
-- Dropped branches only need to consist of valid tokens. Names and types are not checked
-  there.
-- `#error "message"` in a branch that is used stops the compilation with that message.
-- An error inside replaced tokens points to where the macro is used and where it is defined.
+- `#ifdef NAME`, `#ifndef NAME` (`NAME` is a placeholder), `#else`, and `#endif` may be nested, also inside `#case` or
+  `#default`. Each `#ifdef` and `#ifndef` must have at most one `#else` and must be closed by `#endif` before the end
+  of the file (section 20.1), and `#else` and `#endif` must belong to an open `#ifdef` or `#ifndef`; otherwise it is an
+  error.
+- Dropped branches must consist only of valid tokens (section 2); otherwise it is an error. Names and types in dropped
+  branches are not checked.
+- `#error "…"` in a branch that is kept stops compilation with an error with that message; in a dropped branch it
+  has no effect.
+  For example, `#error "unsupported target"` stops compilation with the message `unsupported target`.
+- A diagnostic inside replaced macro tokens points to where the macro is used and also names where the macro is defined
+  (section 20.1).
+
+Counterexamples:
+
+```
+#define MAX 100
+#define MAX 200                        // error: MAX is already defined
+
+#define ADD(a, b) ((a) + (b))
+fn wrongMacros() {
+  i32 x = ADD(1);                      // error: two arguments expected
+}
+
+#if MAX > 10                           // error: #if does not exist
+#endif                                 // error: #endif without an open #ifdef or #ifndef
+#else                                  // error: #else without an open #ifdef or #ifndef
+```
 
 ## 17. Built-in Functions (Draft)
 
@@ -5847,18 +6208,11 @@ A standard library will follow later.
 
 ## 18. Open Questions
 
-1. Threads: the API of the standard library (`Thread`, `join`, results of a thread),
-   and what an unprotected access from two threads at once means (in Java an
-   unpredictable value, in C++ undefined behaviour).
-2. Function pointers to methods, and whether `(@f)(3)` is allowed besides `f(3)`.
-3. Preprocessor: conditions with expressions such as `#if VERSION > 2`, and asking for the
-   target information with `#ifdef`.
-4. Classes: is memory freed automatically (garbage collector) or manually?
-5. Arrays: index check at runtime (crash on `a[99]`)?
-6. Arrays: only `{ … }` – so no empty buffer of 1000 elements without writing 1000 zeros?
-7. `3.` as a number conflicts with possible future ranges like `1..10`.
-8. Modules: re-export of another module's declarations, and how the standard library
-   is found.
+This list is incomplete. Individual sections mark other open questions with *is not fixed yet*.
+
+1. Threads: the remaining API of `Thread` in the standard library beyond `join()` and returning results through
+   reference parameters (section 14.1).
+2. Standard library: details of the standard library beyond module imports (sections 12.1 and 12.3).
 
 ## 19. Generics
 
@@ -6450,3 +6804,180 @@ fn wrong() {
 ```
 
 In these examples, `work`, `run` and `add` are the functions of the first example.
+
+## 20. Diagnostics
+
+A **diagnostic** is an error, a warning or an info reported by the compiler (section 0.1).
+
+- An **info** does not stop compilation and may be reported on its own, without a preceding error or warning. A program
+  that has infos (and warnings) but no error is translated.
+- In `.ipp` test files, `// expect-info` marks the next line for an expected info, just as `// expect-error` marks an
+  expected error and `// expect-warning` marks an expected warning.
+- **Dead-code infos.** By default, the compiler gives an info for:
+  - a module of the program that no other module imports, except the module that contains `main` (sections 5.3 and
+    12.1);
+  - every function, class, interface, and global constant (section 5.1) that is never named anywhere in the program.
+- With an optional compiler flag, the compiler additionally gives an info for every field, method, parameter, and local
+  variable that is never used. The name of that compiler flag *is not fixed yet*.
+- For dead-code infos, the following details *are not fixed yet*:
+  - whether `main` itself (section 5.3) is exempt from the dead-code info for unreferenced functions or receives an
+    info when nothing in the program names it;
+  - what counts as "named" or "used" in edge cases (a function that only calls itself, overloaded declarations where
+    only one overload is selected by a call, references inside discarded preprocessor branches, a single-declaration
+    `import X from …;` that is never named afterwards, and write-only accesses or taking `&` on fields, parameters,
+    and local variables);
+  - whether dead-code infos apply also to unreferenced declarations in imported modules of the standard library and
+    `--path` folders (section 12.1) or only to modules in the source folder.
+
+```
+fn used() { }
+fn unused() { }                        // info: unused top-level function is never named
+const i32 UNUSED_LIMIT = 10;           // info: unused global constant is never named
+
+fn inspect(i32 unusedParam) {          // info: unused parameter (when the optional dead-code flag is enabled)
+  i32 unusedLocal = 1;                 // info: unused local variable (when the optional dead-code flag is enabled)
+  used();
+}
+
+fn i64 main() {
+  inspect(1);
+  return 0;
+}
+```
+
+### 20.1 Where Diagnostics Are Reported
+
+When a diagnostic applies to a construct or spans several lines, it is reported on the line fixed by these rules:
+
+- an unterminated regular string literal, text block, or character literal (sections 2.6 and 2.7): on the line of the
+  opening quote (`"`, `'`, `u8"`, `"""`, or `u8"""`);
+- an unterminated block comment (a `/*` without a `*/` before the end of the file, section 2.1): on the line of the
+  `/*`;
+- a `goto` that breaks a rule (section 6.1): on the line of the `goto`;
+- a missing `return` in a function or method (sections 5.2 and 10.1): on the line of the `fn` of the function or method;
+- a missing `return` in a lambda (section 13.2): on the line of `lambda`;
+- a duplicate declaration (including a duplicate `DLL_PATH` name, section 15): on the line of the second declaration;
+- a class that does not implement an abstract or interface method, or that declares an abstract method without being
+  `abstract` (sections 10.4 and 10.5): on the line of the class;
+- an inheritance cycle (section 10.3): on the line of every class in the cycle;
+- a cycle between `static` fields (fields named directly or `unsafe_static(…)` lists, section 10.6): on the line of
+  every field in the cycle;
+- a `static` field whose starting value directly reads the field itself or a `static` field of its own class that is
+  declared with `static` and stands below it (section 10.6, *Reading before the line*): on the line of the field that
+  reads;
+- a field without a starting value whose type needs one (section 10.1): on the line of the field;
+- a class that is not declared `unsynced` but extends an `unsynced` class or names an `unsynced` interface after
+  `implements` (section 10.6, *unsynced*): on the line of that class;
+- an `#ifdef`, `#ifndef`, or `#switch-start` that is never closed (section 16): on the line that opens it;
+- a macro defined twice (section 16.4): on the line of the second `#define`.
+
+In addition, these line rules from earlier sections apply:
+
+- **Macros (section 16.4):** A diagnostic (error, warning, or info) inside tokens produced by replacing a macro is
+  reported on the line where the macro is used and also names the line where the macro is defined.
+- **Modules and native libraries (sections 12.3 and 15):**
+  - Duplicate short name of an `import`, or conflict between a whole-module import and a single-declaration import of
+    the same name: on the line of the second `import`.
+  - Top-level declaration with the same name as a singly imported declaration: on the line of the module's own
+    declaration.
+  - Invisible single-declaration `import` or `export import` of a `protected` declaration: on the line of that `import`
+    or `export import`.
+  - Missing folder library, duplicate file name of two folder libraries, or folder library with the same file name as
+    any system library declared in the program or imported by the runtime: on the line of `DLL_PATH` (for two folder
+    libraries, the second `DLL_PATH`, where which counts as the second across modules is not fixed yet, section 15;
+    for a system library conflict, the folder library's `DLL_PATH`).
+  - Missing symbol in a folder library's export table: on the line of `import_from`.
+
+Not fixed yet is
+
+- on which line a dead-code `info` (section 20) is reported for an unimported module and for declarations that span
+  several lines;
+
+- on which line a diagnostic for an error inside a closed text block (`"""…"""` or `u8"""…"""`, sections 2.7 and 2.8)
+  is reported — such as an invalid escape sequence, a `\` directly followed by a line break, or a single surrogate in a
+  `u8"""…"""` text block — whether on the line of the opening quotes or on the inner line where the construct stands;
+- whether, after a `\` directly followed by a line break inside a character literal (sections 2.6 and 2.8), the closing
+  `'` on the next line starts a second character literal and causes a follow-on error on that next line, or whether only
+  one error is reported on the line of the opening `'`;
+- on which line a diagnostic for `#target(…)`, `#arch(…)`, `#<`, or `>#` (sections 2.10, 16.1, and 16.3) is reported
+  if inline directives may span multiple lines.
+
+Examples:
+
+```
+#define BAD_INIT "wrong"               // diagnostic inside expanded tokens names this definition line
+
+fn i32 demo(bool flag) {               // error: missing return is reported on this line of fn
+  if (flag) {
+    return 1;
+  }
+}
+
+fn useMacro() {
+  i32 v = BAD_INIT;                    // error: macro error is reported on this usage line (and names #define)
+}
+```
+
+Counterexamples (reporting on the first declaration or at the end of a file instead of the opening line is wrong):
+
+```
+fn duplicate() {
+  i32 x = 1;                           // not reported on this first line
+  i32 x = 2;                           // error: duplicate declaration is reported on this second line
+}
+
+#ifdef OPEN                            // error: unclosed #ifdef is reported on this opening line, not at end of file
+const i32 K = 1;
+```
+
+### 20.2 Follow-On Errors of the Parser
+
+A **syntax error** is an error reported by the parser in one of the following grammatical cases:
+
+- missing or unexpected tokens, or disallowed operator mixing (section 7.1);
+- `import` outside the top level or after another top-level declaration (section 12.3);
+- `import_from` inside a function, constructor, destructor, lambda, or `interface`, or missing `.Symbol`, `as`, a
+  complete signature, or parameter names, or carrying a body (section 15);
+- `DLL_PATH` missing `=`, a regular string literal `"…"` of type `str` (for example `u8"…"` instead of `"…"`), or `;`
+  (section 15).
+
+Errors checked only after parsing (such as unknown names, type mismatches, visibility errors, duplicate declaration
+names, or missing files) are not syntax errors in the sense of this rule. Whether `DLL_PATH` outside the top level or
+before an `import` declaration (section 15) and disallowed modifiers before `DLL_PATH` or `import_from` (sections 10.8
+and 15) count as syntax errors in the sense of this rule or as errors checked after parsing *is not fixed yet*.
+
+- After reporting a syntax error at a token, the parser skips tokens starting from that token up to and including the
+  next `;`, or up to right before the next `}`, whichever comes first. If the syntax error is detected at `;`, that
+  `;` is skipped; if it is detected at `}`, that `}` is not skipped. When `}` comes first inside a block (section 6),
+  that `}` is not skipped and closes the enclosing block. The parser then continues with the next statement or
+  declaration. What happens when recovery stops before `}` inside a `class` or `interface` body or at the top level
+  *is not fixed yet*.
+- After that syntax error, the parser does not report another syntax error until it has read a `;` or `}` that it did
+  not skip.
+
+**Clarification:** The `;` that the parser skipped when recovering from the syntax error does not end this suppression
+of syntax errors; only a subsequent `;` or `}` that the parser reads without skipping it allows another syntax error to
+be reported. Errors that are not syntax errors are not suppressed by this rule and do not trigger token skipping.
+
+Examples (a non-skipped `;` and a non-skipped `}` end the suppression, so the later syntax error is reported):
+
+```
+fn recoverSemicolon() {
+  i32 bad1 = ;                         // error: syntax error 1 (skips starting at ; and skips this ;)
+  i32 ok = 1;                          // not skipped: this ; ends the suppression
+  i32 bad2 = ;                         // error: syntax error 2 is reported
+}
+
+fn recoverBrace(bool flag) {
+  if (flag) {
+    i32 bad3 = + }                     // error: syntax error 3 (skips up to right before }; } closes the block)
+  i32 bad4 = ;                         // error: syntax error 4 is reported
+}
+```
+
+Counterexample (no non-skipped `;` or `}` stands between two syntax errors, so the second one is suppressed):
+
+```
+DLL_PATH missingValue;                 // error: syntax error 1 (its ; is skipped during recovery)
+DLL_PATH notAString = 5;               // suppressed: no non-skipped ; or } was read after syntax error 1
+```
